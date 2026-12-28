@@ -11,6 +11,9 @@ uniform float rough = 0.55;
 uniform float cut = 0.42;
 uniform bool canopy = false;
 uniform float gain = 1.0;
+uniform vec3 tone = vec3(1.0);     // the species' own shade
+uniform bool painted = false;      // colour comes from the model, not a photograph
+uniform float shine = 0.0;
 global uniform vec4 wind;
 varying vec4 own;
 varying vec3 local;
@@ -39,7 +42,7 @@ void vertex() {
 	local = VERTEX;
 }
 void fragment() {
-	vec4 c = texture(tex, UV);
+	vec4 c = painted ? vec4(COLOR.rgb * (0.72 + 0.56 * texture(grain, UV * 3.0 + own.z).r), 1.0) : texture(tex, UV) * vec4(tone, 1.0);
 	float g = texture(grain, UV * 2.3 + own.z * 7.0).r;
 	float hole = smoothstep(0.80 - own.y * 0.32, 0.84 - own.y * 0.32, g);
 	vec3 fresh = c.rgb * mix(vec3(0.82, 1.0, 0.80), vec3(1.12, 1.06, 0.86), own.w);
@@ -51,10 +54,11 @@ void fragment() {
 	ALBEDO = col * (0.8 + 0.35 * fract(own.z * 13.7));
 	ALPHA = c.a * (1.0 - hole * step(0.01, own.y) * float(!canopy));
 	ALPHA_SCISSOR_THRESHOLD = cut;
-	NORMAL_MAP = texture(nor, UV).rgb;
+	NORMAL_MAP = painted ? vec3(0.5, 0.5, 1.0) : texture(nor, UV).rgb;
+	EMISSION = col * shine;
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;
-	BACKLIGHT = col * vec3(1.1, 1.35, 0.35) * glow_through;
+	BACKLIGHT = col * (painted ? vec3(0.55) : vec3(1.1, 1.35, 0.35)) * glow_through;
 	AO = canopy ? 1.0 : mix(0.45, 1.0, clamp(local.y / height_m * 1.6 + 0.15, 0.0, 1.0));
 	AO_LIGHT_AFFECT = 0.35;
 }

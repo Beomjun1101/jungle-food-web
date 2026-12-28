@@ -71,7 +71,7 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float) -> void:
 
 	var amb := Color(0.60, 0.74, 0.58).lerp(Color(0.22, 0.34, 0.58), dark)
 	env.ambient_light_color = amb
-	env.ambient_light_energy = lerpf(0.10, 1.5, day) * lerpf(1.0, 1.2, cloud) + 0.16 * dark
+	env.ambient_light_energy = lerpf(0.10, 1.5, day) * lerpf(1.0, 1.2, cloud) + 0.42 * dark
 	_sky.set_shader_parameter("top", Color(0.36, 0.56, 0.80).lerp(Color(0.010, 0.016, 0.035), 1.0 - day))
 	var horizon := Color(0.68, 0.78, 0.64).lerp(Color(0.95, 0.66, 0.42), warm * day * 0.7).lerp(Color(0.022, 0.034, 0.055), 1.0 - day)
 	_sky.set_shader_parameter("low", horizon)
@@ -85,8 +85,8 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float) -> void:
 
 	# a cat's eyes: far more light, less colour
 	var eyes := night_eyes * dark
-	env.tonemap_exposure = 1.25 + eyes * 3.4
-	env.adjustment_saturation = lerpf(1.12, 0.35, eyes)
+	env.tonemap_exposure = 1.25 + eyes * 6.0
+	env.adjustment_saturation = lerpf(1.0, 0.35, eyes)
 	env.adjustment_contrast = 1.10
 	RenderingServer.global_shader_parameter_set("wind", Vector4(weather.wind.x, weather.wind.y, clampf(weather.wind.length(), 0.2, 1.5), 0))
 	RenderingServer.global_shader_parameter_set("wetness", clampf(weather.rain * 1.2 + dawn * 0.4, 0.0, 1.0))

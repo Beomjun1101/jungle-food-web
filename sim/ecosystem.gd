@@ -20,6 +20,7 @@ var deaths: Dictionary = {}
 var limits: Dictionary = {}  ## animal species -> {start, min, max} here
 var capacity: Dictionary = {}  ## biomass this region can hold, kg
 var shared_weather := false
+var mix: Dictionary = {}  ## group -> {species: share} living in this place
 
 static var _next_id := 1
 var _flows: Dictionary = {}
@@ -27,11 +28,14 @@ var _by_species: Dictionary = {}
 var _pool_ids: Array = []
 var _animal_species: Array = []
 var _carry := 0.0
+var _kind_rng := RandomNumberGenerator.new()
 
 ## habitat: how much water, flooded forest, forest, canopy and clearing this place has (0..1 each).
 func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 	web = w
 	rng.seed = world_seed
+	_kind_rng.seed = hash([world_seed, "kinds"])
+	for id: String in web.species: mix[id] = _choose_mix(id, habitat)
 	for id: String in web.species:
 		var s: Dictionary = web.species[id]
 		var fit := 1.0
@@ -55,12 +59,64 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 			pools[id] = capacity[id] * fill
 	_new_weather()
 
+## Which species of each group live here. Common ones are likelier; no two places match.
+func _choose_mix(group: String, habitat: Dictionary) -> Dictionary:
+	var out := {}
+	var total := 0.0
+	var best := ""
+	var best_w := -1.0
+	for k: Dictionary in web.kinds_of(group):
+		var w: float = k.n * _kind_rng.randf_range(0.15, 1.6)
+		var present: bool = _kind_rng.randf() < 0.35 + 0.4 * k.n
+		if k.has("in") and not habitat.is_empty(): w *= clampf(habitat.get(k["in"], 0.0) * 2.0, 0.0, 1.0)
+		if w > best_w:
+			best_w = w
+			best = k.id
+		if present and w > 0.02:
+			out[k.id] = w
+			total += w
+	if out.is_empty() and best != "":
+		out[best] = 1.0
+		total = 1.0
+	for k: String in out: out[k] /= total
+	return out
+
+func _pick_kind(group: String) -> String:
+	var r := _kind_rng.randf()
+	var last := ""
+	for k: String in mix[group]:
+		last = k
+		r -= mix[group][k]
+		if r <= 0.0: break
+	return last
+
+func kind_of(a: Dictionary) -> Dictionary:
+	return web.kinds.get(a.kind, {})
+
+## Every species alive here now, with its count (animals) or share (plants and small life).
+func living_kinds() -> Dictionary:
+	var out := {}
+	for a: Dictionary in animals.values(): out[a.kind] = out.get(a.kind, 0) + 1
+	for g: String in _pool_ids:
+		if pools[g] > 0.0:
+			for k: String in mix[g]: out[k] = mix[g][k]
+	return out
+
+func is_toxic(a: Dictionary) -> bool:
+	return web.kinds[a.kind].toxic
+
+func is_awake(a: Dictionary, at_hour: float) -> bool:
+	var when: String = web.kinds[a.kind].active
+	if when == "any": return true
+	var h := fposmod(at_hour, 24.0)
+	return (when == "night") == (h < 5.5 or h > 18.5)
+
 # ---------------------------------------------------------------- individuals
 
 ## Every animal is its own. Young resemble a parent, with small differences.
 func add_animal(sp: String, is_player := false, parent: Dictionary = {}) -> Dictionary:
 	var a := {
-		"id": _next_id, "species": sp, "player": is_player, "held": is_player,
+		"id": _next_id, "species": sp, "kind": parent.kind if parent.has("kind") else _pick_kind(sp), "player": is_player, "held": is_player,
 		"energy": 0.8, "health": 1.0, "age": 0.0,
 		"size": clampf(rng.randfn(1.0, 0.08), 0.75, 1.3),
 		"quick": clampf(rng.randfn(1.0, 0.07), 0.75, 1.3),
@@ -102,7 +158,7 @@ func biomass(sp: String) -> float:
 
 func mass(a: Dictionary) -> float:
 	var s: Dictionary = web.species[a.species]
-	return s.mass_kg * a.size * minf(1.0, 0.5 + a.age / (s.lifespan_days * 0.15))
+	return web.kinds[a.kind].kg * a.size * minf(1.0, 0.5 + a.age / (s.lifespan_days * 0.15))
 
 func hold(id: int) -> void:
 	if animals.has(id): animals[id].held = true
@@ -121,6 +177,8 @@ func can_eat(eater_id: int, prey_id: int) -> bool:
 	if eater_id == prey_id or not animals.has(eater_id) or not animals.has(prey_id): return false
 	var l := web.link(animals[eater_id].species, animals[prey_id].species)
 	if l.is_empty(): return false
+	# a hunter cannot take a relative of its prey that is far too big for it
+	if web.kinds[animals[prey_id].kind].relative > 3.0 * web.kinds[animals[eater_id].kind].relative: return false
 	return l.type != "wounded_only" or animals[prey_id].health < 0.5
 
 func eat_animal(eater_id: int, prey_id: int) -> bool:
@@ -128,7 +186,7 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 	var eater: Dictionary = animals[eater_id]
 	var prey: Dictionary = animals[prey_id]
 	var kg := _swallow(eater, prey.species, mass(prey) * 0.75)
-	var toxic := web.has_trait(prey.species, "toxic") and not web.has_trait(eater.species, "toxin_resistant")
+	var toxic := is_toxic(prey) and not web.has_trait(eater.species, "toxin_resistant")
 	_remove(prey, eater.species, mass(prey) - kg)
 	if toxic: hurt(eater_id, rng.randf_range(0.3, 0.55), "poison")
 	return true
@@ -266,7 +324,7 @@ func _live(a: Dictionary) -> void:
 		_remove(a, "", mass(a), "old age")
 		return
 	if a.held: return
-	var awake: bool = s.active == "any" or (s.active == "night") == is_night()
+	var awake := is_awake(a, hour)
 	if awake or rng.randf() < 0.15: _forage(a, s)
 	if animals.has(a.id) and "territorial" in s.traits: _defend(a)
 

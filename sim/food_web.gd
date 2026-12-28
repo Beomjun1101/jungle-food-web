@@ -2,7 +2,9 @@ class_name FoodWeb
 extends RefCounted
 ## Who eats whom. Pure data: add a species in data/food_web.json and it joins the web.
 
-var species: Dictionary = {}
+var species: Dictionary = {}  ## feeding groups: the dots of the web
+var kinds: Dictionary = {}  ## the real species inside those groups
+var _by_group: Dictionary = {}
 var _levels: Dictionary = {}
 var _eaten_by: Dictionary = {}
 
@@ -11,7 +13,23 @@ static func load_file(path: String) -> FoodWeb:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if parsed is Dictionary:
 		for s: Dictionary in parsed.species: web.species[s.id] = s
+	parsed = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("species.json")))
+	if parsed is Dictionary:
+		for k: Dictionary in parsed.species:
+			# fill in what the species shares with its group, so rules can read it directly
+			var g: Dictionary = web.species[k.group]
+			if g.kind == "animal":
+				k.kg = k.get("kg", g.mass_kg)
+				k.active = k.get("active", g.active)
+				k.toxic = k.toxic > 0.0 if k.has("toxic") else "toxic" in g.traits
+				k.relative = k.kg / g.mass_kg
+			web.kinds[k.id] = k
+			if not web._by_group.has(k.group): web._by_group[k.group] = []
+			web._by_group[k.group].append(k)
 	return web
+
+func kinds_of(group: String) -> Array:
+	return _by_group.get(group, [])
 
 func eats(id: String) -> Array:
 	return species[id].get("eats", [])

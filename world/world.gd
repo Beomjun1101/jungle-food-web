@@ -5,10 +5,13 @@ extends Node3D
 
 const CHUNK := 24.0
 const GRID := 30                 ## ground squares per chunk side (0.8 m)
+const BLEND := 90.0             ## metres over which neighbouring regions mix
 const SHIFT := 4096.0            ## keep the player near the origin for precision
 
 var land: Land
 var library: PlantLibrary
+var web: FoodWeb
+var forest: Forest               ## decides which species live where, and how many
 var quality := 1
 var origin := Vector2i.ZERO      ## in SHIFT units
 var _chunks: Dictionary = {}     ## Vector2i -> {node, lod}
@@ -19,12 +22,14 @@ var _ground := ShaderMaterial.new()
 var _water: MeshInstance3D
 var _patch := FastNoiseLite.new()
 
-func setup(l: Land, q: int) -> void:
+func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
 	land = l
+	web = w
+	forest = f
 	quality = q
 	_patch.seed = l.seed_value + 77
 	_patch.frequency = 0.045
-	library = PlantLibrary.new(l.seed_value)
+	library = PlantLibrary.new(w, l.seed_value)
 	_ground.shader = preload("res://world/ground.gdshader")
 	for p: Array in [["a", "forest_leaves_03_diff"], ["an", "forest_leaves_03_nor"], ["b", "brown_mud_leaves_01_diff"], ["bn", "brown_mud_leaves_01_nor"], ["c", "forest_leaves_02_diff"]]:
 		_ground.set_shader_parameter(p[0], load("res://assets/textures/%s.jpg" % p[1]))
@@ -85,8 +90,9 @@ func focus(p: Vector3, wait := false) -> void:
 	for n: Array in need:
 		if _busy.size() >= 6 and not wait: break
 		_busy[n[1]] = true
-		if wait: _compute(n[1], n[2], n[0] <= 4)
-		else: WorkerThreadPool.add_task(_compute.bind(n[1], n[2], n[0] <= 4))
+		var here := _places(n[1])
+		if wait: _job(n[1], n[2], n[0] <= 4, here)
+		else: WorkerThreadPool.add_task(_job.bind(n[1], n[2], n[0] <= 4, here))
 	_finish(1000 if wait else 1)
 
 func ready_around(p: Vector3) -> bool:
@@ -96,7 +102,30 @@ func chunk_count() -> int: return _chunks.size()
 
 # ------------------------------------------------------------------ worker thread
 
-func _compute(k: Vector2i, near: bool, full: bool) -> void:
+## What the ecosystem holds around this square: region -> {mix, full}. Read on the main thread.
+func _places(k: Vector2i) -> Dictionary:
+	var out := {}
+	var mid := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]:
+		var key := Forest.key_at(mid + Vector2(x, z) * (BLEND + CHUNK * 0.5))
+		if out.has(key): continue
+		var e := forest.region_at(Vector2(key) * Forest.REGION + Vector2.ONE)
+		var full := {}
+		for g: String in PlantLibrary.GROUND: full[g] = clampf(e.biomass(g) / 0.7, 0.0, 1.4)
+		full["termites"] = e.biomass("termites")
+		out[key] = {"mix": e.mix, "full": full}
+	return out
+
+func compute(k: Vector2i, near: bool, full: bool) -> Dictionary:
+	return _compute(k, near, full, _places(k))
+
+func _job(k: Vector2i, near: bool, full: bool, here: Dictionary) -> void:
+	var out := _compute(k, near, full, here)
+	_lock.lock()
+	_done.append(out)
+	_lock.unlock()
+
+func _compute(k: Vector2i, near: bool, full: bool, here: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([land.seed_value, k.x, k.y, "plants"])
 	var ox := k.x * CHUNK
@@ -135,31 +164,40 @@ func _compute(k: Vector2i, near: bool, full: bool) -> void:
 		var f := PackedVector3Array()
 		for i in n * n * 6: f.append(v[ix[i]])
 		out["faces"] = f
-	_plant_trees(out, rng, ox, oz)
+	_plant_trees(out, rng, ox, oz, here)
 	rng.seed = hash([land.seed_value, k.x, k.y, "floor"])
-	if near: _plant_floor(out, rng, ox, oz)
-	_lock.lock()
-	_done.append(out)
-	_lock.unlock()
+	if near: _plant_floor(out, rng, ox, oz, here)
+	return out
 
 ## own: age, damage, phase, tint
-func _put(buf: Dictionary, key: Variant, parts: Array, reach: float, shadow: bool, p: Vector3, b: Basis, own: Color) -> void:
-	if not buf.has(key): buf[key] = {"parts": parts, "reach": reach, "shadow": shadow, "xf": [], "own": PackedColorArray()}
+func _put(buf: Dictionary, key: Variant, species: String, parts: Array, reach: float, shadow: bool, p: Vector3, b: Basis, own: Color) -> void:
+	if not buf.has(key): buf[key] = {"species": species, "parts": parts, "reach": reach, "shadow": shadow, "xf": [], "own": PackedColorArray()}
 	buf[key].xf.append(Transform3D(b, p))
 	buf[key].own.append(own)
 
-func _plant_trees(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float) -> void:
+## Region borders are blurred, so species fade into each other as you walk.
+func _place_at(rng: RandomNumberGenerator, here: Dictionary, x: float, z: float) -> Dictionary:
+	var key := Forest.key_at(Vector2(x + rng.randf_range(-BLEND, BLEND), z + rng.randf_range(-BLEND, BLEND)))
+	return here.get(key, here.values()[0])
+
+func _choose(rng: RandomNumberGenerator, mix: Dictionary) -> String:
+	var r := rng.randf()
+	var id := ""
+	for k: String in mix:
+		id = k
+		r -= mix[k]
+		if r <= 0.0: break
+	return id
+
+func _plant_trees(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float, here: Dictionary) -> void:
 	var buf := {}
-	var epi: Array = [library.kinds[0], library.kinds[2]]
-	var some := func(all: Array, k: int) -> Array:  # each place has its own mix of trees
-		var pick := []
-		for i in k: pick.append(all[rng.randi() % all.size()])
-		return pick
 	var full: bool = out.full
-	for layer: Array in [[library.trees, 6.0, 0.72], [library.saplings, 3.0, 0.42], [library.palms, 4.0, 0.22]]:
+	#                       group, spacing m, chance, young, species side by side
+	for layer: Array in [["canopy", 6.0, 0.62, false, 5], ["treefruit", 8.0, 0.30, false, 3], ["canopy", 3.0, 0.36, true, 4], ["treefruit", 6.0, 0.22, true, 3]]:
 		var cell: float = layer[1]
-		if not full and layer[0] == library.palms: continue
-		var mix: Array = some.call(layer[0], (4 if layer[0] == library.trees else 3) if full else (2 if layer[0] == library.trees else 1))
+		if not full and layer[3]: continue
+		var few := []
+		for i in (layer[4] if full else 2): few.append(_choose(rng, _place_at(rng, here, ox + CHUNK * 0.5, oz + CHUNK * 0.5).mix[layer[0]]))
 		for i in int(CHUNK / cell): for j in int(CHUNK / cell):
 			if rng.randf() > layer[2]: continue
 			var x := (i + rng.randf()) * cell
@@ -167,52 +205,79 @@ func _plant_trees(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: fl
 			var h := land.height(ox + x, oz + z)
 			var open := land.clearing(ox + x, oz + z)
 			if h < 0.12 or rng.randf() < open * 1.2: continue
-			var t: Dictionary = mix[rng.randi() % mix.size()]
-			var s := rng.randf_range(0.72, 1.3)
+			var id: String = few[rng.randi() % few.size()]
+			var l: Dictionary = library.looks[id]
+			var young: bool = layer[3]
+			var s := rng.randf_range(l.scale.x, l.scale.y)
+			var parts: Array = l.variants[0]
+			var radius: float = l.radius
+			if young:
+				if l.palm: s *= rng.randf_range(0.18, 0.5)
+				else: parts = l.young; radius = l.young_radius
 			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.03), rng.randf() * TAU, rng.randfn(0, 0.03))).scaled(Vector3(s * rng.randf_range(0.85, 1.15), s, s * rng.randf_range(0.85, 1.15)))
 			var own := Color(rng.randf() * rng.randf(), rng.randf(), rng.randf(), rng.randf())
-			_put(buf, t.trunk, [t.parts[0]], 0.0, true, Vector3(x, h, z), b, own)
-			_put(buf, t.crown, [t.parts[1]], 0.0, true, Vector3(x, h, z), b, Color(own.r * 0.35, own.g, own.b, own.a))
-			if t.radius * s > 0.045: out.solid.append([Vector3(x, h, z), t.radius * s * (1.15 if t.buttress > 0.2 else 1.0)])
-			if out.near and t.height > 15.0:
-				for e in rng.randi_range(0, 4):  # plants that live on trees
-					var kind: Dictionary = epi[rng.randi() % 2]
+			var at := Vector3(x, h, z)
+			_put(buf, [id, young and not l.palm, 0], id, [parts[0]], 0.0, true, at, b, own)
+			_put(buf, [id, young and not l.palm, 1], id, [parts[1]], 0.0, true, at, b, Color(own.r * 0.35, own.g, own.b, own.a))
+			if radius * s > 0.045: out.solid.append([at, radius * s * (1.15 if l.buttress > 0.2 else 1.0)])
+			if out.near and not young and not l.palm and l.height > 14.0:
+				for e in rng.randi_range(0, 5):  # orchids, bromeliads and climbing leaves live on trees
+					var group := "flowers" if rng.randf() < 0.6 else "leaves"
+					var pid := _choose(rng, _place_at(rng, here, ox + x, oz + z).mix[group])
+					var pl: Dictionary = library.looks[pid]
+					if group == "flowers" and not pl.on_trees: continue
+					if group == "leaves" and pl.scale.y > 2.6: continue
 					var a := rng.randf() * TAU
-					var up := rng.randf_range(1.2, 9.0)
-					var at := Vector3(x + cos(a) * t.radius * s * 0.85, h + up, z + sin(a) * t.radius * s * 0.85)
-					var vi: int = rng.randi() % kind.variants.size()
-					var eb := Basis(Vector3(-sin(a), 0, cos(a)), -0.7).rotated(Vector3.UP, 0.0).scaled(Vector3.ONE * rng.randf_range(0.6, 1.3))
-					_put(buf, [kind, vi, "epi"], kind.variants[vi], 50.0, false, at, eb, Color(rng.randf() * 0.4, rng.randf() * 0.5, rng.randf(), rng.randf()))
+					var on := at + Vector3(cos(a) * radius * s * 0.85, rng.randf_range(1.0, 9.0), sin(a) * radius * s * 0.85)
+					var vi: int = rng.randi() % pl.variants.size()
+					var eb := Basis(Vector3(-sin(a), 0, cos(a)), -0.7).scaled(Vector3.ONE * rng.randf_range(0.6, 1.2))
+					_put(buf, [pid, vi, "on tree"], pid, pl.variants[vi], 50.0, false, on, eb, Color(rng.randf() * 0.4, rng.randf() * 0.5, rng.randf(), rng.randf()))
 	out.items.append_array(buf.values())
 
-func _plant_floor(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float) -> void:
+func _plant_floor(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float, here: Dictionary) -> void:
 	var buf := {}
-	var idx := 0
-	for kind: Dictionary in library.kinds:
-		idx += 1
-		var tries: float = kind.density * CHUNK * CHUNK * plant_factor() * 1.6
-		if tries < 6.0: tries = kind.density * CHUNK * CHUNK
-		var count := int(tries) + (1 if rng.randf() < fposmod(tries, 1.0) else 0)
-		for i in count:
+	for group: String in PlantLibrary.GROUND:
+		var g: Array = PlantLibrary.GROUND[group]
+		for i in int(g[0] * CHUNK * CHUNK * (plant_factor() if g[0] > 0.3 else 1.0)):
 			var x := rng.randf() * CHUNK
 			var z := rng.randf() * CHUNK
-			var wx := ox + x
-			var wz := oz + z
-			# each kind has its own patches, so the mix changes as you walk
-			var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(wx, wz, idx * 61.0))
-			if rng.randf() > lerpf(1.0, p, kind.patchy): continue
-			var h := land.height(wx, wz)
-			if h < 0.06: continue
-			var open := land.clearing(wx, wz)
-			var wet := land.flooded(wx, wz)
-			var like: float = kind.likes.z * open + (1.0 - open) * lerpf(kind.likes.x, kind.likes.y, wet)
-			if rng.randf() > like: continue
-			var s := lerpf(kind.scale.x, kind.scale.y, pow(rng.randf(), 1.6))
-			var b := Basis.from_euler(Vector3(rng.randfn(0, kind.tilt), rng.randf() * TAU, rng.randfn(0, kind.tilt))).scaled(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s))
-			var age: float = kind.age if kind.age > 0.0 else pow(rng.randf(), 3.0)
-			var vi: int = rng.randi() % kind.variants.size()
-			_put(buf, [idx, vi], kind.variants[vi], kind.reach, kind.reach > 28.0, Vector3(x, h - kind.sink * s, z), b, Color(age, rng.randf() * rng.randf(), rng.randf(), rng.randf()))
+			var place := _place_at(rng, here, ox + x, oz + z)
+			if rng.randf() > place.full[group] / 1.4: continue  # a forest eaten bare looks bare
+			var id := _choose(rng, place.mix[group])
+			if id == "": continue
+			var l: Dictionary = library.looks[id]
+			if l.on_trees and rng.randf() > 0.1: continue
+			if rng.randf() > l.get("thin", 1.0): continue
+			_grow(buf, rng, id, l, g[1], ox, oz, x, z, group == "waterplants")
+	for l: Dictionary in library.litter:
+		var place := _place_at(rng, here, ox, oz)
+		if l.has("needs") and place.full[l.needs] < 0.05: continue
+		var tries: float = l.density * CHUNK * CHUNK
+		for i in int(tries) + (1 if rng.randf() < fposmod(tries, 1.0) else 0):
+			_grow(buf, rng, "", l, l.reach, ox, oz, rng.randf() * CHUNK, rng.randf() * CHUNK, false)
 	out.items.append_array(buf.values())
+
+func _grow(buf: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictionary, reach: float, ox: float, oz: float, x: float, z: float, afloat: bool) -> void:
+	var wx := ox + x
+	var wz := oz + z
+	# each species has its own patches, so the mix changes as you walk
+	var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(wx, wz, l.noise))
+	if rng.randf() > lerpf(1.0, p * p, l.patchy): return
+	var h := land.height(wx, wz)
+	if afloat:
+		if h > -0.12 or h < -1.7: return
+		h = Land.WATER
+	else:
+		if h < 0.06: return
+		var open := land.clearing(wx, wz)
+		var like: float = l.likes.z * open + (1.0 - open) * lerpf(l.likes.x, l.likes.y, land.flooded(wx, wz))
+		if l.bank: like = 1.4 * (1.0 - smoothstep(0.3, 1.3, h))
+		if rng.randf() > like: return
+	var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
+	var b := Basis.from_euler(Vector3(rng.randfn(0, l.tilt), rng.randf() * TAU, rng.randfn(0, l.tilt))).scaled(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s))
+	var age: float = l.age if l.age > 0.0 else pow(rng.randf(), 3.0)
+	var vi: int = rng.randi() % l.variants.size()
+	_put(buf, [id if id != "" else l.noise, vi, l.density if l.has("density") else 0.0], id, l.variants[vi], reach, reach > 28.0, Vector3(x, h - l.sink * s, z), b, Color(age, rng.randf() * rng.randf(), rng.randf(), rng.randf()))
 
 # ------------------------------------------------------------------ main thread
 
