@@ -1,0 +1,54 @@
+name: Try on a real Mac
+# Builds the Mac app and opens it on a Mac that GitHub lends for free to public projects.
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/mac.yml"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL -o godot.zip $base/Godot_v4.8-stable_macos.arm64.zip
+          curl -fsSL -o templates.tpz $base/Godot_v4.8-stable_export_templates.tpz
+          mkdir "$RUNNER_TEMP/godot" && unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          t="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$t" && unzip -q -j templates.tpz "templates/macos.zip" "templates/version.txt" -d "$t"
+          rm godot.zip templates.tpz
+      - name: Build the app
+        run: |
+          g="$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot"
+          "$g" --headless --path . --import > import.log 2>&1 || true
+          mkdir -p build out
+          "$g" --headless --path . --export-release macOS build/JungleFoodWeb.zip 2>&1 | tail -20
+          unzip -q build/JungleFoodWeb.zip -d "$RUNNER_TEMP/app"
+      - name: Open it and wait for the speed check
+        run: |
+          app="$(ls -d "$RUNNER_TEMP"/app/*.app)"
+          codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3 || true
+          "$app/Contents/MacOS/"* > out/game.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 36); do
+            sleep 5
+            kill -0 $pid 2>/dev/null || { echo "THE GAME CLOSED BY ITSELF after $((i * 5)) s"; break; }
+            [ $i = 6 ] && screencapture -x out/during.png || true
+            f="$(find "$HOME/Library/Application Support" -name settings.cfg -path '*ungle*' 2>/dev/null | head -1)"
+            if [ -n "$f" ] && grep -q 'checked="Jungle' "$f"; then echo "check finished after $((i * 5)) s"; cp "$f" out/; break; fi
+          done
+          sleep 3
+          screencapture -x out/after.png || true
+          kill -0 $pid 2>/dev/null && echo "the game is still running" && kill $pid || true
+          sw_vers; sysctl -n machdep.cpu.brand_string
+          echo "---- game log"; head -60 out/game.log
+          echo "---- settings"; cat out/settings.cfg || echo "no result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-result
+          path: out
