@@ -40,6 +40,11 @@ void vertex() {
 	vec3 sway = vec3(sin(t + ph) + 0.5 * sin(t * 2.3 + ph * 1.7), 0.35 * sin(t * 1.3 + ph), cos(t * 0.9 + ph * 1.3));
 	VERTEX += sway * wind.z * h * (canopy ? 0.10 : 0.018 + 0.03 * height_m);
 	local = VERTEX;
+	if (painted) {
+		vec3 side = abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);   // this model has no tangents, and browser graphics would paint it black
+		TANGENT = normalize(cross(NORMAL, side));
+		BINORMAL = cross(NORMAL, TANGENT);
+	}
 }
 void fragment() {
 	vec4 c = painted ? vec4(COLOR.rgb * (0.72 + 0.56 * texture(grain, UV * 3.0 + own.z).r), 1.0) : texture(tex, UV) * vec4(tone, 1.0);

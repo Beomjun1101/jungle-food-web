@@ -103,8 +103,8 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	# a cat's eyes: far more light, less colour
 	var eyes := night_eyes * dark
 	env.tonemap_exposure = 1.25 + eyes * 6.0
-	env.adjustment_saturation = lerpf(1.3 if _plain else 1.0, 0.35, eyes)
-	env.adjustment_contrast = 1.06 if _plain else 1.10
+	env.adjustment_saturation = lerpf(1.12 if _plain else 1.0, 0.35, eyes)
+	env.adjustment_contrast = 1.0 if _plain else 1.10
 	RenderingServer.global_shader_parameter_set("wind", Vector4(weather.wind.x, weather.wind.y, clampf(weather.wind.length(), 0.2, 1.5), 0))
 	RenderingServer.global_shader_parameter_set("wetness", clampf(weather.rain * 1.2 + dawn * 0.4, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("canopy_light", horizon * lerpf(0.5, 0.85, day))

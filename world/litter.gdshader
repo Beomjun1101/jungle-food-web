@@ -5,7 +5,13 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform float wetness;
 varying vec3 tint;
 varying float own;
-void vertex() { tint = COLOR.rgb; own = float(INSTANCE_ID) * 0.137; }
+void vertex() {
+	tint = COLOR.rgb;
+	own = float(INSTANCE_ID) * 0.137;
+	vec3 side = abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);   // this model has no tangents, and browser graphics would paint it black
+	TANGENT = normalize(cross(NORMAL, side));
+	BINORMAL = cross(NORMAL, TANGENT);
+}
 void fragment() {
 	float side = abs(UV.x);
 	float rib = 1.0 - smoothstep(0.02, 0.07, side);

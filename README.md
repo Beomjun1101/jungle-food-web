@@ -3,6 +3,10 @@
 Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a complete food web:
 80 feeding groups that hold 391 real species, in an endless forest that never repeats.
 
+
+**Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 45 MB the first time).
+The browser version has simpler light and lighter models. The Mac app looks better.
+
 ## Rising in status
 
 1. Begin as a young poison dart frog or red-bellied piranha.
