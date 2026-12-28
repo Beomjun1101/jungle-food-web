@@ -11,6 +11,12 @@ func run(t) -> void:
 	var close := INF
 	for v: Vector3 in p.body.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: close = minf(close, v.distance_to(eye) * p.body.size)
 	t.check(close > 0.11, "your own head does not block your eyes (%.2f m)" % close)
+	var worst := absf(angle_difference(p._body_yaw, p.yaw))
+	for i in 20:   # looking around fast while standing
+		p.yaw += 0.9
+		g.step(0.016)
+		worst = maxf(worst, absf(angle_difference(p._body_yaw, p.yaw)))
+	t.check(worst < 1.0, "your body never swings in front of your eyes (%.1f rad)" % worst)
 	# moving
 	var walk := _go(g, {"forward": 1.0}, 1.5)
 	t.check(walk > 1.6 and walk < 2.4, "walking speed %.2f m/s" % walk)
@@ -54,6 +60,16 @@ func run(t) -> void:
 		p.pounce()
 		for i in 40: g.step(0.03)
 		t.check(p.animal().health < 0.9, "a poison frog hurts you")
+	# hunger is a real clock: a full stomach lasts about one day in the forest, less if you run
+	p.animal().energy = 0.9
+	for i in 200: p.step(0.05)
+	var lost: float = (0.9 - p.animal().energy) * DayCycle.DAY_SECONDS / 10.0
+	t.check(lost > 0.6 and lost < 1.3, "resting for a day costs most of a full stomach (%.2f)" % lost)
+	p.animal().energy = 0.0
+	p.animal().health = 1.0
+	for i in 200: p.step(0.05)
+	t.check(p.animal().health < 0.99, "an empty stomach costs health")
+	p.animal().energy = 0.5
 	# danger
 	g.wildlife.leave_all()
 	p.animal().health = 1.0
@@ -68,6 +84,28 @@ func run(t) -> void:
 	t.check(ended[0] == "jaguar", "it can kill you, and you are told by whom (%s)" % ended[0])
 	g.live_again()
 	t.check(p.animal().health > 0.9 and g.eco().animals.has(p.id), "you can live again as a new animal")
+	# small food is a snack, not an endless table
+	g.wildlife.leave_all()
+	g.wildlife.carcasses.clear()
+	var shore := _shore(w)
+	p.pos = Vector3(shore.x, 0, shore.y)
+	p.vel = Vector3.ZERO
+	p._leap = -1.0
+	p._feed = 0.0
+	g.step(0.03)
+	g.eco().pools["crabs"] = g.eco().capacity["crabs"]
+	p.animal().energy = 0.5
+	p.bite_or_eat()
+	var once: float = p.animal().energy
+	t.check(once > 0.5 and once < 0.56, "a crab is a small meal (%.3f)" % once)
+	p._feed = 0.0
+	p.bite_or_eat()
+	t.check(p.animal().energy <= once, "a searched place has nothing more for now")
+	p.animal().energy = 1.0
+	p._places.clear()
+	p._feed = 0.0
+	p.bite_or_eat()
+	t.check(p._feed == 0.0, "a full cat does not eat")
 	# trees, water, long frames, far travel
 	var trees := w.trees_near(p.pos, 30.0).filter(func(x: Dictionary) -> bool: return x.r > 0.2)
 	if not trees.is_empty():
@@ -125,6 +163,13 @@ func _put(g: Game, sp: String, d: float, kind := "") -> Wildlife.Actor:
 	var n := g.wildlife.add(g.eco(), a, at)
 	if n != null: n.pos = Vector3(at.x, g.world.ground(at), at.z)
 	return n
+
+func _shore(w: World) -> Vector2:
+	for r in range(4, 900, 3): for k in 24:
+		var p := Vector2.from_angle(k * TAU / 24) * r
+		var h := w.ground(Vector3(p.x, 0, p.y))
+		if h > 0.05 and h < 0.2: return p
+	return Vector2.ZERO
 
 func _water(w: World) -> Vector2:
 	for r in range(10, 600, 6): for k in 16:

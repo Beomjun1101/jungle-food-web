@@ -36,6 +36,7 @@ func _ready() -> void:
 	add_child(_ui)
 	_ui.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE   # or it would swallow every look and click
 	var th := Theme.new()
 	th.default_font = _font
 	th.default_font_size = 18
@@ -273,7 +274,7 @@ func _write_guide() -> void:
 func _on_died(why: String) -> void:
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
-	else: by = {"hunger": "You starved.", "age": "You died of old age."}.get(why, "You died: %s." % why)
+	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "a rival": "You were killed by a rival.", "old age": "You died of old age."}.get(why, "You died: %s." % why)
 	_death.text = by
 	var names := {}
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1

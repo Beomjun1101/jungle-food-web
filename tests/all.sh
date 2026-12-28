@@ -7,10 +7,10 @@ timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || {
 run a -s tests/run_tests.gd -- food_web species ecosystem forest rules bodies world
 run b -s tests/run_tests.gd -- play settings
 run e -s tests/run_tests.gd -- experiments
-run m -s tools/play.gd -- steps=150
+run m -s tests/soak.gd -- 2000
 run q -s tests/quit_check.gd
 for s in 1 5 9; do run c$s -s tests/balance.gd -- $s 4; done
 for p in $ps; do wait $p || { bad=1; echo "a job failed or ran out of time"; }; done
-grep -hE "FAIL|passed|problems|ERROR|!!|ms per" $T/*
+grep -hE "FAIL|soak:|passed|problems|ERROR|!!|ms per" $T/*
 grep -q "SCRIPT ERROR" $T/* && bad=1
 rm -r $T; [ $bad = 0 ] && echo ALL GOOD || echo SOMETHING FAILED; exit $bad

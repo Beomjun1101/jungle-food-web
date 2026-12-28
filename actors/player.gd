@@ -9,6 +9,8 @@ const STALK := 0.9
 const WALK := 2.2
 const SPRINT := 9.5
 const EYE := 0.42
+const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
+const BITE := 0.15                ## a crab or a few insects, as part of a day's food
 
 var game: Game
 var id := 0
@@ -31,6 +33,8 @@ var _bob := 0.0
 var _body_yaw := 0.0
 var _y := 0.0
 var _hurt := 0.0
+var _places: Array = []           ## where you searched for small food lately
+var _clock := 0.0
 
 func animal() -> Dictionary: return game.eco_of(id).animals.get(id, {"health": 0.0, "energy": 0.0, "quick": 1.0, "species": "ocelot", "size": 1.0})
 
@@ -49,6 +53,7 @@ func dress(a: Dictionary) -> void:
 		camera.current = true
 	stamina = Stamina.new()
 	_y = pos.y
+	_body_yaw = yaw
 
 func fwd() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 
@@ -64,6 +69,12 @@ func pounce() -> void:
 
 func bite_or_eat() -> void:
 	if _feed > 0.0 or _leap >= 0.0: return
+	if swimming:
+		said.emit("You cannot eat while you swim.", 2.0)
+		return
+	if animal().energy > 0.97:
+		said.emit("You are full.", 2.0)
+		return
 	for c: Dictionary in game.wildlife.carcasses:
 		if c.pos.distance_to(pos) < 1.6 + c.body.length * 0.3:
 			_eat_carcass(c)
@@ -72,18 +83,29 @@ func bite_or_eat() -> void:
 	if close != null and game.eco_of(id).can_eat(id, close.id):
 		_strike(close)
 		return
+	var here := game.world.global_xz(pos)
+	_places = _places.filter(func(x: Array) -> bool: return _clock - x[1] < 300.0)
+	for x: Array in _places:
+		if x[0].distance_to(here) < 7.0:
+			said.emit("You have searched here. Move on.", 2.5)
+			return
 	var e := game.eco_of(id)
 	for l: Dictionary in game.web.eats("ocelot"):
 		if not e.pools.has(l.food) or l.food == "carrion" or e.biomass(l.food) < 0.05: continue
 		var wet: bool = "water" in game.web.species[l.food].habitats
-		if wet and game.world.ground(pos + fwd() * 1.2) > 0.25: continue
-		if e.eat_pool(id, l.food):
+		if wet and not _by_water(): continue
+		if e.eat_pool(id, l.food, BITE):
+			_places.append([here, _clock])
 			_feed = 2.5
 			var k := e._pick_kind(l.food)
 			game.meet(k, true)
 			said.emit("You eat: %s" % game.web.kinds[k].name, 3.0)
 			return
 	said.emit("Nothing to eat here. Look for prey, remains, or crabs at the water.", 3.0)
+
+func _by_water() -> bool:
+	for k in 8: if game.world.ground(pos + Vector3(cos(k * 0.785), 0, sin(k * 0.785)) * 1.5) < 0.05: return true
+	return false
 
 func _eat_carcass(c: Dictionary) -> void:
 	var a := animal()
@@ -131,6 +153,7 @@ func _strike(n: Wildlife.Actor) -> void:
 func hurt() -> void: _hurt = 1.0
 
 func step(dt: float) -> void:
+	_clock += dt
 	cool = maxf(0.0, cool - dt)
 	_hurt = maxf(0.0, _hurt - dt * 1.3)
 	_feed = maxf(0.0, _feed - dt)
@@ -144,6 +167,8 @@ func step(dt: float) -> void:
 	var sprint: bool = input.get("sprint", false) and f > 0.1 and not stamina.exhausted and not swimming and _leap < 0.0
 	var crouch: bool = input.get("crouch", false) and not sprint
 	if _leap < 0.0 and cool <= 0.0: stamina.step(dt, sprint and wish.length() > 0.1)   # no rest while you land
+	a.energy = maxf(0.0, a.energy - dt / DayCycle.DAY_SECONDS * HUNGER * (4.0 if sprint else (1.3 if wish.length() > 0.1 else 1.0)))
+	if a.energy <= 0.0: game.eco_of(id).hurt(id, dt * 24.0 / DayCycle.DAY_SECONDS * 0.15, "hunger")   # weak within hours
 	crouched = move_toward(crouched, 1.0 if crouch else 0.0, dt * 4.0)
 	# a hungry or wounded cat is slower
 	var fit := lerpf(0.72, 1.0, clampf(minf(a.energy * 4.0, a.health * 1.6), 0.0, 1.0)) * float(a.quick)
@@ -181,6 +206,7 @@ func _draw_body(dt: float, arc: float) -> void:
 	var v := Vector2(vel.x, vel.z).length()
 	var face := yaw if v < 0.1 or input.get("forward", 0.0) <= 0.0 else atan2(-vel.x, -vel.z)
 	_body_yaw = lerp_angle(_body_yaw, face, minf(1.0, dt * (3.0 if v < 0.1 else 10.0)))
+	_body_yaw = yaw - clampf(angle_difference(_body_yaw, yaw), -0.7, 0.7)   # shoulders follow the eyes
 	body.speed = v
 	body.crouch = crouched
 	body.air = clampf(arc / 0.4, 0.0, 1.0)

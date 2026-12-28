@@ -191,11 +191,12 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 	if toxic: hurt(eater_id, rng.randf_range(0.3, 0.55), "poison")
 	return true
 
-func eat_pool(eater_id: int, food: String) -> bool:
+## most: largest meal, as a part of what the animal needs in a day.
+func eat_pool(eater_id: int, food: String, most := 0.5) -> bool:
 	if not animals.has(eater_id) or not pools.has(food): return false
 	var a: Dictionary = animals[eater_id]
 	if web.link(a.species, food).is_empty() or pools[food] <= 0.0: return false
-	pools[food] -= _swallow(a, food, minf(pools[food] * 0.2, daily_need(a) * 0.5))
+	pools[food] -= _swallow(a, food, minf(pools[food] * 0.2, daily_need(a) * most))
 	return true
 
 func _swallow(a: Dictionary, food: String, available: float) -> float:

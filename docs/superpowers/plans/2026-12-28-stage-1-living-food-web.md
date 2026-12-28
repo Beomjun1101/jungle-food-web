@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** A playable Mac app: you are an ocelot in 100 m x 100 m of realistic Amazon jungle, inside a complete, living, visible food web.
+**Goal:** A playable Mac app: you are an ocelot in an endless realistic Amazon jungle (first planned as 100 m x 100 m; changed when the user asked for a huge map and 300+ species), inside a complete, living, visible food web.
 
 **Priority (user):** correct biology and showing the food web first; motion and graphics second.
 
