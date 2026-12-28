@@ -30,13 +30,13 @@ p{margin:0 0 8px;max-width:58ch;color:#cfdac6}
 <script src="index.js"></script>
 <script>
 {
-const PARTS = [["forest-1.bin", 16777216], ["forest-2.bin", 16777216], ["forest-3.bin", 701988]], WASM = 32012415, all = PARTS.reduce((s, p) => s + p[1], WASM);
+const PARTS = [["forest-1.bin?384016e200", 16777216], ["forest-2.bin?384016e200", 16777216], ["forest-3.bin?384016e200", 701988]], WASM = 32012415, all = PARTS.reduce((s, p) => s + p[1], WASM);
 const say = t => { document.getElementById('say').textContent = t; };
 const got = {};
 const show = () => {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
   document.getElementById('fill').style.width = Math.min(100, 100 * n / all) + '%';
-  say(n < all ? `Loading the forest: ${Math.round(n / 1e6)} of ${Math.round(all / 1e6)} MB` : 'Starting. This can take a minute the first time.');
+  say(n < all ? `Loading the forest: ${Math.floor(100 * n / all)}%` : 'Starting. This can take a minute the first time.');
 };
 async function part([name, size]) {
   const r = await fetch(name);
