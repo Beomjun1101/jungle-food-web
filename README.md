@@ -67,6 +67,8 @@ You can change it later: press Esc and choose Picture, Mist or **Check speed aga
 
 Use Godot 4.8 or newer. Import `project.godot`, then press F5.
 
+What changed and how it was tested: [docs/REPORT.md](docs/REPORT.md)
+
 ## For developers
 
 - `sim/` holds the rules of nature and knows nothing about pictures. `world/`, `actors/` and `ui/` show it.
