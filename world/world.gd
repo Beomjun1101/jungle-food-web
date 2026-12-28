@@ -151,15 +151,16 @@ func focus(p: Vector3, wait := false) -> void:
 			_chunks.erase(k)
 		elif away > 3 and _chunks[k].near: _clear_floor(_chunks[k])
 	var need := []
+	var mids: int = [2, 3, 4][quality]           # how many squares away trees keep single branches
 	for x in range(-R, R + 1): for z in range(-R, R + 1):
 		var k := c + Vector2i(x, z)
 		var ring := maxi(absi(x), absi(z))
 		if _busy.has(k): continue
 		var have: Variant = _chunks.get(k)
-		var level := (0 if quality > 0 else 1) if ring <= 1 else (1 if ring <= (4 if quality > 0 else 2) else 2)
+		var level := (0 if quality > 0 else 1) if ring <= 1 else (1 if ring <= mids else 2)
 		var grow := -1
 		if have == null or have.level > level: grow = level
-		elif have.level < level and ring != 2 and ring != 5: grow = level   # a little patience, so nothing flickers at a border
+		elif have.level < level and ring != 2 and ring != mids + 1: grow = level   # a little patience, so nothing flickers at a border
 		var floor_too: bool = ring <= 2 and (have == null or not have.near)
 		var fine := ring <= fine_ring()
 		if grow >= 0 or floor_too: need.append([ring * 4 + (0 if have == null else 1), k, grow, floor_too, fine])
@@ -631,7 +632,7 @@ func _melt(o: Dictionary, it: Dictionary, from: int) -> void:
 	var l: Dictionary = it.look
 	if it.reach < 20.0 and not o.fine: return       # nobody sees a mushroom from there
 	var bake: Bake = o.bake_small if it.reach < 20.0 else o.bake_floor
-	var shapes: Array = (l.far if o.fine else l.sparse)[it.vi]
+	var shapes: Array = (l.mid if o.fine else l.sparse)[it.vi]
 	for i in range(from, mini(from + 60, it.xf.size())):
 		var x: Transform3D = it.xf[i]
 		for p: Array in shapes: bake.add(p[1], p[0], x, it.own[i], x.origin, _height_of(l, p[1]) * x.basis.y.length(), l.tone)
@@ -700,7 +701,7 @@ func _build(o: Dictionary) -> void:
 		_later(c, "small", o.bake_small)
 		c.floor.visibility_range_end = [40.0, 60.0, 84.0][quality]
 		c.small.visibility_range_end = [20.0, 30.0, 40.0][quality]
-		c.floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 and o.fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		c.small.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_seen_from = Vector3.INF
 

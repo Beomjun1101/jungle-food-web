@@ -6,7 +6,7 @@ func _init() -> void: _run.call_deferred()
 func pct(a: Array, p: float) -> float: return a[mini(a.size() - 1, int(a.size() * p))]
 
 func _run() -> void:
-	var a := {"role": "frog", "q": 1.0, "mist": 1.0, "hour": 9.0, "seed": 7.0, "steps": 600.0, "frames": 6.0, "out": "", "off": ""}
+	var a := {"role": "frog", "q": 1.0, "mist": 1.0, "hour": 9.0, "seed": 7.0, "steps": 600.0, "frames": 6.0, "out": "", "off": "", "sky": "clear", "x": 60.0, "z": 40.0}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -35,6 +35,12 @@ func _run() -> void:
 	m.session.start(climb)
 	await m._enter()
 	g.skip_to(a.hour)
+	if a.sky != "" and "sky" in g.forest: g.forest.sky.settle(a.sky)
+	# always the same place, whatever happened while the forest was being planted
+	g.player.pos = Vector3(a.x - g.world.gx(0.0), 0, a.z - g.world.gz(0.0))
+	g.world.focus(g.player.pos, true)
+	g.player.pos = g.world.push_out(g.player.pos, 0.4)
+	g.player.pos.y = g.world.ground(g.player.pos)
 	for i in 40: g.world.focus(g.player.pos, true)
 	# the cost of thinking: the same straight walk for everybody
 	var ms := []

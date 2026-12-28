@@ -47,7 +47,7 @@ func set_quality(q: int) -> void:
 	env.ssao_enabled = q > 0 and not _plain
 	env.volumetric_fog_enabled = q > 0 and not _plain
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = ([26.0, 42.0, 70.0] if _plain else [36.0, 55.0, 80.0])[q]
+	sun.directional_shadow_max_distance = ([26.0, 42.0, 58.0] if _plain else [36.0, 55.0, 80.0])[q]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048 if _plain else 4096, 4096][q], true)
 
 ## The colours of a whole day: hour, high sky, low sky, light from all sides and its strength.

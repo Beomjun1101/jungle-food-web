@@ -86,6 +86,8 @@ func _look(id: String, variants: Array, sc: Vector2, likes: Vector3, patchy: flo
 	var l := {"variants": variants.map(func(v: Array) -> Array: return v.map(func(p: Dictionary) -> Array: return [p.mesh, p.mat, p.basis])),
 		"far": variants.map(func(v: Array) -> Array: return v.map(func(p: Dictionary) -> Array: return [p.far, p.kind])), "tone": Color(0.5, 0.5, 0.5), "tall": 1.0, "grows": "", "solid": false, "flat": false,
 		"scale": sc, "likes": likes, "patchy": patchy, "tilt": 0.14, "sink": 0.0, "bank": false, "age": 0.0, "on_trees": false, "noise": absi(hash(id)) % 5000}
+	# from a few steps away the heaviest plants lose corners nobody can see
+	l["mid"] = l.far.map(func(v: Array) -> Array: return v.map(func(p: Array) -> Array: return [_coarse(p[0], 0.026, 900), p[1]]))
 	l["sparse"] = l.far.map(func(v: Array) -> Array: return v.map(func(p: Array) -> Array: return [_thin(p[0]), p[1]]))
 	if not variants.is_empty():
 		var box := AABB()
@@ -164,13 +166,13 @@ static func _thin(a: Array) -> Array:
 	return _coarse(out)
 
 ## Corners that lie close together become one; what is left without a surface goes away.
-static func _coarse(a: Array) -> Array:
+static func _coarse(a: Array, size := 0.055, from := 750) -> Array:
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	if ix.size() < 750: return a
+	if ix.size() < from: return a
 	var box := AABB(v[0], Vector3.ZERO)
 	for p in v: box = box.expand(p)
-	var cell := box.get_longest_axis_size() * 0.055
+	var cell := box.get_longest_axis_size() * size
 	var at := {}
 	var first := PackedInt32Array()
 	var to := PackedInt32Array(); to.resize(v.size())

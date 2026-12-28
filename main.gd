@@ -88,6 +88,7 @@ func _fit() -> void:
 	w.content_scale_factor = clampf(high / 900.0, 0.75, 4.0)
 	w.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if Plain.light() else Viewport.SCALING_3D_MODE_FSR
 	w.scaling_3d_scale = clampf(([540.0, 720.0, 1000.0] if Plain.light() else [720.0, 960.0, 1300.0])[settings.quality] / maxf(high, 1.0), 0.4, 1.0)
+	w.mesh_lod_threshold = [4.0, 2.0, 1.0][settings.quality]      # how many wrong dots a simpler body may show
 
 ## Makes the forest step by step, so the bar moves and the window never looks frozen.
 func _grow() -> void:

@@ -69,7 +69,12 @@ void vertex() {
 float scatter(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
 void fragment() {
 	vec3 col; float a = 1.0;
-	float g = texture(grain, UV * 2.3 + own.z * 7.0).r;
+	vec2 on_leaf = UV;
+#ifdef PAINTED
+	// a blade is much longer than wide: without this its freckles turn into long threads, like cloth
+	if (UV.x > 18.0) on_leaf = vec2((UV.x - 20.0) * 0.32, UV.y * 0.95 - abs(UV.x - 20.0) * 0.11);
+#endif
+	float g = texture(grain, on_leaf * 2.3 + own.z * 7.0).r;
 #ifdef PAINTED
 	col = paint * (0.76 + 0.48 * g);
 #ifndef FAR
@@ -103,7 +108,7 @@ void fragment() {
 #else
 	// few plants are eaten, and those only here and there
 	float eaten = max(0.0, own.y - 0.30);
-	float bite = texture(grain, UV * 5.3 + own.z * 3.0).r;
+	float bite = texture(grain, on_leaf * 5.3 + own.z * 3.0).r;
 	float hole = smoothstep(0.90 - eaten * 0.30, 0.91 - eaten * 0.30, bite) * step(0.001, eaten);
 	float rim = smoothstep(0.86 - eaten * 0.30, 0.90 - eaten * 0.30, bite) * step(0.001, eaten);
 	vec3 fresh = col * mix(vec3(0.84, 1.0, 0.82), vec3(1.10, 1.05, 0.88), own.w);
