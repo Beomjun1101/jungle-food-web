@@ -26,14 +26,14 @@ func _init(world_seed: int) -> void:
 func _bank(x: float, z: float) -> float:
 	var river := absf(_river.get_noise_2d(x, z)) / 0.0011
 	var creek := absf(_creek.get_noise_2d(x, z)) / 0.0042
-	return minf(smoothstep(12.0, 80.0, river), smoothstep(1.6, 26.0, creek))
+	return minf(smoothstep(5.0, 44.0, river), smoothstep(1.6, 26.0, creek))
 
 func height(x: float, z: float) -> float:
 	var low := smoothstep(-0.15, 0.45, _low.get_noise_2d(x, z))  # 1 = flooded forest
 	var dry := lerpf(3.4, 0.75, low) + _hills.get_noise_2d(x, z) * lerpf(3.2, 0.5, low)
 	dry = maxf(dry, 0.35) + _bumps.get_noise_2d(x, z) * 0.28 + _bumps.get_noise_2d(x * 4.3, z * 4.3) * 0.07
 	var b := _bank(x, z)
-	var bed := lerpf(-2.2, -0.55, smoothstep(24.0, 60.0, absf(_river.get_noise_2d(x, z)) / 0.0011))
+	var bed := lerpf(-2.2, -0.55, smoothstep(16.0, 44.0, absf(_river.get_noise_2d(x, z)) / 0.0011))
 	return lerpf(bed + _bumps.get_noise_2d(z, x) * 0.12, dry, b)
 
 func normal(x: float, z: float) -> Vector3:

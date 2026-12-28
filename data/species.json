@@ -1,0 +1,3836 @@
+{
+"version": 1,
+"species": [
+{
+"id": "paspalum_conjugatum",
+"group": "grass",
+"name": "Bitter grass",
+"sci": "Paspalum conjugatum",
+"difference": "Creeps along the ground and roots at every joint",
+"h": 0.35,
+"w": 0.7,
+"hue": 0.25,
+"n": 2.0
+},
+{
+"id": "axonopus_compressus",
+"group": "grass",
+"name": "Carpet grass",
+"sci": "Axonopus compressus",
+"difference": "Short, wide blades that stand up to grazing",
+"h": 0.18,
+"w": 1.3,
+"hue": 0.27,
+"n": 2.0
+},
+{
+"id": "olyra_latifolia",
+"group": "grass",
+"name": "Broad-leaf forest grass",
+"sci": "Olyra latifolia",
+"difference": "Looks like a small bamboo and grows in deep shade",
+"h": 1.1,
+"w": 2.4,
+"hue": 0.29,
+"n": 1.0
+},
+{
+"id": "pariana_radiciflora",
+"group": "grass",
+"name": "Shade bamboo grass",
+"sci": "Pariana radiciflora",
+"difference": "Flowers at ground level and attracts insects, unlike most grasses",
+"h": 0.45,
+"w": 2.6,
+"hue": 0.31,
+"n": 1.0
+},
+{
+"id": "gynerium_sagittatum",
+"group": "grass",
+"name": "Giant cut grass",
+"sci": "Gynerium sagittatum",
+"difference": "Riverbank cane with feathery plumes",
+"h": 2.6,
+"w": 1.8,
+"hue": 0.23,
+"n": 0.5
+},
+{
+"id": "paspalum_repens",
+"group": "grass",
+"name": "Floating meadow grass",
+"sci": "Paspalum repens",
+"difference": "Its hollow stems float when the river rises",
+"h": 0.6,
+"w": 1.0,
+"hue": 0.26,
+"n": 1.0
+},
+{
+"id": "guadua_weberbaueri",
+"group": "grass",
+"name": "Thorny bamboo",
+"sci": "Guadua weberbaueri",
+"difference": "Woody giant that flowers once and then dies",
+"h": 3.0,
+"w": 1.6,
+"hue": 0.24,
+"n": 0.4
+},
+{
+"id": "scleria_secans",
+"group": "grass",
+"name": "Razor sedge",
+"sci": "Scleria secans",
+"difference": "Leaf edges cut skin like a blade",
+"h": 0.9,
+"w": 0.8,
+"hue": 0.28,
+"n": 1.0
+},
+{
+"id": "cyperus_odoratus",
+"group": "grass",
+"name": "Flat sedge",
+"sci": "Cyperus odoratus",
+"difference": "Triangular stem with star-shaped seed heads",
+"h": 0.7,
+"w": 0.9,
+"hue": 0.22,
+"n": 1.0
+},
+{
+"id": "oryza_glumaepatula",
+"group": "grass",
+"name": "Wild rice",
+"sci": "Oryza glumaepatula",
+"difference": "A relative of our rice that grows in flooded margins",
+"h": 1.2,
+"w": 1.0,
+"hue": 0.24,
+"n": 0.7
+},
+{
+"id": "lasiacis_ligulata",
+"group": "grass",
+"name": "Hanging panic grass",
+"sci": "Lasiacis ligulata",
+"difference": "Climbs over shrubs and has black, oily seeds birds eat",
+"h": 1.6,
+"w": 1.5,
+"hue": 0.3,
+"n": 1.0
+},
+{
+"id": "dieffenbachia_seguine",
+"group": "leaves",
+"name": "Dumb cane",
+"sci": "Dieffenbachia seguine",
+"difference": "Needle-like crystals burn the mouth of anything that chews it",
+"h": 1.0,
+"hue": 0.3,
+"n": 1.0
+},
+{
+"id": "monstera_adansonii",
+"group": "leaves",
+"name": "Swiss cheese plant",
+"sci": "Monstera adansonii",
+"difference": "Its leaves grow with natural holes",
+"h": 1.4,
+"hue": 0.31,
+"n": 1.0
+},
+{
+"id": "goeppertia_lutea",
+"group": "leaves",
+"name": "Prayer plant",
+"sci": "Goeppertia lutea",
+"difference": "Leaves fold upward at night",
+"h": 1.8,
+"hue": 0.29,
+"n": 1.0
+},
+{
+"id": "goeppertia_orbifolia",
+"group": "leaves",
+"name": "Round-leaf calathea",
+"sci": "Goeppertia orbifolia",
+"difference": "Striped round leaves for catching dim light",
+"h": 0.6,
+"hue": 0.33,
+"n": 1.0
+},
+{
+"id": "syngonium_podophyllum",
+"group": "leaves",
+"name": "Arrowhead vine",
+"sci": "Syngonium podophyllum",
+"difference": "Changes its leaf shape as it climbs",
+"h": 0.8,
+"hue": 0.31,
+"n": 1.0
+},
+{
+"id": "piper_aduncum",
+"group": "leaves",
+"name": "Ant plant",
+"sci": "Piper aduncum",
+"difference": "Bats eat its candle-like fruit and spread the seeds",
+"h": 2.5,
+"hue": 0.27,
+"n": 1.0
+},
+{
+"id": "anthurium_clavigerum",
+"group": "leaves",
+"name": "Pothos-leaf anthurium",
+"sci": "Anthurium clavigerum",
+"difference": "Huge leaves divided like fingers",
+"h": 1.5,
+"hue": 0.3,
+"n": 1.0
+},
+{
+"id": "anthurium_ernestii",
+"group": "leaves",
+"name": "Bird's nest anthurium",
+"sci": "Anthurium ernestii",
+"difference": "Its leaf basket catches falling litter and feeds itself",
+"h": 0.9,
+"hue": 0.29,
+"n": 1.0
+},
+{
+"id": "cyathea_microdonta",
+"group": "leaves",
+"name": "Tree fern",
+"sci": "Cyathea microdonta",
+"difference": "A tree-sized fern from an ancient family",
+"h": 3.5,
+"hue": 0.26,
+"n": 0.6
+},
+{
+"id": "adiantum_latifolium",
+"group": "leaves",
+"name": "Maidenhair fern",
+"sci": "Adiantum latifolium",
+"difference": "Water rolls off without wetting the leaves",
+"h": 0.45,
+"hue": 0.27,
+"n": 2.0
+},
+{
+"id": "selaginella_exaltata",
+"group": "leaves",
+"name": "Spikemoss",
+"sci": "Selaginella exaltata",
+"difference": "Not a moss but a relative of early land plants",
+"h": 0.6,
+"hue": 0.36,
+"n": 1.0
+},
+{
+"id": "duroia_hirsuta",
+"group": "leaves",
+"name": "Devil's garden tree",
+"sci": "Duroia hirsuta",
+"difference": "Ants living inside it poison all other plants nearby",
+"h": 4.0,
+"hue": 0.28,
+"n": 0.5
+},
+{
+"id": "miconia_crenata",
+"group": "leaves",
+"name": "Glory bush",
+"sci": "Miconia crenata",
+"difference": "Hairy leaves with deep parallel veins",
+"h": 1.8,
+"hue": 0.27,
+"n": 1.0
+},
+{
+"id": "renealmia_alpinia",
+"group": "leaves",
+"name": "Mardi gras ginger",
+"sci": "Renealmia alpinia",
+"difference": "Smells of ginger, and its fruit grows at the base",
+"h": 2.5,
+"hue": 0.28,
+"n": 1.0
+},
+{
+"id": "pachira_aquatica",
+"group": "leaves",
+"name": "Money tree sapling",
+"sci": "Pachira aquatica",
+"difference": "Seeds float to new riverbanks",
+"h": 3.0,
+"hue": 0.28,
+"n": 1.5
+},
+{
+"id": "ceiba_pentandra",
+"group": "canopy",
+"name": "Kapok",
+"sci": "Ceiba pentandra",
+"difference": "A giant that rises above the rest, with roots like walls",
+"h": 45.0,
+"butt": 2.6,
+"r": 0.95,
+"hue": 0.27,
+"bark": "grey",
+"n": 0.5
+},
+{
+"id": "bertholletia_excelsa",
+"group": "canopy",
+"name": "Brazil nut tree",
+"sci": "Bertholletia excelsa",
+"difference": "Straight trunk. Only agoutis can easily open its heavy fruit",
+"h": 42.0,
+"butt": 0.2,
+"r": 0.8,
+"hue": 0.26,
+"bark": "dark",
+"n": 0.6
+},
+{
+"id": "hevea_brasiliensis",
+"group": "canopy",
+"name": "Rubber tree",
+"sci": "Hevea brasiliensis",
+"difference": "White latex traps the insects that bite it",
+"h": 27.0,
+"butt": 0.15,
+"r": 0.35,
+"hue": 0.28,
+"bark": "grey",
+"n": 1.0
+},
+{
+"id": "cecropia_sciadophylla",
+"group": "canopy",
+"name": "Trumpet tree",
+"sci": "Cecropia sciadophylla",
+"difference": "Hollow stems. Ants live in many of its relatives",
+"h": 15.0,
+"butt": 0.1,
+"r": 0.14,
+"hue": 0.24,
+"bark": "pale",
+"n": 1.6
+},
+{
+"id": "swietenia_macrophylla",
+"group": "canopy",
+"name": "Big-leaf mahogany",
+"sci": "Swietenia macrophylla",
+"difference": "Prized wood has made it rare",
+"h": 36.0,
+"butt": 1.4,
+"r": 0.65,
+"hue": 0.27,
+"bark": "red",
+"n": 0.4
+},
+{
+"id": "socratea_exorrhiza",
+"group": "canopy",
+"name": "Walking palm",
+"sci": "Socratea exorrhiza",
+"difference": "Stands on tall stilt roots",
+"h": 16.0,
+"butt": 0.0,
+"r": 0.08,
+"hue": 0.25,
+"palm": 1.0,
+"stilt": 1.0,
+"n": 1.0
+},
+{
+"id": "ficus_nymphaeifolia",
+"group": "canopy",
+"name": "Strangler fig",
+"sci": "Ficus nymphaeifolia",
+"difference": "Starts on another tree and slowly wraps it",
+"h": 30.0,
+"butt": 1.6,
+"r": 0.7,
+"hue": 0.3,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "calycophyllum_spruceanum",
+"group": "canopy",
+"name": "Capirona",
+"sci": "Calycophyllum spruceanum",
+"difference": "Sheds its bark and stays smooth as metal",
+"h": 28.0,
+"butt": 0.1,
+"r": 0.32,
+"hue": 0.25,
+"bark": "green",
+"n": 1.0
+},
+{
+"id": "handroanthus_impetiginosus",
+"group": "canopy",
+"name": "Pink trumpet tree",
+"sci": "Handroanthus impetiginosus",
+"difference": "Drops its leaves and turns fully pink",
+"h": 28.0,
+"butt": 0.3,
+"r": 0.4,
+"hue": 0.24,
+"bark": "dark",
+"flower": "pink",
+"n": 0.6
+},
+{
+"id": "ochroma_pyramidale",
+"group": "canopy",
+"name": "Balsa",
+"sci": "Ochroma pyramidale",
+"difference": "Fast growing, with some of the lightest wood on Earth",
+"h": 20.0,
+"butt": 0.3,
+"r": 0.3,
+"hue": 0.25,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "couroupita_guianensis",
+"group": "canopy",
+"name": "Cannonball tree",
+"sci": "Couroupita guianensis",
+"difference": "Heavy round fruit hangs straight from the trunk",
+"h": 30.0,
+"butt": 0.4,
+"r": 0.45,
+"hue": 0.28,
+"bark": "dark",
+"n": 1.0
+},
+{
+"id": "croton_lechleri",
+"group": "canopy",
+"name": "Dragon's blood tree",
+"sci": "Croton lechleri",
+"difference": "Bleeds a dark red sap that seals wounds",
+"h": 17.0,
+"butt": 0.1,
+"r": 0.22,
+"hue": 0.22,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "copaifera_langsdorffii",
+"group": "canopy",
+"name": "Copaiba",
+"sci": "Copaifera langsdorffii",
+"difference": "Holds oily resin in its trunk",
+"h": 30.0,
+"butt": 0.2,
+"r": 0.45,
+"hue": 0.28,
+"bark": "red",
+"n": 1.0
+},
+{
+"id": "dipteryx_odorata",
+"group": "canopy",
+"name": "Tonka bean tree",
+"sci": "Dipteryx odorata",
+"difference": "Sweet-smelling seeds feed bats and rodents",
+"h": 32.0,
+"butt": 1.0,
+"r": 0.5,
+"hue": 0.27,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "dinizia_excelsa",
+"group": "canopy",
+"name": "Angelim",
+"sci": "Dinizia excelsa",
+"difference": "The tallest known tree of the Amazon, over 80 metres",
+"h": 55.0,
+"butt": 1.5,
+"r": 0.9,
+"hue": 0.26,
+"bark": "red",
+"n": 0.3
+},
+{
+"id": "carapa_guianensis",
+"group": "canopy",
+"name": "Andiroba",
+"sci": "Carapa guianensis",
+"difference": "Bitter seed oil keeps insects away",
+"h": 28.0,
+"butt": 0.9,
+"r": 0.42,
+"hue": 0.29,
+"bark": "grey",
+"n": 1.0
+},
+{
+"id": "virola_surinamensis",
+"group": "canopy",
+"name": "Virola",
+"sci": "Virola surinamensis",
+"difference": "Toucans swallow its red-coated seeds",
+"h": 30.0,
+"butt": 1.1,
+"r": 0.4,
+"hue": 0.27,
+"bark": "red",
+"n": 1.0
+},
+{
+"id": "inga_edulis",
+"group": "canopy",
+"name": "Inga",
+"sci": "Inga edulis",
+"difference": "Feeds ants with nectar on its leaves, and they guard it",
+"h": 17.0,
+"butt": 0.2,
+"r": 0.25,
+"hue": 0.29,
+"bark": "grey",
+"n": 1.5
+},
+{
+"id": "protium_heptaphyllum",
+"group": "canopy",
+"name": "Breu tree",
+"sci": "Protium heptaphyllum",
+"difference": "Resin smells like incense",
+"h": 19.0,
+"butt": 0.4,
+"r": 0.25,
+"hue": 0.28,
+"bark": "grey",
+"n": 1.4
+},
+{
+"id": "eschweilera_coriacea",
+"group": "canopy",
+"name": "Matamata",
+"sci": "Eschweilera coriacea",
+"difference": "One of the most common trees in the Amazon",
+"h": 28.0,
+"butt": 0.6,
+"r": 0.38,
+"hue": 0.3,
+"bark": "dark",
+"n": 1.7
+},
+{
+"id": "minquartia_guianensis",
+"group": "canopy",
+"name": "Acariquara",
+"sci": "Minquartia guianensis",
+"difference": "Trunk full of deep holes. The wood hardly rots",
+"h": 24.0,
+"butt": 0.5,
+"r": 0.3,
+"hue": 0.28,
+"bark": "grey",
+"n": 1.0
+},
+{
+"id": "hura_crepitans",
+"group": "canopy",
+"name": "Sandbox tree",
+"sci": "Hura crepitans",
+"difference": "Covered in spikes. Fruit explodes and shoots out seeds",
+"h": 34.0,
+"butt": 0.6,
+"r": 0.6,
+"hue": 0.27,
+"bark": "grey",
+"n": 0.7
+},
+{
+"id": "triplaris_americana",
+"group": "canopy",
+"name": "Ant tree",
+"sci": "Triplaris americana",
+"difference": "Fierce stinging ants live inside",
+"h": 18.0,
+"butt": 0.1,
+"r": 0.18,
+"hue": 0.26,
+"bark": "pale",
+"flower": "red",
+"n": 1.0
+},
+{
+"id": "hymenaea_courbaril",
+"group": "canopy",
+"name": "Jatoba",
+"sci": "Hymenaea courbaril",
+"difference": "Its fossil resin becomes amber",
+"h": 34.0,
+"butt": 0.4,
+"r": 0.6,
+"hue": 0.27,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "symphonia_globulifera",
+"group": "canopy",
+"name": "Ucuuba swamp tree",
+"sci": "Symphonia globulifera",
+"difference": "Breathing roots stand out of flooded soil",
+"h": 26.0,
+"butt": 0.5,
+"r": 0.35,
+"hue": 0.29,
+"bark": "dark",
+"flower": "red",
+"n": 1.0
+},
+{
+"id": "euterpe_precatoria",
+"group": "treefruit",
+"name": "Acai palm",
+"sci": "Euterpe precatoria",
+"difference": "Dark fruit feeds dozens of birds and mammals",
+"h": 18.0,
+"r": 0.07,
+"palm": 1.0,
+"hue": 0.27,
+"n": 2.0
+},
+{
+"id": "mauritia_flexuosa",
+"group": "treefruit",
+"name": "Aguaje palm",
+"sci": "Mauritia flexuosa",
+"difference": "Swamp palm. Macaws nest in its dead trunks",
+"h": 22.0,
+"r": 0.17,
+"palm": 1.0,
+"fan": 1.0,
+"hue": 0.25,
+"n": 1.0
+},
+{
+"id": "bactris_gasipaes",
+"group": "treefruit",
+"name": "Peach palm",
+"sci": "Bactris gasipaes",
+"difference": "Trunk ringed with black spines",
+"h": 13.0,
+"r": 0.08,
+"palm": 1.0,
+"hue": 0.26,
+"n": 1.0
+},
+{
+"id": "oenocarpus_bataua",
+"group": "treefruit",
+"name": "Ungurahui palm",
+"sci": "Oenocarpus bataua",
+"difference": "Oily purple fruit loved by toucans",
+"h": 19.0,
+"r": 0.12,
+"palm": 1.0,
+"hue": 0.27,
+"n": 1.0
+},
+{
+"id": "astrocaryum_murumuru",
+"group": "treefruit",
+"name": "Murumuru palm",
+"sci": "Astrocaryum murumuru",
+"difference": "Spines everywhere. Peccaries still crack its nuts",
+"h": 9.0,
+"r": 0.11,
+"palm": 1.0,
+"hue": 0.28,
+"n": 1.5
+},
+{
+"id": "pourouma_cecropiifolia",
+"group": "treefruit",
+"name": "Amazon grape",
+"sci": "Pourouma cecropiifolia",
+"difference": "Grape-like fruit for monkeys",
+"h": 15.0,
+"r": 0.2,
+"hue": 0.25,
+"bark": "grey",
+"n": 1.0
+},
+{
+"id": "theobroma_cacao",
+"group": "treefruit",
+"name": "Wild cacao",
+"sci": "Theobroma cacao",
+"difference": "The source of chocolate. Fruit grows on the trunk",
+"h": 7.0,
+"r": 0.1,
+"hue": 0.3,
+"bark": "dark",
+"n": 1.0
+},
+{
+"id": "theobroma_grandiflorum",
+"group": "treefruit",
+"name": "Cupuacu",
+"sci": "Theobroma grandiflorum",
+"difference": "Large, furry, strongly scented fruit",
+"h": 9.0,
+"r": 0.12,
+"hue": 0.29,
+"bark": "dark",
+"n": 1.0
+},
+{
+"id": "spondias_mombin",
+"group": "treefruit",
+"name": "Hog plum",
+"sci": "Spondias mombin",
+"difference": "Yellow fruit falls in heaps for tapirs and deer",
+"h": 24.0,
+"r": 0.35,
+"butt": 0.5,
+"hue": 0.26,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "ficus_insipida",
+"group": "treefruit",
+"name": "Red fig",
+"sci": "Ficus insipida",
+"difference": "Riverside fig that fish and bats depend on",
+"h": 30.0,
+"r": 0.6,
+"butt": 1.6,
+"hue": 0.28,
+"bark": "pale",
+"n": 1.0
+},
+{
+"id": "pouteria_caimito",
+"group": "treefruit",
+"name": "Abiu",
+"sci": "Pouteria caimito",
+"difference": "Sweet fruit with sticky milk",
+"h": 17.0,
+"r": 0.22,
+"hue": 0.3,
+"bark": "dark",
+"n": 1.0
+},
+{
+"id": "annona_montana",
+"group": "treefruit",
+"name": "Mountain soursop",
+"sci": "Annona montana",
+"difference": "Spiny green fruit pollinated by beetles",
+"h": 9.0,
+"r": 0.12,
+"hue": 0.29,
+"bark": "grey",
+"n": 1.0
+},
+{
+"id": "bertholletia_excelsa_(seed)",
+"group": "fruit",
+"name": "Brazil nuts",
+"sci": "Bertholletia excelsa (seed)",
+"difference": "Buried by agoutis. Forgotten ones become giants",
+"size": 1.4,
+"hue": 0.06,
+"n": 1.0
+},
+{
+"id": "ficus_(fruit)",
+"group": "fruit",
+"name": "Fallen figs",
+"sci": "Ficus (fruit)",
+"difference": "Soft, sugary and eaten within hours",
+"size": 0.8,
+"hue": 0.02,
+"n": 1.6
+},
+{
+"id": "mauritia_flexuosa_(fruit)",
+"group": "fruit",
+"name": "Aguaje fruit",
+"sci": "Mauritia flexuosa (fruit)",
+"difference": "Red scales like a snake's skin",
+"size": 1.1,
+"hue": 0.03,
+"n": 1.0
+},
+{
+"id": "spondias_mombin_(fruit)",
+"group": "fruit",
+"name": "Hog plums",
+"sci": "Spondias mombin (fruit)",
+"difference": "Sour, yellow, and full of beetle larvae",
+"size": 0.9,
+"hue": 0.12,
+"n": 1.0
+},
+{
+"id": "astrocaryum_aculeatum",
+"group": "fruit",
+"name": "Tucuma nuts",
+"sci": "Astrocaryum aculeatum",
+"difference": "So hard that only strong jaws open it",
+"size": 1.0,
+"hue": 0.09,
+"n": 1.0
+},
+{
+"id": "hevea_brasiliensis_(seed)",
+"group": "fruit",
+"name": "Rubber seeds",
+"sci": "Hevea brasiliensis (seed)",
+"difference": "Pops from the tree into the water, where fish wait",
+"size": 0.8,
+"hue": 0.07,
+"n": 1.0
+},
+{
+"id": "chrysophyllum_cainito",
+"group": "fruit",
+"name": "Star apple",
+"sci": "Chrysophyllum cainito",
+"difference": "Purple fruit with a star inside",
+"size": 1.2,
+"hue": 0.82,
+"n": 1.0
+},
+{
+"id": "lecythis_pisonis",
+"group": "fruit",
+"name": "Sapucaia nuts",
+"sci": "Lecythis pisonis",
+"difference": "Grow in a woody pot with a lid that falls off",
+"size": 1.3,
+"hue": 0.06,
+"n": 1.0
+},
+{
+"id": "heliconia_rostrata",
+"group": "flowers",
+"name": "Lobster claw",
+"sci": "Heliconia rostrata",
+"difference": "Hanging red and yellow flowers for hummingbirds",
+"h": 2.2,
+"hue": 0.0,
+"n": 1.0
+},
+{
+"id": "heliconia_bihai",
+"group": "flowers",
+"name": "False bird of paradise",
+"sci": "Heliconia bihai",
+"difference": "Holds pools of water where larvae live",
+"h": 2.6,
+"hue": 0.03,
+"n": 1.0
+},
+{
+"id": "palicourea_elata",
+"group": "flowers",
+"name": "Hot lips",
+"sci": "Palicourea elata",
+"difference": "Two red leaves look like painted lips",
+"h": 1.8,
+"hue": 0.99,
+"n": 1.0
+},
+{
+"id": "passiflora_coccinea",
+"group": "flowers",
+"name": "Red passionflower",
+"sci": "Passiflora coccinea",
+"difference": "Caterpillars eat its leaves, so it grows fake butterfly eggs",
+"h": 2.0,
+"hue": 0.98,
+"n": 1.0
+},
+{
+"id": "aristolochia_gigantea",
+"group": "flowers",
+"name": "Giant pelican flower",
+"sci": "Aristolochia gigantea",
+"difference": "Smells rotten and traps flies for a night",
+"h": 2.4,
+"hue": 0.92,
+"n": 1.0
+},
+{
+"id": "cattleya_violacea",
+"group": "flowers",
+"name": "Cattleya orchid",
+"sci": "Cattleya violacea",
+"difference": "Lives on branches and never touches soil",
+"h": 0.4,
+"hue": 0.83,
+"n": 1.0
+},
+{
+"id": "vanilla_pompona",
+"group": "flowers",
+"name": "Vanilla orchid",
+"sci": "Vanilla pompona",
+"difference": "Its seed pods smell sweet when dried",
+"h": 1.5,
+"hue": 0.17,
+"n": 1.0
+},
+{
+"id": "coryanthes_speciosa",
+"group": "flowers",
+"name": "Bucket orchid",
+"sci": "Coryanthes speciosa",
+"difference": "Bees fall into its bucket and leave carrying pollen",
+"h": 0.5,
+"hue": 0.12,
+"n": 1.0
+},
+{
+"id": "aechmea_bromeliifolia",
+"group": "flowers",
+"name": "Tank bromeliad",
+"sci": "Aechmea bromeliifolia",
+"difference": "Its cup of rainwater is home to frogs",
+"h": 0.6,
+"hue": 0.14,
+"n": 1.5
+},
+{
+"id": "lutheria_splendens",
+"group": "flowers",
+"name": "Flaming sword bromeliad",
+"sci": "Lutheria splendens",
+"difference": "One tall red blade guides hummingbirds",
+"h": 0.6,
+"hue": 0.02,
+"n": 1.0
+},
+{
+"id": "costus_scaber",
+"group": "flowers",
+"name": "Jungle flame costus",
+"sci": "Costus scaber",
+"difference": "Leaves climb the stem in a spiral",
+"h": 1.6,
+"hue": 0.01,
+"n": 1.0
+},
+{
+"id": "brugmansia_suaveolens",
+"group": "flowers",
+"name": "Angel's trumpet",
+"sci": "Brugmansia suaveolens",
+"difference": "Opens at night for moths, and is very poisonous",
+"h": 2.5,
+"hue": 0.13,
+"n": 1.0
+},
+{
+"id": "combretum_rotundifolium",
+"group": "flowers",
+"name": "Monkey brush vine",
+"sci": "Combretum rotundifolium",
+"difference": "Orange brushes that parakeets drink from",
+"h": 2.5,
+"hue": 0.05,
+"n": 1.0
+},
+{
+"id": "pachystachys_coccinea",
+"group": "flowers",
+"name": "Scarlet ginger bush",
+"sci": "Pachystachys coccinea",
+"difference": "A red spike sized for a hummingbird's bill",
+"h": 1.8,
+"hue": 0.0,
+"n": 1.0
+},
+{
+"id": "victoria_amazonica",
+"group": "waterplants",
+"name": "Giant water lily",
+"sci": "Victoria amazonica",
+"difference": "Leaves over two metres wide hold up a child's weight",
+"size": 2.4,
+"hue": 0.28,
+"n": 1.0
+},
+{
+"id": "pontederia_crassipes",
+"group": "waterplants",
+"name": "Water hyacinth",
+"sci": "Pontederia crassipes",
+"difference": "Floats on air-filled stems",
+"size": 0.3,
+"hue": 0.3,
+"n": 1.6
+},
+{
+"id": "pistia_stratiotes",
+"group": "waterplants",
+"name": "Water lettuce",
+"sci": "Pistia stratiotes",
+"difference": "A floating rosette covered with fine hair",
+"size": 0.2,
+"hue": 0.25,
+"n": 1.5
+},
+{
+"id": "salvinia_auriculata",
+"group": "waterplants",
+"name": "Floating fern",
+"sci": "Salvinia auriculata",
+"difference": "Egg-beater hairs trap air and keep it dry",
+"size": 0.05,
+"hue": 0.27,
+"n": 2.0
+},
+{
+"id": "limnobium_laevigatum",
+"group": "waterplants",
+"name": "Water cabbage",
+"sci": "Limnobium laevigatum",
+"difference": "Spongy leaves float like small boats",
+"size": 0.08,
+"hue": 0.28,
+"n": 1.0
+},
+{
+"id": "cabomba_aquatica",
+"group": "waterplants",
+"name": "Fanwort",
+"sci": "Cabomba aquatica",
+"difference": "Fine underwater leaves shelter young fish",
+"size": 0.3,
+"hue": 0.24,
+"n": 1.0
+},
+{
+"id": "echinodorus_grisebachii",
+"group": "waterplants",
+"name": "Amazon sword plant",
+"sci": "Echinodorus grisebachii",
+"difference": "Lives both under and above water",
+"size": 0.4,
+"hue": 0.27,
+"n": 1.0
+},
+{
+"id": "azolla_filiculoides",
+"group": "waterplants",
+"name": "Mosquito fern",
+"sci": "Azolla filiculoides",
+"difference": "Takes nitrogen from the air with help from bacteria",
+"size": 0.02,
+"hue": 0.04,
+"n": 1.0
+},
+{
+"id": "pleurotus_djamor",
+"group": "fungi",
+"name": "Pink oyster mushroom",
+"sci": "Pleurotus djamor",
+"difference": "Breaks down dead logs and is bright pink",
+"hue": 0.97,
+"size": 1.2,
+"n": 1.0
+},
+{
+"id": "cookeina_speciosa",
+"group": "fungi",
+"name": "Cup fungus",
+"sci": "Cookeina speciosa",
+"difference": "A tiny orange cup that holds rain",
+"hue": 0.04,
+"size": 0.9,
+"n": 1.0
+},
+{
+"id": "phallus_indusiatus",
+"group": "fungi",
+"name": "Bridal veil stinkhorn",
+"sci": "Phallus indusiatus",
+"difference": "Grows a white lace skirt in a few hours and attracts flies",
+"hue": 0.15,
+"size": 1.8,
+"n": 0.5
+},
+{
+"id": "ophiocordyceps_camponoti-atricipis",
+"group": "fungi",
+"name": "Zombie-ant fungus",
+"sci": "Ophiocordyceps camponoti-atricipis",
+"difference": "Controls an ant's last walk, then grows from its body",
+"hue": 0.08,
+"size": 0.3,
+"n": 0.5
+},
+{
+"id": "trametes_versicolor",
+"group": "fungi",
+"name": "Turkey tail",
+"sci": "Trametes versicolor",
+"difference": "Striped shelves on dead wood",
+"hue": 0.09,
+"size": 1.3,
+"n": 1.0
+},
+{
+"id": "ramaria_cyanocephala",
+"group": "fungi",
+"name": "Coral fungus",
+"sci": "Ramaria cyanocephala",
+"difference": "Branches like coral, with blue tips",
+"hue": 0.6,
+"size": 1.1,
+"n": 1.0
+},
+{
+"id": "mycena_lacrimans",
+"group": "fungi",
+"name": "Glowing mushroom",
+"sci": "Mycena lacrimans",
+"difference": "Shines faint green in the dark",
+"hue": 0.28,
+"size": 0.5,
+"n": 0.5
+},
+{
+"id": "leucoagaricus_gongylophorus",
+"group": "fungi",
+"name": "Leafcutter's garden fungus",
+"sci": "Leucoagaricus gongylophorus",
+"difference": "Lives only where leafcutter ants farm it",
+"hue": 0.13,
+"size": 0.4,
+"n": 1.0
+},
+{
+"id": "marasmius_crinis-equi",
+"group": "fungi",
+"name": "Horsehair fungus",
+"sci": "Marasmius crinis-equi",
+"difference": "Black threads catch falling leaves like a net",
+"hue": 0.06,
+"size": 0.5,
+"n": 1.5
+},
+{
+"id": "leucocoprinus_birnbaumii",
+"group": "fungi",
+"name": "Yellow parasol",
+"sci": "Leucocoprinus birnbaumii",
+"difference": "Bright yellow, on rich litter",
+"hue": 0.16,
+"size": 0.9,
+"n": 1.0
+},
+{
+"id": "rhinodrilus_priollii",
+"group": "worms",
+"name": "Giant earthworm",
+"sci": "Rhinodrilus priollii",
+"difference": "Can grow about two metres long",
+"n": 0.4,
+"size": 6.0
+},
+{
+"id": "pontoscolex_corethrurus",
+"group": "worms",
+"name": "Tropical earthworm",
+"sci": "Pontoscolex corethrurus",
+"difference": "Survives where the forest is disturbed",
+"n": 2.0,
+"size": 1.0
+},
+{
+"id": "dichogaster_bolaui",
+"group": "worms",
+"name": "Litter worm",
+"sci": "Dichogaster bolaui",
+"difference": "Lives in leaf litter and rotten wood, even on trees",
+"size": 0.5,
+"n": 1.0
+},
+{
+"id": "atta_cephalotes",
+"group": "ants",
+"name": "Leafcutter ant",
+"sci": "Atta cephalotes",
+"difference": "Farms fungus on cut leaves in cities of millions",
+"n": 2.0,
+"size": 1.2
+},
+{
+"id": "atta_sexdens",
+"group": "ants",
+"name": "Hairy-headed leafcutter",
+"sci": "Atta sexdens",
+"difference": "Its queen can live for more than ten years",
+"n": 1.4,
+"size": 1.2
+},
+{
+"id": "paraponera_clavata",
+"group": "ants",
+"name": "Bullet ant",
+"sci": "Paraponera clavata",
+"difference": "Has one of the most painful stings of any insect",
+"n": 0.5,
+"size": 3.0
+},
+{
+"id": "odontomachus_bauri",
+"group": "ants",
+"name": "Trap-jaw ant",
+"sci": "Odontomachus bauri",
+"difference": "Its jaws snap shut faster than you can blink",
+"size": 1.4,
+"n": 1.0
+},
+{
+"id": "azteca_alfari",
+"group": "ants",
+"name": "Azteca ant",
+"sci": "Azteca alfari",
+"difference": "Lives inside cecropia trees and defends them",
+"n": 1.3,
+"size": 0.6
+},
+{
+"id": "myrmelachista_schumanni",
+"group": "ants",
+"name": "Lemon ant",
+"sci": "Myrmelachista schumanni",
+"difference": "Kills all plants except its home tree with acid",
+"size": 0.3,
+"n": 1.0
+},
+{
+"id": "cephalotes_atratus",
+"group": "ants",
+"name": "Turtle ant",
+"sci": "Cephalotes atratus",
+"difference": "Flat body glides back to the trunk if it falls",
+"size": 1.2,
+"n": 1.0
+},
+{
+"id": "dinoponera_gigantea",
+"group": "ants",
+"name": "Giant hunting ant",
+"sci": "Dinoponera gigantea",
+"difference": "Among the largest ants. Workers can take over as queen",
+"n": 0.4,
+"size": 3.5
+},
+{
+"id": "camponotus_femoratus",
+"group": "ants",
+"name": "Ant-garden ant",
+"sci": "Camponotus femoratus",
+"difference": "Plants gardens of flowers in the treetops",
+"n": 1.4,
+"size": 1.0
+},
+{
+"id": "pheidole_biconstricta",
+"group": "ants",
+"name": "Big-headed ant",
+"sci": "Pheidole biconstricta",
+"difference": "Soldiers crush seeds with oversized heads",
+"n": 2.0,
+"size": 0.4
+},
+{
+"id": "solenopsis_saevissima",
+"group": "ants",
+"name": "Fire ant",
+"sci": "Solenopsis saevissima",
+"difference": "Builds living rafts when floods come",
+"size": 0.5,
+"n": 1.0
+},
+{
+"id": "allomerus_decemarticulatus",
+"group": "ants",
+"name": "Flat-topped tree ant",
+"sci": "Allomerus decemarticulatus",
+"difference": "Builds traps with holes and ambushes big insects",
+"n": 0.6,
+"size": 0.2
+},
+{
+"id": "eciton_burchellii",
+"group": "armyants",
+"name": "Swarm-raiding army ant",
+"sci": "Eciton burchellii",
+"difference": "Raids in a wide carpet of hundreds of thousands",
+"n": 1.5,
+"size": 1.2
+},
+{
+"id": "eciton_hamatum",
+"group": "armyants",
+"name": "Hooked army ant",
+"sci": "Eciton hamatum",
+"difference": "Marches in thin columns and raids other ants' nests",
+"size": 1.2,
+"n": 1.0
+},
+{
+"id": "labidus_praedator",
+"group": "armyants",
+"name": "Blind army ant",
+"sci": "Labidus praedator",
+"difference": "Hunts mostly underground and appears after rain",
+"size": 0.8,
+"n": 1.0
+},
+{
+"id": "nasutitermes_corniger",
+"group": "termites",
+"name": "Tree-nest termite",
+"sci": "Nasutitermes corniger",
+"difference": "Soldiers spray glue from a pointed head",
+"n": 1.8
+},
+{
+"id": "cornitermes_cumulans",
+"group": "termites",
+"name": "Mound termite",
+"sci": "Cornitermes cumulans",
+"difference": "Hard mounds later become homes for many animals",
+"n": 1.0
+},
+{
+"id": "neocapritermes_taracua",
+"group": "termites",
+"name": "Snapping termite",
+"sci": "Neocapritermes taracua",
+"difference": "Old workers explode to protect the nest",
+"n": 0.6
+},
+{
+"id": "labiotermes_labralis",
+"group": "termites",
+"name": "Soil-eating termite",
+"sci": "Labiotermes labralis",
+"difference": "Eats soil and builds nests with thick walls",
+"n": 1.0
+},
+{
+"id": "scheloribates",
+"group": "mites",
+"name": "Alkaloid soil mite",
+"sci": "Scheloribates",
+"difference": "Makes a poison that dart frogs reuse",
+"n": 1.5
+},
+{
+"id": "galumna",
+"group": "mites",
+"name": "Armoured mite",
+"sci": "Galumna",
+"difference": "Rolls up its shell like a tiny armadillo",
+"n": 1.0
+},
+{
+"id": "sminthuridae",
+"group": "mites",
+"name": "Globular springtail",
+"sci": "Sminthuridae",
+"difference": "Leaps away with a spring under its body",
+"n": 1.3
+},
+{
+"id": "titanus_giganteus",
+"group": "beetles",
+"name": "Titan beetle",
+"sci": "Titanus giganteus",
+"difference": "One of the largest insects. Jaws can snap a pencil",
+"n": 0.2,
+"size": 8.0
+},
+{
+"id": "dynastes_hercules",
+"group": "beetles",
+"name": "Hercules beetle",
+"sci": "Dynastes hercules",
+"difference": "Males fight with horns longer than their body",
+"n": 0.4,
+"size": 6.0
+},
+{
+"id": "acrocinus_longimanus",
+"group": "beetles",
+"name": "Harlequin beetle",
+"sci": "Acrocinus longimanus",
+"difference": "Painted body, and front legs longer than itself",
+"n": 0.7,
+"size": 4.0
+},
+{
+"id": "oxysternon_conspicillatum",
+"group": "beetles",
+"name": "Rainbow scarab",
+"sci": "Oxysternon conspicillatum",
+"difference": "Shining dung beetle that buries droppings",
+"n": 1.4,
+"size": 1.5
+},
+{
+"id": "oxelytrum_discicolle",
+"group": "beetles",
+"name": "Carrion beetle",
+"sci": "Oxelytrum discicolle",
+"difference": "Finds a dead animal by smell within hours",
+"n": 1.2,
+"size": 1.2
+},
+{
+"id": "pyrophorus_noctilucus",
+"group": "beetles",
+"name": "Fire beetle",
+"sci": "Pyrophorus noctilucus",
+"difference": "Two green lights glow on its back",
+"n": 0.7,
+"size": 1.4
+},
+{
+"id": "rhynchophorus_palmarum",
+"group": "beetles",
+"name": "Palm weevil",
+"sci": "Rhynchophorus palmarum",
+"difference": "Its fat larvae live inside palm trunks",
+"n": 1.3,
+"size": 1.8
+},
+{
+"id": "stolas",
+"group": "beetles",
+"name": "Tortoise beetle",
+"sci": "Stolas",
+"difference": "Clear shell edges like a tiny turtle",
+"n": 1.0,
+"size": 0.6
+},
+{
+"id": "euchroma_giganteum",
+"group": "beetles",
+"name": "Jewel beetle",
+"sci": "Euchroma giganteum",
+"difference": "Metallic wings used in jewellery",
+"n": 0.7,
+"size": 3.0
+},
+{
+"id": "coelosis_biloba",
+"group": "beetles",
+"name": "Rhinoceros beetle",
+"sci": "Coelosis biloba",
+"difference": "Can push many times its own weight",
+"n": 0.8,
+"size": 2.0
+},
+{
+"id": "typophyllum",
+"group": "crickets",
+"name": "Leaf-mimic katydid",
+"sci": "Typophyllum",
+"difference": "Has fake veins and bite marks",
+"n": 1.2
+},
+{
+"id": "panacanthus_cuspidatus",
+"group": "crickets",
+"name": "Spiny devil katydid",
+"sci": "Panacanthus cuspidatus",
+"difference": "Covered with thorns",
+"n": 0.6
+},
+{
+"id": "pterochroza_ocellata",
+"group": "crickets",
+"name": "Peacock katydid",
+"sci": "Pterochroza ocellata",
+"difference": "Flashes two eyespots when attacked",
+"n": 0.7
+},
+{
+"id": "eumastacidae",
+"group": "crickets",
+"name": "Giant monkey grasshopper",
+"sci": "Eumastacidae",
+"difference": "Legs spread flat like a helicopter",
+"n": 1.0
+},
+{
+"id": "tropidacris_cristata",
+"group": "crickets",
+"name": "Giant grasshopper",
+"sci": "Tropidacris cristata",
+"difference": "Wings span more than a hand",
+"n": 0.6
+},
+{
+"id": "luzara",
+"group": "crickets",
+"name": "Forest cricket",
+"sci": "Luzara",
+"difference": "Sings through the night from the leaf litter",
+"n": 1.8
+},
+{
+"id": "morpho_menelaus",
+"group": "butterflies",
+"name": "Blue morpho",
+"sci": "Morpho menelaus",
+"difference": "Flashes blue, then vanishes when its wings close",
+"hue": 0.6,
+"size": 1.6,
+"n": 1.0
+},
+{
+"id": "caligo_idomeneus",
+"group": "butterflies",
+"name": "Owl butterfly",
+"sci": "Caligo idomeneus",
+"difference": "Eyespots like an owl. Flies at dusk",
+"hue": 0.08,
+"size": 1.7,
+"n": 1.0
+},
+{
+"id": "heliconius_melpomene",
+"group": "butterflies",
+"name": "Postman butterfly",
+"sci": "Heliconius melpomene",
+"difference": "Red warning colours mean it tastes bad",
+"hue": 0.0,
+"n": 1.3,
+"size": 0.8
+},
+{
+"id": "heliconius_sara",
+"group": "butterflies",
+"name": "Sara longwing",
+"sci": "Heliconius sara",
+"difference": "Caterpillars feed together on passion vines",
+"hue": 0.62,
+"size": 0.7,
+"n": 1.0
+},
+{
+"id": "haetera_piera",
+"group": "butterflies",
+"name": "Glasswing",
+"sci": "Haetera piera",
+"difference": "Clear wings make it nearly invisible",
+"hue": 0.1,
+"size": 0.7,
+"n": 1.0
+},
+{
+"id": "diaethria_clymena",
+"group": "butterflies",
+"name": "Eighty-eight",
+"sci": "Diaethria clymena",
+"difference": "A number 88 is painted on each wing",
+"hue": 0.0,
+"size": 0.5,
+"n": 1.0
+},
+{
+"id": "phoebis_sennae",
+"group": "butterflies",
+"name": "Sulphur butterfly",
+"sci": "Phoebis sennae",
+"difference": "Gathers in clouds on riverbanks to drink salt",
+"hue": 0.16,
+"n": 1.8,
+"size": 0.8
+},
+{
+"id": "urania_leilus",
+"group": "butterflies",
+"name": "Green urania moth",
+"sci": "Urania leilus",
+"difference": "A day-flying moth that migrates in thousands",
+"hue": 0.4,
+"size": 1.2,
+"n": 1.0
+},
+{
+"id": "thysania_agrippina",
+"group": "butterflies",
+"name": "White witch moth",
+"sci": "Thysania agrippina",
+"difference": "Has one of the widest wingspans of any insect",
+"hue": 0.1,
+"n": 0.3,
+"size": 3.0
+},
+{
+"id": "siproeta_stelenes",
+"group": "butterflies",
+"name": "Malachite",
+"sci": "Siproeta stelenes",
+"difference": "Green wings like jade",
+"hue": 0.33,
+"size": 1.0,
+"n": 1.0
+},
+{
+"id": "hamadryas_feronia",
+"group": "butterflies",
+"name": "Cracker butterfly",
+"sci": "Hamadryas feronia",
+"difference": "Males make a crackling sound in flight",
+"hue": 0.55,
+"size": 0.9,
+"n": 1.0
+},
+{
+"id": "consul_fabius",
+"group": "butterflies",
+"name": "Zebra-striped leafwing",
+"sci": "Consul fabius",
+"difference": "Looks like a dead leaf at rest",
+"hue": 0.07,
+"size": 0.9,
+"n": 1.0
+},
+{
+"id": "euglossa_imperialis",
+"group": "bees",
+"name": "Orchid bee",
+"sci": "Euglossa imperialis",
+"difference": "Metallic green males collect perfume from orchids",
+"hue": 0.4,
+"n": 1.2
+},
+{
+"id": "melipona_seminigra",
+"group": "bees",
+"name": "Stingless bee",
+"sci": "Melipona seminigra",
+"difference": "Cannot sting, and makes sour honey",
+"hue": 0.1,
+"n": 1.6
+},
+{
+"id": "xylocopa_frontalis",
+"group": "bees",
+"name": "Giant carpenter bee",
+"sci": "Xylocopa frontalis",
+"difference": "Strong enough to open Brazil nut flowers",
+"hue": 0.08,
+"n": 1.0
+},
+{
+"id": "tetragonisca_angustula",
+"group": "bees",
+"name": "Little angel bee",
+"sci": "Tetragonisca angustula",
+"difference": "Builds a wax tube as its front door",
+"hue": 0.12,
+"n": 1.5
+},
+{
+"id": "trigona_hypogea",
+"group": "bees",
+"name": "Vulture bee",
+"sci": "Trigona hypogea",
+"difference": "Eats dead meat instead of pollen",
+"hue": 0.05,
+"n": 0.4
+},
+{
+"id": "eulaema_meriana",
+"group": "bees",
+"name": "Black orchid bee",
+"sci": "Eulaema meriana",
+"difference": "Buzzes long distances between rare orchids",
+"hue": 0.09,
+"n": 1.0
+},
+{
+"id": "haemagogus_janthinomys",
+"group": "flies",
+"name": "Forest mosquito",
+"sci": "Haemagogus janthinomys",
+"difference": "Shines blue and bites by day in the canopy",
+"n": 1.2
+},
+{
+"id": "anopheles_darlingi",
+"group": "flies",
+"name": "Night mosquito",
+"sci": "Anopheles darlingi",
+"difference": "Bites at night near slow water",
+"n": 1.3
+},
+{
+"id": "tabanus",
+"group": "flies",
+"name": "Horsefly",
+"sci": "Tabanus",
+"difference": "Its bite cuts, and tapirs dive to escape it",
+"n": 1.0
+},
+{
+"id": "ornidia_obesa",
+"group": "flies",
+"name": "Hoverfly",
+"sci": "Ornidia obesa",
+"difference": "A green fly that visits flowers",
+"n": 1.0
+},
+{
+"id": "lutzomyia",
+"group": "flies",
+"name": "Sand fly",
+"sci": "Lutzomyia",
+"difference": "Tiny, silent and active at dusk",
+"n": 1.0
+},
+{
+"id": "theraphosa_blondi",
+"group": "spiders",
+"name": "Goliath birdeater",
+"sci": "Theraphosa blondi",
+"difference": "Throws itching hairs, and hisses",
+"n": 0.5,
+"size": 5.0
+},
+{
+"id": "avicularia_avicularia",
+"group": "spiders",
+"name": "Pink-toed tarantula",
+"sci": "Avicularia avicularia",
+"difference": "Lives in trees with pink feet",
+"n": 1.0,
+"size": 3.0
+},
+{
+"id": "trichonephila_clavipes",
+"group": "spiders",
+"name": "Golden silk orb-weaver",
+"sci": "Trichonephila clavipes",
+"difference": "Weaves golden webs strong enough to stop small birds",
+"n": 1.2,
+"size": 2.0
+},
+{
+"id": "phoneutria_reidyi",
+"group": "spiders",
+"name": "Wandering spider",
+"sci": "Phoneutria reidyi",
+"difference": "Hunts on foot at night with powerful venom",
+"n": 0.7,
+"size": 2.5
+},
+{
+"id": "anelosimus_eximius",
+"group": "spiders",
+"name": "Social spider",
+"sci": "Anelosimus eximius",
+"difference": "Thousands share one web, metres long",
+"n": 1.3,
+"size": 0.4
+},
+{
+"id": "cyclosa",
+"group": "spiders",
+"name": "Decoy spider",
+"sci": "Cyclosa",
+"difference": "Builds a false spider from debris",
+"n": 0.8,
+"size": 0.3
+},
+{
+"id": "tityus_obscurus",
+"group": "spiders",
+"name": "Black Amazon scorpion",
+"sci": "Tityus obscurus",
+"difference": "Glows blue-green in ultraviolet light",
+"n": 0.7,
+"size": 2.5
+},
+{
+"id": "heterophrynus_longicornis",
+"group": "spiders",
+"name": "Whip spider",
+"sci": "Heterophrynus longicornis",
+"difference": "Harmless, with feelers far longer than its body",
+"n": 0.7,
+"size": 2.5
+},
+{
+"id": "scolopendra_gigantea",
+"group": "spiders",
+"name": "Giant centipede",
+"sci": "Scolopendra gigantea",
+"difference": "Can climb cave walls and catch bats",
+"n": 0.4,
+"size": 4.0
+},
+{
+"id": "lethocerus_maximus",
+"group": "aquatic",
+"name": "Giant water bug",
+"sci": "Lethocerus maximus",
+"difference": "Catches fish with folding front legs",
+"n": 0.6,
+"size": 3.0
+},
+{
+"id": "mecistogaster_linearis",
+"group": "aquatic",
+"name": "Helicopter damselfly",
+"sci": "Mecistogaster linearis",
+"difference": "Plucks spiders from their webs",
+"n": 0.8,
+"size": 2.0
+},
+{
+"id": "gyretes",
+"group": "aquatic",
+"name": "Whirligig beetle",
+"sci": "Gyretes",
+"difference": "Two pairs of eyes see above and below water",
+"n": 1.4,
+"size": 0.4
+},
+{
+"id": "rheumatobates",
+"group": "aquatic",
+"name": "Water strider",
+"sci": "Rheumatobates",
+"difference": "Walks on the surface of the water",
+"n": 1.5,
+"size": 0.3
+},
+{
+"id": "campsurus",
+"group": "aquatic",
+"name": "Mayfly",
+"sci": "Campsurus",
+"difference": "Adults live for only hours",
+"n": 1.5,
+"size": 0.5
+},
+{
+"id": "pomacea_maculata",
+"group": "snails",
+"name": "Apple snail",
+"sci": "Pomacea maculata",
+"difference": "Lays pink eggs above the waterline",
+"n": 1.4
+},
+{
+"id": "biomphalaria",
+"group": "snails",
+"name": "Ramshorn snail",
+"sci": "Biomphalaria",
+"difference": "Flat coiled shell",
+"n": 1.0
+},
+{
+"id": "megalobulimus",
+"group": "snails",
+"name": "Giant land snail",
+"sci": "Megalobulimus",
+"difference": "Lives on land and lays eggs like a small bird's",
+"n": 0.7
+},
+{
+"id": "fredius_denticulatus",
+"group": "crabs",
+"name": "Forest crab",
+"sci": "Fredius denticulatus",
+"difference": "Walks on land on rainy nights",
+"n": 1.0
+},
+{
+"id": "dilocarcinus_pagei",
+"group": "crabs",
+"name": "River crab",
+"sci": "Dilocarcinus pagei",
+"difference": "Red shell, and hides among floating plants",
+"n": 1.3
+},
+{
+"id": "macrobrachium_amazonicum",
+"group": "crabs",
+"name": "Amazon river prawn",
+"sci": "Macrobrachium amazonicum",
+"difference": "Grazes and scavenges in huge numbers",
+"n": 1.8
+},
+{
+"id": "macrobrachium_brasiliense",
+"group": "crabs",
+"name": "Long-armed prawn",
+"sci": "Macrobrachium brasiliense",
+"difference": "One claw longer than its body",
+"n": 0.8
+},
+{
+"id": "paracheirodon_innesi",
+"group": "smallfish",
+"name": "Neon tetra",
+"sci": "Paracheirodon innesi",
+"difference": "A glowing blue line guides the school in dark water",
+"kg": 0.0002,
+"hue": 0.5,
+"n": 1.6
+},
+{
+"id": "paracheirodon_axelrodi",
+"group": "smallfish",
+"name": "Cardinal tetra",
+"sci": "Paracheirodon axelrodi",
+"difference": "Red from head to tail",
+"kg": 0.0003,
+"hue": 0.0,
+"n": 1.5
+},
+{
+"id": "gasteropelecus_sternicla",
+"group": "smallfish",
+"name": "River hatchetfish",
+"sci": "Gasteropelecus sternicla",
+"difference": "Leaps out of the water to escape",
+"kg": 0.003,
+"hue": 0.14,
+"n": 1.0
+},
+{
+"id": "carnegiella_strigata",
+"group": "smallfish",
+"name": "Marbled hatchetfish",
+"sci": "Carnegiella strigata",
+"difference": "Patterned like a dead leaf",
+"kg": 0.002,
+"hue": 0.1,
+"n": 1.0
+},
+{
+"id": "pterophyllum_scalare",
+"group": "smallfish",
+"name": "Freshwater angelfish",
+"sci": "Pterophyllum scalare",
+"difference": "Tall and flat, to slip between plant stems",
+"kg": 0.02,
+"hue": 0.15,
+"n": 1.0
+},
+{
+"id": "symphysodon_aequifasciatus",
+"group": "smallfish",
+"name": "Discus",
+"sci": "Symphysodon aequifasciatus",
+"difference": "Feeds its young with slime from its own skin",
+"kg": 0.15,
+"hue": 0.07,
+"n": 0.6
+},
+{
+"id": "astronotus_ocellatus",
+"group": "smallfish",
+"name": "Oscar",
+"sci": "Astronotus ocellatus",
+"difference": "A false eye on its tail confuses piranhas",
+"kg": 1.0,
+"hue": 0.05,
+"n": 0.5
+},
+{
+"id": "copella_arnoldi",
+"group": "smallfish",
+"name": "Splash tetra",
+"sci": "Copella arnoldi",
+"difference": "Lays eggs on leaves above water and splashes them",
+"kg": 0.002,
+"hue": 0.03,
+"n": 1.0
+},
+{
+"id": "nannostomus_eques",
+"group": "smallfish",
+"name": "Pencilfish",
+"sci": "Nannostomus eques",
+"difference": "Swims at a slant, nose up",
+"kg": 0.001,
+"hue": 0.08,
+"n": 1.0
+},
+{
+"id": "brachyhypopomus",
+"group": "smallfish",
+"name": "Bluntnose knifefish",
+"sci": "Brachyhypopomus",
+"difference": "Finds its way with weak electricity",
+"kg": 0.02,
+"hue": 0.09,
+"active": "night",
+"n": 1.0
+},
+{
+"id": "monocirrhus_polyacanthus",
+"group": "smallfish",
+"name": "Leaf fish",
+"sci": "Monocirrhus polyacanthus",
+"difference": "Drifts like a dead leaf, then swallows fish",
+"kg": 0.015,
+"hue": 0.07,
+"n": 0.5
+},
+{
+"id": "metynnis",
+"group": "smallfish",
+"name": "Silver dollar",
+"sci": "Metynnis",
+"difference": "A plant-eating relative of piranhas",
+"kg": 0.08,
+"hue": 0.55,
+"n": 1.0
+},
+{
+"id": "prochilodus_nigricans",
+"group": "smallfish",
+"name": "Curimata",
+"sci": "Prochilodus nigricans",
+"difference": "Sucks mud from the bottom and cleans rivers",
+"kg": 1.0,
+"hue": 0.12,
+"n": 1.2
+},
+{
+"id": "heros_severus",
+"group": "smallfish",
+"name": "Banded cichlid",
+"sci": "Heros severus",
+"difference": "Holds its young in its mouth",
+"kg": 0.2,
+"hue": 0.2,
+"n": 1.0
+},
+{
+"id": "pygocentrus_nattereri",
+"group": "piranha",
+"name": "Red-bellied piranha",
+"sci": "Pygocentrus nattereri",
+"difference": "Barks when caught",
+"kg": 0.8,
+"hue": 0.02,
+"n": 2.0
+},
+{
+"id": "serrasalmus_rhombeus",
+"group": "piranha",
+"name": "Black piranha",
+"sci": "Serrasalmus rhombeus",
+"difference": "Largest piranha, usually alone",
+"kg": 1.8,
+"hue": 0.0,
+"n": 0.8
+},
+{
+"id": "serrasalmus_brandtii",
+"group": "piranha",
+"name": "White piranha",
+"sci": "Serrasalmus brandtii",
+"difference": "Specialist that nips fins",
+"kg": 0.4,
+"hue": 0.1,
+"n": 1.0
+},
+{
+"id": "catoprion_mento",
+"group": "piranha",
+"name": "Wimpel piranha",
+"sci": "Catoprion mento",
+"difference": "Eats mostly the scales of other fish",
+"kg": 0.1,
+"hue": 0.12,
+"n": 0.7
+},
+{
+"id": "colossoma_macropomum",
+"group": "tambaqui",
+"name": "Tambaqui",
+"sci": "Colossoma macropomum",
+"difference": "Crushes rubber seeds with its teeth",
+"kg": 12.0,
+"n": 1.3
+},
+{
+"id": "piaractus_brachypomus",
+"group": "tambaqui",
+"name": "Pirapitinga",
+"sci": "Piaractus brachypomus",
+"difference": "Red-bellied when young, copying piranhas",
+"kg": 9.0,
+"n": 1.0
+},
+{
+"id": "brycon_amazonicus",
+"group": "tambaqui",
+"name": "Matrincha",
+"sci": "Brycon amazonicus",
+"difference": "Jumps to take fruit and insects",
+"kg": 3.0,
+"n": 1.4
+},
+{
+"id": "phractocephalus_hemioliopterus",
+"group": "catfish",
+"name": "Redtail catfish",
+"sci": "Phractocephalus hemioliopterus",
+"difference": "Orange tail and a loud grunt",
+"kg": 25.0,
+"n": 1.0
+},
+{
+"id": "pseudoplatystoma_tigrinum",
+"group": "catfish",
+"name": "Tiger shovelnose",
+"sci": "Pseudoplatystoma tigrinum",
+"difference": "Striped like a tiger, with a flat snout",
+"kg": 15.0,
+"n": 1.0
+},
+{
+"id": "brachyplatystoma_rousseauxii",
+"group": "catfish",
+"name": "Goliath catfish",
+"sci": "Brachyplatystoma rousseauxii",
+"difference": "Makes the longest known freshwater migration",
+"kg": 30.0,
+"n": 0.5
+},
+{
+"id": "pterygoplichthys_pardalis",
+"group": "catfish",
+"name": "Armoured pleco",
+"sci": "Pterygoplichthys pardalis",
+"difference": "Scrapes algae in bony armour",
+"kg": 0.5,
+"n": 1.8
+},
+{
+"id": "bunocephalus_coracoideus",
+"group": "catfish",
+"name": "Banjo catfish",
+"sci": "Bunocephalus coracoideus",
+"difference": "Lies flat like a dead leaf",
+"kg": 0.02,
+"n": 1.2
+},
+{
+"id": "vandellia_cirrhosa",
+"group": "catfish",
+"name": "Candiru",
+"sci": "Vandellia cirrhosa",
+"difference": "A tiny blood drinker that enters fish gills",
+"kg": 0.001,
+"n": 0.7
+},
+{
+"id": "arapaima_gigas",
+"group": "arapaima",
+"name": "Arapaima",
+"sci": "Arapaima gigas",
+"difference": "Armoured scales resist piranha bites",
+"kg": 100.0,
+"n": 0.6
+},
+{
+"id": "osteoglossum_bicirrhosum",
+"group": "arapaima",
+"name": "Silver arowana",
+"sci": "Osteoglossum bicirrhosum",
+"difference": "Leaps metres high to take insects and small birds",
+"kg": 3.0,
+"n": 1.4
+},
+{
+"id": "electrophorus_voltai",
+"group": "eel",
+"name": "Southern electric eel",
+"sci": "Electrophorus voltai",
+"difference": "Strongest living electric shock, up to 860 volts",
+"kg": 15.0,
+"n": 1.0
+},
+{
+"id": "electrophorus_varii",
+"group": "eel",
+"name": "Lowland electric eel",
+"sci": "Electrophorus varii",
+"difference": "Lives in murky lowland rivers",
+"kg": 12.0,
+"n": 1.4
+},
+{
+"id": "synbranchus_marmoratus",
+"group": "eel",
+"name": "Marbled swamp eel",
+"sci": "Synbranchus marmoratus",
+"difference": "Not electric. Crawls over land and changes sex",
+"kg": 0.8,
+"n": 1.0
+},
+{
+"id": "potamotrygon_motoro",
+"group": "stingray",
+"name": "Ocellate river stingray",
+"sci": "Potamotrygon motoro",
+"difference": "Orange rings on its back",
+"kg": 10.0,
+"n": 1.3
+},
+{
+"id": "paratrygon_aiereba",
+"group": "stingray",
+"name": "Discus ray",
+"sci": "Paratrygon aiereba",
+"difference": "A great flat disc over a metre wide",
+"kg": 60.0,
+"n": 0.4
+},
+{
+"id": "dendrobates_tinctorius",
+"group": "frog",
+"name": "Dyeing poison frog",
+"sci": "Dendrobates tinctorius",
+"difference": "Large, in blue, yellow and black. Males carry tadpoles",
+"kg": 0.005,
+"hue": 0.58,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "ameerega_trivittata",
+"group": "frog",
+"name": "Three-striped poison frog",
+"sci": "Ameerega trivittata",
+"difference": "Two green stripes on black",
+"kg": 0.006,
+"hue": 0.3,
+"toxic": 1.0,
+"n": 1.4
+},
+{
+"id": "adelphobates_castaneoticus",
+"group": "frog",
+"name": "Brazil-nut poison frog",
+"sci": "Adelphobates castaneoticus",
+"difference": "Tadpoles grow in water-filled Brazil nut shells",
+"kg": 0.002,
+"hue": 0.13,
+"toxic": 1.0,
+"n": 0.7
+},
+{
+"id": "adelphobates_galactonotus",
+"group": "frog",
+"name": "Splash-back poison frog",
+"sci": "Adelphobates galactonotus",
+"difference": "Orange back as if paint was spilled on it",
+"kg": 0.006,
+"hue": 0.08,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "ranitomeya_ventrimaculata",
+"group": "frog",
+"name": "Reticulated poison frog",
+"sci": "Ranitomeya ventrimaculata",
+"difference": "Raises young in bromeliad pools",
+"kg": 0.001,
+"hue": 0.15,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "ranitomeya_imitator",
+"group": "frog",
+"name": "Mimic poison frog",
+"sci": "Ranitomeya imitator",
+"difference": "Copies other poison frogs, and parents stay together",
+"kg": 0.001,
+"hue": 0.2,
+"toxic": 1.0,
+"n": 0.8
+},
+{
+"id": "allobates_zaparo",
+"group": "frog",
+"name": "Zaparo's poison frog",
+"sci": "Allobates zaparo",
+"difference": "Harmless, but wears a poisonous frog's colours",
+"kg": 0.003,
+"hue": 0.01,
+"toxic": 0.0,
+"n": 0.7
+},
+{
+"id": "allobates_femoralis",
+"group": "frog",
+"name": "Brilliant-thighed frog",
+"sci": "Allobates femoralis",
+"difference": "Brown and not poisonous. Defends a small territory by song",
+"kg": 0.003,
+"hue": 0.09,
+"toxic": 0.0,
+"n": 1.6
+},
+{
+"id": "dendrobates_leucomelas",
+"group": "frog",
+"name": "Yellow-banded poison frog",
+"sci": "Dendrobates leucomelas",
+"difference": "Sleeps through the driest weeks",
+"kg": 0.004,
+"hue": 0.15,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "phyllomedusa_bicolor",
+"group": "treefrog",
+"name": "Giant monkey frog",
+"sci": "Phyllomedusa bicolor",
+"difference": "Spreads its own waxy sunscreen",
+"kg": 0.1,
+"hue": 0.3,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "phyllomedusa_tomopterna",
+"group": "treefrog",
+"name": "Tiger-leg monkey frog",
+"sci": "Phyllomedusa tomopterna",
+"difference": "Orange and black stripes hide under green",
+"kg": 0.012,
+"hue": 0.32,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "dendropsophus_leucophyllatus",
+"group": "treefrog",
+"name": "Clown tree frog",
+"sci": "Dendropsophus leucophyllatus",
+"difference": "Patches like a giraffe",
+"kg": 0.004,
+"hue": 0.1,
+"toxic": 0.0,
+"n": 1.5
+},
+{
+"id": "boana_geographica",
+"group": "treefrog",
+"name": "Map tree frog",
+"sci": "Boana geographica",
+"difference": "Its tadpoles swim in a tight black ball",
+"kg": 0.02,
+"hue": 0.09,
+"toxic": 0.0,
+"n": 1.2
+},
+{
+"id": "trachycephalus_resinifictrix",
+"group": "treefrog",
+"name": "Milk frog",
+"sci": "Trachycephalus resinifictrix",
+"difference": "Calls from water inside tree holes",
+"kg": 0.04,
+"hue": 0.55,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "hyalinobatrachium_iaspidiense",
+"group": "treefrog",
+"name": "Glass frog",
+"sci": "Hyalinobatrachium iaspidiense",
+"difference": "You can see its heart through its skin",
+"kg": 0.001,
+"hue": 0.3,
+"toxic": 0.0,
+"n": 0.8
+},
+{
+"id": "boana_punctata",
+"group": "treefrog",
+"name": "Polka-dot tree frog",
+"sci": "Boana punctata",
+"difference": "Glows green under dim blue light",
+"kg": 0.004,
+"hue": 0.28,
+"toxic": 0.0,
+"n": 1.3
+},
+{
+"id": "boana_boans",
+"group": "treefrog",
+"name": "Gladiator frog",
+"sci": "Boana boans",
+"difference": "Males fight with thumb spines over sand nests",
+"kg": 0.06,
+"hue": 0.08,
+"toxic": 0.0,
+"n": 1.0
+},
+{
+"id": "rhinella_marina",
+"group": "toad",
+"name": "Cane toad",
+"sci": "Rhinella marina",
+"difference": "Poison glands behind the eyes",
+"kg": 0.5,
+"toxic": 1.0,
+"n": 1.2
+},
+{
+"id": "rhinella_margaritifera",
+"group": "toad",
+"name": "Leaf litter toad",
+"sci": "Rhinella margaritifera",
+"difference": "Shaped and coloured like a dead leaf",
+"kg": 0.02,
+"toxic": 1.0,
+"n": 1.8
+},
+{
+"id": "pipa_pipa",
+"group": "toad",
+"name": "Surinam toad",
+"sci": "Pipa pipa",
+"difference": "Young grow in pockets on the mother's back",
+"kg": 0.12,
+"toxic": 0.0,
+"n": 0.6
+},
+{
+"id": "ceratophrys_cornuta",
+"group": "toad",
+"name": "Amazon horned frog",
+"sci": "Ceratophrys cornuta",
+"difference": "All mouth. Sits buried and swallows whatever passes",
+"kg": 0.12,
+"toxic": 0.0,
+"n": 0.6
+},
+{
+"id": "leptodactylus_pentadactylus",
+"group": "toad",
+"name": "Smoky jungle frog",
+"sci": "Leptodactylus pentadactylus",
+"difference": "Screams when grabbed",
+"kg": 0.35,
+"toxic": 1.0,
+"n": 1.0
+},
+{
+"id": "ameiva_ameiva",
+"group": "lizard",
+"name": "Giant ameiva",
+"sci": "Ameiva ameiva",
+"difference": "Green back that sprints through sunny gaps",
+"kg": 0.06,
+"n": 1.3
+},
+{
+"id": "uranoscodon_superciliosus",
+"group": "lizard",
+"name": "Diving lizard",
+"sci": "Uranoscodon superciliosus",
+"difference": "Sits by the stream and dives in",
+"kg": 0.05,
+"n": 1.0
+},
+{
+"id": "plica_plica",
+"group": "lizard",
+"name": "Collared tree runner",
+"sci": "Plica plica",
+"difference": "Flat body presses to bark, and it eats ants",
+"kg": 0.05,
+"n": 1.0
+},
+{
+"id": "gonatodes_humeralis",
+"group": "lizard",
+"name": "Bridled forest gecko",
+"sci": "Gonatodes humeralis",
+"difference": "Small, and active by day unlike most geckos",
+"kg": 0.002,
+"n": 1.6
+},
+{
+"id": "anolis_transversalis",
+"group": "lizard",
+"name": "Banded tree anole",
+"sci": "Anolis transversalis",
+"difference": "Blue-eyed with a yellow throat fan",
+"kg": 0.005,
+"n": 1.0
+},
+{
+"id": "thecadactylus_rapicauda",
+"group": "lizard",
+"name": "Turnip-tailed gecko",
+"sci": "Thecadactylus rapicauda",
+"difference": "Stores fat in its tail and hunts at night",
+"kg": 0.02,
+"active": "night",
+"n": 1.0
+},
+{
+"id": "tupinambis_teguixin",
+"group": "tegu",
+"name": "Gold tegu",
+"sci": "Tupinambis teguixin",
+"difference": "Bold nest raider",
+"kg": 2.5,
+"n": 1.3
+},
+{
+"id": "dracaena_guianensis",
+"group": "tegu",
+"name": "Northern caiman lizard",
+"sci": "Dracaena guianensis",
+"difference": "Swims, and crushes snails with flat teeth",
+"kg": 3.0,
+"in": "water",
+"n": 0.7
+},
+{
+"id": "crocodilurus_amazonicus",
+"group": "tegu",
+"name": "Crocodile tegu",
+"sci": "Crocodilurus amazonicus",
+"difference": "A swimmer with a flat, crested tail",
+"kg": 1.0,
+"in": "water",
+"n": 1.0
+},
+{
+"id": "iguana_iguana",
+"group": "iguana",
+"name": "Green iguana",
+"sci": "Iguana iguana",
+"difference": "Drops from high branches into the river",
+"kg": 4.0,
+"n": 1.0
+},
+{
+"id": "enyalioides_laticeps",
+"group": "iguana",
+"name": "Amazon forest dragon",
+"sci": "Enyalioides laticeps",
+"difference": "Spiny-crested lizard that sleeps on thin stems",
+"kg": 0.1,
+"n": 1.0
+},
+{
+"id": "chelonoidis_denticulatus",
+"group": "tortoise",
+"name": "Yellow-footed tortoise",
+"sci": "Chelonoidis denticulatus",
+"difference": "Prefers closed forest",
+"kg": 6.0,
+"n": 1.2
+},
+{
+"id": "chelonoidis_carbonarius",
+"group": "tortoise",
+"name": "Red-footed tortoise",
+"sci": "Chelonoidis carbonarius",
+"difference": "Prefers edges, with red scales on its legs",
+"kg": 5.0,
+"n": 1.0
+},
+{
+"id": "podocnemis_unifilis",
+"group": "turtle",
+"name": "Yellow-spotted river turtle",
+"sci": "Podocnemis unifilis",
+"difference": "Basks on logs in rows",
+"kg": 7.0,
+"n": 1.4
+},
+{
+"id": "podocnemis_expansa",
+"group": "turtle",
+"name": "Giant river turtle",
+"sci": "Podocnemis expansa",
+"difference": "Mothers call to their hatchlings with sound",
+"kg": 35.0,
+"n": 0.4
+},
+{
+"id": "chelus_fimbriata",
+"group": "turtle",
+"name": "Matamata",
+"sci": "Chelus fimbriata",
+"difference": "Looks like rotting leaves and sucks fish in",
+"kg": 12.0,
+"n": 0.6
+},
+{
+"id": "platemys_platycephala",
+"group": "turtle",
+"name": "Twist-necked turtle",
+"sci": "Platemys platycephala",
+"difference": "Flat, and walks the forest floor in rain",
+"kg": 0.6,
+"in": "forest",
+"n": 1.0
+},
+{
+"id": "erythrolamprus_reginae",
+"group": "groundsnake",
+"name": "Royal ground snake",
+"sci": "Erythrolamprus reginae",
+"difference": "Eats small frogs by day",
+"kg": 0.12,
+"n": 1.3
+},
+{
+"id": "erythrolamprus_aesculapii",
+"group": "groundsnake",
+"name": "Giant false coral snake",
+"sci": "Erythrolamprus aesculapii",
+"difference": "Wears coral-snake colours and eats other snakes",
+"kg": 0.15,
+"n": 1.0
+},
+{
+"id": "helicops_angulatus",
+"group": "groundsnake",
+"name": "Brown-banded water snake",
+"sci": "Helicops angulatus",
+"difference": "Hunts fish at night",
+"kg": 0.15,
+"in": "water",
+"active": "night",
+"n": 1.0
+},
+{
+"id": "bothrops_atrox",
+"group": "viper",
+"name": "Common lancehead",
+"sci": "Bothrops atrox",
+"difference": "Changes from tree to ground as it grows",
+"kg": 0.9,
+"n": 1.6
+},
+{
+"id": "lachesis_muta",
+"group": "viper",
+"name": "South American bushmaster",
+"sci": "Lachesis muta",
+"difference": "Longest viper in the Americas. Guards its eggs",
+"kg": 4.0,
+"n": 0.4
+},
+{
+"id": "bothrops_bilineatus",
+"group": "viper",
+"name": "Two-striped forest pitviper",
+"sci": "Bothrops bilineatus",
+"difference": "Green, and lives in trees",
+"kg": 0.2,
+"in": "canopy",
+"n": 0.8
+},
+{
+"id": "micrurus_surinamensis",
+"group": "viper",
+"name": "Aquatic coral snake",
+"sci": "Micrurus surinamensis",
+"difference": "Hunts eels and fish with strong venom",
+"kg": 0.4,
+"in": "water",
+"n": 0.7
+},
+{
+"id": "boa_constrictor",
+"group": "boa",
+"name": "Boa constrictor",
+"sci": "Boa constrictor",
+"difference": "Feels its prey's heartbeat and lets go when it stops",
+"kg": 14.0,
+"n": 1.0
+},
+{
+"id": "corallus_batesii",
+"group": "boa",
+"name": "Emerald tree boa",
+"sci": "Corallus batesii",
+"difference": "Born red or orange, then turns green",
+"kg": 1.8,
+"in": "canopy",
+"n": 1.0
+},
+{
+"id": "corallus_hortulana",
+"group": "boa",
+"name": "Amazon tree boa",
+"sci": "Corallus hortulana",
+"difference": "No two share the same colour",
+"kg": 1.0,
+"in": "canopy",
+"n": 1.3
+},
+{
+"id": "epicrates_cenchria",
+"group": "boa",
+"name": "Rainbow boa",
+"sci": "Epicrates cenchria",
+"difference": "Skin shines with rainbow light",
+"kg": 2.0,
+"n": 1.0
+},
+{
+"id": "eunectes_murinus",
+"group": "anaconda",
+"name": "Green anaconda",
+"sci": "Eunectes murinus",
+"difference": "The heaviest living snake",
+"kg": 60.0,
+"n": 1.0
+},
+{
+"id": "caiman_crocodilus",
+"group": "caiman",
+"name": "Spectacled caiman",
+"sci": "Caiman crocodilus",
+"difference": "A bony ridge like glasses between its eyes",
+"kg": 30.0,
+"n": 1.7
+},
+{
+"id": "paleosuchus_palpebrosus",
+"group": "caiman",
+"name": "Cuvier's dwarf caiman",
+"sci": "Paleosuchus palpebrosus",
+"difference": "Smallest of its family, and armoured even on its eyelids",
+"kg": 7.0,
+"n": 0.8
+},
+{
+"id": "paleosuchus_trigonatus",
+"group": "caiman",
+"name": "Smooth-fronted caiman",
+"sci": "Paleosuchus trigonatus",
+"difference": "Lives in small forest streams and walks on land",
+"kg": 12.0,
+"in": "forest",
+"n": 0.8
+},
+{
+"id": "melanosuchus_niger",
+"group": "blackcaiman",
+"name": "Black caiman",
+"sci": "Melanosuchus niger",
+"difference": "Dark skin warms it quickly in the morning",
+"kg": 200.0,
+"n": 1.0
+},
+{
+"id": "thalurania_furcata",
+"group": "hummingbird",
+"name": "Fork-tailed woodnymph",
+"sci": "Thalurania furcata",
+"difference": "Violet and green, and fiercely guards flowers",
+"kg": 0.004,
+"hue": 0.45,
+"n": 1.5
+},
+{
+"id": "anthracothorax_nigricollis",
+"group": "hummingbird",
+"name": "Black-throated mango",
+"sci": "Anthracothorax nigricollis",
+"difference": "Works the tops of flowering trees",
+"kg": 0.007,
+"hue": 0.4,
+"n": 1.0
+},
+{
+"id": "topaza_pella",
+"group": "hummingbird",
+"name": "Crimson topaz",
+"sci": "Topaza pella",
+"difference": "One of the largest, with two long crossed tail feathers",
+"kg": 0.012,
+"hue": 0.98,
+"n": 0.6
+},
+{
+"id": "phaethornis_malaris",
+"group": "hummingbird",
+"name": "Great-billed hermit",
+"sci": "Phaethornis malaris",
+"difference": "Long curved bill fits heliconia flowers",
+"kg": 0.006,
+"hue": 0.1,
+"n": 1.3
+},
+{
+"id": "glaucis_hirsutus",
+"group": "hummingbird",
+"name": "Rufous-breasted hermit",
+"sci": "Glaucis hirsutus",
+"difference": "Carries flower mites between blossoms",
+"kg": 0.007,
+"hue": 0.06,
+"n": 1.0
+},
+{
+"id": "chlorostilbon_mellisugus",
+"group": "hummingbird",
+"name": "Blue-tailed emerald",
+"sci": "Chlorostilbon mellisugus",
+"difference": "Tiny, and steals nectar from others' flowers",
+"kg": 0.003,
+"hue": 0.38,
+"n": 1.0
+},
+{
+"id": "florisuga_mellivora",
+"group": "hummingbird",
+"name": "White-necked jacobin",
+"sci": "Florisuga mellivora",
+"difference": "Some females wear male colours to avoid attacks",
+"kg": 0.007,
+"hue": 0.58,
+"n": 1.0
+},
+{
+"id": "pithys_albifrons",
+"group": "antbird",
+"name": "White-plumed antbird",
+"sci": "Pithys albifrons",
+"difference": "Never far from army ants",
+"kg": 0.02,
+"n": 1.0
+},
+{
+"id": "phlegopsis_nigromaculata",
+"group": "antbird",
+"name": "Black-spotted bare-eye",
+"sci": "Phlegopsis nigromaculata",
+"difference": "Red skin around the eye, dominant at swarms",
+"kg": 0.045,
+"n": 1.0
+},
+{
+"id": "gymnopithys_bicolor",
+"group": "antbird",
+"name": "Bicolored antbird",
+"sci": "Gymnopithys bicolor",
+"difference": "Checks army ant nests every morning",
+"kg": 0.03,
+"n": 1.0
+},
+{
+"id": "lipaugus_vociferans",
+"group": "antbird",
+"name": "Screaming piha",
+"sci": "Lipaugus vociferans",
+"difference": "The loud voice heard in every Amazon film",
+"kg": 0.08,
+"n": 1.3
+},
+{
+"id": "myrmothera_campanisona",
+"group": "antbird",
+"name": "Thrush-like antpitta",
+"sci": "Myrmothera campanisona",
+"difference": "Hollow whistles from the ground. Hard to see",
+"kg": 0.05,
+"n": 1.0
+},
+{
+"id": "lepidothrix_coronata",
+"group": "antbird",
+"name": "Blue-crowned manakin",
+"sci": "Lepidothrix coronata",
+"difference": "Males dance to win a female",
+"kg": 0.009,
+"hue": 0.6,
+"n": 1.3
+},
+{
+"id": "ara_macao",
+"group": "macaw",
+"name": "Scarlet macaw",
+"sci": "Ara macao",
+"difference": "Mates for life",
+"kg": 1.0,
+"hue": 0.0,
+"n": 1.0
+},
+{
+"id": "ara_ararauna",
+"group": "macaw",
+"name": "Blue-and-yellow macaw",
+"sci": "Ara ararauna",
+"difference": "Nests in dead palm trunks",
+"kg": 1.1,
+"hue": 0.58,
+"n": 1.2
+},
+{
+"id": "ara_chloropterus",
+"group": "macaw",
+"name": "Red-and-green macaw",
+"sci": "Ara chloropterus",
+"difference": "Largest of the red macaws, at home on clay cliffs",
+"kg": 1.4,
+"hue": 0.99,
+"n": 1.0
+},
+{
+"id": "anodorhynchus_hyacinthinus",
+"group": "macaw",
+"name": "Hyacinth macaw",
+"sci": "Anodorhynchus hyacinthinus",
+"difference": "The longest parrot, and cracks palm nuts",
+"kg": 1.5,
+"hue": 0.62,
+"n": 0.3
+},
+{
+"id": "amazona_farinosa",
+"group": "macaw",
+"name": "Mealy amazon",
+"sci": "Amazona farinosa",
+"difference": "Looks dusted with flour",
+"kg": 0.6,
+"hue": 0.33,
+"n": 1.3
+},
+{
+"id": "pionus_menstruus",
+"group": "macaw",
+"name": "Blue-headed parrot",
+"sci": "Pionus menstruus",
+"difference": "Flies in fast, noisy flocks",
+"kg": 0.25,
+"hue": 0.6,
+"n": 1.4
+},
+{
+"id": "brotogeris_cyanoptera",
+"group": "macaw",
+"name": "Cobalt-winged parakeet",
+"sci": "Brotogeris cyanoptera",
+"difference": "Nests inside active termite nests",
+"kg": 0.06,
+"hue": 0.33,
+"n": 1.6
+},
+{
+"id": "deroptyus_accipitrinus",
+"group": "macaw",
+"name": "Red-fan parrot",
+"sci": "Deroptyus accipitrinus",
+"difference": "Raises a red and blue collar when excited",
+"kg": 0.28,
+"hue": 0.97,
+"n": 0.6
+},
+{
+"id": "ramphastos_tucanus",
+"group": "toucan",
+"name": "White-throated toucan",
+"sci": "Ramphastos tucanus",
+"difference": "Yelps from the tallest trees at dusk",
+"kg": 0.6,
+"n": 1.2
+},
+{
+"id": "ramphastos_vitellinus",
+"group": "toucan",
+"name": "Channel-billed toucan",
+"sci": "Ramphastos vitellinus",
+"difference": "Croaks like a frog",
+"kg": 0.37,
+"n": 1.2
+},
+{
+"id": "pteroglossus_beauharnaisii",
+"group": "toucan",
+"name": "Curl-crested aracari",
+"sci": "Pteroglossus beauharnaisii",
+"difference": "Head feathers curl like plastic",
+"kg": 0.22,
+"n": 1.0
+},
+{
+"id": "pteroglossus_inscriptus",
+"group": "toucan",
+"name": "Lettered aracari",
+"sci": "Pteroglossus inscriptus",
+"difference": "Marks like writing on its bill",
+"kg": 0.12,
+"n": 1.0
+},
+{
+"id": "selenidera_reinwardtii",
+"group": "toucan",
+"name": "Golden-collared toucanet",
+"sci": "Selenidera reinwardtii",
+"difference": "Small, and hunts insects in the lower trees",
+"kg": 0.15,
+"n": 1.0
+},
+{
+"id": "opisthocomus_hoazin",
+"group": "hoatzin",
+"name": "Hoatzin",
+"sci": "Opisthocomus hoazin",
+"difference": "Called the stinkbird, because it ferments leaves",
+"kg": 0.8,
+"n": 1.0
+},
+{
+"id": "mitu_tuberosum",
+"group": "curassow",
+"name": "Razor-billed curassow",
+"sci": "Mitu tuberosum",
+"difference": "Booms so low you feel it more than hear it",
+"kg": 3.0,
+"n": 1.0
+},
+{
+"id": "penelope_jacquacu",
+"group": "curassow",
+"name": "Spix's guan",
+"sci": "Penelope jacquacu",
+"difference": "Drums with its wings before dawn",
+"kg": 1.3,
+"in": "canopy",
+"n": 1.3
+},
+{
+"id": "psophia_crepitans",
+"group": "curassow",
+"name": "Grey-winged trumpeter",
+"sci": "Psophia crepitans",
+"difference": "Walks in family groups and kills snakes",
+"kg": 1.2,
+"n": 1.0
+},
+{
+"id": "tinamus_major",
+"group": "curassow",
+"name": "Great tinamou",
+"sci": "Tinamus major",
+"difference": "Shining turquoise eggs. The male raises the young",
+"kg": 1.1,
+"n": 1.3
+},
+{
+"id": "megaceryle_torquata",
+"group": "kingfisher",
+"name": "Ringed kingfisher",
+"sci": "Megaceryle torquata",
+"difference": "Largest kingfisher here",
+"kg": 0.31,
+"n": 1.0
+},
+{
+"id": "chloroceryle_amazona",
+"group": "kingfisher",
+"name": "Amazon kingfisher",
+"sci": "Chloroceryle amazona",
+"difference": "Dives from high perches",
+"kg": 0.12,
+"n": 1.2
+},
+{
+"id": "chloroceryle_inda",
+"group": "kingfisher",
+"name": "Green-and-rufous kingfisher",
+"sci": "Chloroceryle inda",
+"difference": "Fishes in shady forest streams",
+"kg": 0.055,
+"n": 1.0
+},
+{
+"id": "chloroceryle_aenea",
+"group": "kingfisher",
+"name": "American pygmy kingfisher",
+"sci": "Chloroceryle aenea",
+"difference": "The size of a sparrow",
+"kg": 0.013,
+"n": 1.0
+},
+{
+"id": "agamia_agami",
+"group": "kingfisher",
+"name": "Agami heron",
+"sci": "Agamia agami",
+"difference": "A shy heron with a spear-like bill",
+"kg": 0.5,
+"n": 0.5
+},
+{
+"id": "eurypyga_helias",
+"group": "kingfisher",
+"name": "Sunbittern",
+"sci": "Eurypyga helias",
+"difference": "Opens its wings to show two great eyes",
+"kg": 0.22,
+"n": 0.8
+},
+{
+"id": "pulsatrix_perspicillata",
+"group": "owl",
+"name": "Spectacled owl",
+"sci": "Pulsatrix perspicillata",
+"difference": "White marks like glasses",
+"kg": 0.9,
+"n": 1.0
+},
+{
+"id": "lophostrix_cristata",
+"group": "owl",
+"name": "Crested owl",
+"sci": "Lophostrix cristata",
+"difference": "Long white eyebrows",
+"kg": 0.5,
+"n": 1.0
+},
+{
+"id": "megascops_choliba",
+"group": "owl",
+"name": "Tropical screech owl",
+"sci": "Megascops choliba",
+"difference": "Eats mostly large insects",
+"kg": 0.13,
+"n": 1.5
+},
+{
+"id": "nyctibius_grandis",
+"group": "owl",
+"name": "Great potoo",
+"sci": "Nyctibius grandis",
+"difference": "Freezes and becomes a broken branch",
+"kg": 0.55,
+"n": 1.0
+},
+{
+"id": "sarcoramphus_papa",
+"group": "vulture",
+"name": "King vulture",
+"sci": "Sarcoramphus papa",
+"difference": "Strong bill opens tough skin for others",
+"kg": 3.4,
+"n": 1.0
+},
+{
+"id": "cathartes_melambrotus",
+"group": "vulture",
+"name": "Greater yellow-headed vulture",
+"sci": "Cathartes melambrotus",
+"difference": "Finds carcasses by smell through the leaves",
+"kg": 1.6,
+"n": 1.5
+},
+{
+"id": "coragyps_atratus",
+"group": "vulture",
+"name": "Black vulture",
+"sci": "Coragyps atratus",
+"difference": "Follows other vultures and takes over in groups",
+"kg": 1.8,
+"n": 1.2
+},
+{
+"id": "harpia_harpyja",
+"group": "harpy",
+"name": "Harpy eagle",
+"sci": "Harpia harpyja",
+"difference": "Raises one chick every two or three years",
+"kg": 7.0,
+"n": 1.0
+},
+{
+"id": "morphnus_guianensis",
+"group": "harpy",
+"name": "Crested eagle",
+"sci": "Morphnus guianensis",
+"difference": "A lighter hunter of small monkeys and snakes",
+"kg": 2.6,
+"n": 1.0
+},
+{
+"id": "spizaetus_ornatus",
+"group": "harpy",
+"name": "Ornate hawk-eagle",
+"sci": "Spizaetus ornatus",
+"difference": "Orange neck and a tall crest",
+"kg": 1.2,
+"n": 1.2
+},
+{
+"id": "spizaetus_tyrannus",
+"group": "harpy",
+"name": "Black hawk-eagle",
+"sci": "Spizaetus tyrannus",
+"difference": "Whistles while circling above the forest",
+"kg": 1.0,
+"n": 1.0
+},
+{
+"id": "artibeus_jamaicensis",
+"group": "bat",
+"name": "Jamaican fruit bat",
+"sci": "Artibeus jamaicensis",
+"difference": "Can carry a fig as heavy as itself",
+"kg": 0.045,
+"n": 1.4
+},
+{
+"id": "carollia_perspicillata",
+"group": "bat",
+"name": "Short-tailed fruit bat",
+"sci": "Carollia perspicillata",
+"difference": "Plants pepper shrubs in every clearing",
+"kg": 0.018,
+"n": 1.7
+},
+{
+"id": "uroderma_bilobatum",
+"group": "bat",
+"name": "Tent-making bat",
+"sci": "Uroderma bilobatum",
+"difference": "Folds a leaf into a tent and sleeps inside",
+"kg": 0.017,
+"n": 1.0
+},
+{
+"id": "glossophaga_soricina",
+"group": "bat",
+"name": "Long-tongued bat",
+"sci": "Glossophaga soricina",
+"difference": "Hovers to drink nectar",
+"kg": 0.01,
+"n": 1.0
+},
+{
+"id": "diclidurus_albus",
+"group": "bat",
+"name": "Northern ghost bat",
+"sci": "Diclidurus albus",
+"difference": "Ghostly white hunter of insects high above the trees",
+"kg": 0.02,
+"n": 0.5
+},
+{
+"id": "vampyrum_spectrum",
+"group": "bat",
+"name": "Spectral bat",
+"sci": "Vampyrum spectrum",
+"difference": "Largest bat of the Americas, and eats birds and rodents",
+"kg": 0.18,
+"n": 0.3
+},
+{
+"id": "noctilio_leporinus",
+"group": "bat",
+"name": "Greater bulldog bat",
+"sci": "Noctilio leporinus",
+"difference": "Catches fish with its claws",
+"kg": 0.06,
+"in": "water",
+"n": 0.8
+},
+{
+"id": "desmodus_rotundus",
+"group": "vampire",
+"name": "Common vampire bat",
+"sci": "Desmodus rotundus",
+"difference": "Can run and jump on the ground",
+"kg": 0.035,
+"n": 1.6
+},
+{
+"id": "diphylla_ecaudata",
+"group": "vampire",
+"name": "Hairy-legged vampire bat",
+"sci": "Diphylla ecaudata",
+"difference": "Prefers the blood of birds",
+"kg": 0.028,
+"n": 1.0
+},
+{
+"id": "didelphis_marsupialis",
+"group": "opossum",
+"name": "Common opossum",
+"sci": "Didelphis marsupialis",
+"difference": "Newborns are as small as a bee",
+"kg": 1.2,
+"n": 1.3
+},
+{
+"id": "metachirus_nudicaudatus",
+"group": "opossum",
+"name": "Brown four-eyed opossum",
+"sci": "Metachirus nudicaudatus",
+"difference": "White spots like a second pair of eyes",
+"kg": 0.35,
+"n": 1.0
+},
+{
+"id": "chironectes_minimus",
+"group": "opossum",
+"name": "Water opossum",
+"sci": "Chironectes minimus",
+"difference": "Webbed feet and a waterproof pouch",
+"kg": 0.6,
+"in": "water",
+"n": 0.6
+},
+{
+"id": "marmosa_demerarae",
+"group": "opossum",
+"name": "Woolly mouse opossum",
+"sci": "Marmosa demerarae",
+"difference": "Climbs with a gripping tail",
+"kg": 0.1,
+"in": "canopy",
+"n": 1.4
+},
+{
+"id": "caluromys_philander",
+"group": "opossum",
+"name": "Bare-tailed woolly opossum",
+"sci": "Caluromys philander",
+"difference": "Drinks nectar and carries pollen",
+"kg": 0.25,
+"in": "canopy",
+"n": 1.0
+},
+{
+"id": "proechimys_cuvieri",
+"group": "rat",
+"name": "Cuvier's spiny rat",
+"sci": "Proechimys cuvieri",
+"difference": "Rests under logs by day",
+"kg": 0.3,
+"n": 1.4
+},
+{
+"id": "proechimys_simonsi",
+"group": "rat",
+"name": "Simon's spiny rat",
+"sci": "Proechimys simonsi",
+"difference": "Prefers dry ground away from rivers",
+"kg": 0.22,
+"n": 1.2
+},
+{
+"id": "mesomys_hispidus",
+"group": "rat",
+"name": "Bristle-spined tree rat",
+"sci": "Mesomys hispidus",
+"difference": "Spiny, and lives in the trees",
+"kg": 0.17,
+"in": "canopy",
+"n": 1.0
+},
+{
+"id": "dactylomys_dactylinus",
+"group": "rat",
+"name": "Bamboo rat",
+"sci": "Dactylomys dactylinus",
+"difference": "Calls loudly from river bamboo at night",
+"kg": 0.7,
+"in": "canopy",
+"n": 0.7
+},
+{
+"id": "hylaeamys_megacephalus",
+"group": "rat",
+"name": "Rice rat",
+"sci": "Hylaeamys megacephalus",
+"difference": "Small, and gives birth many times each year",
+"kg": 0.06,
+"n": 1.6
+},
+{
+"id": "nectomys_rattus",
+"group": "rat",
+"name": "Neotropical water rat",
+"sci": "Nectomys rattus",
+"difference": "Swims well and eats water insects",
+"kg": 0.25,
+"in": "water",
+"n": 1.0
+},
+{
+"id": "sylvilagus_brasiliensis",
+"group": "tapeti",
+"name": "Tapeti",
+"sci": "Sylvilagus brasiliensis",
+"difference": "The rabbit of the forest edge",
+"kg": 1.0,
+"n": 1.0
+},
+{
+"id": "dasyprocta_leporina",
+"group": "agouti",
+"name": "Red-rumped agouti",
+"sci": "Dasyprocta leporina",
+"difference": "Raises its orange rump hair in alarm",
+"kg": 5.0,
+"n": 1.2
+},
+{
+"id": "dasyprocta_fuliginosa",
+"group": "agouti",
+"name": "Black agouti",
+"sci": "Dasyprocta fuliginosa",
+"difference": "Dark coat of the western Amazon",
+"kg": 4.5,
+"n": 1.0
+},
+{
+"id": "myoprocta_pratti",
+"group": "agouti",
+"name": "Green acouchi",
+"sci": "Myoprocta pratti",
+"difference": "Small, and waves a white tail tip",
+"kg": 1.0,
+"n": 1.4
+},
+{
+"id": "cuniculus_paca",
+"group": "paca",
+"name": "Lowland paca",
+"sci": "Cuniculus paca",
+"difference": "Rows of white spots, and a very loud growl",
+"kg": 9.0,
+"n": 1.0
+},
+{
+"id": "hydrochoerus_hydrochaeris",
+"group": "capybara",
+"name": "Capybara",
+"sci": "Hydrochoerus hydrochaeris",
+"difference": "Holds its breath for up to five minutes",
+"kg": 50.0,
+"n": 1.0
+},
+{
+"id": "dasypus_novemcinctus",
+"group": "armadillo",
+"name": "Nine-banded armadillo",
+"sci": "Dasypus novemcinctus",
+"difference": "Jumps straight up when startled",
+"kg": 5.0,
+"n": 1.4
+},
+{
+"id": "priodontes_maximus",
+"group": "armadillo",
+"name": "Giant armadillo",
+"sci": "Priodontes maximus",
+"difference": "Digs deep burrows that many species then use",
+"kg": 32.0,
+"n": 0.3
+},
+{
+"id": "cabassous_unicinctus",
+"group": "armadillo",
+"name": "Southern naked-tailed armadillo",
+"sci": "Cabassous unicinctus",
+"difference": "Five huge claws to open ant nests",
+"kg": 3.0,
+"n": 1.0
+},
+{
+"id": "myrmecophaga_tridactyla",
+"group": "anteater",
+"name": "Giant anteater",
+"sci": "Myrmecophaga tridactyla",
+"difference": "Walks on its knuckles to protect its claws",
+"kg": 33.0,
+"n": 1.0
+},
+{
+"id": "tamandua_tetradactyla",
+"group": "anteater",
+"name": "Southern tamandua",
+"sci": "Tamandua tetradactyla",
+"difference": "Climbs, and smells worse than a skunk",
+"kg": 6.0,
+"in": "canopy",
+"n": 1.5
+},
+{
+"id": "cyclopes_didactylus",
+"group": "anteater",
+"name": "Silky anteater",
+"sci": "Cyclopes didactylus",
+"difference": "Fits in your hand and sleeps as a gold ball",
+"kg": 0.25,
+"in": "canopy",
+"active": "night",
+"n": 1.2
+},
+{
+"id": "bradypus_variegatus",
+"group": "sloth",
+"name": "Brown-throated sloth",
+"sci": "Bradypus variegatus",
+"difference": "Turns its head almost all the way round",
+"kg": 4.5,
+"n": 1.4
+},
+{
+"id": "bradypus_tridactylus",
+"group": "sloth",
+"name": "Pale-throated sloth",
+"sci": "Bradypus tridactylus",
+"difference": "Green with algae in the wet season",
+"kg": 4.0,
+"n": 1.0
+},
+{
+"id": "choloepus_didactylus",
+"group": "sloth",
+"name": "Linnaeus's two-toed sloth",
+"sci": "Choloepus didactylus",
+"difference": "Two claws on the front, and more awake at night",
+"kg": 6.5,
+"active": "night",
+"n": 1.0
+},
+{
+"id": "saimiri_sciureus",
+"group": "squirrelmonkey",
+"name": "Common squirrel monkey",
+"sci": "Saimiri sciureus",
+"difference": "Troops may hold more than a hundred",
+"kg": 0.85,
+"n": 1.4
+},
+{
+"id": "leontocebus_fuscicollis",
+"group": "squirrelmonkey",
+"name": "Saddle-back tamarin",
+"sci": "Leontocebus fuscicollis",
+"difference": "Usually has twins, and the father carries them",
+"kg": 0.35,
+"n": 1.2
+},
+{
+"id": "saguinus_imperator",
+"group": "squirrelmonkey",
+"name": "Emperor tamarin",
+"sci": "Saguinus imperator",
+"difference": "A long white moustache",
+"kg": 0.45,
+"n": 0.7
+},
+{
+"id": "cebuella_pygmaea",
+"group": "squirrelmonkey",
+"name": "Pygmy marmoset",
+"sci": "Cebuella pygmaea",
+"difference": "Smallest monkey. Drinks tree sap",
+"kg": 0.12,
+"n": 0.8
+},
+{
+"id": "aotus_nigriceps",
+"group": "squirrelmonkey",
+"name": "Night monkey",
+"sci": "Aotus nigriceps",
+"difference": "The only group of monkeys active at night",
+"kg": 0.9,
+"active": "night",
+"n": 1.0
+},
+{
+"id": "sapajus_apella",
+"group": "capuchin",
+"name": "Brown capuchin",
+"sci": "Sapajus apella",
+"difference": "Uses branches as hammers",
+"kg": 3.0,
+"n": 1.4
+},
+{
+"id": "cebus_albifrons",
+"group": "capuchin",
+"name": "White-fronted capuchin",
+"sci": "Cebus albifrons",
+"difference": "Lighter build, and travels far each day",
+"kg": 2.6,
+"n": 1.0
+},
+{
+"id": "pithecia_monachus",
+"group": "capuchin",
+"name": "Monk saki",
+"sci": "Pithecia monachus",
+"difference": "Shaggy, quiet, and eats hard seeds",
+"kg": 2.3,
+"n": 1.0
+},
+{
+"id": "cacajao_calvus",
+"group": "capuchin",
+"name": "Red-faced uakari",
+"sci": "Cacajao calvus",
+"difference": "Bare red face shows good health",
+"kg": 3.2,
+"in": "flooded",
+"n": 0.5
+},
+{
+"id": "alouatta_seniculus",
+"group": "howler",
+"name": "Red howler",
+"sci": "Alouatta seniculus",
+"difference": "Roars at dawn",
+"kg": 6.5,
+"n": 1.3
+},
+{
+"id": "ateles_chamek",
+"group": "howler",
+"name": "Black spider monkey",
+"sci": "Ateles chamek",
+"difference": "Swings with a tail that works as a fifth hand",
+"kg": 8.0,
+"n": 0.8
+},
+{
+"id": "lagothrix_lagothricha",
+"group": "howler",
+"name": "Woolly monkey",
+"sci": "Lagothrix lagothricha",
+"difference": "Spreads the seeds of the largest trees",
+"kg": 7.5,
+"n": 0.8
+},
+{
+"id": "nasua_nasua",
+"group": "coati",
+"name": "South American coati",
+"sci": "Nasua nasua",
+"difference": "Females live in bands, and males alone",
+"kg": 4.5,
+"n": 1.3
+},
+{
+"id": "potos_flavus",
+"group": "coati",
+"name": "Kinkajou",
+"sci": "Potos flavus",
+"difference": "Drinks nectar with a very long tongue",
+"kg": 3.0,
+"in": "canopy",
+"active": "night",
+"n": 1.0
+},
+{
+"id": "mazama_americana",
+"group": "deer",
+"name": "Red brocket",
+"sci": "Mazama americana",
+"difference": "Runs low through thick plants",
+"kg": 32.0,
+"n": 1.2
+},
+{
+"id": "mazama_nemorivaga",
+"group": "deer",
+"name": "Amazonian brown brocket",
+"sci": "Mazama nemorivaga",
+"difference": "Smaller and grey-brown, active by day",
+"kg": 16.0,
+"n": 1.0
+},
+{
+"id": "pecari_tajacu",
+"group": "peccary",
+"name": "Collared peccary",
+"sci": "Pecari tajacu",
+"difference": "Small family herds",
+"kg": 21.0,
+"n": 1.3
+},
+{
+"id": "tayassu_pecari",
+"group": "peccary",
+"name": "White-lipped peccary",
+"sci": "Tayassu pecari",
+"difference": "Moves in herds of a hundred or more and clacks its teeth",
+"kg": 32.0,
+"n": 0.8
+},
+{
+"id": "tapirus_terrestris",
+"group": "tapir",
+"name": "Lowland tapir",
+"sci": "Tapirus terrestris",
+"difference": "Its nose is a small trunk",
+"kg": 200.0,
+"n": 1.0
+},
+{
+"id": "eira_barbara",
+"group": "tayra",
+"name": "Tayra",
+"sci": "Eira barbara",
+"difference": "Runs along branches as easily as the ground",
+"kg": 5.0,
+"n": 1.3
+},
+{
+"id": "procyon_cancrivorus",
+"group": "tayra",
+"name": "Crab-eating raccoon",
+"sci": "Procyon cancrivorus",
+"difference": "Feels for crabs with sensitive hands",
+"kg": 6.0,
+"active": "night",
+"in": "water",
+"n": 1.0
+},
+{
+"id": "atelocynus_microtis",
+"group": "tayra",
+"name": "Short-eared dog",
+"sci": "Atelocynus microtis",
+"difference": "A rare wild dog with webbed feet",
+"kg": 9.0,
+"n": 0.4
+},
+{
+"id": "leopardus_wiedii",
+"group": "margay",
+"name": "Margay",
+"sci": "Leopardus wiedii",
+"difference": "Copies the call of baby monkeys to lure them",
+"kg": 3.2,
+"n": 1.3
+},
+{
+"id": "herpailurus_yagouaroundi",
+"group": "margay",
+"name": "Jaguarundi",
+"sci": "Herpailurus yagouaroundi",
+"difference": "Plain coat, long body, and hunts by day",
+"kg": 5.0,
+"active": "day",
+"in": "forest",
+"n": 1.0
+},
+{
+"id": "leopardus_pardalis",
+"group": "ocelot",
+"name": "Ocelot",
+"sci": "Leopardus pardalis",
+"difference": "Every coat pattern is unique",
+"kg": 11.0,
+"n": 1.0
+},
+{
+"id": "puma_concolor",
+"group": "puma",
+"name": "Puma",
+"sci": "Puma concolor",
+"difference": "Jumps higher than any other cat here",
+"kg": 45.0,
+"n": 1.0
+},
+{
+"id": "panthera_onca",
+"group": "jaguar",
+"name": "Jaguar",
+"sci": "Panthera onca",
+"difference": "Its spots have smaller dots inside",
+"kg": 70.0,
+"n": 1.0
+},
+{
+"id": "pteronura_brasiliensis",
+"group": "otter",
+"name": "Giant otter",
+"sci": "Pteronura brasiliensis",
+"difference": "Longest of all otters",
+"kg": 27.0,
+"n": 1.0
+},
+{
+"id": "lontra_longicaudis",
+"group": "otter",
+"name": "Neotropical otter",
+"sci": "Lontra longicaudis",
+"difference": "Hunts alone and quietly",
+"kg": 10.0,
+"n": 0.8
+},
+{
+"id": "inia_geoffrensis",
+"group": "dolphin",
+"name": "Amazon river dolphin",
+"sci": "Inia geoffrensis",
+"difference": "Turns pink with age",
+"kg": 130.0,
+"n": 1.2
+},
+{
+"id": "sotalia_fluviatilis",
+"group": "dolphin",
+"name": "Tucuxi",
+"sci": "Sotalia fluviatilis",
+"difference": "Small, grey, and leaps clear of the water",
+"kg": 45.0,
+"n": 1.0
+}
+]
+}

@@ -1,0 +1,29 @@
+shader_type spatial;
+render_mode specular_schlick_ggx, depth_draw_always;
+uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+global uniform vec4 wind;
+global uniform vec4 canopy_light;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float t = TIME * 0.02;
+	vec3 n = mix(texture(ripples, wp.xz * 0.125 + vec2(t, t * 0.6)).rgb, texture(ripples, wp.zx * 0.3125 - vec2(t * 1.4, t)).rgb, 0.5);
+	NORMAL_MAP = n;
+	NORMAL_MAP_DEPTH = 0.22 + 0.2 * wind.z;
+	vec2 suv = SCREEN_UV + (n.xy - 0.5) * 0.03;
+	float d = texture(depth_tex, suv).r;
+	vec4 p = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d, 1.0);
+	float deep = max(0.0, VERTEX.z - p.z / p.w);
+	// tea-coloured water: dead leaves stain it, as in real Amazon blackwater
+	vec3 through = textureLod(screen, suv, 0.0).rgb * exp(-deep * vec3(1.1, 2.3, 4.6));
+	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	float gaps = smoothstep(0.30, 0.85, texture(grain, (wp.xz + (n.xy - 0.5) * 3.0) * 0.03125).r);
+	ALBEDO = vec3(0.012, 0.009, 0.004);
+	EMISSION = through * (1.0 - fres) * 0.85 + canopy_light.rgb * (0.22 + 0.38 * gaps) * (fres * 1.5 + 0.02);
+	ROUGHNESS = 0.05;
+	SPECULAR = 0.5;
+	ALPHA = clamp(deep * 14.0, 0.0, 1.0);
+}

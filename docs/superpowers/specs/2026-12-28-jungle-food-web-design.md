@@ -41,6 +41,12 @@ So: when time or speed forces a choice, correct biology wins, and the player mus
 - each plant and tree differs in shape, age, colour, lean and damage; no visible repeating pattern in ground or bark
 - each day differs in weather and events; each new world differs in land, plants and animals
 
+### Scale (your words, 2026-12-28)
+"Huge map, people can feel like it is endless." "Lots of species just like Amazon." "More than 300 species. Not every grass's species is the same. Each animal has a lot of species, and each has differences."
+- The forest is created around the player from the world's seed and has no edge. It replaces the 1 km map in section 4.
+- 80 feeding groups form the web; more than 300 real Amazon species fill those groups. Every species differs in something real: size, active hours, habitat, look, defence or habits.
+- Every place has its own mix of species.
+
 ## 2. Limits
 - **Money:** only free tools and assets whose licence allows use in a game. A credits file lists every source.
 - **Mac:** Apple Silicon. Aim for 60 fps on a mid-range Mac and 30 fps on a base M1 at Low. Low, Medium and High graphics settings. **[my call]**

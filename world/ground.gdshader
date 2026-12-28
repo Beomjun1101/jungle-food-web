@@ -1,0 +1,41 @@
+shader_type spatial;
+// Three ground types mixed by noise. Each texture is laid down in overlapping, turned patches,
+// so the pattern never shows a repeat.
+uniform sampler2D a : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D an : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D b : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D bn : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+global uniform float wetness;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+vec2 turn(vec2 u, float k) {
+	float t = k * 2.399;
+	return mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * u + vec2(k * 0.37, k * 0.71);
+}
+vec3 patchy(sampler2D s, vec2 u, float n, vec2 dx, vec2 dy) {
+	float l = n * 8.0; float i = floor(l); float f = smoothstep(0.25, 0.75, fract(l));
+	return mix(textureGrad(s, turn(u, i), dx, dy).rgb, textureGrad(s, turn(u, i + 1.0), dx, dy).rgb, f);
+}
+void fragment() {
+	vec2 u = wp.xz * 0.5;
+	vec2 dx = dFdx(u), dy = dFdy(u);
+	float cell = texture(grain, wp.xz * 0.03125).r;
+	float n = texture(grain, wp.xz * 0.0625 + 0.3).r;
+	float n2 = texture(grain, wp.xz * 0.0078125).r;
+	float wet = 1.0 - smoothstep(0.02, 0.38, wp.y);
+	vec3 ca = patchy(a, u, cell, dx, dy);
+	vec3 cb = patchy(b, u * 0.75, cell, dx * 0.75, dy * 0.75);
+	vec3 cc = patchy(c, u * 1.25, cell, dx * 1.25, dy * 1.25);
+	float k = smoothstep(0.52, 0.68, n);
+	float m = smoothstep(0.55, 0.70, n2 + (n - 0.5) * 0.4);
+	vec3 col = mix(mix(ca, cb, k), cc, m);
+	col = mix(col, cb * vec3(0.72, 0.66, 0.55), wet);
+	vec3 green = vec3(0.10, 0.15, 0.045);
+	col = mix(col, green, smoothstep(0.60, 0.74, texture(grain, wp.xz * 0.125 + 0.7).r) * 0.45 * (1.0 - wet));
+	ALBEDO = col * mix(0.62, 0.34, wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
+	NORMAL_MAP = mix(textureGrad(an, turn(u, floor(cell * 8.0)), dx, dy).rgb, texture(bn, u * 0.75).rgb, max(k, wet));
+	NORMAL_MAP_DEPTH = 1.3;
+	ROUGHNESS = mix(mix(0.9, 0.62, wetness), 0.28, wet);
+}
