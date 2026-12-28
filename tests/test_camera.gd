@@ -25,7 +25,7 @@ func drawn(w: World, p: Vector3) -> float:
 func run(t) -> void:
 	var g := Game.new()
 	g.headless_setup(7)
-	g.forest.weather.rain = 0.0
+	g.forest.sky.settle("clear")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var gap := 0.0
@@ -34,8 +34,31 @@ func run(t) -> void:
 		var d := drawn(g.world, q)
 		if not is_nan(d): gap = maxf(gap, absf(d - g.world.soil(q)))
 	t.check(gap < 0.002, "animals walk on the ground that is drawn (%.3f m apart)" % gap)
+	_falls(t, g)
 	for role: String in Roles.ALL: for young: bool in [true, false]: _live(t, g, role, young, rng)
 	g.free()
+
+## Stepping off a log is a fall, not a jump in the picture.
+func _falls(t, g: Game) -> void:
+	g.progress = g.practise("tapeti")
+	g.live_again()
+	g.wildlife.limit = 0
+	g.wildlife.leave_all()
+	var p := g.player
+	p.input = {}
+	for i in 30: g.step(0.016)
+	p._y += 0.6
+	p.pos.y = p._y
+	var last := p.camera.position.y
+	var most := 0.0
+	var took := 0
+	for i in 60:
+		g.step(0.016)
+		if i > 0: most = maxf(most, absf(p.camera.position.y - last))
+		last = p.camera.position.y
+		if p.pos.y > g.world.ground(p.pos) + 0.02: took += 1
+	t.check(most > 0.01 and most < 0.09, "a drop of 60 cm is a fall (%.3f m in one picture at most)" % most)
+	t.check(took > 8 and took < 40, "and it takes a moment (%.2f s)" % (took * 0.016))
 
 func _live(t, g: Game, role: String, young: bool, rng: RandomNumberGenerator) -> void:
 	g.progress = g.practise(role)

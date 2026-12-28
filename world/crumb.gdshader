@@ -14,5 +14,6 @@ void fragment() {
 	ALBEDO = col * mix(1.0, 0.75, wetness);
 	ROUGHNESS = mix(0.95, 0.55, wetness * a);
 	SPECULAR = 0.3;
-	EMISSION = col * canopy_light.rgb * 0.10;
+	EMISSION = col * canopy_light.rgb * 0.30;
+	BACKLIGHT = col * 0.5;
 }

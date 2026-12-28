@@ -1,0 +1,80 @@
+class_name Rainfall
+extends Node3D
+## Rain you see: drops in the air and small crowns where they hit the ground. After rain, single
+## drops still fall from the leaves.
+
+const DROPS := [90, 190, 340]       ## pieces of 16 drops
+const CROWNS := [14, 34, 60]
+var game: Game
+var _drops := MultiMeshInstance3D.new()
+var _crowns := MultiMeshInstance3D.new()
+var _next := 0
+var _wait := 0.0
+var _rng := RandomNumberGenerator.new()
+
+func setup(g: Game) -> void:
+	game = g
+	_rng.seed = 3
+	_fill(_drops, _many(), preload("res://world/rain.gdshader"), DROPS[2])
+	var ring := QuadMesh.new()
+	ring.size = Vector2(0.05, 0.05)
+	_fill(_crowns, ring, preload("res://world/splash.gdshader"), CROWNS[2])
+	for i in DROPS[2]: 
+		_drops.multimesh.set_instance_transform(i, Transform3D())
+		_drops.multimesh.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
+	for i in CROWNS[2]:
+		_crowns.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -99, 0)))
+		_crowns.multimesh.set_instance_custom_data(i, Color(_rng.randf(), 0, 0))
+	step(0.0)
+
+func _many() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 16:
+		var where := Color(_rng.randf(), _rng.randf(), _rng.randf(), i / 16.0)
+		for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)]:
+			st.set_color(where)
+			st.set_uv(v)
+			st.add_vertex(Vector3(v.x - 0.5, v.y - 0.5, 0))
+	return st.commit()
+
+func _fill(n: MultiMeshInstance3D, q: Mesh, shader: Shader, many: int) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	n.material_override = m
+	n.multimesh = MultiMesh.new()
+	n.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	n.multimesh.use_custom_data = true
+	n.multimesh.use_colors = true       # without them browser graphics lose the colours that place each drop
+	n.multimesh.mesh = q
+	n.multimesh.instance_count = many
+	for i in many: n.multimesh.set_instance_color(i, Color.WHITE)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
+	add_child(n)
+
+func step(dt: float) -> void:
+	var w: Dictionary = game.forest.weather
+	var fish := game.player.is_fish()
+	_drops.visible = not fish and falling(w) > 0.004
+	_crowns.visible = not fish and w.rain > 0.05
+	_drops.multimesh.visible_instance_count = DROPS[game.quality]
+	_crowns.multimesh.visible_instance_count = int(CROWNS[game.quality] * minf(1.0, w.rain * 1.5))
+	if not _crowns.visible: return
+	_wait -= dt
+	if _wait > 0.0: return
+	_wait = 0.06
+	var near := clampf(game.player.body.length * 3.0, 0.6, 3.0)
+	for k in 4:
+		var a := _rng.randf() * TAU
+		var p := game.player.pos + Vector3(cos(a), 0, sin(a)) * (near * 0.3 + near * 1.6 * sqrt(_rng.randf()))
+		var h := game.world.ground(p)
+		p.y = maxf(h, 0.0) + 0.006
+		var up := game.world.slope(p) if h > 0.0 else Vector3.UP
+		var side := up.cross(Vector3.FORWARD).normalized()
+		_crowns.multimesh.set_instance_transform(_next, Transform3D(Basis(side, up.cross(side), up).scaled(Vector3.ONE * clampf(near * 0.5, 0.25, 1.0)), p))
+		_next = (_next + 1) % CROWNS[2]
+
+## Part of the drops in the air: rain, or only what the wet leaves let go.
+static func falling(w: Dictionary) -> float:
+	return clampf(maxf(w.rain, 0.035 * smoothstep(0.55, 0.9, float(w.get("wet", 0.0)))), 0.0, 1.0)

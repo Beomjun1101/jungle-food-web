@@ -6,11 +6,28 @@ uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_dis
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform vec4 wind;
 global uniform vec4 canopy_light;
+global uniform float rainfall;
+// rings that open where drops fall: every small square of water has its own beat
+vec2 rings(vec2 p, float size, float off) {
+	vec2 c = floor(p / size);
+	vec2 r = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3))) + off) * 43758.5453);
+	float beat = TIME * (0.9 + 0.5 * r.x) + r.y * 7.0;
+	if (fract(sin(floor(beat) * 12.9 + r.x * 78.2) * 43758.5) > rainfall * 1.1) return vec2(0.0);
+	vec2 to = p - (c + 0.3 + 0.4 * r) * size;
+	float d = length(to);
+	float age = fract(beat);
+	float edge = d - age * size * 0.32;
+	return to / max(d, 0.001) * sin(edge * 90.0 / size * 0.32) * exp(-abs(edge) * 22.0 / size) * (1.0 - age);
+}
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	float t = TIME * 0.02;
 	vec3 n = mix(texture(ripples, wp.xz * 0.125 + vec2(t, t * 0.6)).rgb, texture(ripples, wp.zx * 0.3125 - vec2(t * 1.4, t)).rgb, 0.5);
+	if (rainfall > 0.02 && length(VERTEX) < 22.0) {
+		vec2 ring = rings(wp.xz, 0.42, 0.0) + rings(wp.xz + 3.7, 0.29, 5.0) + rings(wp.xz + 9.1, 0.61, 9.0);
+		n.xy = clamp(n.xy + ring * 0.42 * (1.0 - smoothstep(12.0, 22.0, length(VERTEX))), 0.0, 1.0);
+	}
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 0.22 + 0.2 * wind.z;
 	vec2 suv = SCREEN_UV + (n.xy - 0.5) * 0.03;

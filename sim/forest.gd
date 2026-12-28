@@ -9,7 +9,8 @@ const CATCH_UP_HOURS := 72.0
 var web: FoodWeb
 var land: Land
 var hour := 6.0
-var weather := {}
+var sky: Weather
+var weather := {}                ## the same values, shared with every region
 var regions: Dictionary = {}  ## awake: Vector2i -> Ecosystem
 var migrations := 0
 var _asleep: Dictionary = {}
@@ -23,6 +24,8 @@ func _init(w: FoodWeb, l: Land, world_seed: int) -> void:
 	web = w
 	land = l
 	_rng.seed = hash([world_seed, "forest"])
+	sky = Weather.new(world_seed)
+	weather = sky.now
 	_new_day()
 
 static func key_at(p: Vector2) -> Vector2i:
@@ -32,6 +35,7 @@ func region_at(p: Vector2) -> Ecosystem:
 	return _wake(key_at(p))
 
 func update(center: Vector2, hours: float) -> void:
+	sky.step(hours, fposmod(hour + _carry, 24.0))
 	var c := key_at(center)
 	for k: Vector2i in regions.keys():
 		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 1:
@@ -48,6 +52,7 @@ func update(center: Vector2, hours: float) -> void:
 
 ## The same, but one region at a time, so the picture never stutters. Call every frame.
 func work(center: Vector2, hours: float) -> void:
+	sky.step(hours, fposmod(hour + _carry, 24.0))
 	_carry += hours
 	if not _todo.is_empty():
 		var k: Vector2i = _todo.pop_front()
@@ -92,7 +97,7 @@ func has_animal(id: int) -> bool:
 
 ## The living state of the forest around you. The land itself, and which species live where, follow from the seed.
 func to_dict() -> Dictionary:
-	var out := {"hour": hour, "carry": _carry, "luck": _rng.state, "weather": weather.duplicate(), "todo": _todo.duplicate(), "regions": {}, "asleep": {}, "moved": migrations}
+	var out := {"hour": hour, "carry": _carry, "luck": _rng.state, "weather": sky.to_dict(), "todo": _todo.duplicate(), "regions": {}, "asleep": {}, "moved": migrations}
 	for k: Vector2i in regions: out.regions[k] = regions[k].to_dict()
 	var far := _asleep.keys()
 	for k: Vector2i in far.slice(-12): 
@@ -108,8 +113,7 @@ func load_dict(d: Dictionary) -> void:
 	if d.get("luck") is int: _rng.state = d.luck
 	_day = int(hour / 24.0)
 	var w := LifeState.part(d, "weather")
-	for k: String in ["rain", "warmth", "mist"]: weather[k] = LifeState.num(w, k, weather[k], 0.0, 1.0)
-	if w.get("wind") is Vector2 and w.wind.is_finite(): weather.wind = w.wind.limit_length(2.0)
+	sky.load_dict(w)
 	var taken := {}
 	for group: String in ["regions", "asleep"]:
 		var all := LifeState.part(d, group)
@@ -125,9 +129,6 @@ func load_dict(d: Dictionary) -> void:
 
 func _new_day() -> void:
 	_day = int(hour / 24.0)
-	weather = {"rain": pow(_rng.randf(), 1.6), "warmth": _rng.randf(), "mist": _rng.randf(),
-		"wind": Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.3, 1.5)}
-	for r: Ecosystem in regions.values(): r.weather = weather
 
 ## Hungry or crowded animals leave for a neighbour with more room.
 func _wander() -> void:

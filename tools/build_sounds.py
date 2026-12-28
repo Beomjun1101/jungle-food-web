@@ -65,7 +65,53 @@ def stream():
         f = rng.uniform(350, 1500); q = rng.uniform(.02, .07)
         x += at([(rng.uniform(0, d - .1), tone([(0, f), (1, f * rng.uniform(1.1, 1.7))], q) * env(q, .004, q * .6) * rng.uniform(.02, .16))], d)
     return loop(x)
-S.update(bed_day=bed_day, bed_night=bed_night, rain=rain, stream=stream)
+def bed_dawn():
+    d = 30; x = low(noise(d), 450) * .03                                       # the dawn choir: many birds, each with its own song
+    for b in range(15):
+        f = rng.uniform(1300, 5200); n = rng.integers(2, 8); gap = rng.uniform(.09, .24); far = rng.uniform(.012, .06); glide = rng.uniform(.75, 1.35); up = rng.uniform(.96, 1.05); s = rng.uniform(0, 4)
+        while s < d - 3:
+            x += at([(s + k * gap * rng.uniform(.95, 1.05), tone([(0, f * up ** k), (.5, f * up ** k * glide), (1, f * up ** k * rng.uniform(.85, 1.15))], gap * .75, (1, .12)) * env(gap * .75, .012, gap * .3) * far) for k in range(n)], d)
+            s += rng.uniform(2.5, 7)
+    for i in range(3):                                                          # howler monkeys, a kilometre away
+        s = rng.uniform(1, d - 9); q = rng.uniform(4, 7)
+        x += at([(s, low(rough(noise(q), 48), 420, 3) * env(q, 1.5, 2.) * .22)], d)
+    return loop(echo(x, .9, .35)[:int(d * SR)])
+def bed_noon():
+    d = 28; t = T(d); x = low(noise(d), 300) * .03
+    for i in range(6):                                                          # cicadas: a dry whine that climbs, holds and falls
+        f = rng.uniform(4300, 8200); s0 = rng.uniform(0, 14); per = rng.uniform(10, 19); r = rng.uniform(140, 260)
+        ph = ((t + s0) % per) / per; e = np.clip(ph / .25, 0, 1) * np.clip((.8 - ph) / .2, 0, 1)
+        x += (band(noise(d), f * .97, f * 1.03) * 3 + np.sin(2 * np.pi * f * t + 3 * np.sin(2 * np.pi * r * t)) * .35) * (.55 + .45 * np.sin(2 * np.pi * r * t)) * e * rng.uniform(.03, .07)
+    return loop(x)
+def bed_frogs():
+    d = 28; x = low(noise(d), 260) * .02
+    for b in range(17):                                                         # every frog keeps its own beat and pitch
+        kind = rng.integers(0, 4); beat = rng.uniform(.45, 2.8); far = rng.uniform(.012, .06); s = rng.uniform(0, 3); f = [rng.uniform(2300, 3100), rng.uniform(800, 1250), rng.uniform(420, 600), rng.uniform(1500, 1900)][kind]
+        while s < d - 1:
+            if kind == 0: c = tone([(0, f), (1, f * 1.1)], .06, (1, .2)) * env(.06, .008, .03)
+            elif kind == 1: c = rough(tone([(0, f), (1, f * 1.3)], .17, (1, .6, .3)), 120, .6) * env(.17, .01, .06)
+            elif kind == 2: c = rough(tone([(0, f), (1, f * 1.05)], .7, (1, .5, .3)), 26, .95) * env(.7, .1, .2)
+            else: c = tone([(0, f), (.3, f * 1.5), (1, f)], .1, (1, .1)) * env(.1, .01, .04)
+            x += at([(s, c * far)], d)
+            s += beat * rng.uniform(.85, 1.2) * (4 if rng.random() < .06 else 1)
+    return loop(echo(x, .6, .3)[:int(d * SR)])
+def drip():
+    d = 18; x = low(noise(d), 500) * .01
+    for i in range(110):
+        f = rng.uniform(600, 2400); q = rng.uniform(.02, .06)
+        x += at([(rng.uniform(0, d - .2), (tone([(0, f * 1.4), (.3, f), (1, f * 1.2)], q, (1, .2)) + band(noise(q), 800, 5000) * .3) * env(q, .001, q * .7) * rng.uniform(.03, .3))], d)
+    return loop(echo(x, .4, .2)[:int(d * SR)])
+def bed_under():
+    d = 22; t = T(d); x = low(noise(d), 160) * .9 * (1 + .35 * np.sin(2 * np.pi * t / 11)) + low(noise(d), 420) * .16
+    for i in range(70):                                                         # bubbles, and stones that turn in the current
+        f = rng.uniform(220, 700); q = rng.uniform(.03, .09)
+        x += at([(rng.uniform(0, d - .2), tone([(0, f), (1, f * rng.uniform(1.2, 1.9))], q) * env(q, .008, q * .6) * rng.uniform(.01, .06))], d)
+    return loop(x)
+def thunder(near):
+    d = 6.5; t = T(d); x = low(noise(d), 90 if not near else 160, 2) * np.interp(t, [0, .15, .9, 2.2, 3.1, 6.5], [0, 1, .5, .8, .35, 0]) * 6
+    if near: x += at([(.02 + k * rng.uniform(.03, .09), band(noise(.25), 200, 5000) * env(.25, .002, .22) * rng.uniform(.4, 1)) for k in range(7)], d)
+    return x * (1 + .5 * low(noise(d), 5) * 20).clip(.2, 2)
+S.update(bed_day=bed_day, bed_night=bed_night, rain=rain, stream=stream, bed_dawn=bed_dawn, bed_noon=bed_noon, bed_frogs=bed_frogs, drip=drip, bed_under=bed_under, thunder_near=lambda: thunder(True), thunder_far=lambda: thunder(False))
 # ---------------------------------------------------------------- voices
 def growl(d, f0, f1, r, fs): return formant(rough(tone([(0, f0), (.4, f1), (1, f0 * .8)], d, [1 / (i + 1) for i in range(18)]) + noise(d) * .5, r), fs, 3) * env(d, .06, d * .4)
 S['macaw'] = lambda: echo(at([(k * .42, formant(rough(tone([(0, 520), (.3, 760), (1, 480)], .36, [1 / (i + 1) ** .5 for i in range(14)]) + noise(.36) * .8, 95), [1500, 2600, 3600], 3) * env(.36, .02, .1)) for k in range(3)], 1.4))

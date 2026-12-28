@@ -141,6 +141,10 @@ func living_kinds() -> Dictionary:
 func is_toxic(a: Dictionary) -> bool:
 	return web.kinds[a.kind].toxic
 
+## How busy it would be now, 0..1.
+func liveliness(a: Dictionary, at_hour: float) -> float:
+	return Activity.level(a.species, web.kinds[a.kind].active, at_hour, weather.rain)
+
 func is_awake(a: Dictionary, at_hour: float) -> bool:
 	var when: String = web.kinds[a.kind].active
 	if when == "any": return true
@@ -316,7 +320,7 @@ func _new_weather() -> void:
 	if weather_log.size() > 30: weather_log.pop_front()
 
 func _grow_pools() -> void:
-	var wet: float = 0.8 + 0.5 * weather.rain
+	var wet: float = 0.8 + 0.5 * float(weather.get("wet", weather.rain))      # plants drink from the ground, not from the air
 	var fallen := 0.0
 	for id: String in _pool_ids:
 		var s: Dictionary = web.species[id]

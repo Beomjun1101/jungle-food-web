@@ -4,7 +4,7 @@ extends SceneTree
 func _init() -> void: _run.call_deferred()
 
 func _run() -> void:
-	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0, "ill": 0.0}
+	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0, "ill": 0.0, "sky": 0.0, "yaw": 99.0}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -31,7 +31,7 @@ func _run() -> void:
 	await m._enter()
 	m._lessons = []
 	g.skip_to(a.hour)
-	g.forest.weather.rain = 0.2
+	g.forest.sky.settle({0.0: "some cloud", 1.0: "light rain", 2.0: "heavy rain", 3.0: "storm", 4.0: "clear", 5.0: "overcast", 6.0: "after rain"}[a.get("sky", 0.0)])
 	g.wildlife.leave_all()
 	var p := g.player
 	p.animal().energy = a.energy

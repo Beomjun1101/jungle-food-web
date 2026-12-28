@@ -274,6 +274,8 @@ func step(dt: float) -> void:
 	var hours := dt * 24.0 / DayCycle.DAY_SECONDS
 	lived += hours if alive else 0.0
 	forest.work(world.global_xz(player.pos), hours)
+	wildlife.hour = cycle.hour
+	_thunder(dt)
 	wildlife.light = 1.0 - cycle.darkness() * 0.9
 	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "length": player.body.length, "loud": player.loudness(),
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
@@ -281,7 +283,22 @@ func step(dt: float) -> void:
 	bugs.step(dt)
 	if alive: _deeds(dt, hours)
 	_notice(dt)
-	if atmosphere != null: atmosphere.apply(cycle, forest.weather, player.r.night, player.is_fish())
+	if atmosphere != null: atmosphere.flash = _flash
+	if atmosphere != null: atmosphere.apply(cycle, forest.weather, player.r.night, player.is_fish(), player.r.colour)
+
+signal thunder(far: float)
+var _flash := 0.0
+var _bolt := 4.0
+## Lightning over the canopy. The sound comes later, by its distance.
+func _thunder(dt: float) -> void:
+	_flash = maxf(0.0, _flash - dt * (3.0 if _flash > 0.35 else 0.9))
+	if forest.weather.storm < 0.4: return
+	_bolt -= dt
+	if _bolt > 0.0: return
+	_bolt = rng.randf_range(5.0, 22.0) / forest.weather.storm
+	var far := rng.randf_range(300.0, 3500.0)
+	_flash = lerpf(1.0, 0.25, far / 3500.0)
+	thunder.emit(far)
 
 ## Watches for the deeds that quests ask for and that no single action shows.
 func _deeds(dt: float, hours: float) -> void:

@@ -56,6 +56,7 @@ var _feed := 0.0
 var _bob := 0.0
 var _over := 0.0                  ## how far your eyes stand over your front paws
 var _body_yaw := 0.0
+var _sink := 0.5
 var _y := 0.0
 var _up := Vector3.UP
 var _hurt := 0.0
@@ -725,7 +726,12 @@ func step(dt: float) -> void:
 		if _leap >= 0.0: arc = sin(clampf(_leap / r.leap_time, 0.0, 1.0) * PI) * r.leap_up
 		elif r.moves == "hop" and vel.length() > 0.04: arc = maxf(0.0, sin(body._phase * TAU)) * 0.02
 		var floor_ := maxf(game.world.ground(pos), -eye.y * 0.72)
-		_y = clampf(lerpf(_y, floor_, minf(1.0, dt * 14.0)), floor_ - eye.y * 0.12, floor_ + maxf(eye.y * 0.8, 0.05))
+		if _y - floor_ > maxf(eye.y * 0.45, 0.04) and _y - floor_ < 6.0:       # stepped off a log: it falls
+			_sink += 9.8 * dt
+			_y = maxf(floor_, _y - _sink * dt)
+		else:
+			_sink = 0.5
+			_y = clampf(lerpf(_y, floor_, minf(1.0, dt * 14.0)), floor_ - eye.y * 0.12, floor_ + maxf(eye.y * 0.8, 0.05))
 		pos.y = _y + arc
 	_lap(dt)
 	_draw_body(dt, arc)
@@ -735,18 +741,26 @@ func step(dt: float) -> void:
 		_look = 0.25
 		_sense()
 
+## How much sun burns on you: none at night or in rain, little in the shade, much in a clearing at noon.
+func exposure() -> float:
+	var w: Dictionary = game.forest.weather
+	var high := smoothstep(-0.05, 0.75, game.cycle.sun_elevation())
+	return high * (0.5 + 0.9 * game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z))) * (1.0 - 0.65 * w.get("cloud", 0.3)) * (1.0 - 0.6 * w.rain)
+
 func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
-	var day := dt / DayCycle.DAY_SECONDS
+	var day := dt / DayCycle.BODY_SECONDS
+	var sun := exposure()
+	var rain: float = game.forest.weather.rain
 	a.energy = maxf(0.0, a.energy - day * HUNGER * (4.0 if sprint else (1.3 if moving else 1.0)))
 	match r.moves:
 		"fish": water = 1.0
 		"both": water = minf(1.0, water + dt * 0.1) if swimming else maxf(0.0, water - day * 1.5)
 		"hop":
 			# a frog drinks through its skin, and dries out in sun and wind
-			var sun: float = (1.0 - game.cycle.darkness()) * (0.45 + 0.9 * game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z))) * (1.0 - game.forest.weather.rain * 0.8)
 			if _water_near(pos, 0.12): water = minf(1.0, water + dt * 0.12)
-			else: water = clampf(water - day * (4.0 * sun - 0.8 * game.cycle.darkness()), 0.0, 1.0)
-		_: water = maxf(0.0, water - day * (2.4 if sprint else 0.9))
+			elif rain > 0.15: water = minf(1.0, water + dt * 0.03 * rain)
+			else: water = clampf(water - day * (4.6 * sun - 0.8 * game.cycle.darkness()), 0.0, 1.0)
+		_: water = maxf(0.0, water - day * (2.4 if sprint else 0.9) * lerpf(0.85, 1.5, minf(1.0, sun)))
 	var e := game.eco_of(id)
 	# wounds close, and poison is used up, but not at once
 	if bleeding > 0.0:

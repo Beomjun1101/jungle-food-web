@@ -45,6 +45,8 @@ func _init() -> void:
 			if n.hunting and n.other is String and d < 16.0:
 				hunted = true
 				way = atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z)
+			# a caiman lives from the water and its banks, not from a chase through the forest
+			elif role == "caiman" and g.world.ground(n.pos) > 0.35: continue
 			elif d < near and n.life in [Wildlife.Life.GROUND, Wildlife.Life.SWIM] and g.eco_of(p.id).can_eat(p.id, n.id):
 				near = d
 				prey = n
@@ -62,6 +64,21 @@ func _init() -> void:
 			if near < p.r.leap * p.r.leap_time * 0.8 + p.body.length * 0.5:
 				if p._leap < 0.0 and p.cool <= 0.0: tally.tries += 1
 				p.attack()
+		# a caiman does not chase: it floats still at the bank and turns towards what comes to drink
+		if role == "caiman" and not hunted and prey != null and p.swimming:
+			var to := prey.pos - p.pos
+			way = atan2(-to.x, -to.z)
+			pass
+			p.input = {"forward": 1.0, "crouch": near < 8.0}
+			if near < p.r.leap * p.r.leap_time * 0.9 + p.body.length * 0.5 and p._leap < 0.0 and p.cool <= 0.0:
+				tally.tries += 1
+				p.attack()
+		if role == "caiman" and not hunted and prey == null and not p.swimming:
+			for k in 64:
+				var q := p.pos + Vector3(cos(k * 0.785), 0, sin(k * 0.785)) * (2.0 + k / 8 * 5.0)
+				if g.world.ground(q) < -0.5:
+					way = atan2(p.pos.x - q.x, p.pos.z - q.z)
+					break
 		# a frog looks for insects, hops up to them and aims its tongue
 		var bug := {}
 		if role == "frog" and not hunted and p.animal().energy < 0.95: bug = _nearest(g, p)

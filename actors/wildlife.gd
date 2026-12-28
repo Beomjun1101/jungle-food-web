@@ -38,6 +38,8 @@ class Actor extends RefCounted:
 	var lead: Actor = null          ## the one its herd keeps close to
 	var deed := ""                  ## what it is going for: drink or fruit
 	var spot := Vector3.INF         ## and where that is
+	var asleep := false              ## resting in its quiet hours: it moves little and notices less
+	var nap := 0.0                  ## seconds until it thinks about resting again
 	var idle := 0.0                 ## seconds until it thinks of something to do
 
 var world: World
@@ -49,7 +51,7 @@ var limit := 30
 var appear := Vector2(20.0, 58.0)  ## how far away animals come into the picture
 var invite: Array = []             ## groups that matter to you: your hunters and your prey
 var light := 1.0                   ## 0 deep night, 1 day
-var night := 0.0
+var hour := 12.0
 # the player, as the animals sense them
 var player := {"on": false, "id": 0, "species": "ocelot", "pos": Vector3.ZERO, "speed": 0.0, "crouch": 0.0, "cover": 0.0, "length": 1.0, "mass": 1.0, "loud": 1.0}
 var player_eco: Ecosystem
@@ -135,7 +137,7 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
 			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
 	if best.is_empty(): return
-	if not eco.is_awake(best, eco.hour) and _rng.randf() < 0.75: return
+	if _rng.randf() > maxf(0.22, eco.liveliness(best, hour)): return
 	_eye = eye
 	_facing = facing.normalized()
 	bring(eco, best, p)
@@ -282,9 +284,12 @@ func _live(n: Actor, dt: float) -> void:
 	else: n.sig = 0.0
 	n.brain.hunger = 1.0 - n.a.energy
 	n.brain.body.hunter = n.hunting
-	_together(n)
-	if n.life == Life.GROUND: _go_for(n, dt)
-	var act := n.brain.step(dt, n.sig, to, dist)
+	_nap(n, dt)
+	if not n.asleep:
+		_together(n)
+		if n.life == Life.GROUND: _go_for(n, dt)
+	var act := n.brain.step(dt, n.sig * (0.55 if n.asleep else 1.0), to, dist)
+	if n.asleep and n.brain.state == AnimalBrain.CALM: act.speed = 0.0
 	if n.feeding > 0.0:
 		n.feeding -= dt
 		if n.brain.state == AnimalBrain.FLEE: n.feeding = 0.0
@@ -297,6 +302,21 @@ func _live(n: Actor, dt: float) -> void:
 	if n.hunting and n.brain.state == AnimalBrain.CHARGE and n.cool <= 0.0: _try_catch(n, dist)
 	_graze(n, dt)
 	_place(n, dt)
+
+## Every animal has its hours. In the quiet ones it lies down, and wakes again if something comes.
+func _nap(n: Actor, dt: float) -> void:
+	if n.brain.state != AnimalBrain.CALM or n.bleed > 0.0:
+		n.asleep = false
+		n.nap = maxf(n.nap, 12.0)
+		return
+	n.nap -= dt
+	if n.nap > 0.0: return
+	n.nap = _rng.randf_range(6.0, 18.0)
+	if n.life == Life.SOAR: return
+	var lively := n.eco.liveliness(n.a, hour)
+	# hunger keeps an animal on its feet
+	n.asleep = n.feeding <= 0.0 and _rng.randf() > lively * 1.3 + maxf(0.0, 0.35 - n.a.energy) * 1.5
+	if n.asleep: n.spot = Vector3.INF
 
 ## A herd keeps together, and the fear of one is the fear of all.
 func _together(n: Actor) -> void:
@@ -402,7 +422,7 @@ func _sense(n: Actor) -> void:
 		var lit := light
 		if n.s.active == "night": lit = maxf(light, 0.75)
 		var got := Detection.sight(d / sqrt(big), lit, 0.18 + v * 0.45, cover, sees)
-		got = maxf(got, Detection.sound(d, 1.5 + v * v * 0.42 * (player.loud if me else 1.0)))
+		got = maxf(got, Detection.sound(d, (1.5 + v * v * 0.42 * (player.loud if me else 1.0)) * (1.0 - 0.55 * forest.weather.rain)))     # rain drowns out steps
 		var wind: Vector2 = forest.weather.wind
 		got = maxf(got, Detection.scent(d, wind.normalized().dot(Vector2(n.pos.x - p.x, n.pos.z - p.z).normalized())))
 		if fear and got > danger: danger = got; foe = o
@@ -438,7 +458,7 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	var h := world.ground(n.pos)
 	var swim := h < -0.12
 	n.pos.y = maxf(h, -n.body._height * n.body.size * 0.55 if swim else h)
-	n.body.crouch = move_toward(n.body.crouch, 1.0 if n.brain.state == AnimalBrain.STALK else (0.35 if n.brain.state == AnimalBrain.ALERT and n.a.boldness < 0.4 else 0.0), dt * 2.5)
+	n.body.crouch = move_toward(n.body.crouch, 1.0 if n.brain.state == AnimalBrain.STALK else (0.9 if n.asleep else (0.35 if n.brain.state == AnimalBrain.ALERT and n.a.boldness < 0.4 else 0.0)), dt * 2.5)
 	if n.body.plan == AnimalBody.Plan.HOPPER and v > 0.05:
 		n.body.air = maxf(0.0, sin(n.body._phase * TAU))
 		n.pos.y += n.body.air * n.body.length * 0.9
@@ -460,7 +480,7 @@ func _in_trees(n: Actor, dt: float) -> void:
 			n.trip = 0.0
 			n.rest = 3.0
 			return
-		if n.rest <= 0.0:
+		if n.rest <= 0.0 and not n.asleep:
 			var reach := (26.0 if flies else 7.0) if n.a.species != "sloth" else 0.0
 			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species) if reach > 0.0 else Vector3.INF
 			n.rest = _rng.randf_range(4.0, 26.0) if n.brain.state != AnimalBrain.FLEE else 1.5
@@ -494,7 +514,7 @@ func _in_sky(n: Actor, dt: float) -> void:
 	if n.body._fold > 0.5: n.body._fold = 0.0
 
 func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
-	var want := maxf(act.speed, n.slow * 0.6)
+	var want := maxf(act.speed, n.slow * 0.6) if not n.asleep else n.slow * 0.12
 	var dir := Vector2(act.dir)
 	if world.ground(n.pos + Vector3(dir.x, 0, dir.y) * (0.8 + want * 0.5)) > -0.4:   # turn before the bank
 		dir = dir.rotated(1.2 if n.id % 2 == 0 else -1.2)
@@ -513,7 +533,7 @@ func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 
 ## Calm plant and insect eaters really eat from the forest around them.
 func _graze(n: Actor, _dt: float) -> void:
-	if n.feeding <= 0.0 and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
+	if n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
 		n.cool = _rng.randf_range(4.0, 11.0)
 		var foods := []
 		for l: Dictionary in web.eats(n.a.species):

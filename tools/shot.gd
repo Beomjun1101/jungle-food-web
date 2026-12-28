@@ -1,7 +1,7 @@
 extends SceneTree
 ## Picture of the jungle. -- out=<png> hour=<h> x= z= yaw= pitch= up= q= seed= mist= rain= eyes= frames=
 func _init() -> void:
-	var a := {"out": "shot.png", "hour": 10.0, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": -2.0, "up": 0.45, "q": 1, "seed": 7, "mist": 0.4, "rain": 0.1, "eyes": 1.0, "frames": 1, "w": 960, "h": 540}
+	var a := {"out": "shot.png", "hour": 10.0, "x": 0.0, "z": 0.0, "yaw": 0.0, "pitch": -2.0, "up": 0.45, "q": 1, "seed": 7, "mist": 0.4, "rain": 0.0, "cloud": 0.1, "eyes": 1.0, "frames": 1, "w": 960, "h": 540}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if kv[0] == "out" else float(kv[1])
@@ -24,7 +24,7 @@ func _run(a: Dictionary) -> void:
 	var at := Atmosphere.new()
 	root.add_child(at)
 	at.setup(int(a.q))
-	at.apply(DayCycle.new(a.hour), {"rain": a.rain, "mist": a.mist, "warmth": 0.5, "wind": Vector2(0.6, 0.2)}, a.eyes)
+	at.apply(DayCycle.new(a.hour), {"rain": a.rain, "cloud": a.cloud, "wet": maxf(0.3, a.rain), "mist": a.mist, "warmth": 0.5, "wind": Vector2(0.6, 0.2)}, a.eyes)
 	var c := Camera3D.new()
 	root.add_child(c)
 	c.position = p + Vector3(0, maxf(land.height(p.x, p.z), 0.0) + a.up, 0)

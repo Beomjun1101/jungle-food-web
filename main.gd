@@ -14,6 +14,7 @@ var hud := Hud.new()
 var web_view := WebView.new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
+var rain := Rainfall.new()
 var close := CloseLife.new()
 var life_path := "user://life.sav"
 var seed_value := 7
@@ -137,6 +138,8 @@ func load_world() -> void:
 	session.open()
 	game.add_child(life)
 	life.setup(game)
+	game.add_child(rain)
+	rain.setup(game)
 	game.add_child(close)
 	close.setup(game)
 	game.add_child(sounds)
@@ -389,7 +392,7 @@ func _slider(box: Container, name_: String, low: float, high: float, at: float, 
 	h.add_child(s)
 
 func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, settings.volume)))
-func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish())
+func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish(), game.player.r.colour)
 
 func _go(m: Mode) -> void:
 	mode = m
@@ -722,6 +725,7 @@ func advance(dt: float) -> void:
 	game.step(dt)
 	if game.world.origin != before: life.shift(Vector3(before.x - game.world.origin.x, 0, before.y - game.world.origin.y) * World.SHIFT)
 	life.step(minf(dt, 0.25))
+	rain.step(dt)
 	close.step(minf(dt, 0.25))
 	sounds.step(dt)
 	_taught += dt

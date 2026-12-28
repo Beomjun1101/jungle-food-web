@@ -63,7 +63,7 @@ func run(t) -> void:
 	# hunger is a real clock: a full stomach lasts about one day in the forest, less if you run
 	p.animal().energy = 0.9
 	for i in 200: p.step(0.05)
-	var lost: float = (0.9 - p.animal().energy) * DayCycle.DAY_SECONDS / 10.0
+	var lost: float = (0.9 - p.animal().energy) * DayCycle.BODY_SECONDS / 10.0
 	t.check(lost > 0.6 and lost < 1.3, "resting for a day costs most of a full stomach (%.2f)" % lost)
 	p.animal().energy = 0.0
 	p.animal().health = 1.0
