@@ -1,0 +1,22 @@
+extends SceneTree
+## Rule tests. Run: godot --headless --path . -s tests/run_tests.gd
+var passed := 0
+var failed := 0
+
+func check(ok: bool, what: String) -> void:
+	if ok: passed += 1
+	else:
+		failed += 1
+		print("FAIL  ", what)
+
+func _init() -> void:
+	for suite in ["food_web", "ecosystem", "rules", "world"]:
+		var path := "res://tests/test_%s.gd" % suite
+		if not FileAccess.file_exists(path): continue
+		var s: GDScript = load(path)
+		if s == null or not s.can_instantiate():
+			check(false, suite + ": does not load")
+			continue
+		s.new().run(self)
+	print("%d passed, %d failed" % [passed, failed])
+	quit(1 if failed > 0 else 0)

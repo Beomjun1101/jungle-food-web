@@ -35,6 +35,12 @@ A hard, realistic, first-person 3D survival game. Every player is an animal insi
 "The most important thing is the biologic system and showing our perfect food webs." Motion and graphics are important too, and come second.
 So: when time or speed forces a choice, correct biology wins, and the player must always be able to **see** the web and their place in it.
 
+### Nothing is a copy (your words, 2026-12-28)
+"In real, nothing is just repeated, just a little bit the same." So individuals of one kind look related, never identical:
+- each animal has its own size, coat and temperament, and these change how it behaves and survives
+- each plant and tree differs in shape, age, colour, lean and damage; no visible repeating pattern in ground or bark
+- each day differs in weather and events; each new world differs in land, plants and animals
+
 ## 2. Limits
 - **Money:** only free tools and assets whose licence allows use in a game. A credits file lists every source.
 - **Mac:** Apple Silicon. Aim for 60 fps on a mid-range Mac and 30 fps on a base M1 at Low. Low, Medium and High graphics settings. **[my call]**

@@ -18,6 +18,7 @@
 - One day lasts 40 minutes, about 15 of them dark
 - NPCs use the same sensing rules as players and do not cheat
 - Few numbers on screen; not cartoon-looking
+- Nothing is a copy: every animal, plant, tree, day and world varies (tests: no two animals of a species share size and temperament; two seeds give different worlds; no two days have the same weather and events)
 
 ## Review Focus
 1. Very long frame (window drag, slow Mac): movement and brains stay stable -> Task 1 test
