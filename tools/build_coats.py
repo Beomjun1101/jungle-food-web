@@ -1,0 +1,232 @@
+"""Gives each larger animal species its own body shape, colours and pattern -> data/coats.json
+Line: species id | shape | back belly mark second | pattern size amount | extras
+Patterns: plain rosettes spots lines bands saddles pale net patches speckle. Colours are hex.
+Run: python3 tools/build_coats.py"""
+import json, os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P = "plain rosettes spots lines bands saddles pale net patches speckle".split()
+T = """
+paracheirodon_innesi|tetra|1fb5d8 c9d4d6 c51f1f 1fb5d8|plain|wet=1
+paracheirodon_axelrodi|tetra|1c9ee0 d02a20 d02a20 d02a20|plain|wet=1
+gasteropelecus_sternicla|hatchet|9aa38e dfe3dc 2a2d28 c8ccc0|lines .022 .5|wet=1
+carnegiella_strigata|hatchet|a58d5e d8cfae 33261a a58d5e|patches .012 .9|wet=1
+pterophyllum_scalare|angelfish|b9bdb0 dfe0d6 1c1c1a d3b867|bands .026 .9|wet=1
+symphysodon_aequifasciatus|discus|a8763a c79a55 3a6a7e 5fa7b8|lines .018 .7|wet=1 iris=c02a18
+astronotus_ocellatus|cichlid|2f332b 6b4a2a c4581c 20221d|patches .035 .7|wet=1 iris=c23a18
+copella_arnoldi|pencil|9a7f58 d6cbb0 2d2620 c4552e|plain|wet=1
+nannostomus_eques|pencil|7d6844 cfc2a0 2a2018 a03a28|lines .004 .7|wet=1
+brachyhypopomus|knife|7a6d57 a3967c 2c261e 7a6d57|bands .018 .5|wet=1
+monocirrhus_polyacanthus|leaffish|8a5f34 a37b48 3b2614 8a5f34|patches .014 .6|wet=1
+metynnis|discus|a9b3b5 d8dcdb 5b6466 c7523a|speckle .012 .4|wet=1
+prochilodus_nigricans|curimata|8d8e7c c9c9ba 4a4b40 8d8e7c|net .014 .5|wet=1
+heros_severus|cichlid|8c8a4a c2b870 2a2b1c b8803c|bands .034 .7|wet=1
+pygocentrus_nattereri|piranha|5c6a70 b8321c 2a3236 8a8f90|speckle .012 .7|wet=1 iris=b02018
+serrasalmus_rhombeus|piranha|4b5358 8a8f92 1c2022 4b5358|speckle .012 .5|wet=1 iris=c01810
+serrasalmus_brandtii|piranha|9aa39a d9dcd2 5a6058 c9b45a|spots .014 .5|wet=1
+catoprion_mento|discus|b0b4ae dcdcd4 3a3a36 c86a3a|spots .03 .3|wet=1
+colossoma_macropomum|tambaqui|4a4c34 23241c 1a1b14 6a6440|plain|wet=1
+piaractus_brachypomus|tambaqui|7b8488 c4553a 2f3436 7b8488|plain|wet=1
+brycon_amazonicus|matrincha|8b9396 d5d8d6 3b3f41 c25a34|plain|wet=1
+phractocephalus_hemioliopterus|catfish|3a3b34 e6e2d2 1c1d18 d2521c|speckle .04 .6|wet=1
+pseudoplatystoma_tigrinum|catfish|8f8a74 e0dccb 1d1c18 8f8a74|bands .075 .9|wet=1
+brachyplatystoma_rousseauxii|catfish|b79a5c e4d9b8 6a5a38 c8b070|plain|wet=1
+pterygoplichthys_pardalis|pleco|4c4232 7a6a4c 1e1a13 4c4232|net .014 .8|scales=.010 wet=1
+bunocephalus_coracoideus|pleco|5a4633 86705a 251c14 5a4633|patches .02 .7|wet=1
+vandellia_cirrhosa|candiru|b9b1a4 d8d2c8 6a6258 b9b1a4|plain|wet=1
+arapaima_gigas|arapaima|4a4d42 8c8a78 9a2a1c a03324|net .055 .5|scales=.045 wet=1
+osteoglossum_bicirrhosum|arowana|a7aeae d9dcd9 7a5a4a b8a08a|plain|scales=.026 wet=1
+electrophorus_voltai|eel|3b3a30 a86a2e 1c1b16 3b3a30|plain|wet=1
+electrophorus_varii|eel|4a4032 b88a3c 241f17 4a4032|speckle .03 .4|wet=1
+synbranchus_marmoratus|swampeel|6a5636 a08a5c 2c2215 6a5636|speckle .02 .8|wet=1
+potamotrygon_motoro|ray|7a6040 d9cfc0 d98a24 3a2a18|spots .050 1|wet=1
+paratrygon_aiereba|ray|8a7a5c d8d0c0 4a3e2a 8a7a5c|net .035 .7|wet=1
+dendrobates_tinctorius|frog|1a49b8 2a62cc 0c0f16 e8c21c|patches .009 1|wet=1 iris=181818
+ameerega_trivittata|frog|1a1c16 2b4a5a 8ac21e 1a1c16|lines .017 1|wet=1
+adelphobates_castaneoticus|frog|14140f 20201a e9e4b8 e08a1c|pale .008 1|wet=1
+adelphobates_galactonotus|frog|e0781a 121212 121212 e0781a|plain|wet=1
+ranitomeya_ventrimaculata|frog|16160f 3f6e9a e2c22c 16160f|lines .012 1|wet=1
+ranitomeya_imitator|frog|a8c42a 2f7a8a 14150f a8c42a|spots .008 1|wet=1
+allobates_zaparo|frog|8a2a1e 3f6a9a 14120f 8a2a1e|speckle .008 .4|wet=.7
+allobates_femoralis|frog|4b3524 2a241f 1a130d c77a24|speckle .009 .5|wet=.6
+dendrobates_leucomelas|frog|e8c41c 141414 121212 e8c41c|bands .020 1|wet=1
+phyllomedusa_bicolor|treefrog|4c8a2c d8d2b4 e8e4cc 4c8a2c|pale .020 .5|wet=.6 iris=c8c4b0
+phyllomedusa_tomopterna|treefrog|4a9a30 e0801c 2a1a14 4a9a30|bands .008 .0|wet=.6 iris=c9c4ac
+dendropsophus_leucophyllatus|treefrog|5a3018 c8542c e8c878 5a3018|patches .013 1|wet=1
+boana_geographica|treefrog|a07a48 d8cca8 4a3018 c08a3c|bands .010 .5|wet=.8
+trachycephalus_resinifictrix|treefrog|a9bcc0 dfe4e2 3a2a22 a9bcc0|patches .020 1|wet=1 iris=d0a83a
+hyalinobatrachium_iaspidiense|treefrog|9acb5c d9e8c0 3a6a2a 9acb5c|speckle .007 .5|wet=1 iris=d8b43a
+boana_punctata|treefrog|8ac24a dfe6c4 b8321f e0d05a|spots .006 .8|wet=1
+boana_boans|treefrog|8a6238 d9c9a4 4a3018 a87a48|bands .012 .3|wet=.8
+rhinella_marina|toad|7a6040 c8b894 3a2a1a 6a5234|patches .014 .4|scales=.0045
+rhinella_margaritifera|toad|8a6038 a88a5c 4a2f18 b08a54|lines .030 .4|scales=.0060
+pipa_pipa|toad|5f5140 86765e 2b241b 5f5140|speckle .010 .6|wet=.8
+ceratophrys_cornuta|toad|4c8a3a d8c89a 5a2f18 9a7a3c|patches .016 1|wet=.7
+leptodactylus_pentadactylus|toad|7a4a2a b8a07c 3a2014 a05a34|bands .013 .5|wet=.9
+ameiva_ameiva|lizard|3f8a3a 8fb0a8 1c2a18 7a5a34|pale .013 .7|scales=.0035
+uranoscodon_superciliosus|iguana|5a4630 8a7452 2a2015 5a4630|bands .030 .4|scales=.0045
+plica_plica|lizard|5a6a3a 9a9468 23281a 7a5a3a|bands .022 .7|scales=.0040
+gonatodes_humeralis|gecko|6a5a4a b0a494 c23a28 d8c84a|speckle .009 .8|scales=.0022
+anolis_transversalis|anole|7a9a4a c4c48a 3a4a24 d8c23a|bands .026 .7|scales=.0024 iris=2a6ac0
+thecadactylus_rapicauda|gecko|8a7358 b5a48a 453626 8a7358|bands .020 .6|scales=.0024 slit=1
+tupinambis_teguixin|tegu|b08c2c d8c070 17140e b08c2c|bands .028 1|scales=.0040
+dracaena_guianensis|tegu|3f7a34 8a8a4c 1e3a1a b8622a|speckle .02 .5|scales=.0085
+crocodilurus_amazonicus|tegu|5a5638 a8a070 26241a 8a6a3a|speckle .02 .7|scales=.0045
+iguana_iguana|iguana|5f9a34 9ab05a 2f3a1c c07a34|bands .055 .4|scales=.0042
+enyalioides_laticeps|iguana|5a8a44 8aa06a 2a3a1c 8a5a3a|patches .02 .5|scales=.0040
+chelonoidis_denticulatus|tortoise|6a5a3a 8a7448 c8962c 6a5a3a|plain|scales=.012 horn=6a4a22
+chelonoidis_carbonarius|tortoise|2c2820 4a4030 c23a1c 2c2820|spots .024 1|scales=.012 horn=241d16
+podocnemis_unifilis|turtle|4a4a3c 8a8a70 d8b82c 4a4a3c|spots .022 1|scales=.010 horn=332f22
+podocnemis_expansa|turtle|5a5a48 a09a7c 2a2a20 5a5a48|plain|scales=.010 horn=4a4630
+chelus_fimbriata|turtle|6a4a30 9a6a44 33210f 6a4a30|patches .03 .7|scales=.016 horn=4a3420
+platemys_platycephala|turtle|2a221a 4a3a28 c87a2a d8a23a|plain|scales=.008 horn=5a3a1c
+erythrolamprus_reginae|snake|5a6a3c d8c44a 1c2012 8a9a5a|speckle .02 .5|scales=.0062
+erythrolamprus_aesculapii|snake|c23a24 d8462c 141210 e8dcb8|bands .085 1|scales=.0060
+helicops_angulatus|snake|7a6444 c86a4a 33281a 7a6444|saddles .060 1|scales=.0062
+bothrops_atrox|viper|7a6a4a c8bc98 2c2417 5a4a30|saddles .085 .9|scales=.0065 slit=1
+lachesis_muta|viper|b88a4a dccba0 1c150d b88a4a|saddles .100 1|scales=.0090 slit=1
+bothrops_bilineatus|viper|5aa050 d8d470 c86a3a 5aa050|speckle .02 .5|scales=.0060 slit=1
+micrurus_surinamensis|coral|c02a1c e0d8a8 0f0d0c c02a1c|bands .075 1|scales=.0045
+boa_constrictor|boa|a08058 d0bc94 3a1c12 8a3a20|saddles .170 1|scales=.0100 slit=1
+corallus_batesii|treeboa|3f9a34 e4d84a f0f0dc 3f9a34|bands .095 .5|scales=.0070 slit=1
+corallus_hortulana|treeboa|b8763a d8b070 3a2412 a85a28|saddles .110 .8|scales=.0065 slit=1
+epicrates_cenchria|boa|a84420 d8b088 160c08 a84420|spots .110 1|scales=.0085 wet=1
+eunectes_murinus|anaconda|4a5230 a89c50 10120b 4a5230|spots .240 1|scales=.0170 wet=.8
+caiman_crocodilus|caiman|6a6a4a c4bc94 2a2a1c 6a6a4a|bands .062 .7|scales=.0100 slit=1 iris=9a8a3a wet=.4
+paleosuchus_palpebrosus|caiman|4a3a2a 7a644a 1c1510 5a3a24|bands .062 .6|scales=.0110 slit=1 iris=7a4a24
+paleosuchus_trigonatus|caiman|5a4c34 8a7a58 1f1910 5a4c34|bands .055 .7|scales=.0120 slit=1 iris=6a4a20
+melanosuchus_niger|caiman|23241f 6a6650 a89f70 23241f|bands .062 .12|scales=.0095 slit=1 iris=8a6a2a wet=.5
+thalurania_furcata|hummingbird|1f8a4a 4a2ab0 101418 163a7a|plain|wet=.8
+anthracothorax_nigricollis|hummingbird|2f8a4a 141c1c 101010 8a2a5a|plain|wet=.8
+topaza_pella|topaz|a8182c c22a2a 101010 c8781c|plain|wet=.8
+phaethornis_malaris|hermit|7a6a3c a8946a 2a2015 d8d0b8|plain|wet=.3
+glaucis_hirsutus|hermit|5a7a3a b8643a 2a1c12 b8643a|plain|wet=.4
+chlorostilbon_mellisugus|hummingbird|2a9a3a 1fb05a 101418 1a3aa0|plain|wet=.9
+florisuga_mellivora|hummingbird|2a8a3a f0f0ec 101010 1a4ac0|plain|wet=.7
+pithys_albifrons|songbird|5a6068 a8501c e8e8e4 7a3a1c|plain|horn=2a2a2a
+phlegopsis_nigromaculata|songbird|6a5a3c 141311 0f0e0c 7a3a1e|spots .016 1|skin=c02a1c
+gymnopithys_bicolor|songbird|6a4028 e8e4da 2a1810 6a4028|plain|
+lipaugus_vociferans|songbird|6a6e70 9a9ea0 3a3c3e 5a5e60|plain|
+myrmothera_campanisona|antpitta|6a4c30 e4dcc4 4a3420 6a4c30|speckle .014 .5|
+lepidothrix_coronata|manakin|131518 1a1c20 0c0c0e 1c4ad0|plain|wet=.5
+ara_macao|macaw|c81a14 c81a14 1a3aa8 e8b41c|plain|horn=d8d0bc
+ara_ararauna|macaw|1a74c8 e8a81a 1a4a9a 1a74c8|plain|horn=161412
+ara_chloropterus|macaw|a81414 a81414 1a4aa0 2a8a4a|plain|horn=d0c8b4
+anodorhynchus_hyacinthinus|macaw|1a34b8 1f3cc4 101a4a 1a34b8|plain|horn=161616 skin=e8c81c
+amazona_farinosa|parrot|4a9a4a 6ab05a 1c3a6a 3a8a3a|plain|horn=8a8470
+pionus_menstruus|parrot|3a8a3a 4a9a4a c22a24 1f4ac0|plain|horn=33302c
+brotogeris_cyanoptera|parakeet|4aa034 7ac04a 1a4ac0 1a5ad0|plain|horn=b8a888
+deroptyus_accipitrinus|fan_parrot|3a8a34 a8283a 1a4ac8 b02038|net .022 .8|horn=2a2622
+ramphastos_tucanus|toucan|111111 f0ede2 8a1a14 111111|plain|horn=5a1c12 skin=5a9ac0
+ramphastos_vitellinus|toucan|101010 e88a1c c0281c 101010|plain|horn=16191c skin=3a7ac0
+pteroglossus_beauharnaisii|aracari|1c3a24 e8d23a a8241c 1c3a24|bands .14 .7|horn=6a5a3a
+pteroglossus_inscriptus|aracari|24482c e4d44a 14140f 3a1c14|plain|horn=c8a83a
+selenidera_reinwardtii|aracari|2a5a2c 14140f 9a2418 e8c23a|plain|horn=5a1c14
+opisthocomus_hoazin|hoatzin|5a4028 d8b88a 2a1c10 8a3a1c|lines .030 .4|iris=c01c14 skin=2a7ac8
+mitu_tuberosum|curassow|12141c 6a2418 0c0c10 12141c|plain|horn=c01c18
+penelope_jacquacu|guan|4a3a28 6a4a30 d8d0bc 3a4a34|net .016 .4|skin=c02a24
+psophia_crepitans|trumpeter|17171a 2a2430 0c0c0e a8a8a4|plain|wet=.3
+tinamus_major|tinamou|6a6040 a8a07c 2c2616 6a4a2a|bands .020 .5|
+megaceryle_torquata|kingfisher|5a7a94 a8482a e8e8e4 4a6a84|speckle .012 .3|horn=33302c
+chloroceryle_amazona|kingfisher|1f5a40 f0ece0 1c4a34 1f5a40|plain|horn=1c1a18
+chloroceryle_inda|kingfisher|1f5236 b8601c 143824 1f5236|speckle .01 .4|horn=1c1a18
+chloroceryle_aenea|kingfisher|1f6a40 b8641c e8e4d8 1f6a40|plain|horn=1c1a18
+agamia_agami|heron|1f4a44 7a2c18 8aa4b8 1f4a44|plain|horn=2a3438 skin=a8b84a
+eurypyga_helias|sunbittern|6a5840 d8c8a4 1c1610 c8641c|bands .016 .8|iris=b81c18 horn=a8622c
+pulsatrix_perspicillata|owl|3a2c20 d8b878 f0ece0 4a3a2a|plain|iris=e0a01c horn=c8bc98
+lophostrix_cristata|owl|6a4a30 a88a64 f0ece0 6a4a30|speckle .012 .3|iris=c8781c horn=b8a880
+megascops_choliba|owl|6a5a48 b0a48c 2a221a 6a5a48|lines .018 .5|iris=e8c81c horn=8a8474
+nyctibius_grandis|potoo|a89c8a d0c8b8 4a4238 8a7c68|speckle .014 .8|iris=2a1c10
+sarcoramphus_papa|vulture|e4dcc8 f0ece0 141414 1a1a1a|plain|skin=d86a24 horn=c23a1c iris=e8e8e0
+cathartes_melambrotus|vulture|141310 1c1a17 0a0a08 3a3630|plain|skin=d8a83a horn=d8c8ac iris=b01c14
+coragyps_atratus|vulture|161616 1c1c1c 0c0c0c 8a8a86|plain|skin=3a3a3c horn=4a4640
+harpia_harpyja|eagle|33363a e8e8e4 16181a 6a6e72|plain|horn=1c1c1c
+morphnus_guianensis|eagle|3f4246 e4e4e0 1c1e20 8a8e90|bands .03 .2|horn=1c1c1c
+spizaetus_ornatus|eagle|2a221c f0ece0 16120e a85a28|bands .022 .5|iris=e08a1c horn=24221f
+spizaetus_tyrannus|eagle|171615 1f1d1b e0dcd0 171615|speckle .016 .3|iris=e0a01c horn=1c1c1c
+artibeus_jamaicensis|bat|6a5a4c 9a8c7c e8e0d0 3a302a|plain|
+carollia_perspicillata|bat|4a3a30 6a5a4c 1c1612 2a221e|plain|
+uroderma_bilobatum|bat|5a4c40 8a7c6c f0ece0 3a302a|lines .009 .6|
+glossophaga_soricina|bat_nectar|7a5a44 a08a74 2a1c14 3a2a22|plain|
+diclidurus_albus|bat|e4e0d8 ece8e0 a89c90 d8c8bc|plain|
+vampyrum_spectrum|bat_large|7a4a2c a07a54 2a1a10 3a2a20|plain|
+noctilio_leporinus|bat_large|c0702c d8a464 5a3018 5a4434|plain|
+desmodus_rotundus|bat|5a4a40 a09488 1c1612 33291f|plain|
+diphylla_ecaudata|bat|6a4a34 98806a 1c1612 3a2a22|plain|
+didelphis_marsupialis|opossum|4a443e c8bca8 1a1614 7a6e60|speckle .02 .5|fur=1.6
+metachirus_nudicaudatus|opossum|7a5a3a dccdb0 1f1610 e8dcc0|plain|fur=.7
+chironectes_minimus|opossum|a8a49c f0ece4 16140f a8a49c|bands .110 1|fur=.6 wet=.6
+marmosa_demerarae|mouse_opossum|8a6a48 d8c4a0 1c130c 8a6a48|plain|fur=1
+caluromys_philander|mouse_opossum|a8602c e0cca0 5a2c14 c8b8a0|plain|fur=1.2
+proechimys_cuvieri|rat|7a5030 f0ece4 33200f 7a5030|speckle .01 .5|fur=.7
+proechimys_simonsi|rat|8a6034 f0ece4 3a2612 8a6034|speckle .01 .4|fur=.7
+mesomys_hispidus|rat|6a4c30 c88a50 2a1c10 6a4c30|speckle .008 .7|fur=.9
+dactylomys_dactylinus|rat|8a7a5a dcd0b8 5a2c1c 8a7a5a|lines .030 .3|fur=1.2
+hylaeamys_megacephalus|rat|6a5440 b8b0a4 2a2018 6a5440|plain|fur=.6
+nectomys_rattus|rat|5a4430 a8957c 241a12 5a4430|plain|fur=.8 wet=.6
+sylvilagus_brasiliensis|tapeti|7a5a38 e0d4bc 33220f a0683a|speckle .012 .6|fur=1.1
+dasyprocta_leporina|agouti|5a4428 9a7a48 24190e c0601c|speckle .012 .5|fur=.8
+dasyprocta_fuliginosa|agouti|2c2620 5a4c3c 12100d 2c2620|speckle .012 .4|fur=.8
+myoprocta_pratti|agouti|6a6430 c0803a 2a2612 6a6430|speckle .010 .5|fur=.8
+cuniculus_paca|paca|6a3c20 ece4d4 f0e8d8 6a3c20|pale .050 1|fur=.5
+hydrochoerus_hydrochaeris|capybara|8a5c34 a8804c 3a2414 8a5c34|speckle .03 .4|fur=1.1
+dasypus_novemcinctus|armadillo|6a5c4c b8a48c 2f271e 6a5c4c|bands .022 .5|scales=.009 horn=5a5044
+priodontes_maximus|armadillo|3f362c c8b494 1f1a14 3f362c|bands .022 .5|scales=.009 horn=3a332a
+cabassous_unicinctus|armadillo|4a443c b09c84 231f1a 4a443c|bands .020 .5|scales=.009 horn=423d36
+myrmecophaga_tridactyla|giant_anteater|5a5046 3a332c 141210 d8d0c0|lines .16 .7|fur=2.2
+tamandua_tetradactyla|tamandua|c8a868 141210 141210 d8c08c|patches .11 .9|fur=1
+cyclopes_didactylus|tamandua|c89c50 d8b878 7a5424 d0ac68|plain|fur=1.6
+bradypus_variegatus|sloth|7a6a50 a8987c 2a2016 d0c4a8|patches .06 .3|fur=2.4 skin=b8a884
+bradypus_tridactylus|sloth|6a6a44 b0a468 2c2817 d8cc84|speckle .04 .7|fur=2.4 skin=b8a884
+choloepus_didactylus|sloth|8a6c4c b0956c 4a3420 8a6c4c|plain|fur=2.8
+saimiri_sciureus|monkey_small|a8883c f0e8d4 1c1814 c89c34|plain|fur=.8 skin=1c1614
+leontocebus_fuscicollis|marmoset|3a2c20 7a3c1c e4dcc8 8a4420|speckle .014 .7|fur=1.2 skin=8a8078
+saguinus_imperator|marmoset|6a645c 8a8074 f4f0e8 a8582c|plain|fur=1.2
+cebuella_pygmaea|marmoset|a88448 c8a064 3a2814 a88448|bands .03 .3|fur=1.4 skin=a08870
+aotus_nigriceps|night_monkey|7a6a58 c8743a 14110e f0ece0|plain|fur=1.3 skin=8a7a6a iris=c8742c
+sapajus_apella|capuchin|6a4a2c a07a48 1a130d c0a070|plain|fur=.9 skin=a08068
+cebus_albifrons|capuchin|a87c48 dcc49c 5a3c1c ece0c4|plain|fur=.9 skin=c8a088
+pithecia_monachus|saki|4a443c 8a7c68 c8c0b0 4a443c|speckle .02 .6|fur=2.6 skin=4a3a34
+cacajao_calvus|uakari|b8683a c88450 6a3418 c88450|plain|fur=2.6 skin=c81c14
+alouatta_seniculus|howler|a8481c 8a3014 5a1c0c c8742c|plain|fur=1.3 skin=17110e
+ateles_chamek|spider_monkey|17140f 1f1b16 0c0a08 17140f|plain|fur=1.2 skin=5a4034
+lagothrix_lagothricha|howler|5a5046 3a332c 1c1814 6a6054|plain|fur=1.1 skin=14100d
+nasua_nasua|coati|7a4c28 c8904c 241810 e0ccac|plain|fur=1.2 rings=1
+potos_flavus|coati|a87838 d8a85c 5a3c18 a87838|plain|fur=1
+mazama_americana|deer|9a4c24 d8b890 5a3420 6a4a38|plain|fur=.5
+mazama_nemorivaga|deer|7a5c40 d0c0a8 3a2a1c 7a5c40|plain|fur=.5
+pecari_tajacu|peccary|4a443c 6a6256 d8ccb0 4a443c|speckle .02 .5|fur=1.6
+tayassu_pecari|peccary|3a2c22 4a3a2c ece4d4 3a2c22|speckle .02 .3|fur=1.6
+tapirus_terrestris|tapir|4a3a2e 6a5644 1f1812 7a6a58|plain|fur=.4
+eira_barbara|tayra|2a1c14 241812 120c08 b8986c|plain|fur=.8
+procyon_cancrivorus|raccoon|6a6054 c8a878 16120e a89c88|plain|fur=1 rings=1
+atelocynus_microtis|dog|3f3a36 5a4838 16130f 4a443c|speckle .03 .4|fur=.7
+leopardus_wiedii|cat_slim|b88c50 f0e8d8 1c140d c89c60|rosettes .052 1|fur=.9 slit=.6
+herpailurus_yagouaroundi|cat_long|5a4a40 6a5a4e 2a211b 7a4c30|speckle .012 .3|fur=.7
+leopardus_pardalis|cat|c09050 f2eadc 18110b b07c40|rosettes .060 1|fur=.8 slit=.6 rings=1
+puma_concolor|cat_puma|a87848 e8dcc8 3a2616 a87848|plain|fur=.8
+panthera_onca|cat_heavy|c88c34 f4ecdc 140e08 c08030|rosettes .074 1|fur=.7
+pteronura_brasiliensis|otter|4a2e1c 5a3a26 ecdcb8 4a2e1c|plain|fur=.4 wet=1
+lontra_longicaudis|otter|6a4c34 c8b494 3a2818 6a4c34|plain|fur=.4 wet=1
+inia_geoffrensis|dolphin|c08a88 dca8a4 8a7478 c08a88|patches .5 .3|wet=1 skin=b88884
+sotalia_fluviatilis|tucuxi|6a7680 d8b8b0 3f484f 6a7680|plain|wet=1 skin=6a7680
+"""
+species = {s["id"]: s for s in json.load(open(ROOT + "/data/species.json"))["species"]}
+web = {s["id"]: s for s in json.load(open(ROOT + "/data/food_web.json"))["species"]}
+shapes = json.load(open(ROOT + "/data/shapes.json"))
+out = {}
+for line in T.strip().splitlines():
+    c = line.split("|"); sid, shape, cols, pat = c[:4]; ex = c[4] if len(c) > 4 else ""
+    assert sid in species, sid; assert shape in shapes, shape; assert sid not in out, sid
+    b, y, m, s = cols.split(); p = pat.split()
+    d = dict(shape=shape, back=b, belly=y, mark=m, second=s, pattern=P.index(p[0]), size=float(p[1]) if len(p) > 1 else .03, amount=float(p[2]) if len(p) > 2 else 1.)
+    for kv in ex.split():
+        k, v = kv.split("=")
+        d[k] = v if k in ("iris", "skin", "horn") else float(v)
+    d["scale"] = round((species[sid]["kg"] / shapes[shape]["kg"]) ** (1 / 3) * (1.4 if shape in ("lizard", "gecko", "anole", "tegu", "iguana") else {"bird": 1.22, "mammal": 1.22, "reptile": 1.1}.get(web[species[sid]["group"]]["group"], 1)), 4)
+    out[sid] = d
+missing = [s["id"] for s in species.values() if web[s["group"]]["kind"] == "animal" and s["id"] not in out]
+assert not missing, missing
+json.dump(out, open(ROOT + "/data/coats.json", "w"), indent=0)
+print(len(out), "coats on", len({c["shape"] for c in out.values()}), "body shapes")
+odd = [(k, d["scale"]) for k, d in out.items() if not .35 < d["scale"] < 2.6]
+print("unusual sizes:", odd)

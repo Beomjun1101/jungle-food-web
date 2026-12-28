@@ -1,0 +1,384 @@
+class_name AnimalBody
+extends Node3D
+## The visible body of one animal. Nothing is a recorded clip: legs reach for the ground, wings
+## fold and beat, snakes and fish bend, all from how fast the animal really moves.
+
+enum Plan { LEGS, HOPPER, BIRD, SNAKE, FISH, WHALE, RAY }
+const SHELLS := 9
+const HOPPERS := ["frog", "treefrog", "toad"]
+const BOUNDERS := ["tapeti", "agouti", "paca", "rat", "mouse_opossum", "opossum"]
+
+static var _coats: Dictionary = {}
+static var _shapes: Dictionary = {}
+static var _materials: Dictionary = {}
+
+var kind := ""
+var shape := ""
+var plan := Plan.LEGS
+var size := 1.0                ## scale of the body
+var length := 1.0              ## metres, nose to tail
+var stand := 0.0               ## height of the body's origin above its feet
+var skeleton: Skeleton3D
+var mesh: MeshInstance3D
+
+# how it is moving; set these, then call animate()
+var speed := 0.0
+var turn := 0.0
+var crouch := 0.0
+var feed := 0.0
+var reach := 0.0               ## 0..1 paws thrown forward in a pounce or strike
+var air := 0.0                 ## 0..1 off the ground
+var flying := false
+var look := Vector2.ZERO       ## yaw, pitch of the head
+var dead := 0.0
+
+var _phase := 0.0
+var _time := 0.0
+var _rest: Array = []          ## resting position of each bone
+var _i: Dictionary = {}
+var _legs: Array = []
+var _fold := 1.0
+var _snake: Array = []
+var _tail: Array = []
+var _shell_mat: ShaderMaterial
+var _bird := false
+var _height := 0.3
+
+static func coats() -> Dictionary:
+	if _coats.is_empty():
+		_coats = JSON.parse_string(FileAccess.get_file_as_string("res://data/coats.json"))
+		_shapes = JSON.parse_string(FileAccess.get_file_as_string("res://data/shapes.json"))
+	return _coats
+
+static func size_of(kind_id: String) -> float:
+	return coats()[kind_id].scale * _shapes[coats()[kind_id].shape].length
+
+## indiv: the animal in the ecosystem (size, coat, age ... make it itself)
+static func make(kind_id: String, indiv: Dictionary, grown := 1.0) -> AnimalBody:
+	var b := AnimalBody.new()
+	b._build(kind_id, indiv, grown)
+	return b
+
+func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
+	kind = kind_id
+	var c: Dictionary = coats()[kind_id]
+	shape = c.shape
+	size = c.scale * float(indiv.get("size", 1.0)) * grown
+	length = _shapes[shape].length * size
+	var scene: Node3D = (load("res://assets/animals/%s.glb" % shape) as PackedScene).instantiate()
+	add_child(scene)
+	scene.scale = Vector3.ONE * size
+	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
+	mesh = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	for i in skeleton.get_bone_count():
+		_i[skeleton.get_bone_name(i)] = i
+		_rest.append(skeleton.get_bone_global_rest(i).origin)
+	mesh.material_override = _material(kind_id, c)
+	_shell_mat = mesh.material_override.next_pass
+	mesh.set_instance_shader_parameter("own", Vector4(indiv.get("coat", 0.5), fposmod(float(indiv.get("coat", 0.5)) * 7.3, 1.0), fposmod(float(indiv.get("coat", 0.5)) * 13.7, 1.0), fposmod(float(indiv.get("boldness", 0.5)) * 5.1, 1.0)))
+	mesh.extra_cull_margin = _shapes[shape].length
+	_phase = float(indiv.get("coat", 0.0)) * 9.0
+	_bird = _i.has("wr3")
+	if _i.has("s0"): plan = Plan.SNAKE
+	elif _bird: plan = Plan.BIRD
+	elif _i.has("wr2"): plan = Plan.RAY
+	elif not _i.has("hr1"): plan = Plan.WHALE if shape in ["dolphin", "tucuxi"] else Plan.FISH
+	elif shape in HOPPERS: plan = Plan.HOPPER
+	for n: String in ["fr", "fl", "hr", "hl"]:
+		if _i.has(n + "4"):
+			var j := [_i[n + "1"], _i[n + "2"], _i[n + "3"], _i[n + "4"]]
+			_legs.append({"n": n, "j": j, "par": skeleton.get_bone_parent(j[0]), "front": n[0] == "f", "right": n[1] == "r"})
+	for i in 12:
+		if _i.has("tail%d" % i): _tail.append(_i["tail%d" % i])
+	for i in 40:
+		if _i.has("s%d" % i): _snake.append(_i["s%d" % i])
+	if _bird: stand = -_rest[_i.hr4].y * size
+	_height = maxf(0.02, _rest[_i.hips].y - (_rest[_i.hr4].y if _i.has("hr4") else 0.0)) if _i.has("hips") else 0.05
+
+static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
+	if _materials.has(kind_id): return _materials[kind_id]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://actors/coat.gdshader")
+	for k: String in ["back", "belly", "mark", "second", "skin", "horn", "iris"]:
+		if c.has(k): m.set_shader_parameter(k, Color(c[k]))
+	var long: float = _shapes[c.shape].length
+	m.set_shader_parameter("pattern", int(c.pattern))
+	m.set_shader_parameter("pattern_size", c.size)
+	m.set_shader_parameter("amount", c.amount)
+	m.set_shader_parameter("scales", c.get("scales", 0.0))
+	m.set_shader_parameter("wetlook", c.get("wet", 0.0))
+	m.set_shader_parameter("slit", c.get("slit", 0.0))
+	m.set_shader_parameter("rings", c.get("rings", 0.0))
+	var bird: bool = c.has("horn") and not c.has("scales") or c.shape in ["songbird", "manakin", "antpitta", "hummingbird", "hermit", "topaz", "potoo", "hoatzin", "tinamou", "trumpeter", "guan"]
+	m.set_shader_parameter("feather", 1.0 if bird else 0.0)
+	var fur: float = c.get("fur", 0.0)
+	if fur > 0.0:
+		m.set_shader_parameter("fur", 0.0125 * fur * minf(1.0, long / 0.8 + 0.25))
+		m.set_shader_parameter("strands", 430.0 / clampf(long, 0.25, 1.4))
+		var next: ShaderMaterial = null
+		for l in SHELLS:
+			var s: ShaderMaterial = m.duplicate()
+			s.set_shader_parameter("layer", float(SHELLS - l) / SHELLS)
+			s.next_pass = next
+			next = s
+		m.next_pass = next
+	_materials[kind_id] = m
+	return m
+
+# ------------------------------------------------------------------ motion
+
+func _rot(bone: int, pos: Vector3, b: Basis) -> void:
+	skeleton.set_bone_global_pose(bone, Transform3D(b, pos))
+
+func _from_parent(bone: int) -> Vector3:
+	var p := skeleton.get_bone_parent(bone)
+	if p < 0: return _rest[bone]
+	return skeleton.get_bone_global_pose(p) * (_rest[bone] - _rest[p])
+
+## For the body you wear yourself: your head and neck would block your eyes, so they are cut out
+## of what is drawn. The whole body still casts the shadow.
+func wear() -> void:
+	var whole: MeshInstance3D = mesh.duplicate()
+	mesh.get_parent().add_child(whole)
+	whole.skeleton = whole.get_path_to(skeleton) if whole.is_inside_tree() else mesh.skeleton
+	whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	whole.material_override = _far_material()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gone := {}
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
+		if n in ["neck", "head", "jaw", "ear_r", "ear_l"]: gone[i] = true
+	var a := mesh.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var count: int = a[Mesh.ARRAY_VERTEX].size()
+	var per := bones.size() / count
+	var cut := PackedByteArray()
+	cut.resize(count)
+	for v in count:
+		var w := 0.0
+		for j in per: if gone.has(bones[v * per + j]): w += weights[v * per + j]
+		cut[v] = 1 if w > 0.3 else 0
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if cut[ix[t]] + cut[ix[t + 1]] + cut[ix[t + 2]] == 0: keep.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	var move := PackedInt32Array()
+	move.resize(count)
+	move.fill(-1)
+	var order := PackedInt32Array()
+	for k in keep.size():
+		var v := keep[k]
+		if move[v] < 0:
+			move[v] = order.size()
+			order.append(v)
+		keep[k] = move[v]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for c in Mesh.ARRAY_MAX:
+		if a[c] == null or c == Mesh.ARRAY_INDEX: continue
+		var step: int = a[c].size() / count
+		var arr: Variant = a[c].duplicate()
+		arr.resize(order.size() * step)
+		for k in order.size(): for j in step: arr[k * step + j] = a[c][order[k] * step + j]
+		out[c] = arr
+	out[Mesh.ARRAY_INDEX] = keep
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	mesh.mesh = m
+
+func animate(delta: float) -> void:
+	_time += delta
+	if dead > 0.0:
+		dead = minf(1.0, dead + delta * 1.8)
+		rotation.z = lerpf(0.0, 1.45, smoothstep(0.0, 1.0, dead))
+		speed = 0.0
+	match plan:
+		Plan.SNAKE: _slither(delta)
+		Plan.FISH, Plan.WHALE: _swim(delta)
+		Plan.RAY: _glide(delta)
+		Plan.BIRD: _bird_move(delta)
+		_: _walk(delta)
+
+## A foot's path in one stride, 0..1: on the ground it moves back with the earth, then it swings forward.
+func _step(t: float, stride: float, lift: float, duty: float) -> Vector2:
+	t = fposmod(t, 1.0)
+	if t < duty: return Vector2(lerpf(-0.5, 0.5, t / duty) * stride, 0.0)
+	var s := (t - duty) / (1.0 - duty)
+	return Vector2(lerpf(0.5, -0.5, smoothstep(0.0, 1.0, s)) * stride, sin(s * PI) * lift)
+
+func _walk(delta: float) -> void:
+	var v := speed / size
+	var run := smoothstep(2.2, 7.0, v / _height)       # how close to a gallop, in leg lengths per second
+	var hop := plan == Plan.HOPPER or shape in BOUNDERS
+	var stride := _height * lerpf(1.25, 2.5, run)
+	if plan == Plan.HOPPER: stride = _height * 5.0
+	var going := smoothstep(0.0, 0.15 * _height * 4.0, v)
+	_phase = fposmod(_phase + delta * v / maxf(0.001, stride), 1.0)
+	var duty := lerpf(0.66, 0.42, run)
+	var bob := sin(_phase * TAU * (1.0 if run > 0.5 or hop else 2.0)) * _height * lerpf(0.018, 0.09, run) * going
+	var breath := sin(_time * lerpf(1.6, 9.0, run)) * 0.012
+	var low := crouch * _height * 0.36 + feed * _height * (0.18 if _height > 0.2 else 0.05)
+	var hips: int = _i.hips
+	var flex := sin(_phase * TAU) * 0.26 * run * going
+	var pitch := flex * 0.35 - reach * 0.25 + (air * -0.12)
+	_rot(hips, _rest[hips] + Vector3(0, bob - low, 0), Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, turn * 0.10))
+	for n: Array in [["spine", -flex * 0.9 - reach * 0.12, 0.10], ["chest", -flex * 0.9 + feed * -0.18, 0.12]]:
+		var b: int = _i[n[0]]
+		_rot(b, _from_parent(b), skeleton.get_bone_global_pose(skeleton.get_bone_parent(b)).basis * Basis(Vector3.RIGHT, n[1]) * Basis(Vector3.UP, turn * n[2]))
+	if _i.has("spine"): skeleton.set_bone_pose_scale(_i.spine, Vector3(1.0 + breath, 1.0 + breath, 1.0))
+	# the head keeps still while the body moves, as in real hunters
+	var nod := sin(_phase * TAU * 2.0) * 0.05 * going * (1.0 - run)
+	var idle := Vector2(sin(_time * 0.37 + _phase) * 0.22, sin(_time * 0.53) * 0.05) * (1.0 - going) * (1.0 - feed)
+	_rot(_i.neck, _from_parent(_i.neck), Basis(Vector3.UP, (look.x + idle.x) * 0.5) * Basis(Vector3.RIGHT, (look.y + idle.y) * 0.5 + nod - feed * 1.25 - crouch * 0.35 + reach * 0.15))
+	_rot(_i.head, _from_parent(_i.head), Basis(Vector3.UP, look.x + idle.x) * Basis(Vector3.RIGHT, look.y + idle.y - feed * 0.95 + sin(_time * 11.0) * 0.06 * feed))
+	skeleton.set_bone_pose_rotation(_i.jaw, Quaternion(Vector3.RIGHT, -0.35 * maxf(reach, feed * (0.5 + 0.5 * sin(_time * 11.0)))))
+	for e: String in ["ear_r", "ear_l"]:
+		if _i.has(e):
+			var flick := pow(maxf(0.0, sin(_time * 0.9 + (2.0 if e == "ear_r" else 0.0))), 40.0) * 0.5
+			skeleton.set_bone_pose_rotation(_i[e], Quaternion(Vector3.RIGHT, 0.55 * run + flick))
+	for i in _tail.size():
+		var k := float(i) / _tail.size()
+		var sway := sin(_time * (1.1 + 3.0 * going) - i * 0.6) * (0.06 + 0.10 * k) - turn * 0.10
+		skeleton.set_bone_pose_rotation(_tail[i], Quaternion(Vector3.UP, sway) * Quaternion(Vector3.RIGHT, 0.10 * run + 0.10 * crouch * (0.5 - k)))
+	# legs
+	for l: Dictionary in _legs:
+		var order := 0.0
+		if hop: order = 0.0 if not l.front else 0.45
+		elif run > 0.55: order = (0.0 if not l.front else 0.5) + (0.10 if l.right else 0.0)                      # gallop
+		elif run > 0.12: order = 0.0 if l.right == l.front else 0.5                                                # trot
+		else: order = (0.0 if not l.front else 0.25) + (0.5 if l.right else 0.0)                                   # walk
+		var s := _step(_phase + order, stride * (0.9 if hop else 1.0) * 0.8, _height * lerpf(0.16, 0.34, run), duty)
+		var foot: Vector3 = _rest[l.j[3]]
+		foot += Vector3(0, s.y, s.x) * going
+		if air > 0.0:
+			var out := Vector3(0, _height * 0.30, -_height * 0.55) if l.front else Vector3(0, _height * 0.22, _height * 0.65)
+			foot = foot.lerp(_rest[l.j[3]] + out, air)
+		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * 0.75, _height * 0.72, _rest[l.j[0]].z - _height * 0.92), reach)
+		_leg(l, foot, s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0))
+
+## Bends one leg so its foot lands exactly on target.
+func _leg(l: Dictionary, foot: Vector3, lifted: float) -> void:
+	var ra: Vector3 = _rest[l.j[0]]; var rb: Vector3 = _rest[l.j[1]]; var rc: Vector3 = _rest[l.j[2]]; var rd: Vector3 = _rest[l.j[3]]
+	var par := skeleton.get_bone_global_pose(l.par)
+	var a: Vector3 = par * (ra - _rest[l.par])
+	var toe := Basis(Vector3.RIGHT, -lifted * (1.1 if l.front else 0.9))
+	var c := foot + toe * (rc - rd)
+	var l1 := ra.distance_to(rb); var l2 := rb.distance_to(rc)
+	var ac := c - a
+	var d := clampf(ac.length(), absf(l1 - l2) * 1.02 + 0.0001, (l1 + l2) * 0.998)
+	if ac.length() > d:
+		c = a + ac.normalized() * d
+		foot = c - toe * (rc - rd)
+	var dir := (c - a).normalized()
+	# knees and elbows bend the way they do at rest
+	var rdir := (rc - ra).normalized()
+	var pole := (rb - ra) - rdir * (rb - ra).dot(rdir)
+	pole = (pole - dir * pole.dot(dir)).normalized()
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var b := a + dir * x + pole * sqrt(maxf(0.0, l1 * l1 - x * x))
+	_rot(l.j[0], a, _turn(rb - ra, b - a))
+	_rot(l.j[1], b, _turn(rc - rb, c - b))
+	_rot(l.j[2], c, _turn(rd - rc, foot - c))
+	_rot(l.j[3], foot, Basis(Vector3.RIGHT, -lifted * 0.7))
+
+func _turn(from: Vector3, to: Vector3) -> Basis:
+	return Basis(Quaternion(from.normalized(), to.normalized()))
+
+func _bird_move(delta: float) -> void:
+	_fold = move_toward(_fold, 0.0 if flying else 1.0, delta * 3.5)
+	var tiny := clampf(0.35 / maxf(0.03, length), 0.6, 9.0)     # small birds beat faster
+	var soar := 1.0 if length > 0.9 and speed > 6.0 else 0.0
+	var beat := 6.0 * tiny + 3.0
+	if shape in ["hummingbird", "hermit", "topaz"]: beat = 55.0
+	_phase += delta * beat * (1.0 - soar * 0.93)
+	var open := 1.0 - _fold
+	var hips: int = _i.hips
+	var bat := shape.begins_with("bat")
+	var up := lerpf(0.62 if not bat else 0.1, 0.08, open) - feed * 0.7
+	if speed < 1.5 and flying: up = 0.75
+	var flap := sin(_phase)
+	_rot(hips, _rest[hips] + Vector3(0, -flap * 0.10 * open * _height, 0), Basis(Vector3.RIGHT, up) * Basis(Vector3.BACK, -turn * 0.5 * open))
+	_rot(_i.chest, _from_parent(_i.chest), skeleton.get_bone_global_pose(hips).basis)
+	var glance := Vector2(roundf(sin(_time * 0.9 + _phase * 0.0) * 2.0) * 0.35, roundf(sin(_time * 0.7) * 1.5) * 0.12) * _fold * (1.0 - feed)   # quick, jerky looks
+	_rot(_i.neck, _from_parent(_i.neck), Basis(Vector3.UP, (glance.x + look.x) * 0.5) * Basis(Vector3.RIGHT, up * 0.35 - feed * 1.2))
+	_rot(_i.head, _from_parent(_i.head), Basis(Vector3.UP, glance.x + look.x) * Basis(Vector3.RIGHT, glance.y + look.y - feed * 0.8))
+	if _i.has("tail0"): skeleton.set_bone_pose_rotation(_i.tail0, Quaternion(Vector3.RIGHT, -0.25 * _fold * (1.0 if up > 0.3 else 0.0) + 0.1 * flap * open))
+	for s: float in [1.0, -1.0]:
+		var n := "wr" if s > 0.0 else "wl"
+		var body := skeleton.get_bone_global_pose(_i.chest).basis
+		var up1 := flap * lerpf(0.85, 0.05, soar) + 0.12
+		var up2 := sin(_phase - 0.7) * lerpf(0.35, 0.03, soar)
+		var up3 := sin(_phase - 1.3) * lerpf(0.45, 0.05, soar) + soar * 0.12
+		var spread := Basis(Vector3.BACK, s * up1)
+		var closed := Basis(Vector3.BACK, -s * 0.62) * Basis(Vector3.UP, -s * 1.47)
+		var w1 := Basis(spread.get_rotation_quaternion().slerp(closed.get_rotation_quaternion(), smoothstep(0.0, 1.0, _fold)))
+		_rot(_i[n + "1"], _from_parent(_i[n + "1"]), body * w1 * Basis.from_scale(Vector3(lerpf(1.0, 0.86, _fold), 1, lerpf(1.0, 0.36, _fold))))  # feathers slide over each other
+		skeleton.set_bone_pose_rotation(_i[n + "2"], Quaternion(Vector3.BACK, s * up2 * open) * Quaternion(Vector3.UP, s * _fold * 0.08))
+		skeleton.set_bone_pose_rotation(_i[n + "3"], Quaternion(Vector3.BACK, s * up3 * open) * Quaternion(Vector3.UP, s * _fold * 0.10))
+	var v := speed / size
+	var walk := Vector2.ZERO
+	var step := fposmod(_time * v / maxf(0.001, _height * 1.4), 1.0)
+	for l: Dictionary in _legs:
+		var foot: Vector3 = _rest[l.j[3]]
+		walk = _step(step + (0.5 if l.right else 0.0), _height * 0.9, _height * 0.25, 0.6) * smoothstep(0.0, _height, v) * _fold
+		foot += Vector3(0, walk.y, walk.x)
+		if open > 0.0: foot = foot.lerp(skeleton.get_bone_global_pose(hips) * Vector3(foot.x * 0.6, -_height * (0.35 + 0.5 * reach), _height * (0.75 - 1.2 * reach)), open)
+		_leg(l, foot, open * 0.8)
+
+func _slither(delta: float) -> void:
+	var v := speed / size
+	var L: float = _rest[_snake[-1]].z - _rest[_snake[0]].z
+	var wave := 2.3 / L * TAU
+	_phase += delta * v * wave
+	var amp := L * 0.055
+	var coil := smoothstep(0.02 * L, 0.0, v)          # at rest it draws itself together
+	var pos: Vector3 = _rest[_snake[0]]
+	var head_yaw := 0.0
+	var heading := 0.0
+	for i in _snake.size():
+		var s := float(i) / _snake.size()
+		var a := cos(s * L * wave - _phase) * amp * wave * smoothstep(0.0, 0.25, s + 0.10)
+		var bend := a + coil * s * s * 5.2 * (0.8 if kind.length() % 2 == 0 else -0.8)
+		heading = bend
+		if i == 0: head_yaw = -bend * 0.6
+		_rot(_snake[i], pos, Basis(Vector3.UP, heading))
+		if i + 1 < _snake.size(): pos += Basis(Vector3.UP, heading) * (_rest[_snake[i + 1]] - _rest[_snake[i]])
+	var lift := crouch * 0.5 + reach * 0.3
+	_rot(_i.head, _from_parent(_i.head) + Vector3(0, lift * L * 0.05, -reach * L * 0.16), Basis(Vector3.UP, head_yaw + look.x) * Basis(Vector3.RIGHT, lift * 0.5 + sin(_time * 0.8) * 0.04))
+
+func _swim(delta: float) -> void:
+	var v := speed / size
+	_phase += delta * (2.0 + 5.5 * v / maxf(0.02, _shapes[shape].length))
+	var amp := 0.07 + 0.14 * clampf(v / _shapes[shape].length, 0.0, 1.2)
+	var axis := Vector3.RIGHT if plan == Plan.WHALE else Vector3.UP
+	var eel := shape in ["eel", "swampeel", "knife"]
+	_rot(_i.hips, _rest[_i.hips], Basis(axis, sin(_phase) * amp * 0.25) * Basis(Vector3.BACK, -turn * 0.25))
+	for i in 3: skeleton.set_bone_pose_rotation(_i["tail%d" % i], Quaternion(axis, sin(_phase - (i + 1) * (1.4 if eel else 0.75)) * amp * (0.9 + i * 0.75) - turn * 0.14 * float(axis == Vector3.UP)))
+	skeleton.set_bone_pose_rotation(_i.head, Quaternion(axis, -sin(_phase) * amp * 0.3) * Quaternion(Vector3.UP, look.x * 0.3))
+	skeleton.set_bone_pose_rotation(_i.jaw, Quaternion(Vector3.RIGHT, -0.4 * maxf(reach, feed * absf(sin(_time * 9.0)))))
+	for s: float in [1.0, -1.0]: skeleton.set_bone_pose_rotation(_i["wr1" if s > 0.0 else "wl1"], Quaternion(Vector3.BACK, s * (sin(_time * 3.1 + s) * 0.30 - 0.15)))
+
+func _glide(delta: float) -> void:
+	_phase += delta * (2.0 + 6.0 * speed / size)
+	var amp := 0.12 + 0.35 * clampf(speed / size * 1.5, 0.0, 1.0)
+	_rot(_i.hips, _rest[_i.hips], Basis(Vector3.RIGHT, sin(_phase) * 0.04))
+	for s: float in [1.0, -1.0]:
+		var n := "wr" if s > 0.0 else "wl"
+		skeleton.set_bone_pose_rotation(_i[n + "1"], Quaternion(Vector3.BACK, s * sin(_phase) * amp * 0.6))
+		skeleton.set_bone_pose_rotation(_i[n + "2"], Quaternion(Vector3.BACK, s * sin(_phase - 0.9) * amp))
+	for i in _tail.size(): skeleton.set_bone_pose_rotation(_tail[i], Quaternion(Vector3.UP, sin(_phase * 0.6 - i * 0.7) * 0.08))
+
+## Fur is costly, so only close animals carry it.
+func set_detail(distance: float) -> void:
+	mesh.material_override = _materials[kind] if distance < 9.0 or _shell_mat == null else _far_material()
+
+func _far_material() -> ShaderMaterial:
+	var key := kind + "/far"
+	if not _materials.has(key):
+		var m: ShaderMaterial = _materials[kind].duplicate()
+		m.next_pass = null
+		m.set_shader_parameter("fur", 0.0)
+		_materials[key] = m
+	return _materials[key]

@@ -1,0 +1,4061 @@
+{
+ "version": 2,
+ "note": "Diet weights are game values based on published diets, not measured percentages. Animals are far denser than in nature so the forest feels alive.",
+ "species": [
+  {
+   "id": "grass",
+   "name": "Grasses and shoots",
+   "sci": "Poaceae and seedlings",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "clearing",
+    "flooded"
+   ],
+   "capacity_kg": 1300,
+   "regrow": 0.32,
+   "eats": [],
+   "fact": "Shoots spring up fastest where a fallen tree lets sunlight reach the ground."
+  },
+  {
+   "id": "leaves",
+   "name": "Understory leaves",
+   "sci": "many families",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "forest",
+    "flooded"
+   ],
+   "capacity_kg": 1900,
+   "regrow": 0.16,
+   "eats": [],
+   "fact": "Many jungle leaves are full of toxins, so leaf eaters must choose carefully."
+  },
+  {
+   "id": "canopy",
+   "name": "Canopy leaves",
+   "sci": "Cecropia, Ficus and others",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "canopy"
+   ],
+   "capacity_kg": 2600,
+   "regrow": 0.16,
+   "eats": [],
+   "fact": "Most of the sunlight is caught here, 30 metres up. Very little reaches the ground."
+  },
+  {
+   "id": "treefruit",
+   "name": "Fruit in the trees",
+   "sci": "figs, palms and others",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "canopy"
+   ],
+   "capacity_kg": 900,
+   "regrow": 0.3,
+   "eats": [],
+   "fact": "Fig trees can fruit at almost any time of year, so many animals depend on them."
+  },
+  {
+   "id": "fruit",
+   "name": "Fallen fruit and seeds",
+   "sci": "palms, Brazil nut and others",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "forest",
+    "flooded"
+   ],
+   "capacity_kg": 900,
+   "regrow": 0.28,
+   "eats": [],
+   "fact": "Fruit is a trade: animals get sugar, and trees get their seeds carried away."
+  },
+  {
+   "id": "flowers",
+   "name": "Flowers and nectar",
+   "sci": "orchids, Heliconia, passionflowers",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "canopy",
+    "clearing"
+   ],
+   "capacity_kg": 260,
+   "regrow": 0.4,
+   "eats": [],
+   "fact": "Many red, tube-shaped flowers are shaped for hummingbirds."
+  },
+  {
+   "id": "waterplants",
+   "name": "Water plants and algae",
+   "sci": "Victoria, Eichhornia, algae",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 800,
+   "regrow": 0.36,
+   "eats": [],
+   "fact": "Algae grow quickly but are eaten quickly, so there never seems to be much."
+  },
+  {
+   "id": "litter",
+   "name": "Dead leaves and wood",
+   "sci": "detritus",
+   "kind": "dead",
+   "group": "dead",
+   "habitats": [
+    "forest",
+    "flooded"
+   ],
+   "capacity_kg": 2500,
+   "regrow": 0,
+   "eats": [],
+   "fact": "Most of the forest's plant matter is never eaten alive. It falls, and feeds the decomposers."
+  },
+  {
+   "id": "carrion",
+   "name": "Dead animals",
+   "sci": "carrion",
+   "kind": "dead",
+   "group": "dead",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 350,
+   "regrow": 0,
+   "eats": [],
+   "fact": "In the wet heat a carcass can vanish within days."
+  },
+  {
+   "id": "fungi",
+   "name": "Fungi",
+   "sci": "Fungi",
+   "kind": "decomposer",
+   "group": "decomposer",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 320,
+   "regrow": 0.35,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 1.0,
+     "note": "digests dead wood and leaves",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Fungal threads return nutrients to tree roots. Without them the forest would starve."
+  },
+  {
+   "id": "worms",
+   "name": "Earthworms",
+   "sci": "Oligochaeta",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 200,
+   "regrow": 0.32,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Some Amazon earthworms grow longer than a human arm."
+  },
+  {
+   "id": "ants",
+   "name": "Ants",
+   "sci": "Formicidae",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "capacity_kg": 260,
+   "regrow": 0.4,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.4,
+     "note": "leafcutters feed leaves to a fungus garden",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.4,
+     "note": "raids nests",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Ants and termites together can outweigh all the mammals, birds, reptiles and amphibians of an Amazon forest."
+  },
+  {
+   "id": "armyants",
+   "name": "Army ants",
+   "sci": "Eciton burchellii",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 50,
+   "regrow": 0.3,
+   "eats": [
+    {
+     "food": "ants",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A raiding swarm flushes insects into the open, and birds follow it to feed."
+  },
+  {
+   "id": "termites",
+   "name": "Termites",
+   "sci": "Isoptera",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 260,
+   "regrow": 0.38,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 1.0,
+     "note": "microbes in the gut help digest wood",
+     "type": "eats"
+    }
+   ],
+   "fact": "Termites turn dead wood back into soil."
+  },
+  {
+   "id": "mites",
+   "name": "Mites and springtails",
+   "sci": "Acari and Collembola",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest"
+   ],
+   "capacity_kg": 70,
+   "regrow": 0.45,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Tiny soil mites are a main source of the poison in dart frogs' skin."
+  },
+  {
+   "id": "beetles",
+   "name": "Beetles and larvae",
+   "sci": "Coleoptera",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "capacity_kg": 160,
+   "regrow": 0.34,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Some beetles bury dung and dead animals, which plants seeds and feeds the soil."
+  },
+  {
+   "id": "crickets",
+   "name": "Crickets and katydids",
+   "sci": "Orthoptera",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest",
+    "clearing",
+    "canopy"
+   ],
+   "capacity_kg": 150,
+   "regrow": 0.4,
+   "eats": [
+    {
+     "food": "leaves",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Many katydids look exactly like leaves, complete with fake bite marks."
+  },
+  {
+   "id": "butterflies",
+   "name": "Butterflies and caterpillars",
+   "sci": "Lepidoptera",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "canopy",
+    "clearing"
+   ],
+   "capacity_kg": 110,
+   "regrow": 0.42,
+   "eats": [
+    {
+     "food": "canopy",
+     "pref": 0.7,
+     "note": "caterpillars",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.5,
+     "note": "caterpillars",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.9,
+     "note": "adults drink nectar",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "The blue of a morpho butterfly is not a pigment. Tiny scales reflect the light."
+  },
+  {
+   "id": "bees",
+   "name": "Bees",
+   "sci": "Apidae, Euglossini",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "canopy"
+   ],
+   "capacity_kg": 60,
+   "regrow": 0.38,
+   "eats": [
+    {
+     "food": "flowers",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Brazil nut trees depend on large bees strong enough to open their flowers."
+  },
+  {
+   "id": "flies",
+   "name": "Mosquitoes and flies",
+   "sci": "Diptera",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "flooded",
+    "water"
+   ],
+   "capacity_kg": 90,
+   "regrow": 0.5,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 0.5,
+     "note": "larvae",
+     "type": "eats"
+    },
+    {
+     "food": "litter",
+     "pref": 0.5,
+     "note": "larvae",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.02,
+     "note": "blood",
+     "type": "eats"
+    },
+    {
+     "food": "tapir",
+     "pref": 0.02,
+     "note": "blood",
+     "type": "eats"
+    }
+   ],
+   "fact": "Mosquito larvae live in water and feed fish. The adults carry that food out to the forest."
+  },
+  {
+   "id": "spiders",
+   "name": "Spiders and scorpions",
+   "sci": "Arachnida",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "capacity_kg": 70,
+   "regrow": 0.3,
+   "eats": [
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "ants",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "butterflies",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flies",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "The goliath birdeater is one of the heaviest spiders in the world. It mostly eats invertebrates, not birds."
+  },
+  {
+   "id": "aquatic",
+   "name": "Water insects",
+   "sci": "Odonata, Hemiptera and others",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 120,
+   "regrow": 0.4,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flies",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "litter",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A dragonfly spends most of its life as an underwater hunter."
+  },
+  {
+   "id": "snails",
+   "name": "River snails",
+   "sci": "Pomacea",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 140,
+   "regrow": 0.3,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "litter",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Apple snails can breathe with a gill in water and a lung in air."
+  },
+  {
+   "id": "crabs",
+   "name": "Forest crabs and shrimp",
+   "sci": "Trichodactylidae, Palaemonidae",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 160,
+   "regrow": 0.3,
+   "eats": [
+    {
+     "food": "litter",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Freshwater crabs link water and land: fish, caimans and cats all eat them."
+  },
+  {
+   "id": "smallfish",
+   "name": "Small fish",
+   "sci": "Characidae and others",
+   "kind": "fish",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 700,
+   "regrow": 0.4,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.4,
+     "note": "falls in when the forest floods",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flies",
+     "pref": 0.5,
+     "note": "larvae",
+     "type": "eats"
+    },
+    {
+     "food": "ants",
+     "pref": 0.2,
+     "note": "insects that fall in",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "In flood season many Amazon fish swim between the trees and eat fallen fruit."
+  },
+  {
+   "id": "piranha",
+   "name": "Red-bellied piranha",
+   "sci": "Pygocentrus nattereri",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 0.8,
+   "start": 34,
+   "min": 10,
+   "max": 65,
+   "active": "day",
+   "traits": [
+    "cold",
+    "shoal"
+   ],
+   "births_per_day": 0.09,
+   "lifespan_days": 40,
+   "reserve_days": 8,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "also bites fins and scales",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.8,
+     "note": "cleans up dead animals",
+     "type": "eats"
+    },
+    {
+     "food": "caiman",
+     "pref": 0.05,
+     "note": "only when it is already wounded",
+     "type": "wounded_only"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.04,
+     "note": "only when it is already wounded",
+     "type": "wounded_only"
+    }
+   ],
+   "fact": "Piranhas are omnivores. They group together mostly for safety, not to hunt large animals.",
+   "rank": 1
+  },
+  {
+   "id": "tambaqui",
+   "name": "Tambaqui",
+   "sci": "Colossoma macropomum",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 9,
+   "start": 12,
+   "min": 4,
+   "max": 23,
+   "active": "day",
+   "traits": [
+    "cold"
+   ],
+   "births_per_day": 0.074,
+   "lifespan_days": 62,
+   "reserve_days": 25.9,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "crushes seeds with teeth like ours",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It swims into the flooded forest, eats fruit, and carries seeds far away.",
+   "rank": 0
+  },
+  {
+   "id": "catfish",
+   "name": "Redtail catfish",
+   "sci": "Phractocephalus hemioliopterus",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 14,
+   "start": 15,
+   "min": 4,
+   "max": 28,
+   "active": "night",
+   "traits": [
+    "cold"
+   ],
+   "births_per_day": 0.11,
+   "lifespan_days": 68,
+   "reserve_days": 30.2,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It feels its way through dark water with long, sensitive whiskers.",
+   "rank": 0
+  },
+  {
+   "id": "arapaima",
+   "name": "Arapaima",
+   "sci": "Arapaima gigas",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 80,
+   "start": 4,
+   "min": 1,
+   "max": 8,
+   "active": "day",
+   "traits": [
+    "cold"
+   ],
+   "births_per_day": 0.048,
+   "lifespan_days": 92,
+   "reserve_days": 55.6,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "This giant fish must come up to breathe air.",
+   "rank": 0
+  },
+  {
+   "id": "eel",
+   "name": "Electric eel",
+   "sci": "Electrophorus",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 10,
+   "start": 6,
+   "min": 2,
+   "max": 11,
+   "active": "night",
+   "traits": [
+    "cold",
+    "shock"
+   ],
+   "births_per_day": 0.073,
+   "lifespan_days": 64,
+   "reserve_days": 26.9,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It is a relative of catfish, not a true eel. It stuns prey with electricity.",
+   "rank": 0
+  },
+  {
+   "id": "stingray",
+   "name": "River stingray",
+   "sci": "Potamotrygon motoro",
+   "kind": "animal",
+   "group": "fish",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 7,
+   "start": 8,
+   "min": 2,
+   "max": 15,
+   "active": "night",
+   "traits": [
+    "cold",
+    "venom"
+   ],
+   "births_per_day": 0.078,
+   "lifespan_days": 60,
+   "reserve_days": 23.7,
+   "eats": [
+    {
+     "food": "snails",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It hides in the sand. Its ancestors came from the sea.",
+   "rank": 0
+  },
+  {
+   "id": "frog",
+   "name": "Dyeing poison frog",
+   "sci": "Dendrobates tinctorius",
+   "kind": "animal",
+   "group": "amphibian",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 0.004,
+   "start": 40,
+   "min": 12,
+   "max": 76,
+   "active": "day",
+   "traits": [
+    "cold",
+    "toxic"
+   ],
+   "births_per_day": 0.18,
+   "lifespan_days": 40,
+   "reserve_days": 4,
+   "eats": [
+    {
+     "food": "ants",
+     "pref": 1.0,
+     "note": "main food, and a source of its poison",
+     "type": "eats"
+    },
+    {
+     "food": "mites",
+     "pref": 0.9,
+     "note": "main source of many skin toxins",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flies",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It does not make its own poison. The poison is collected from ants and mites, so captive frogs lose it.",
+   "rank": 1
+  },
+  {
+   "id": "treefrog",
+   "name": "Giant monkey frog",
+   "sci": "Phyllomedusa bicolor",
+   "kind": "animal",
+   "group": "amphibian",
+   "habitats": [
+    "canopy",
+    "flooded"
+   ],
+   "mass_kg": 0.05,
+   "start": 28,
+   "min": 8,
+   "max": 53,
+   "active": "night",
+   "traits": [
+    "cold",
+    "toxic"
+   ],
+   "births_per_day": 0.16,
+   "lifespan_days": 38,
+   "reserve_days": 8,
+   "eats": [
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "butterflies",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It walks along branches instead of hopping, and lays eggs in rolled leaves above water.",
+   "rank": 0
+  },
+  {
+   "id": "toad",
+   "name": "Cane toad",
+   "sci": "Rhinella marina",
+   "kind": "animal",
+   "group": "amphibian",
+   "habitats": [
+    "clearing",
+    "forest"
+   ],
+   "mass_kg": 0.25,
+   "start": 22,
+   "min": 7,
+   "max": 42,
+   "active": "night",
+   "traits": [
+    "cold",
+    "toxic"
+   ],
+   "births_per_day": 0.12,
+   "lifespan_days": 40,
+   "reserve_days": 14,
+   "eats": [
+    {
+     "food": "beetles",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "ants",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A serious pest in Australia, but here in its home the web keeps it in check.",
+   "rank": 0
+  },
+  {
+   "id": "lizard",
+   "name": "Giant ameiva lizard",
+   "sci": "Ameiva ameiva",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "clearing"
+   ],
+   "mass_kg": 0.06,
+   "start": 30,
+   "min": 9,
+   "max": 57,
+   "active": "day",
+   "traits": [
+    "cold"
+   ],
+   "births_per_day": 0.16,
+   "lifespan_days": 35,
+   "reserve_days": 6,
+   "eats": [
+    {
+     "food": "beetles",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It hunts in sunny gaps and must warm up before it can run fast.",
+   "rank": 0
+  },
+  {
+   "id": "tegu",
+   "name": "Gold tegu lizard",
+   "sci": "Tupinambis teguixin",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "forest",
+    "clearing"
+   ],
+   "mass_kg": 2.5,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "day",
+   "traits": [
+    "cold"
+   ],
+   "births_per_day": 0.096,
+   "lifespan_days": 50,
+   "reserve_days": 16.5,
+   "eats": [
+    {
+     "food": "beetles",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "toad",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "rat",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It tastes the air with a forked tongue, like a snake, and raids nests for eggs.",
+   "rank": 0
+  },
+  {
+   "id": "iguana",
+   "name": "Green iguana",
+   "sci": "Iguana iguana",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "canopy",
+    "flooded"
+   ],
+   "mass_kg": 3,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "cold",
+    "swims"
+   ],
+   "births_per_day": 0.092,
+   "lifespan_days": 51,
+   "reserve_days": 17.6,
+   "eats": [
+    {
+     "food": "canopy",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It drops from high branches into the river to escape.",
+   "rank": 0
+  },
+  {
+   "id": "tortoise",
+   "name": "Yellow-footed tortoise",
+   "sci": "Chelonoidis denticulatus",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 5,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "day",
+   "traits": [
+    "cold",
+    "armored"
+   ],
+   "births_per_day": 0.083,
+   "lifespan_days": 56,
+   "reserve_days": 21.1,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Slow, but one of the forest's important seed carriers.",
+   "rank": 0
+  },
+  {
+   "id": "turtle",
+   "name": "Yellow-spotted river turtle",
+   "sci": "Podocnemis unifilis",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 8,
+   "start": 12,
+   "min": 4,
+   "max": 23,
+   "active": "day",
+   "traits": [
+    "cold",
+    "armored"
+   ],
+   "births_per_day": 0.076,
+   "lifespan_days": 61,
+   "reserve_days": 24.8,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Butterflies drink the salty tears of these turtles.",
+   "rank": 0
+  },
+  {
+   "id": "groundsnake",
+   "name": "Royal ground snake",
+   "sci": "Erythrolamprus reginae",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 0.12,
+   "start": 8,
+   "min": 2,
+   "max": 15,
+   "active": "day",
+   "traits": [
+    "cold",
+    "toxin_resistant"
+   ],
+   "births_per_day": 0.06,
+   "lifespan_days": 60,
+   "reserve_days": 25,
+   "eats": [
+    {
+     "food": "frog",
+     "pref": 0.6,
+     "note": "resists the poison of some frogs",
+     "type": "eats"
+    },
+    {
+     "food": "treefrog",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "toad",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Snakes of this group can eat frogs that would sicken other predators.",
+   "rank": 0
+  },
+  {
+   "id": "viper",
+   "name": "Common lancehead",
+   "sci": "Bothrops atrox",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 0.9,
+   "start": 7,
+   "min": 2,
+   "max": 13,
+   "active": "night",
+   "traits": [
+    "cold",
+    "venom",
+    "ambush"
+   ],
+   "births_per_day": 0.075,
+   "lifespan_days": 70,
+   "reserve_days": 40,
+   "eats": [
+    {
+     "food": "rat",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefrog",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "toad",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "bat",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Pits on its face sense the warmth of its prey.",
+   "rank": 0
+  },
+  {
+   "id": "boa",
+   "name": "Boa constrictor",
+   "sci": "Boa constrictor",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "mass_kg": 12,
+   "start": 5,
+   "min": 2,
+   "max": 10,
+   "active": "night",
+   "traits": [
+    "cold",
+    "ambush"
+   ],
+   "births_per_day": 0.03,
+   "lifespan_days": 90,
+   "reserve_days": 60,
+   "eats": [
+    {
+     "food": "rat",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapeti",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "bat",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "iguana",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tegu",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "squirrelmonkey",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "ocelot",
+     "pref": 0.03,
+     "note": "rarely, usually a young one",
+     "type": "eats"
+    }
+   ],
+   "fact": "After a large meal a boa may not eat again for weeks.",
+   "rank": 0
+  },
+  {
+   "id": "anaconda",
+   "name": "Green anaconda",
+   "sci": "Eunectes murinus",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "water",
+    "flooded"
+   ],
+   "mass_kg": 45,
+   "start": 3,
+   "min": 1,
+   "max": 6,
+   "active": "any",
+   "traits": [
+    "cold",
+    "ambush",
+    "swims"
+   ],
+   "births_per_day": 0.03,
+   "lifespan_days": 120,
+   "reserve_days": 70,
+   "eats": [
+    {
+     "food": "capybara",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "paca",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "caiman",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "turtle",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "catfish",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "deer",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "peccary",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "hoatzin",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapir",
+     "pref": 0.03,
+     "note": "only young ones",
+     "type": "eats"
+    }
+   ],
+   "fact": "The heaviest snake in the world. Females are much larger than males.",
+   "rank": 4
+  },
+  {
+   "id": "caiman",
+   "name": "Spectacled caiman",
+   "sci": "Caiman crocodilus",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 25,
+   "start": 9,
+   "min": 3,
+   "max": 17,
+   "active": "night",
+   "traits": [
+    "cold",
+    "ambush",
+    "swims"
+   ],
+   "births_per_day": 0.05,
+   "lifespan_days": 100,
+   "reserve_days": 45,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "fish are its staple",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.3,
+     "note": "mostly when young",
+     "type": "eats"
+    },
+    {
+     "food": "rat",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapeti",
+     "pref": 0.2,
+     "note": "at the water's edge",
+     "type": "eats"
+    },
+    {
+     "food": "paca",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.1,
+     "note": "mostly young ones",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "frog",
+     "pref": 0.02,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It hunts from the water's edge and can wait for hours without moving.",
+   "rank": 3
+  },
+  {
+   "id": "blackcaiman",
+   "name": "Black caiman",
+   "sci": "Melanosuchus niger",
+   "kind": "animal",
+   "group": "reptile",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 180,
+   "start": 2,
+   "min": 1,
+   "max": 4,
+   "active": "night",
+   "traits": [
+    "cold",
+    "ambush",
+    "swims"
+   ],
+   "births_per_day": 0.03,
+   "lifespan_days": 120,
+   "reserve_days": 60,
+   "eats": [
+    {
+     "food": "catfish",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "arapaima",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tambaqui",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "caiman",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "turtle",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.3,
+     "note": "mostly when young",
+     "type": "eats"
+    },
+    {
+     "food": "deer",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "anaconda",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "The largest predator in the Amazon. Hunting once almost wiped it out.",
+   "rank": 4
+  },
+  {
+   "id": "hummingbird",
+   "name": "Fork-tailed woodnymph",
+   "sci": "Thalurania furcata",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy",
+    "clearing"
+   ],
+   "mass_kg": 0.004,
+   "start": 26,
+   "min": 8,
+   "max": 49,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.18,
+   "lifespan_days": 30,
+   "reserve_days": 1.5,
+   "eats": [
+    {
+     "food": "flowers",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flies",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Its heart can beat over a thousand times a minute. At night it cools down to save energy.",
+   "rank": 0
+  },
+  {
+   "id": "antbird",
+   "name": "White-plumed antbird",
+   "sci": "Pithys albifrons",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 0.02,
+   "start": 24,
+   "min": 7,
+   "max": 46,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.18,
+   "lifespan_days": 30,
+   "reserve_days": 2.5,
+   "eats": [
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "insects fleeing army ants",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It follows army ants and eats what they frighten into the open.",
+   "rank": 0
+  },
+  {
+   "id": "macaw",
+   "name": "Scarlet macaw",
+   "sci": "Ara macao",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 1.0,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.115,
+   "lifespan_days": 42,
+   "reserve_days": 4.0,
+   "eats": [
+    {
+     "food": "treefruit",
+     "pref": 1.0,
+     "note": "cracks hard seeds",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "canopy",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Macaws gather at riverbanks to eat clay, probably for its salt.",
+   "rank": 0
+  },
+  {
+   "id": "toucan",
+   "name": "White-throated toucan",
+   "sci": "Ramphastos tucanus",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 0.6,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.127,
+   "lifespan_days": 38,
+   "reserve_days": 3.6,
+   "eats": [
+    {
+     "food": "treefruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Its huge bill is light and helps it lose heat.",
+   "rank": 0
+  },
+  {
+   "id": "hoatzin",
+   "name": "Hoatzin",
+   "sci": "Opisthocomus hoazin",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "flooded"
+   ],
+   "mass_kg": 0.8,
+   "start": 16,
+   "min": 5,
+   "max": 30,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.12,
+   "lifespan_days": 40,
+   "reserve_days": 3.8,
+   "eats": [
+    {
+     "food": "canopy",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 1.0,
+     "note": "ferments them, like a cow",
+     "type": "eats"
+    }
+   ],
+   "fact": "Chicks have claws on their wings, and can swim to escape danger.",
+   "rank": 0
+  },
+  {
+   "id": "curassow",
+   "name": "Razor-billed curassow",
+   "sci": "Mitu tuberosum",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 3,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "day",
+   "traits": [],
+   "births_per_day": 0.092,
+   "lifespan_days": 51,
+   "reserve_days": 5.1,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A large ground bird that swallows stones to grind hard seeds.",
+   "rank": 0
+  },
+  {
+   "id": "kingfisher",
+   "name": "Ringed kingfisher",
+   "sci": "Megaceryle torquata",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 0.3,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.146,
+   "lifespan_days": 34,
+   "reserve_days": 3.4,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It digs its nest tunnel into riverbanks.",
+   "rank": 0
+  },
+  {
+   "id": "owl",
+   "name": "Spectacled owl",
+   "sci": "Pulsatrix perspicillata",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy",
+    "forest"
+   ],
+   "mass_kg": 0.9,
+   "start": 5,
+   "min": 2,
+   "max": 10,
+   "active": "night",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.117,
+   "lifespan_days": 41,
+   "reserve_days": 3.9,
+   "eats": [
+    {
+     "food": "rat",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "bat",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefrog",
+     "pref": 0.05,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Soft-edged feathers let it fly almost silently.",
+   "rank": 0
+  },
+  {
+   "id": "vulture",
+   "name": "King vulture",
+   "sci": "Sarcoramphus papa",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 3.4,
+   "start": 4,
+   "min": 1,
+   "max": 8,
+   "active": "day",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.03,
+   "lifespan_days": 90,
+   "reserve_days": 12,
+   "eats": [
+    {
+     "food": "carrion",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It soars above the canopy and often follows other vultures to a carcass.",
+   "rank": 0
+  },
+  {
+   "id": "harpy",
+   "name": "Harpy eagle",
+   "sci": "Harpia harpyja",
+   "kind": "animal",
+   "group": "bird",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 7,
+   "start": 2,
+   "min": 1,
+   "max": 4,
+   "active": "day",
+   "traits": [
+    "flies",
+    "ambush"
+   ],
+   "births_per_day": 0.03,
+   "lifespan_days": 110,
+   "reserve_days": 12,
+   "eats": [
+    {
+     "food": "sloth",
+     "pref": 1.0,
+     "note": "its most common prey",
+     "type": "eats"
+    },
+    {
+     "food": "howler",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capuchin",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "squirrelmonkey",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "iguana",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "macaw",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "coati",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Its rear talons can be as long as a grizzly bear's claws.",
+   "rank": 4
+  },
+  {
+   "id": "bat",
+   "name": "Fruit bats",
+   "sci": "Artibeus and Carollia",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 0.05,
+   "start": 34,
+   "min": 10,
+   "max": 65,
+   "active": "night",
+   "traits": [
+    "flies"
+   ],
+   "births_per_day": 0.16,
+   "lifespan_days": 30,
+   "reserve_days": 2.5,
+   "eats": [
+    {
+     "food": "treefruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.4,
+     "note": "drinks nectar",
+     "type": "eats"
+    },
+    {
+     "food": "butterflies",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Bats drop seeds in open clearings and help the forest grow back.",
+   "rank": 0
+  },
+  {
+   "id": "vampire",
+   "name": "Common vampire bat",
+   "sci": "Desmodus rotundus",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 0.035,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "night",
+   "traits": [
+    "flies",
+    "parasite"
+   ],
+   "births_per_day": 0.1,
+   "lifespan_days": 40,
+   "reserve_days": 2,
+   "eats": [
+    {
+     "food": "tapir",
+     "pref": 0.8,
+     "note": "blood",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.8,
+     "note": "blood",
+     "type": "eats"
+    },
+    {
+     "food": "deer",
+     "pref": 0.8,
+     "note": "blood",
+     "type": "eats"
+    },
+    {
+     "food": "peccary",
+     "pref": 0.6,
+     "note": "blood",
+     "type": "eats"
+    }
+   ],
+   "fact": "It laps blood without killing, and shares food with hungry friends.",
+   "rank": 0
+  },
+  {
+   "id": "opossum",
+   "name": "Common opossum",
+   "sci": "Didelphis marsupialis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "mass_kg": 1.2,
+   "start": 26,
+   "min": 8,
+   "max": 49,
+   "active": "night",
+   "traits": [
+    "toxin_resistant"
+   ],
+   "births_per_day": 0.17,
+   "lifespan_days": 43,
+   "reserve_days": 4.2,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "toad",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "viper",
+     "pref": 0.1,
+     "note": "resists its venom",
+     "type": "eats"
+    }
+   ],
+   "fact": "It resists the venom of vipers, and sometimes eats them.",
+   "rank": 0
+  },
+  {
+   "id": "rat",
+   "name": "Spiny rat",
+   "sci": "Proechimys",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "mass_kg": 0.35,
+   "start": 56,
+   "min": 17,
+   "max": 106,
+   "active": "night",
+   "traits": [],
+   "births_per_day": 0.16,
+   "lifespan_days": 28,
+   "reserve_days": 3,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "also buries seeds",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.5,
+     "note": "spreads fungal spores",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It can lose its tail to escape a predator. The tail does not grow back.",
+   "rank": 0
+  },
+  {
+   "id": "tapeti",
+   "name": "Tapeti (jungle rabbit)",
+   "sci": "Sylvilagus brasiliensis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "clearing"
+   ],
+   "mass_kg": 1.0,
+   "start": 28,
+   "min": 8,
+   "max": 53,
+   "active": "night",
+   "traits": [],
+   "births_per_day": 0.13,
+   "lifespan_days": 32,
+   "reserve_days": 3,
+   "eats": [
+    {
+     "food": "grass",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.5,
+     "note": "shoots and bark",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It freezes first and runs second. It never eats meat.",
+   "rank": 2
+  },
+  {
+   "id": "agouti",
+   "name": "Red-rumped agouti",
+   "sci": "Dasyprocta leporina",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 4,
+   "start": 20,
+   "min": 6,
+   "max": 38,
+   "active": "day",
+   "traits": [],
+   "births_per_day": 0.1,
+   "lifespan_days": 45,
+   "reserve_days": 4,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "cracks hard nuts and buries the extra",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Forgotten seeds that agoutis bury grow into new trees.",
+   "rank": 0
+  },
+  {
+   "id": "paca",
+   "name": "Lowland paca",
+   "sci": "Cuniculus paca",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "flooded"
+   ],
+   "mass_kg": 9,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "night",
+   "traits": [
+    "swims"
+   ],
+   "births_per_day": 0.074,
+   "lifespan_days": 62,
+   "reserve_days": 6.5,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It dives into water to escape, and rests in a burrow with several exits.",
+   "rank": 0
+  },
+  {
+   "id": "capybara",
+   "name": "Capybara",
+   "sci": "Hydrochoerus hydrochaeris",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "water",
+    "clearing"
+   ],
+   "mass_kg": 50,
+   "start": 13,
+   "min": 4,
+   "max": 25,
+   "active": "day",
+   "traits": [
+    "swims"
+   ],
+   "births_per_day": 0.08,
+   "lifespan_days": 60,
+   "reserve_days": 6,
+   "eats": [
+    {
+     "food": "grass",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "The world's largest rodent escapes into water, which is exactly where caimans wait.",
+   "rank": 0
+  },
+  {
+   "id": "armadillo",
+   "name": "Nine-banded armadillo",
+   "sci": "Dasypus novemcinctus",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 5,
+   "start": 10,
+   "min": 3,
+   "max": 19,
+   "active": "night",
+   "traits": [
+    "armored"
+   ],
+   "births_per_day": 0.083,
+   "lifespan_days": 56,
+   "reserve_days": 5.7,
+   "eats": [
+    {
+     "food": "ants",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It nearly always gives birth to four identical young.",
+   "rank": 0
+  },
+  {
+   "id": "anteater",
+   "name": "Giant anteater",
+   "sci": "Myrmecophaga tridactyla",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "clearing",
+    "forest"
+   ],
+   "mass_kg": 35,
+   "start": 4,
+   "min": 1,
+   "max": 8,
+   "active": "any",
+   "traits": [
+    "claws"
+   ],
+   "births_per_day": 0.056,
+   "lifespan_days": 80,
+   "reserve_days": 8.7,
+   "eats": [
+    {
+     "food": "ants",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "termites",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It eats for only a moment at each nest, so the colony survives and can be visited again.",
+   "rank": 0
+  },
+  {
+   "id": "sloth",
+   "name": "Brown-throated sloth",
+   "sci": "Bradypus variegatus",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 4.5,
+   "start": 20,
+   "min": 6,
+   "max": 38,
+   "active": "any",
+   "traits": [
+    "slow"
+   ],
+   "births_per_day": 0.07,
+   "lifespan_days": 60,
+   "reserve_days": 14,
+   "eats": [
+    {
+     "food": "canopy",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Algae and moths live in its fur. It climbs down about once a week.",
+   "rank": 0
+  },
+  {
+   "id": "squirrelmonkey",
+   "name": "Squirrel monkey",
+   "sci": "Saimiri",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 0.9,
+   "start": 24,
+   "min": 7,
+   "max": 46,
+   "active": "day",
+   "traits": [
+    "troop"
+   ],
+   "births_per_day": 0.117,
+   "lifespan_days": 41,
+   "reserve_days": 3.9,
+   "eats": [
+    {
+     "food": "treefruit",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "butterflies",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It often travels with capuchins, which are good at spotting danger.",
+   "rank": 0
+  },
+  {
+   "id": "capuchin",
+   "name": "Brown capuchin",
+   "sci": "Sapajus apella",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy",
+    "forest"
+   ],
+   "mass_kg": 3,
+   "start": 16,
+   "min": 5,
+   "max": 30,
+   "active": "day",
+   "traits": [
+    "troop"
+   ],
+   "births_per_day": 0.092,
+   "lifespan_days": 51,
+   "reserve_days": 5.1,
+   "eats": [
+    {
+     "food": "treefruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefrog",
+     "pref": 0.05,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "bat",
+     "pref": 0.05,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Clever hands: it smashes hard fruit against branches.",
+   "rank": 0
+  },
+  {
+   "id": "howler",
+   "name": "Red howler monkey",
+   "sci": "Alouatta seniculus",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 6.5,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "troop"
+   ],
+   "births_per_day": 0.079,
+   "lifespan_days": 59,
+   "reserve_days": 6.0,
+   "eats": [
+    {
+     "food": "canopy",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Its roar can be heard kilometres away through the forest.",
+   "rank": 0
+  },
+  {
+   "id": "coati",
+   "name": "South American coati",
+   "sci": "Nasua nasua",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "mass_kg": 4.5,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "troop"
+   ],
+   "births_per_day": 0.085,
+   "lifespan_days": 55,
+   "reserve_days": 5.6,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It walks down trees head first by turning its ankles backwards.",
+   "rank": 0
+  },
+  {
+   "id": "deer",
+   "name": "Red brocket deer",
+   "sci": "Mazama americana",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "clearing"
+   ],
+   "mass_kg": 32,
+   "start": 8,
+   "min": 2,
+   "max": 15,
+   "active": "any",
+   "traits": [],
+   "births_per_day": 0.058,
+   "lifespan_days": 78,
+   "reserve_days": 8.6,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A shy deer that lives alone and freezes when it senses danger.",
+   "rank": 0
+  },
+  {
+   "id": "peccary",
+   "name": "Collared peccary",
+   "sci": "Pecari tajacu",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 21,
+   "start": 14,
+   "min": 4,
+   "max": 27,
+   "active": "day",
+   "traits": [
+    "herd"
+   ],
+   "births_per_day": 0.06,
+   "lifespan_days": 60,
+   "reserve_days": 6,
+   "eats": [
+    {
+     "food": "fruit",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.4,
+     "note": "also digs up roots",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fungi",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "worms",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "snails",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "A herd stands together, and its tusks can seriously injure a jaguar.",
+   "rank": 0
+  },
+  {
+   "id": "tapir",
+   "name": "Lowland tapir",
+   "sci": "Tapirus terrestris",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "flooded"
+   ],
+   "mass_kg": 200,
+   "start": 3,
+   "min": 1,
+   "max": 6,
+   "active": "night",
+   "traits": [
+    "swims"
+   ],
+   "births_per_day": 0.04,
+   "lifespan_days": 109,
+   "reserve_days": 12.8,
+   "eats": [
+    {
+     "food": "leaves",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "South America's largest native land mammal carries big seeds that few other animals can swallow.",
+   "rank": 0
+  },
+  {
+   "id": "tayra",
+   "name": "Tayra",
+   "sci": "Eira barbara",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "canopy"
+   ],
+   "mass_kg": 5,
+   "start": 5,
+   "min": 2,
+   "max": 10,
+   "active": "day",
+   "traits": [],
+   "births_per_day": 0.083,
+   "lifespan_days": 56,
+   "reserve_days": 5.7,
+   "eats": [
+    {
+     "food": "rat",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "fruit",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapeti",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "squirrelmonkey",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It hides unripe fruit and returns when it is ready to eat.",
+   "rank": 0
+  },
+  {
+   "id": "margay",
+   "name": "Margay",
+   "sci": "Leopardus wiedii",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "canopy"
+   ],
+   "mass_kg": 3.2,
+   "start": 4,
+   "min": 1,
+   "max": 8,
+   "active": "night",
+   "traits": [
+    "ambush"
+   ],
+   "births_per_day": 0.091,
+   "lifespan_days": 52,
+   "reserve_days": 5.2,
+   "eats": [
+    {
+     "food": "opossum",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "rat",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "bat",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "toucan",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "squirrelmonkey",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefrog",
+     "pref": 0.03,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It can turn its hind feet around and climb down a trunk head first.",
+   "rank": 0
+  },
+  {
+   "id": "ocelot",
+   "name": "Ocelot",
+   "sci": "Leopardus pardalis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 11,
+   "start": 5,
+   "min": 2,
+   "max": 10,
+   "active": "night",
+   "traits": [
+    "ambush",
+    "territorial"
+   ],
+   "births_per_day": 0.035,
+   "lifespan_days": 80,
+   "reserve_days": 8,
+   "eats": [
+    {
+     "food": "rat",
+     "pref": 1.0,
+     "note": "small rodents are its main food",
+     "type": "eats"
+    },
+    {
+     "food": "opossum",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapeti",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "paca",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "lizard",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "iguana",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.2,
+     "note": "caught in shrinking pools",
+     "type": "eats"
+    },
+    {
+     "food": "groundsnake",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "curassow",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "armadillo",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "frog",
+     "pref": 0.03,
+     "note": "a mistake, the poison makes it ill",
+     "type": "eats"
+    }
+   ],
+   "fact": "Most of its prey weighs less than one kilogram. Every ocelot's coat pattern is unique.",
+   "rank": 3
+  },
+  {
+   "id": "puma",
+   "name": "Puma",
+   "sci": "Puma concolor",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest"
+   ],
+   "mass_kg": 45,
+   "start": 2,
+   "min": 1,
+   "max": 4,
+   "active": "any",
+   "traits": [
+    "ambush",
+    "territorial"
+   ],
+   "births_per_day": 0.025,
+   "lifespan_days": 110,
+   "reserve_days": 11,
+   "eats": [
+    {
+     "food": "deer",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "paca",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "peccary",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "armadillo",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "coati",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "rat",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapeti",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "sloth",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "iguana",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It shares the forest with jaguars by taking smaller prey and avoiding them.",
+   "rank": 4
+  },
+  {
+   "id": "jaguar",
+   "name": "Jaguar",
+   "sci": "Panthera onca",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "forest",
+    "flooded",
+    "water"
+   ],
+   "mass_kg": 70,
+   "start": 2,
+   "min": 1,
+   "max": 4,
+   "active": "any",
+   "traits": [
+    "ambush",
+    "swims",
+    "territorial"
+   ],
+   "births_per_day": 0.02,
+   "lifespan_days": 120,
+   "reserve_days": 12,
+   "eats": [
+    {
+     "food": "peccary",
+     "pref": 1.0,
+     "note": "safest when one is alone",
+     "type": "eats"
+    },
+    {
+     "food": "capybara",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "caiman",
+     "pref": 0.9,
+     "note": "kills by biting the skull or neck",
+     "type": "eats"
+    },
+    {
+     "food": "deer",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tapir",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "sloth",
+     "pref": 0.4,
+     "note": "in flooded forest",
+     "type": "eats"
+    },
+    {
+     "food": "anteater",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "armadillo",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "agouti",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "paca",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "turtle",
+     "pref": 0.5,
+     "note": "bites through the shell",
+     "type": "eats"
+    },
+    {
+     "food": "tortoise",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "blackcaiman",
+     "pref": 0.05,
+     "note": "only young ones",
+     "type": "eats"
+    },
+    {
+     "food": "anaconda",
+     "pref": 0.05,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "boa",
+     "pref": 0.15,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "howler",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "puma",
+     "pref": 0.02,
+     "note": "a rival",
+     "type": "eats"
+    },
+    {
+     "food": "ocelot",
+     "pref": 0.05,
+     "note": "a rival more than a meal",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It has one of the strongest bites of any cat for its size, and it swims very well.",
+   "rank": 4
+  },
+  {
+   "id": "otter",
+   "name": "Giant otter",
+   "sci": "Pteronura brasiliensis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 26,
+   "start": 6,
+   "min": 2,
+   "max": 11,
+   "active": "day",
+   "traits": [
+    "troop",
+    "swims"
+   ],
+   "births_per_day": 0.06,
+   "lifespan_days": 75,
+   "reserve_days": 8.2,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.9,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "catfish",
+     "pref": 0.25,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tambaqui",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "caiman",
+     "pref": 0.1,
+     "note": "a family can kill one",
+     "type": "eats"
+    },
+    {
+     "food": "anaconda",
+     "pref": 0.03,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Families hunt together, and can drive off caimans. Each otter has its own throat pattern.",
+   "rank": 3
+  },
+  {
+   "id": "dolphin",
+   "name": "Amazon river dolphin",
+   "sci": "Inia geoffrensis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 110,
+   "start": 3,
+   "min": 1,
+   "max": 6,
+   "active": "any",
+   "traits": [
+    "swims"
+   ],
+   "births_per_day": 0.045,
+   "lifespan_days": 98,
+   "reserve_days": 11.3,
+   "eats": [
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "catfish",
+     "pref": 0.35,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "piranha",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "turtle",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tambaqui",
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "It finds fish by sound in muddy water, and can bend its neck to swim between flooded trees.",
+   "rank": 0
+  }
+ ]
+}

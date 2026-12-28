@@ -1,0 +1,34 @@
+class_name Settings
+extends RefCounted
+## What the player chose, and the species they have met. A damaged file only means defaults.
+
+var quality := 1
+var mouse := 1.0
+var volume := 0.8
+var fog := true
+var journal: Dictionary = {}
+var _path: String
+
+func _init(path := "user://settings.cfg") -> void:
+	_path = path
+	var c := ConfigFile.new()
+	if not FileAccess.file_exists(path) or c.load(path) != OK: return
+	quality = int(_number(c, "quality", 1.0, 0.0, 2.0))
+	mouse = _number(c, "mouse", 1.0, 0.2, 3.0)
+	volume = _number(c, "volume", 0.8, 0.0, 1.0)
+	var f: Variant = c.get_value("play", "fog", true)
+	fog = f if f is bool else true
+	var j: Variant = c.get_value("play", "journal", {})
+	if j is Dictionary:
+		for k: Variant in j:
+			if k is String and j[k] is Dictionary and j[k].get("eaten") is int: journal[k] = {"eaten": maxi(0, j[k].eaten)}
+
+func _number(c: ConfigFile, key: String, normal: float, low: float, high: float) -> float:
+	var v: Variant = c.get_value("play", key, normal)
+	if not (v is float or v is int) or is_nan(float(v)): return normal
+	return clampf(float(v), low, high)
+
+func save() -> void:
+	var c := ConfigFile.new()
+	for k: String in ["quality", "mouse", "volume", "fog", "journal"]: c.set_value("play", k, get(k))
+	c.save(_path)

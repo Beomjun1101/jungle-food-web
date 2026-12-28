@@ -1,0 +1,123 @@
+shader_type spatial;
+render_mode diffuse_burley;
+// Every coat in the game. The pattern is worked out from the resting body, then shifted by "own",
+// so no two animals of a species carry the same marks.
+uniform vec3 back : source_color = vec3(0.6, 0.45, 0.28);
+uniform vec3 belly : source_color = vec3(0.9, 0.85, 0.75);
+uniform vec3 mark : source_color = vec3(0.05, 0.04, 0.03);
+uniform vec3 second : source_color = vec3(0.6, 0.45, 0.28);   // face, throat, tail or wing colour
+uniform vec3 skin : source_color = vec3(0.10, 0.07, 0.07);
+uniform vec3 horn : source_color = vec3(0.12, 0.10, 0.08);
+uniform vec3 iris : source_color = vec3(0.45, 0.28, 0.08);
+uniform int pattern = 0;       // 0 plain 1 rosettes 2 spots 3 long stripes 4 bands 5 saddles 6 pale spots 7 net 8 patches 9 speckle
+uniform float pattern_size = 0.03;
+uniform float amount = 1.0;
+uniform float scales = 0.0;    // size of scales in metres, 0 = none
+uniform float fur = 0.0;       // length of fur in metres
+uniform float strands = 520.0;
+uniform float wetlook = 0.0;
+uniform float slit = 0.0;
+uniform float feather = 0.0;
+uniform float rings = 0.0;     // ringed tail
+uniform float layer = 0.0;     // 0 = the body itself, up to 1 = tips of the fur
+instance uniform vec4 own = vec4(0.0);   // seed, shade, warmth, dirt
+varying vec3 rest;
+varying float fl;
+vec3 h3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
+float noise(vec3 p) {
+	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i).x, h3(i + vec3(1,0,0)).x, f.x), mix(h3(i + vec3(0,1,0)).x, h3(i + vec3(1,1,0)).x, f.x), f.y),
+		mix(mix(h3(i + vec3(0,0,1)).x, h3(i + vec3(1,0,1)).x, f.x), mix(h3(i + vec3(0,1,1)).x, h3(i + vec3(1,1,1)).x, f.x), f.y), f.z);
+}
+vec3 cells(vec3 p) {   // nearest distance, second distance, cell number
+	vec3 i = floor(p), f = fract(p); vec3 r = vec3(9.0, 9.0, 0.0);
+	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+		vec3 g = vec3(float(x), float(y), float(z)); vec3 o = h3(i + g); float d = length(g + 0.15 + o * 0.7 - f);
+		if (d < r.x) { r.y = r.x; r.x = d; r.z = o.x; } else if (d < r.y) r.y = d;
+	}
+	return r;
+}
+void vertex() {
+	rest = vec3(UV, UV2.x);
+	fl = COLOR.a;
+	float l = fur * fl;
+	VERTEX += NORMAL * layer * l + vec3(0.0, -0.25, 0.55) * layer * layer * l;
+}
+void fragment() {
+	float m = COLOR.b;
+	if (layer > 0.0) {
+		vec3 q = rest * strands; vec3 id = floor(q); vec3 rnd = h3(id);
+		float d = length(fract(q) - 0.5 - (rnd - 0.5) * 0.35);
+		float tall = 0.45 + 0.55 * rnd.y;
+		float blur = clamp(length(fwidth(q)) * 0.7, 0.0, 1.0);   // far away, strands melt into soft fur
+		if (fl < 0.12 || m > 0.1 || mix(d, 0.42, blur) > 0.62 * (1.0 - layer / tall)) discard;
+	}
+	vec3 seed = vec3(own.x * 17.0, own.x * 31.0, own.x * 7.0);
+	vec3 p = rest;
+	float wob = noise(p * 14.0 + seed);
+	float low = COLOR.r;
+	vec3 col = mix(back, belly, smoothstep(0.45, 0.85, low + (wob - 0.5) * 0.25));
+	col = mix(col, second, smoothstep(0.55, 0.75, noise(p * 5.0 + seed + 3.0)) * 0.25);
+	float k = 0.0;
+	if (pattern == 1) {
+		vec3 q = p / pattern_size * vec3(1.0, 1.0, 0.72) + seed + noise(p / pattern_size * 0.7 + seed) * 0.5;
+		vec3 c = cells(q);
+		float limb = clamp(COLOR.g * 2.0 + smoothstep(0.35, 0.1, fl) , 0.0, 1.0);
+		float ring = smoothstep(0.24, 0.30, c.x) * (1.0 - smoothstep(0.43, 0.50, c.x)) * smoothstep(0.30, 0.46, noise(q * 2.3));
+		k = mix(ring, 1.0 - smoothstep(0.20, 0.30, c.x), limb * 0.8);
+		col = mix(col, back * vec3(0.72, 0.60, 0.48), (1.0 - smoothstep(0.24, 0.32, c.x)) * (1.0 - limb) * 0.8 * step(low, 0.75));
+	} else if (pattern == 2) k = 1.0 - smoothstep(0.24, 0.32, cells(p / pattern_size + seed).x);
+	else if (pattern == 3) k = smoothstep(0.35, 0.75, sin((p.x + sign(p.x) * (wob - 0.5) * pattern_size * 0.3) / pattern_size * 6.283 + 1.57) * 0.5 + 0.5);
+	else if (pattern == 4) k = smoothstep(0.55, 0.75, sin((p.z + (wob - 0.5) * pattern_size * 0.7) / pattern_size * 6.283 + own.x * 6.0) * 0.5 + 0.5);
+	else if (pattern == 5) { float s = sin((p.z + (wob - 0.5) * pattern_size) / pattern_size * 3.1416 + own.x * 6.0); k = smoothstep(0.1, 0.3, abs(s) - low * 0.75); }
+	else if (pattern == 6) { float row = 1.0 - smoothstep(0.22, 0.32, cells(p / pattern_size * vec3(1.0, 1.0, 0.8) + seed).x); k = row * step(0.12, low) * (1.0 - step(0.72, low)); }
+	else if (pattern == 7) { vec3 c = cells(p / pattern_size + seed); k = 1.0 - smoothstep(0.06, 0.16, c.y - c.x); }
+	else if (pattern == 8) k = smoothstep(0.50, 0.56, noise(p / pattern_size + seed));
+	else if (pattern == 9) k = smoothstep(0.55, 0.8, noise(p / pattern_size * 3.0 + seed)) * 0.7;
+	if (rings > 0.0) { float tail = smoothstep(0.30, 0.34, p.z); k = mix(k, smoothstep(0.35, 0.55, sin(p.z * 95.0 + own.x * 6.0) * 0.5 + 0.5), tail); }
+	if (m < 0.35) col = mix(col, mark, k * amount);
+	col = mix(col, mark, COLOR.g * 0.85 * (1.0 - step(0.35, m)));
+	float grainy = noise(p * 260.0 + seed);
+	col *= 0.80 + 0.40 * grainy;
+	col *= 0.86 + 0.28 * own.y;
+	col = mix(col, col * vec3(1.14, 0.97, 0.80), own.z);
+	col = mix(col, vec3(0.13, 0.085, 0.05), own.w * smoothstep(0.5, 0.9, COLOR.g + low * 0.4) * 0.5);
+	float rough = mix(0.86, 0.32, wetlook);
+	float spec = mix(0.25, 0.55, wetlook);
+	NORMAL = normalize(NORMAL);
+	if (scales > 0.0 && m < 0.35) {
+		vec3 c = cells(p / scales);
+		float e = smoothstep(0.02, 0.20, c.y - c.x);
+		col *= mix(0.45, 1.0 + (c.z - 0.5) * 0.35, e);
+		rough = mix(0.8, 0.42, e);
+	}
+	if (m > 0.12 && m <= 0.37) { col = mix(col, skin * (0.8 + 0.4 * grainy), smoothstep(0.12, 0.22, m)); rough = 0.38; }
+	if (m > 0.37 && m <= 0.62) {
+		float plates = 0.0;
+		vec3 c = cells(p / 0.055 + 2.0);
+		if (scales > 0.0) plates = smoothstep(0.03, 0.12, c.y - c.x);
+		col = mix(horn, horn * mix(0.45, 1.25, plates), step(0.0001, scales)) * (0.75 + 0.5 * noise(p * 60.0 + seed));
+		rough = 0.45;
+	}
+	if (m > 0.62 && m < 0.9) {   // wings, fins and tail feathers: R runs along the edge, A across
+		col = mix(back, second, smoothstep(0.35, 0.65, COLOR.r + (wob - 0.5) * 0.2));
+		col = mix(col, mark, smoothstep(0.80, 0.92, COLOR.r) * 0.8 + COLOR.g * 0.8);
+		float quill = abs(fract(COLOR.a * 14.0) - 0.5);
+		if (feather > 0.0) col *= 0.72 + 0.5 * smoothstep(0.02, 0.16, quill);
+		col *= 0.88 + 0.24 * grainy;
+		rough = 0.6;
+		BACKLIGHT = col * 0.35;
+	}
+	if (m >= 0.9) {
+		float look = COLOR.r;
+		float iris_edge = smoothstep(0.80, 0.83, look);
+		float pupil = smoothstep(0.945, 0.96, look - slit * abs(fract(COLOR.g) - 0.5) * 0.02);
+		col = mix(vec3(0.05, 0.035, 0.03), iris * (0.7 + 0.6 * smoothstep(0.83, 0.95, look)), iris_edge);
+		col = mix(col, vec3(0.004), pupil);
+		rough = 0.06; spec = 0.7;
+	}
+	ALBEDO = col * mix(0.55, 1.0, layer > 0.0 ? layer : (fur > 0.0 && m < 0.1 && fl > 0.12 ? 0.35 : 1.0));
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	if (fur > 0.0 && m < 0.1) { RIM = 0.25; RIM_TINT = 0.7; }
+}
