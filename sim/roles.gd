@@ -18,7 +18,7 @@ const ALL := {
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"},
 			{"id": "far", "text": "Cross 120 metres of forest floor", "goal": 120, "on": "moved", "unit": "m"}]},
 	"piranha": {
-		"kind": "pygocentrus_nattereri", "grow": 0.3, "rank": 1, "name": "Red-bellied piranha", "moves": "fish",
+		"kind": "pygocentrus_nattereri", "grow": 0.4, "rank": 1, "name": "Red-bellied piranha", "moves": "fish",
 		"text": "You never leave the river. Eat small fish, fruit and the dead, and nip pieces from animals far larger than you.",
 		"stalk": 0.35, "walk": 0.9, "run": 3.8, "swim": 0.9, "leap": 5.0, "leap_time": 0.22, "leap_cost": 0.10, "leap_up": 0.0,
 		"night": 0.6, "colour": 1.0, "fov": 76.0, "search": 2.5, "near": 9.0, "far": 38.0, "attack": "bite", "special": "frenzy",
@@ -63,7 +63,7 @@ const ALL := {
 			{"id": "hunters", "text": "Survive an attack or chase by a great hunter", "goal": 1, "on": "escaped"},
 			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"}]},
 	"jaguar": {
-		"kind": "panthera_onca", "grow": 0.5, "rank": 4, "name": "Jaguar", "moves": "walk",
+		"kind": "panthera_onca", "grow": 0.75, "rank": 4, "name": "Jaguar", "moves": "walk",
 		"text": "Nothing hunts you now. Hunger, wounds and peccary herds are what kill a jaguar.",
 		"stalk": 0.9, "walk": 2.0, "run": 11.0, "swim": 1.8, "leap": 9.6, "leap_time": 0.66, "leap_cost": 0.24, "leap_up": 0.8,
 		"night": 1.0, "colour": 0.88, "fov": 62.0, "search": 12.0, "near": 22.0, "far": 62.0, "attack": "pounce", "special": "roar",

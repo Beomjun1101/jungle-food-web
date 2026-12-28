@@ -44,6 +44,7 @@ func setup(g: Game, f: Font) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
 
 var lessons: Lessons
+var _box := Rect2()                ## where your animal and its quests stand
 var _look_wait := 0.0
 var _prey: Wildlife.Actor
 var _trail: Dictionary = {}       ## the smell at a jaguar's feet
@@ -165,7 +166,7 @@ func _draw() -> void:
 	_draw_status()
 	if game.progress.practice:
 		var w := font.get_string_size("Practice mode", HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		_words(Vector2((size.x - w) * 0.5, 38), "Practice mode", 17, Color("6db7e0"))
+		_words(Vector2(maxf((size.x - w) * 0.5, _box.end.x + 14.0), 38), "Practice mode", 17, Color("6db7e0"))
 	if waiting:
 		var w := font.get_string_size("Click to go on", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
@@ -258,6 +259,9 @@ func _draw_lesson() -> void:
 	var wide := maxf(w + key, more) + 44.0
 	var tall := 92.0 if s.more != "" else 68.0
 	var at := Vector2((size.x - wide) * 0.5, 58.0)
+	if at.x < _box.end.x + 12.0:         # never over the quests: beside them, or below
+		if _box.end.x + 24.0 + wide < size.x: at.x = _box.end.x + 12.0
+		else: at.y = _box.end.y + 12.0
 	draw_rect(Rect2(at, Vector2(wide, tall)), Color(0.035, 0.055, 0.045, 0.82))
 	draw_rect(Rect2(at + Vector2(0, tall - 3), Vector2(wide * (1.0 if lessons.ticked() else lessons.part), 3)), GREEN)
 	var x := at.x + (wide - w - key) * 0.5
@@ -302,7 +306,8 @@ func _draw_status() -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.03, 0.05, 0.04, 0.55)
 	box.set_corner_radius_all(4)
-	draw_style_box(box, Rect2(20, 22, maxf(wide + (20.0 if p.growth >= 1.0 else 0.0), 160.0) + 26.0, high))
+	_box = Rect2(20, 22, maxf(wide + (20.0 if p.growth >= 1.0 else 0.0), 160.0) + 26.0, high)
+	draw_style_box(box, _box)
 	if p.growth < 1.0:
 		_words(Vector2(32, 44), "Young " + name_.to_lower(), 15, Color(INK, 0.85))
 		draw_rect(Rect2(32, 54, 150, 3), Color(0, 0, 0, 0.45))

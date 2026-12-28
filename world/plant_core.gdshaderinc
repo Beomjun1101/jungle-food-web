@@ -64,6 +64,16 @@ void vertex() {
 	if (distance(at, near_life.xyz) < near_life.w) rel = vec3(0.0);   // the close version stands here now
 #endif
 	VERTEX = at + rel;
+#if !defined(FAR) && !defined(CANOPY)
+	// your head and body push a plant aside: it bends back towards its own foot, which stays in the ground
+	vec3 to = VERTEX - CAMERA_POSITION_WORLD;
+	float room = clear_near * 5.0;
+	float near = 1.0 - smoothstep(room * 0.15, room, length(to));
+	vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
+	vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
+	give.y = clamp(to.y / room * 2.0, -0.6, 0.6);
+	VERTEX += give * near * room * 0.85 * smoothstep(0.05, 0.4, h);
+#endif
 }
 // an even scatter of thresholds, so near leaves thin out instead of blinking away
 float scatter(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
@@ -119,7 +129,7 @@ void fragment() {
 	a *= 1.0 - hole;
 	if (a < 0.42) discard;
 	float d = length(VERTEX);
-	if (smoothstep(clear_near * 0.80, clear_near * 1.04, d) < blend) discard;
+	if (smoothstep(clear_near * 0.75, clear_near * 0.92, d) < blend) discard;
 	vec3 through = vec3(0.80, 0.98, 0.32);
 #endif
 	if (!FRONT_FACING) col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.18, 0.72), 0.35) * 1.18;   // the underside of a leaf is paler and dull
