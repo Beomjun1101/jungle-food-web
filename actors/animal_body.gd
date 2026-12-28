@@ -27,6 +27,8 @@ var turn := 0.0
 var crouch := 0.0
 var feed := 0.0
 var reach := 0.0               ## 0..1 paws thrown forward in a pounce or strike
+var own := 0.0                    ## 1 for the body you wear yourself: its paws reach up into your view
+var peek := 0.0                   ## 0..1: the front feet stand forward, under your own lowered eyes
 var air := 0.0                 ## 0..1 off the ground
 var flying := false
 var look := Vector2.ZERO       ## yaw, pitch of the head
@@ -44,6 +46,7 @@ var _shell_mat: ShaderMaterial
 var _bird := false
 var _height := 0.3
 var _full := 1.0
+var _face_source: Mesh            ## the whole body, before the head was cut out
 
 static func coats() -> Dictionary:
 	if _coats.is_empty():
@@ -147,6 +150,8 @@ func grow(part: float) -> void:
 ## For the body you wear yourself: your head and neck would block your eyes, so they are cut out
 ## of what is drawn. The whole body still casts the shadow.
 func wear() -> void:
+	own = 1.0
+	_face_source = mesh.mesh
 	var whole: MeshInstance3D = mesh.duplicate()
 	mesh.get_parent().add_child(whole)
 	whole.skeleton = whole.get_path_to(skeleton) if whole.is_inside_tree() else mesh.skeleton
@@ -157,7 +162,7 @@ func wear() -> void:
 	for i in mesh.skin.get_bind_count():
 		var b := mesh.skin.get_bind_bone(i)
 		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
-		if n in ["neck", "head", "jaw", "ear_r", "ear_l"]: gone[i] = true
+		if n in ["neck", "head", "jaw", "ear_r", "ear_l", "fr1", "fl1"] or n in ["chest", "spine"] and _i.has("fr4"): gone[i] = true
 	var a := mesh.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
@@ -193,9 +198,91 @@ func wear() -> void:
 		for k in order.size(): for j in step: arr[k * step + j] = a[c][order[k] * step + j]
 		out[c] = arr
 	out[Mesh.ARRAY_INDEX] = keep
+	for n: String in ["fr", "fl"]: if _i.has(n + "4"): _elbow(out, n, per)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	mesh.mesh = m
+
+## Your eyes are above your own chest and upper arms, which would only stand in the way.
+## They are left out, and a plain sleeve leads from the elbow up to the shoulder instead.
+func _elbow(arr: Array, leg: String, per: int) -> void:
+	var mine := {}
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
+		if n in [leg + "2", leg + "3", leg + "4"]: mine[i] = true
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var limb := PackedByteArray(); limb.resize(v.size())
+	for i in v.size():
+		var w := 0.0
+		for k in per: if mine.has(bones[i * per + k]): w += weights[i * per + k]
+		limb[i] = 1 if w > 0.5 else 0
+	# vertices that lie on the same spot count as one
+	var same := {}; var to := PackedInt32Array(); to.resize(v.size())
+	for i in v.size():
+		if limb[i] == 0: continue
+		var key := v[i].snapped(Vector3.ONE * 0.00005)
+		if not same.has(key): same[key] = i
+		to[i] = same[key]
+	var edge := {}
+	for t in range(0, ix.size(), 3):
+		if limb[ix[t]] + limb[ix[t + 1]] + limb[ix[t + 2]] < 3: continue
+		for k in 3:
+			var a := to[ix[t + k]]; var b := to[ix[t + (k + 1) % 3]]
+			if edge.has(Vector2i(b, a)): edge.erase(Vector2i(b, a))
+			else: edge[Vector2i(a, b)] = true
+	if edge.size() < 3: return
+	var mid := Vector3.ZERO; var high := 0.0
+	for e: Vector2i in edge: mid += (v[e.x] + v[e.y]) * 0.5
+	mid /= edge.size()
+	for e: Vector2i in edge: high += v[e.x].distance_to(mid) / edge.size()
+	var up: Vector3 = (mid - _rest[_i[leg + "3"]]).normalized()
+	var more := {}          # what is added to each list
+	var upper := -1            # the skin's number of the upper arm bone
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		if (skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))) == leg + "1": upper = i
+	var shoulder: Vector3 = _rest[_i[leg + "1"]]
+	var thick := 1.08 if shoulder.y > _height * 0.9 and _height > 0.12 else 0.32       # low, wide bodies carry their shoulders right beside the eyes
+	var add := func(like: int, where: Vector3, n: Vector3, arm: bool) -> int:
+		for c in Mesh.ARRAY_MAX:
+			if arr[c] == null or c == Mesh.ARRAY_INDEX: continue
+			var step: int = arr[c].size() / v.size()
+			var one: Variant = arr[c].slice(like * step, (like + 1) * step)
+			match c:
+				Mesh.ARRAY_VERTEX: one[0] = where
+				Mesh.ARRAY_NORMAL: one[0] = n
+				Mesh.ARRAY_TEX_UV: one[0] = Vector2(where.x, where.y)          # the coat is painted by place on the resting body
+				Mesh.ARRAY_TEX_UV2: one[0] = Vector2(where.z, one[0].y)
+				Mesh.ARRAY_BONES: if arm: one.fill(upper)
+				Mesh.ARRAY_WEIGHTS: if arm: one.fill(0.0); one[0] = 1.0
+			more[c].append_array(one)
+		more.count += 1
+		return v.size() + more.count - 1
+	for c in Mesh.ARRAY_MAX: if arr[c] != null and c != Mesh.ARRAY_INDEX: more[c] = arr[c].slice(0, 0)
+	more.count = 0
+	var at := {}
+	var any: int = edge.keys()[0].x
+	var top: int = add.call(any, shoulder, up, true)
+	for e: Vector2i in edge: for i: int in [e.x, e.y]:
+		if at.has(i): continue
+		var out := v[i] - mid
+		out -= up * out.dot(up)
+		var side := out.normalized()
+		at[i] = [add.call(i, v[i], side, false)]
+		for part: float in [0.3, 0.9]: at[i].append(add.call(i, mid.lerp(shoulder, part) + side * high * lerpf(1.0, thick, part), side, true))
+	for e: Vector2i in edge:
+		var a: Array = at[e.x]; var b: Array = at[e.y]
+		ix.append_array([b[0], a[0], a[1], b[0], a[1], b[1], b[1], a[1], a[2], b[1], a[2], b[2], b[2], a[2], top])
+	for c: Variant in more:
+		if c is int: arr[c].append_array(more[c])
+	arr[Mesh.ARRAY_INDEX] = ix
+	more.clear()
+
+var more := {}          # what _shoulder is about to add
 
 func animate(delta: float) -> void:
 	_time += delta
@@ -228,7 +315,7 @@ func _walk(delta: float) -> void:
 	var duty := lerpf(0.66, 0.42, run)
 	var bob := sin(_phase * TAU * (1.0 if run > 0.5 or hop else 2.0)) * _height * lerpf(0.018, 0.09, run) * going
 	var breath := sin(_time * lerpf(1.6, 9.0, run)) * 0.012
-	var low := crouch * _height * 0.36 + feed * _height * (0.18 if _height > 0.2 else 0.05)
+	var low := crouch * _height * 0.36 + feed * _height * (0.18 if _height > 0.2 else 0.05) + peek * _height * 0.30
 	var hips: int = _i.hips
 	var flex := sin(_phase * TAU) * 0.26 * run * going
 	var pitch := flex * 0.35 - reach * 0.25 + (air * -0.12)
@@ -264,8 +351,11 @@ func _walk(delta: float) -> void:
 		if air > 0.0:
 			var out := Vector3(0, _height * 0.30, -_height * 0.55) if l.front else Vector3(0, _height * 0.22, _height * 0.65)
 			foot = foot.lerp(_rest[l.j[3]] + out, air)
-		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * 0.75, _height * 0.72, _rest[l.j[0]].z - _height * 0.92), reach)
-		_leg(l, foot, s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0))
+		if peek > 0.0 and l.front: foot += Vector3(signf(foot.x) * _height * 0.12, 0, -_height * 0.85) * peek
+		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * (0.75 + own * 0.5), _height * (0.72 + own * 0.30), _rest[l.j[0]].z - _height * 0.92), reach)
+		var bend: float = s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0)
+		if l.front: bend = lerpf(bend, -0.35, reach * own)          # your own paws spread out towards the prey
+		_leg(l, foot, bend)
 
 ## Bends one leg so its foot lands exactly on target.
 func _leg(l: Dictionary, foot: Vector3, lifted: float) -> void:

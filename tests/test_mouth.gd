@@ -1,0 +1,223 @@
+extends RefCounted
+## Your own jaws: they open before the bite, shut at the moment of contact, chew, lap, roar, and come to rest again.
+var g: Game
+var p: Player
+var _tree: SceneTree
+
+func run(t) -> void:
+	_tree = t
+	for role: String in ["ocelot", "jaguar", "caiman", "piranha", "tapeti"]: _own_face(t, role)
+	_paws(t)
+	_bite(t)
+	_steady(t)
+	_miss(t)
+	_chew(t)
+	_drink(t)
+	_roar(t)
+	_calm(t)
+
+func _start(role: String) -> void:
+	if g != null: g.free()
+	g = Game.new()
+	_tree.root.add_child(g)
+	g.set_process(false)
+	g.headless_setup(7)
+	g.progress = g.practise(role)
+	g.begin()
+	p = g.player
+	g.wildlife.leave_all()
+	g.step(0.02)
+
+## At rest your own nose stays low; nothing of your face ever comes nearer than the camera can draw.
+func _own_face(t, role: String) -> void:
+	_start(role)
+	for part: Array in [[0.0, 0.0, 14.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]]:
+		p.face.pose(part[0], part[1])
+		var top := -90.0
+		var near := INF
+		for m: MeshInstance3D in [p.face.muzzle, p.face.jaw]:
+			for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var q := m.transform * v
+				if q.z > -p.camera.near: continue
+				if absf(q.x) < -q.z: top = maxf(top, rad_to_deg(atan2(q.y, -q.z)))
+				near = minf(near, q.length())
+		t.check(top < -part[2], "%s: your face stays %d degrees below the middle (mouth %.0f, head %.0f: %.1f)" % [role, part[2], part[0], part[1], top])
+	t.check(p.face.jaw.mesh != null and p.face.jaw.mesh.surface_get_array_index_len(0) > 90, "%s: has a lower jaw of its own" % role)
+
+## Where both front paws are in your picture: x and y from -1 to 1, or far outside.
+func _feet() -> Array:
+	var out := []
+	var tall := tan(deg_to_rad(p.camera.fov) * 0.5)
+	for l: Dictionary in p.body._legs:
+		if not l.front: continue
+		var sk := p.body.skeleton
+		var at: Vector3 = _whole(sk) * sk.get_bone_global_pose(l.j[3]).origin
+		var q := _whole(p.camera).affine_inverse() * at
+		out.append(Vector2(q.x / (-q.z * tall * 1.78), q.y / (-q.z * tall)) if q.z < -p.camera.near else Vector2(9, 9))
+	return out
+
+func _whole(n: Node3D) -> Transform3D:
+	var x := n.transform
+	var up := n.get_parent()
+	while up is Node3D:
+		x = up.transform * x
+		up = up.get_parent()
+	return x
+
+func _seen(f: Array) -> bool: return f.size() == 2 and f.all(func(v: Vector2) -> bool: return absf(v.x) < 1.0 and absf(v.y) < 1.0)
+
+func _paws(t) -> void:
+	for role: String in ["frog", "tapeti", "ocelot", "caiman", "jaguar"]:
+		_start(role)
+		p.swimming = false
+		_prey("tapeti", 30.0)
+		g.wildlife.leave_all()
+		p.pitch = -0.95
+		for i in 60: g.step(0.02)
+		t.check(_seen(_feet()), "%s: you see your front paws when you look down %s" % [role, str(_feet())])
+		p.input = {"forward": 1.0}
+		var low := [INF, INF]; var high := [-INF, -INF]
+		for i in 100:
+			g.step(0.02)
+			var f := _feet()
+			for k in 2: low[k] = minf(low[k], f[k].y); high[k] = maxf(high[k], f[k].y)
+		t.check(high[0] - low[0] > 0.12 and high[1] - low[1] > 0.12, "%s: and they step as you walk %s %s" % [role, str(low), str(high)])
+	for role: String in ["ocelot", "jaguar"]:
+		_start(role)
+		_prey("tapeti", 30.0)
+		g.wildlife.leave_all()
+		p.attack()
+		var seen := false
+		for i in 40:
+			g.step(0.01)
+			seen = seen or _seen(_feet())
+		t.check(seen, "%s: your paws reach out in front of you in a pounce" % role)
+
+func _prey(sp: String, far: float) -> Wildlife.Actor:
+	g.wildlife.leave_all()
+	for i in 600:
+		var q := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i + 1) * 2.0
+		if g.world.ground(q) < 0.6: continue
+		p.pos = Vector3(q.x, g.world.ground(q), q.z); p._y = p.pos.y
+		p.yaw = 0.0; p.pitch = 0.0
+		var at := p.pos + p.fwd() * far
+		at.y = g.world.ground(at)
+		if absf(at.y - p.pos.y) > 0.15 * maxf(1.0, far * 0.5) or at.y < 0.4 or far < 4.0 and not g.world.clear_way(p.pos + Vector3(0, 0.3, 0), at + Vector3(0, 0.15, 0)): continue
+		var a := g.eco().add_animal(sp)
+		g.eco().hold(a.id)
+		var n := Wildlife.Actor.new()
+		g.wildlife.enter(n, g.eco(), a, at, Wildlife.Life.GROUND)
+		n.think = 99.0
+		return n
+	return null
+
+func _bite(t) -> void:
+	_start("ocelot")
+	p.animal().energy = 0.4
+	_prey("tapeti", 2.4)
+	var at := {"open": 0.0, "hit": -1.0, "shut": -1.0}
+	p.struck.connect(func(what: String, _n: Variant) -> void: if at.hit < 0.0: at.hit = p._clock; at["what"] = what)
+	p.attack()
+	for i in 120:
+		g.step(0.01)
+		if at.hit < 0.0: at.open = maxf(at.open, p.gape)
+		elif at.shut < 0.0 and p.gape < 0.1: at.shut = p._clock
+	t.check(at.hit > 0.0, "the leap reaches the rabbit")
+	t.check(at.open > 0.8, "the mouth is wide open before the bite (%.2f)" % at.open)
+	t.check(at.shut > 0.0 and at.shut - at.hit < 0.09, "and shuts at the moment of contact (%.3f s)" % (at.shut - at.hit))
+
+func _steady(t) -> void:
+	var wide := []
+	for dt: float in [0.004, 0.016, 0.05]:
+		_start("jaguar")
+		p.stamina.value = 1.0
+		p.attack()
+		var time := 0.0
+		while time < 0.2 - dt * 0.5: g.step(dt); time += dt
+		wide.append(p.gape)
+	t.check(absf(wide[0] - wide[1]) < 0.12 and absf(wide[0] - wide[2]) < 0.2, "the same at any speed of the computer %s" % str(wide))
+
+func _miss(t) -> void:
+	for role: String in ["ocelot", "piranha", "caiman", "jaguar"]:
+		_start(role)
+		p.attack()
+		var wide := 0.0
+		for i in 200:
+			g.step(0.01)
+			wide = maxf(wide, p.gape)
+		t.check(wide > 0.8 and p.gape == 0.0 and p.toss < 0.01, "%s: a miss also opens and shuts the mouth (%.2f, then %.2f)" % [role, wide, p.gape])
+
+func _chew(t) -> void:
+	_start("jaguar")
+	p.animal().energy = 0.3
+	var n := _prey("deer", 1.0)
+	n.eco.hurt(n.id, 5.0, "a test")
+	g.wildlife.struck(n)
+	p.pos = g.wildlife.carcasses[-1].pos + Vector3(0.2, 0, 0)
+	p.eat()
+	t.check(p._feed > 0.0, "you eat from the body")
+	p.yaw = p._feed_yaw + 0.8
+	var turns := 0
+	var up := false
+	var held := false
+	for i in 500:
+		g.step(0.01)
+		if i == 20: held = p.face.food == "meat" and p.face.left > 0.8
+		if i == 200: held = held and p.face.left < 0.5
+		if not up and p.gape > 0.25: up = true; turns += 1
+		elif up and p.gape < 0.1: up = false
+	t.check(held, "with a piece of meat between them, which gets smaller")
+	t.check(p.face.food == "", "and is gone at the end")
+	t.check(turns >= 4 and turns <= 16, "jaws chew while you eat (%d times in 3 s)" % turns)
+	t.check(p.gape == 0.0 and p.toss < 0.01, "and rest when the meal is over")
+	t.check(absf(angle_difference(p.yaw, p._feed_yaw)) < 0.3, "your head turns to what you eat")
+
+func _drink(t) -> void:
+	_start("jaguar")
+	for i in 3000:
+		var q := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i + 1) * 3.0
+		var h := g.world.ground(q)
+		if h > 0.05 and h < 0.3 and p._water_near(q, 1.0):
+			p.pos = Vector3(q.x, h, q.z); p._y = h
+			break
+	p.water = 0.3
+	p.eat()
+	t.check(p.water > 0.6, "you drink")
+	var laps := 0
+	var out := false
+	for i in 300:
+		g.step(0.01)
+		if not out and p._lick.visible: out = true; laps += 1
+		elif out and not p._lick.visible: out = false
+	t.check(laps >= 3, "with your tongue (%d times)" % laps)
+	t.check(not p._lick.visible and p.gape == 0.0, "and then the mouth closes")
+
+func _roar(t) -> void:
+	_start("jaguar")
+	p.stamina.value = 1.0
+	var n := _prey("deer", 12.0)
+	n.think = 0.1
+	var from := n.pos.distance_to(p.pos)
+	p.special()
+	var long := 0.0
+	for i in 300:
+		g.step(0.01)
+		if p.gape > 0.5: long += 0.01       # wide, but not so far that your own teeth drop out of view
+	t.check(long > 0.7 and long < 2.5, "a roar holds the mouth open as long as it sounds (%.2f s)" % long)
+	t.check(n.brain.state == AnimalBrain.FLEE and n.pos.distance_to(p.pos) > from + 3.0, "and the deer runs from you (%.1f to %.1f m)" % [from, n.pos.distance_to(p.pos)])
+	t.check(p.gape == 0.0, "then it closes")
+
+func _calm(t) -> void:
+	var most := []
+	for calm: bool in [false, true]:
+		_start("caiman")
+		p.calm = calm
+		p._roll = 1.2
+		var spin := 0.0
+		for i in 130:
+			g.step(0.01)
+			spin = maxf(spin, absf(p.camera.rotation.z))
+		most.append(spin)
+	t.check(most[0] > 0.5 and most[1] < 0.12, "less motion: the death roll does not turn your view %s" % str(most))
+	g.free()
+	g = null

@@ -1,17 +1,15 @@
 class_name CloseLife
 extends Node3D
-## What only very small or swimming animals see: single fallen leaves and twigs, ants on their
-## way, and specks drifting in the river. Every leaf keeps its place in the world.
+## What only very small or swimming animals see: single fallen leaves and twigs, crumbs, moss
+## and specks drifting in the river. Every leaf keeps its place in the world.
 
 const SIDE := 42
 const GRIT := 0.015     ## m between crumbs
 const MOSS := 0.026
-const ANTS := 46
 const WEEDS := 420
 var game: Game
 var _leaves := MultiMeshInstance3D.new()
 var _twigs := MultiMeshInstance3D.new()
-var _ants := MultiMeshInstance3D.new()
 var _specks := MultiMeshInstance3D.new()
 var _weeds := MultiMeshInstance3D.new()
 var _crumbs := MultiMeshInstance3D.new()   ## soil, grit and small stones
@@ -20,9 +18,7 @@ var _at := Vector2i(1 << 30, 0)
 var _origin := Vector2.INF
 var _role := ""
 var _cell := 0.12
-var _way: Array = []          ## ants: {p, yaw, v}
 var _rng := RandomNumberGenerator.new()
-var _was_eating := false
 
 ## A carpet of small things that follows you. Every cell of the ground always holds the same thing;
 ## when you move, only the cells that came into reach are laid again, a few in each picture.
@@ -64,7 +60,6 @@ func setup(g: Game) -> void:
 	game = g
 	_leaves.multimesh = _many(_leaf(), SIDE * SIDE, true)
 	_twigs.multimesh = _many(_twig(), SIDE * SIDE / 6 + 1, true)
-	_ants.multimesh = _many(_ant(), ANTS, false)
 	_crumbs.multimesh = _many(_crumb(), 33 * 33, true)
 	_moss.multimesh = _many(_tuft(), 26 * 26, true)
 	_weeds.multimesh = _many(_weed(), WEEDS, true)
@@ -76,7 +71,7 @@ func setup(g: Game) -> void:
 	_specks.multimesh = _many(dot, 260, false)
 	for i in 260: _specks.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), randf(), randf()) * 4.0))
 	_specks.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
-	for n: MultiMeshInstance3D in [_leaves, _twigs, _ants, _specks, _weeds, _crumbs, _moss]:
+	for n: MultiMeshInstance3D in [_leaves, _twigs, _specks, _weeds, _crumbs, _moss]:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] and g.world.quality > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 
@@ -195,25 +190,6 @@ func _tuft() -> Mesh:
 	st.set_material(_stuff())
 	return st.commit()
 
-func _ant() -> Mesh:
-	var st := SurfaceTool.new()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.36, 0.17, 0.09)
-	m.roughness = 0.45
-	for p: Array in [[-0.36, 0.17], [-0.02, 0.12], [0.36, 0.24]]:
-		var s := SphereMesh.new()
-		s.radius = p[1]
-		s.height = p[1] * 2.0
-		s.radial_segments = 8
-		s.rings = 4
-		st.append_from(s, 0, Transform3D(Basis.from_scale(Vector3(0.9, 0.8, 1.2)), Vector3(0, 0.22, p[0])))
-	for side: float in [-1.0, 1.0]: for z: float in [-0.12, 0.0, 0.14]:
-		var l := BoxMesh.new()
-		l.size = Vector3(0.5, 0.03, 0.03)
-		st.append_from(l, 0, Transform3D(Basis(Vector3.UP, z * 4.0 * side) * Basis(Vector3.BACK, -0.45 * side), Vector3(side * 0.26, 0.13, z)))
-	st.set_material(m)
-	return st.commit()
-
 func step(dt: float) -> void:
 	var p := game.player
 	var on: bool = game.alive and p.role in ["frog", "piranha"]
@@ -222,21 +198,18 @@ func step(dt: float) -> void:
 	if _role != p.role:
 		_role = p.role
 		_cell = 0.040 if _role == "frog" else 0.30
-		_way.clear()
 		_at = Vector2i(1 << 30, 0)
 		_fresh = true
 		_rugs = [[Carpet.new(_leaves.multimesh, SIDE, _cell), _lay_leaf, 60]]
 		if _role == "frog": _rugs.append_array([[Carpet.new(_crumbs.multimesh, 33, GRIT), _lay_crumb, 60], [Carpet.new(_moss.multimesh, 26, MOSS), _lay_moss, 60]])
 	_specks.visible = p.is_fish()
 	_weeds.visible = p.is_fish()
-	_ants.visible = not p.is_fish()
 	_crumbs.visible = not p.is_fish()
 	_moss.visible = not p.is_fish()
 	var w := game.world
 	if _origin != Vector2(w.origin):
 		_origin = Vector2(w.origin)
 		_fresh = true
-		_way.clear()
 	if _fresh: for rug: Array in _rugs: rug[0].forget()
 	var at := Vector2(w.gx(p.pos.x), w.gz(p.pos.z))
 	for rug: Array in _rugs: rug[0].follow(at, rug[1], 1 << 30 if _fresh else rug[2])
@@ -245,7 +218,6 @@ func step(dt: float) -> void:
 	if here != _at:
 		_at = here
 		if p.is_fish(): _grow_weeds(Vector2i((at / _cell).floor()))
-	if _ants.visible: _march(dt)
 
 func _spot(c: Vector2i, cell: float, dice: RandomNumberGenerator) -> Vector3:
 	var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * cell
@@ -261,6 +233,7 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
 	var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
 	if _role == "piranha" and at.y >= 0.0: long = 0.0001
+	if _role == "frog" and game.bugs.swept(at): long = minf(long, 0.012)       # small animals keep their own paths open
 	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
 	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.5).srgb_to_linear()
 	if i % 6 == 0:
@@ -310,28 +283,3 @@ func _grow_weeds(mid: Vector2i) -> void:
 			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.45, 0.7), dice.randf_range(0.35, 0.6)))
 			n += 1
 	_weeds.multimesh.visible_instance_count = n
-
-## Ants walk by scent: mostly forward, always correcting a little.
-func _march(dt: float) -> void:
-	var p := game.player
-	var near := -1
-	var best := 9.0
-	for i in _ants.multimesh.instance_count:
-		if _way.size() <= i: _way.append({"p": Vector3.INF, "yaw": 0.0, "v": 0.02})
-		var a: Dictionary = _way[i]
-		if a.p == Vector3.INF or a.p.distance_to(p.pos) > 0.9:
-			var turn := _rng.randf() * TAU
-			a.p = p.pos + Vector3(cos(turn), 0, sin(turn)) * _rng.randf_range(0.10, 0.75)
-			a.yaw = _rng.randf() * TAU
-			a.v = _rng.randf_range(0.012, 0.035)
-		a.yaw += _rng.randfn(0.0, 1.6) * sqrt(minf(dt, 0.1))
-		a.p += Vector3(-sin(a.yaw), 0, -cos(a.yaw)) * a.v * dt
-		a.p.y = game.world.ground(a.p)
-		var d: float = a.p.distance_to(p.pos)
-		if d < best:
-			best = d
-			near = i
-		_ants.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a.yaw) * Basis.from_scale(Vector3.ONE * (0.006 + 0.0018 * (i % 4))), a.p + Vector3(0, 0.001, 0)))
-	var eating := p._feed > 0.0
-	if eating and not _was_eating and near >= 0: _way[near].p = Vector3.INF   # the one you ate
-	_was_eating = eating

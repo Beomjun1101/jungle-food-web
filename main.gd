@@ -132,6 +132,7 @@ func load_world() -> void:
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
 	game.atmosphere.fog_on = settings.fog
+	game.player.calm = settings.calm
 	session = Session.new(game, settings, life_path)
 	session.open()
 	game.add_child(life)
@@ -255,6 +256,10 @@ func _build_screens() -> void:
 		settings.fog = i == 1
 		game.atmosphere.fog_on = settings.fog
 		_sky())
+	_choice(b, "Camera motion", ["Full", "Less"], func() -> int: return int(settings.calm), func(i: int) -> void:
+		settings.calm = i == 1
+		game.player.calm = settings.calm
+		settings.save())
 	_slider(b, "Mouse speed", 0.2, 3.0, settings.mouse, func(v: float) -> void: settings.mouse = v)
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v

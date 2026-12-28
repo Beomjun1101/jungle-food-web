@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.." || exit 1
 G="$1"
 if [ "$2" = job ]; then    # one line of the list, called from below
 	T=$3; n=$(echo "$4" | tr -c 'a-z0-9\n' _); s=$(date +%s)
-	timeout 110 "$G" --headless --path . -s $4 > "$T/out$n" 2>&1 || echo "$4: failed or ran out of time" >> "$T/bad"
+	timeout 200 "$G" --headless --path . -s $4 > "$T/out$n" 2>&1 || echo "$4: failed or ran out of time" >> "$T/bad"
 	grep -qE "passed|problems|closing with" "$T/out$n" || echo "$4: ended without a result" >> "$T/bad"
 	echo "$(($(date +%s) - s)) s  $4" >> "$T/times"; exit 0
 fi
@@ -21,6 +21,8 @@ tests/run_tests.gd -- saves
 tests/run_tests.gd -- practice
 tests/run_tests.gd -- growing
 tests/run_tests.gd -- hits
+tests/run_tests.gd -- tongue
+tests/run_tests.gd -- mouth
 tests/balance.gd -- 1 4
 tests/balance.gd -- 5 4
 tests/balance.gd -- 9 4

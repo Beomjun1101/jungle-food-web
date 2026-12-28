@@ -6,6 +6,7 @@ var quality := 1
 var mouse := 1.0
 var volume := 0.8
 var fog := true
+var calm := false                 ## less motion: no turning, shaking or bobbing of the view
 var journal: Dictionary = {}
 var progress: Dictionary = {}     ## the climb: see Progress
 var checked := ""                 ## result of the speed check; empty until it has run
@@ -23,6 +24,8 @@ func _init(path := "user://settings.cfg") -> void:
 	volume = _number(c, "volume", 0.8, 0.0, 1.0)
 	var f: Variant = c.get_value("play", "fog", true)
 	fog = f if f is bool else true
+	var m: Variant = c.get_value("play", "calm", false)
+	calm = m if m is bool else false
 	_more(c)
 	var j: Variant = c.get_value("play", "journal", {})
 	if j is Dictionary:
@@ -44,7 +47,7 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 
 func save() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["quality", "mouse", "volume", "fog", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
+	for k: String in ["quality", "mouse", "volume", "fog", "calm", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
 	if c.save(_path + ".new") != OK: return false
 	var now := ConfigFile.new()
 	if FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play"): DirAccess.rename_absolute(_path, _path + ".old")

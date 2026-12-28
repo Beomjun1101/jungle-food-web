@@ -62,7 +62,19 @@ func _init() -> void:
 			if near < p.r.leap * p.r.leap_time * 0.8 + p.body.length * 0.5:
 				if p._leap < 0.0 and p.cool <= 0.0: tally.tries += 1
 				p.attack()
-		if p._feed <= 0.0 and p._leap < 0.0 and int(time * 10) % 12 == 0 and not hunted: p.eat()
+		# a frog looks for insects, hops up to them and aims its tongue
+		var bug := {}
+		if role == "frog" and not hunted and p.animal().energy < 0.95: bug = _nearest(g, p)
+		if not bug.is_empty():
+			var to: Vector3 = bug.p - p.mouth_eye()
+			way = atan2(-to.x, -to.z)
+			p.yaw = way
+			p.pitch = asin(clampf(to.normalized().y, -1.0, 1.0))
+			p.input = {"forward": 0.0 if to.length() < p.reach() * 0.9 else 1.0}
+			if to.length() < p.reach() and p.tongue.is_empty() and p._feed <= 0.0 and p._leap < 0.0:
+				tally.tries += 1
+				p.eat()
+		elif role != "frog" and p._feed <= 0.0 and p._leap < 0.0 and int(time * 10) % 12 == 0 and not hunted: p.eat()
 		if p.swimming and p.r.moves == "walk" and prey == null:   # swim to the nearest shore
 			for k in 48:
 				var q := p.pos + Vector3(cos(k * 0.785), 0, sin(k * 0.785)) * (3.0 + k / 8 * 6.0)
@@ -81,3 +93,12 @@ func _init() -> void:
 	if args.size() > 3: print(said)
 	g.free()
 	quit()
+
+## The closest insect that is not taken yet.
+func _nearest(g: Game, p: Player) -> Dictionary:
+	var best := {}
+	var least := 1.6
+	for b: Dictionary in g.bugs.all:
+		var d: float = b.p.distance_to(p.pos)
+		if b.state == "" and d < least: least = d; best = b
+	return best

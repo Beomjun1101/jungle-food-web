@@ -9,6 +9,9 @@ signal wounded
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const FRONT := 0.95                ## how far from the middle of your view you can still strike, in radians
+const TONGUE := [0.06, 0.13, 0.16, 0.28, 0.48]     ## seconds: mouth open, tongue at the insect, stuck, back in the mouth, swallowed
+const PAWS := {"frog": 0.75, "tapeti": 0.35, "ocelot": 0.30, "caiman": 0.45, "jaguar": 0.30}    ## how far, as part of the way from chest to eyes
+const ROAR := 1.5                 ## seconds your mouth stays open for it
 const BITE := 0.15                ## a crab or a few insects, as part of a day's food
 
 var game: Game
@@ -37,15 +40,32 @@ var _leap := -1.0                 ## seconds into a leap or bite, -1 when not
 var _leap_dir := Vector3.FORWARD
 var _hit := false
 var _want: Wildlife.Actor         ## the animal you leapt at
+var tongue: Dictionary = {}       ## a frog's tongue while it is out: {t, bug, aim, tip, long, got, state}
+var calm := false                 ## the player asked for less motion
+var toss := 0.0                   ## how far your head is thrown back for a bite, 0..1
+var show_mouth := 0.0             ## for pictures: holds the mouth open
+var gape := 0.0                   ## how wide your mouth is open, 0..1
+var _lick: MeshInstance3D
+var face: OwnFace
+var _claws: Array = []
 var _tasted := {}                 ## animals already in your field guide that you bit without killing
 var _feed := 0.0
 var _bob := 0.0
+var _over := 0.0                  ## how far your eyes stand over your front paws
 var _body_yaw := 0.0
 var _y := 0.0
 var _up := Vector3.UP
 var _hurt := 0.0
 var _roll := 0.0
 var _roar := 0.0
+var _call := 0.0                  ## seconds left of your own roar
+var _snap := 0.0                  ## a quick bite at something close, without a leap
+var _held := 0.0                  ## the head stays back a moment after the jaws shut
+var _sip := false                 ## the mouth is at the water, not at food
+var _chewed := 0.0
+var _food := ""                   ## what you are eating: meat, grass, leaf or fruit
+var _fed := 1.0                   ## how long this meal takes
+var _feed_yaw := INF              ## where it lies
 var _still := 0.0
 var _look := 0.0
 var _grown := -1.0
@@ -82,6 +102,8 @@ func dress(a: Dictionary) -> void:
 	body = AnimalBody.make(a.kind, a)
 	add_child(body)
 	body.wear()
+	_make_face()
+	_make_claws()
 	if camera.get_parent() == null:
 		add_child(camera)
 		camera.far = 420
@@ -94,6 +116,8 @@ func dress(a: Dictionary) -> void:
 	_places = []
 	_tasted = {}
 	_want = null
+	tongue = {}
+	game.bugs.forget()
 	sensed = []
 	cool = 0.0
 	rest_special = 0.0
@@ -105,6 +129,10 @@ func dress(a: Dictionary) -> void:
 	_feed = 0.0
 	_roll = 0.0
 	_roar = 0.0
+	_call = 0.0
+	_snap = 0.0
+	_held = 0.0
+	_sip = false
 	_hurt = 0.0
 	_still = 0.0
 	_leap = -1.0
@@ -113,7 +141,12 @@ func dress(a: Dictionary) -> void:
 	_y = pos.y
 	_body_yaw = yaw
 	pitch = 0.0
+	gape = 0.0
+	toss = 0.0
+	_food = ""
+	_feed_yaw = INF
 	_draw_body(0.0, 0.0)
+	_draw_face(0.0)
 
 func _grow(a: Dictionary) -> void:
 	a.age = float(game.web.species[role].lifespan_days) * 0.15 * 0.5 * growth()   # half the adult weight when young
@@ -151,6 +184,7 @@ func target(reach: float, filter := Callable()) -> Wildlife.Actor:
 ## Skill 1, on the mouse button.
 func attack() -> void:
 	if _leap >= 0.0 or cool > 0.0: return
+	_let_go()
 	if swimming and r.attack in ["pounce", "zigzag"] and r.swim < 1.5: return   # jaguars do hunt in water
 	if not stamina.spend(r.leap_cost):
 		said.emit("Too tired. Rest a moment.", 2.0)
@@ -187,9 +221,10 @@ func special() -> void:
 		"roar":
 			if not _ready_for(0.15, 25.0): return
 			_roar = lerpf(4.0, 9.0, growth())
+			_call = ROAR
 			game.made_sound.emit("jaguar")
 			for n: Wildlife.Actor in game.wildlife.actors:
-				if n.pos.distance_to(pos) < lerpf(28.0, 50.0, growth()): n.brain.alarm = 1.0
+				if n.pos.distance_to(pos) < lerpf(28.0, 50.0, growth()): _scare(n)
 			_sense()
 		"frenzy":
 			var blood := not _blood(26.0).is_empty()
@@ -223,6 +258,17 @@ func special() -> void:
 			else:
 				struck.emit("hit", n)
 				said.emit("The %s is still fighting." % n.kind.name.to_lower(), 2.0)
+
+## An animal that hears you roar drops what it is doing and gets away from you.
+func _scare(n: Wildlife.Actor) -> void:
+	n.brain.alarm = 1.0
+	n.feeding = 0.0
+	if n.kind.relative > game.web.kinds[animal().kind].relative * 1.2: return       # nobody impresses a bigger hunter
+	n.hunting = false
+	n.brain.body.hunter = false
+	n.other = "player"
+	n.think = 1.2
+	n.brain._start_flee(Vector2(pos.x - n.pos.x, pos.z - n.pos.z).normalized())
 
 func _ready_for(cost: float, wait: float) -> bool:
 	if rest_special > 0.0:
@@ -308,6 +354,8 @@ func _killed(n: Wildlife.Actor, unseen: bool) -> void:
 func _meal(group: String, kind: String, had: float, more: Dictionary = {}, first := true) -> void:
 	if animal().energy <= had: return          # nothing went down
 	var l := game.web.link(role, group)
+	_food = "meat" if game.web.species[group].group != "plant" else ("grass" if group in ["grass", "waterplants"] else ("fruit" if "fruit" in group else "leaf"))
+	_fed = maxf(_feed, 0.3)
 	var data := {"group": group, "kind": kind, "class": game.web.species[group].group, "pref": l.get("pref", 0.6),
 		"share": maxf(0.0, animal().energy - had) * float(game.web.species[role].reserve_days), "frenzy": frenzy > 0.0}
 	data.merge(more, true)
@@ -323,17 +371,21 @@ func _water_near(p: Vector3, d: float) -> bool:
 
 ## E: drink, eat remains, take what is close, or search the ground for small food.
 func eat() -> void:
-	if _feed > 0.0 or _leap >= 0.0: return
+	if _feed > 0.0 or _leap >= 0.0 or not tongue.is_empty(): return
 	if swimming and r.moves in ["walk", "hop"]:
 		said.emit("You cannot eat while you swim.", 2.0)
 		return
 	if r.moves == "walk" and water < 0.75 and _water_near(pos, 1.0 + body.length):
 		water = minf(1.0, water + 0.4)
 		_feed = 1.8
+		_sip = true
 		said.emit("You drink.", 1.5)
 		return
 	if animal().energy > 0.97:
 		said.emit("You are full. Hunger comes back as you move.", 2.0)
+		return
+	if role == "frog":
+		_flick()
 		return
 	for c: Dictionary in game.wildlife.carcasses:
 		if c.pos.distance_to(pos) < 0.6 + body.length + c.body.length * 0.3 and _likes_dead(c):
@@ -341,6 +393,7 @@ func eat() -> void:
 			return
 	var close := target(body.length * 1.1, func(n: Wildlife.Actor) -> bool: return n.pos.y < pos.y + body.length and _can_eat(n))
 	if close != null:
+		_snap = 0.14
 		_strike(close)
 		return
 	_search()
@@ -349,6 +402,205 @@ func eat() -> void:
 func _can_eat(n: Wildlife.Actor) -> bool:
 	var l := game.web.link(role, n.a.species)
 	return not l.is_empty() and n.kind.relative <= 3.0 * game.web.kinds[animal().kind].relative and (l.type != "wounded_only" or n.a.health < 0.5)
+
+# ------------------------------------------------------------------ the frog's tongue
+
+func mouth_eye() -> Vector3: return pos + Vector3(0, eye_in_body().y * lerpf(1.0, 0.66, crouched), 0)
+
+## Where the tongue leaves your mouth: below your eyes and a little in front of them.
+func mouth() -> Vector3:
+	var e := eye_in_body()
+	return mouth_eye() + Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(0, -e.y * 0.46, -body.length * 0.05)
+
+## How far your tongue goes, from your eyes.
+func reach() -> float: return body.length * 1.15
+
+func _flick() -> void:
+	var bug := game.bugs.target(mouth_eye(), aim(), reach())
+	var at: Vector3 = bug.p if not bug.is_empty() else mouth_eye() + aim() * reach() * 0.9
+	if bug.is_empty(): at.y = maxf(at.y, game.world.ground(at) + 0.001)
+	tongue = {"t": 0.0, "bug": bug, "aim": at, "tip": mouth(), "long": 0.0, "got": false, "state": "out"}
+	game.made_sound.emit("tongue")
+
+## An insect that is not yet swallowed goes free again.
+func _let_go() -> void:
+	if tongue.is_empty(): return
+	if tongue.state == "swallow": _swallowed()
+	elif tongue.got:
+		tongue.bug.state = ""
+		tongue.bug.p.y = game.world.ground(tongue.bug.p)
+	tongue = {}
+
+func _lap(dt: float) -> void:
+	if tongue.is_empty(): return
+	tongue.t += dt
+	var t: float = tongue.t
+	var bug: Dictionary = tongue.bug
+	var from := mouth()
+	if tongue.state == "out":
+		if not bug.is_empty(): tongue.aim = bug.p + Vector3(0, 0.0012, 0)
+		if t >= TONGUE[1]:             # the pad arrives
+			tongue.state = "back"
+			var near: bool = not bug.is_empty() and bug.state == "" and bug.p.distance_to(mouth_eye()) < reach() * 1.2 and game.world.clear_way(mouth_eye(), bug.p + Vector3(0, 0.004, 0))
+			if near and game.rng.randf() >= Bugs.KINDS[bug.group].slip * lerpf(1.4, 0.7, growth()):
+				tongue.got = true
+				bug.state = "stuck"
+				struck.emit("hit", null)
+			elif not bug.is_empty():
+				said.emit("It got away.", 1.2)
+				if bug.group == "flies": game.bugs.fly_off(bug)
+				struck.emit("miss", null)
+			else:
+				var far := game.bugs.seen(mouth_eye(), aim(), 0.7)
+				said.emit("Too far away. Get closer." if not far.is_empty() else "No small animal there.", 1.4)
+				struck.emit("miss", null)
+	if tongue.state == "back" and t >= TONGUE[3]:
+		if not tongue.got:
+			tongue = {}
+			return
+		game.bugs.take(bug)
+		tongue.state = "swallow"
+	if tongue.state == "swallow" and t >= TONGUE[4]:
+		_swallowed()
+		tongue = {}
+		return
+	var part := smoothstep(TONGUE[0], TONGUE[1], t) if t < TONGUE[2] else 1.0 - smoothstep(TONGUE[2], TONGUE[3], t)
+	tongue.tip = from.lerp(tongue.aim, part)
+	tongue.long = from.distance_to(tongue.tip)
+	if tongue.got and bug.state == "stuck": bug.p = tongue.tip
+
+## Only now have you eaten.
+func _swallowed() -> void:
+	var bug: Dictionary = tongue.bug
+	var had: float = animal().energy
+	if not game.eco_of(id).eat_pool(id, bug.group, Bugs.KINDS[bug.group].meal): return
+	var again: bool = game.bugs.tasted.has(bug.cell)
+	game.bugs.tasted[bug.cell] = true
+	_meal(bug.group, bug.kind, had, {"small": true, "same": again})
+	game.made_sound.emit("gulp")
+	said.emit("You eat: %s" % game.web.kinds[bug.kind].name, 1.6)
+
+func _make_face() -> void:
+	if face != null: face.queue_free()
+	face = OwnFace.new()
+	camera.add_child(face)
+	face.setup(body, role)
+	if _lick == null:
+		_lick = MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.radial_segments = 14; c.rings = 20
+		var arr := c.get_mesh_arrays()
+		var turn := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, 0.5))
+		arr[Mesh.ARRAY_VERTEX] = turn * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		arr[Mesh.ARRAY_NORMAL] = Transform3D(turn.basis, Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_lick.mesh = m
+		var s := ShaderMaterial.new()
+		s.shader = preload("res://actors/tongue.gdshader")
+		_lick.material_override = s
+		_lick.top_level = true
+		_lick.extra_cull_margin = 1.0
+		_lick.visible = false
+		add_child(_lick)
+
+## A cat keeps its claws hidden until it strikes. paw: [half a paw wide, how long the foot is]
+const CLAWS := {"ocelot": [0.027, 0.045], "jaguar": [0.036, 0.050]}
+
+func _make_claws() -> void:
+	_claws = []
+	if not CLAWS.has(role): return
+	var paw: float = CLAWS[role][0]; var long: float = CLAWS[role][1]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 4:
+		var o := (i - 1.5) / 3.0
+		OwnFace.cone(st, Vector3(o * paw * 1.7, -paw * 0.02, -long - paw * 0.50 + absf(o) * paw * 0.5), Vector3(o * paw * 0.3, -paw * 0.30, -paw * 0.95), paw * 0.15, 0.6)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.80, 0.74, 0.62)
+	m.roughness = 0.25
+	st.set_material(m)
+	var mesh := st.commit()
+	for n: String in ["fr4", "fl4"]:
+		var at := BoneAttachment3D.new()
+		at.bone_name = n
+		body.skeleton.add_child(at)
+		var x := MeshInstance3D.new()
+		x.mesh = mesh
+		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		x.visible = false
+		at.add_child(x)
+		_claws.append(x)
+
+## What your mouth should do now: x = how wide it is open, y = how far the head is thrown back.
+func _mouth_wants(dt: float) -> Vector2:
+	_call = maxf(0.0, _call - dt)
+	_snap = maxf(0.0, _snap - dt)
+	_held = maxf(0.0, _held - dt)
+	if not tongue.is_empty(): return Vector2(smoothstep(0.0, TONGUE[0], tongue.t) * (1.0 - smoothstep(TONGUE[3], TONGUE[3] + 0.05, tongue.t)), 0.0)
+	if _call > 0.0: return Vector2(smoothstep(0.0, 0.25, ROAR - _call) * smoothstep(0.0, 0.2, _call) * (0.62 + 0.07 * sin(_call * 34.0)), 1.55 * smoothstep(0.0, 0.3, _call))
+	if _leap >= 0.0 and r.attack in ["pounce", "bite", "lunge"]:
+		if _hit or _leap >= r.leap_time:
+			_held = 0.16
+			return Vector2(0.0, 1.0)
+		return Vector2(smoothstep(0.0, 0.08, _leap), 1.0)
+	if _snap > 0.0:
+		_held = 0.12
+		return Vector2(1.0 if _snap > 0.07 else 0.0, 1.0)
+	if _held > 0.0: return Vector2(0.0, 1.0)
+	if _roll > 0.0: return Vector2(0.12, 0.8)          # teeth locked in the prey
+	if _feed > 0.0:
+		_chewed += dt
+		if _sip: return Vector2(0.35, 0.0)
+		var pace := 4.6 if role == "tapeti" else (3.2 if is_fish() else 2.1)      # rabbits chew fast
+		var deep := 0.6 if role == "tapeti" else 0.5
+		return Vector2(deep * pow(maxf(0.0, sin(_chewed * pace * TAU)), 0.7), 0.85 if role != "tapeti" else 0.0) * smoothstep(0.0, 0.25, _feed)
+	_chewed = 0.0
+	if r.moves == "walk" and stamina.value < 0.45 and vel.length() < r.walk * 1.2:       # out of breath
+		return Vector2((0.45 - stamina.value) * (0.45 + 0.25 * sin(_clock * 13.0)), 0.0)
+	return Vector2.ZERO
+
+## Your muzzle, your jaw and your tongue, as your own eyes see them.
+func _draw_face(dt: float) -> void:
+	var want := _mouth_wants(dt)
+	if show_mouth > 0.0: want = Vector2(show_mouth, 1.0)
+	gape = move_toward(gape, want.x, dt * 22.0)
+	toss = move_toward(toss, want.y, dt * (11.0 if want.y > toss else 5.0))
+	face.pose(gape, toss)
+	if _feed <= 0.0: _food = ""
+	face.hold(_food, clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
+	_lick.visible = not tongue.is_empty() and tongue.long > 0.0005
+	if _lick.visible:
+		var from := mouth()
+		var to: Vector3 = tongue.tip - from
+		var up := Vector3.UP if absf(to.normalized().y) < 0.95 else fwd()
+		_lick.transform = Transform3D(Basis.looking_at(to, up), from)
+		var m: ShaderMaterial = _lick.material_override
+		var back: bool = tongue.state != "out"
+		m.set_shader_parameter("length_m", to.length())
+		m.set_shader_parameter("wide", body.length * 0.032)
+		m.set_shader_parameter("bend", to.length() * (0.10 if not back else -0.06))
+		m.set_shader_parameter("whip", 0.8 if back else 0.0)
+	_lap_water()
+
+## A cat or a rabbit drinks with quick laps: the tongue goes down to the water, and draws some up.
+func _lap_water() -> void:
+	if not _sip or _feed <= 0.0 or r.moves != "walk" or not tongue.is_empty(): return
+	var t := fposmod(_chewed * 3.2, 1.0)
+	var out := sin(clampf(t / 0.62, 0.0, 1.0) * PI)
+	if out < 0.05: return
+	var place := camera.transform
+	var L := body.length
+	var n := face.nose()
+	var from := place * (n + Vector3(0, -L * 0.012, L * 0.03))
+	var to := place * (n + Vector3(0, -L * (0.012 + 0.012 * out), -L * 0.075 * out))
+	_lick.visible = true
+	_lick.transform = Transform3D(Basis.looking_at(to - from, camera.transform.basis.y), from)
+	var m: ShaderMaterial = _lick.material_override
+	m.set_shader_parameter("length_m", from.distance_to(to))
+	m.set_shader_parameter("wide", L * 0.016)
+	m.set_shader_parameter("bend", from.distance_to(to) * 0.3)
+	m.set_shader_parameter("whip", 0.0)
 
 func _likes_dead(c: Dictionary) -> bool:
 	return not game.web.link(role, "carrion").is_empty() or not game.web.link(role, c.species).is_empty()
@@ -403,6 +655,7 @@ func _eat_carcass(c: Dictionary) -> void:
 	e.pools["carrion"] = maxf(0.0, e.pools["carrion"] - kg)
 	e._add_flow(role, "carrion", kg)
 	_feed = 3.0
+	_feed_yaw = atan2(-(c.pos.x - pos.x), -(c.pos.z - pos.z)) if Vector2(c.pos.x - pos.x, c.pos.z - pos.z).length() > 0.1 else yaw
 	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0}, not c.get("counted", false))
 	c["counted"] = true
 	said.emit("You eat from the %s." % game.web.kinds[c.kind].name.to_lower(), 3.0)
@@ -422,6 +675,7 @@ func step(dt: float) -> void:
 	_roll = maxf(0.0, _roll - dt)
 	_hurt = maxf(0.0, _hurt - dt * 1.3)
 	_feed = maxf(0.0, _feed - dt)
+	if _feed <= 0.0: _sip = false
 	var a := animal()
 	_grow(a)
 	var eye := eye_in_body()
@@ -444,8 +698,10 @@ func step(dt: float) -> void:
 	var top: float = r.run if sprint else (r.stalk if crouch else r.walk)
 	if swimming and not is_fish(): top = r.swim * (1.6 if sprint else (0.35 if crouch else 1.0))
 	top *= fit * (1.0 - 0.45 * maxf(0.0, -f)) * (1.5 if frenzy > 0.0 else 1.0)
+	if _feed > _fed - 0.8 and _feed > 0.0 and _feed_yaw != INF: yaw = lerp_angle(yaw, _feed_yaw, minf(1.0, dt * 6.0))
 	if sprint: _feed = 0.0      # danger comes before dinner
 	if _feed > 0.0 or _roll > 0.0: top = 0.0
+	if not tongue.is_empty(): top *= 0.15       # you aim with your whole body
 	if _leap >= 0.0: _in_leap(dt)
 	else: vel = vel.lerp(wish * top, minf(1.0, dt * (5.0 if sprint else 9.0)))
 	var arc := 0.0
@@ -460,7 +716,9 @@ func step(dt: float) -> void:
 		var floor_ := maxf(game.world.ground(pos), -eye.y * 0.72)
 		_y = clampf(lerpf(_y, floor_, minf(1.0, dt * 14.0)), floor_ - eye.y * 0.12, floor_ + maxf(eye.y * 0.8, 0.05))
 		pos.y = _y + arc
+	_lap(dt)
 	_draw_body(dt, arc)
+	_draw_face(dt)
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.25
@@ -546,13 +804,21 @@ func _draw_body(dt: float, arc: float) -> void:
 	body.reach = high if r.attack == "pounce" else (0.6 if _leap >= 0.0 else 0.0)
 	body.feed = move_toward(body.feed, 1.0 if _feed > 0.0 else 0.0, dt * 3.0)
 	body.turn = clampf(angle_difference(_body_yaw, yaw), -1.0, 1.0)
+	# when you look down your head bends back over your paws; in a leap the paws go first
+	var down := smoothstep(-0.2, -0.85, pitch) if not is_fish() else 0.0
+	_over = lerpf(_over, down, minf(1.0, dt * 10.0) if dt > 0.0 else 1.0)
+	body.peek = _over
 	body.animate(dt)
+	for x: MeshInstance3D in _claws:
+		x.visible = body.reach > 0.15
+		x.scale = Vector3(1.0, 1.0, maxf(0.05, smoothstep(0.1, 0.6, body.reach)))
 	var eye := eye_in_body()
+	var forth := maxf(_over * float(PAWS.get(role, 0.0)), body.reach * 0.75) * absf(eye.z)
 	var ahead := Vector3(-sin(_body_yaw), 0, -cos(_body_yaw))
 	var tall := eye.y / 0.42
 	_bob += dt * v * 3.4 / maxf(0.2, tall)
-	var shake := Vector3(sin(_hurt * 40.0), cos(_hurt * 33.0), 0) * _hurt * _hurt * 0.03 * minf(1.0, body.length)
-	var spin := sin(_roll / 1.2 * PI) * 2.2
+	var shake := Vector3(sin(_hurt * 40.0), cos(_hurt * 33.0), 0) * _hurt * _hurt * (0.03 if not calm else 0.004) * minf(1.0, body.length)
+	var spin := sin(_roll / 1.2 * PI) * (2.2 if not calm else 0.06)
 	if is_fish():
 		var tilt := Basis(Vector3.UP, _body_yaw) * Basis(Vector3.RIGHT, clampf(pitch, -0.9, 0.9))
 		body.basis = tilt
@@ -562,12 +828,12 @@ func _draw_body(dt: float, arc: float) -> void:
 	else:
 		_up = _up.lerp(Vector3.UP if swimming else game.world.slope(pos, clampf(body.length * 0.5, 0.03, 0.4)).lerp(Vector3.UP, 0.5), minf(1.0, dt * 12.0) if dt > 0.0 else 1.0).normalized()
 		var up := _up
-		body.position = pos + ahead * eye.z   # your chest sits just behind your eyes
+		body.position = pos + ahead * (eye.z + forth)   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
-		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + sin(_bob) * 0.007 * tall * minf(v, 5.0), 0) + shake)
+		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (0.0 if calm else sin(_bob) * 0.007 * tall * minf(v, 5.0)), 0) + shake)
 		camera.rotation = Vector3(pitch - body.feed * 0.5, yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
 	var fast: bool = v > r.run * 0.55
-	camera.fov = lerpf(camera.fov, r.fov + (9.0 if fast or frenzy > 0.0 else 0.0), minf(1.0, dt * 5.0))
+	camera.fov = lerpf(camera.fov, r.fov + (9.0 if (fast or frenzy > 0.0) and not calm else 0.0), minf(1.0, dt * 5.0))
 
 func cover() -> float:
 	if frozen: return lerpf(0.92, 0.99, growth())

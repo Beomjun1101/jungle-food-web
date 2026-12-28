@@ -15,6 +15,7 @@ func run(t) -> void:
 		if done.has(coats[id].shape): continue
 		done[coats[id].shape] = true
 		var b := AnimalBody.make(id, {"size": 1.0, "coat": 0.3, "boldness": 0.5})
+		t.root.add_child(b)
 		for mood: Dictionary in [{}, {"speed": b.length}, {"speed": b.length * 7.0, "turn": 1.0}, {"flying": true, "speed": 5.0}, {"crouch": 1.0, "feed": 1.0}, {"reach": 1.0, "air": 1.0}, {"dead": 0.1}]:
 			for key: String in mood: b.set(key, mood[key])
 			for i in 9: b.animate(0.07)
@@ -29,6 +30,7 @@ func run(t) -> void:
 		b.free()
 	# feet really stand on the ground
 	var cat := AnimalBody.make("leopardus_pardalis", {"coat": 0.1})
+	t.root.add_child(cat)
 	cat.speed = 0.9
 	var lowest := INF
 	for i in 60:

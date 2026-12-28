@@ -73,9 +73,10 @@ func choices() -> Array:
 func ate(data: Dictionary) -> void:
 	if role == "": return
 	if growth < 1.0 and not practice:
-		var again := foods.count(data.group)
+		var same: bool = data.get("same", false)       # more of the same meal, not a new one
+		var again := foods.count(data.group) - (1 if same and data.group in foods else 0)
 		growth = minf(1.0, growth + minf(data.share, 0.6) * (SNACK if data.get("small", false) and rank() > 2 else 1.0) * float(Roles.ALL[role].grow) * lerpf(0.55, 1.0, clampf(data.pref, 0.0, 1.0)) / (1.0 + 0.45 * again))
-		foods.append(data.group)
+		if not same: foods.append(data.group)
 		if foods.size() > 6: foods.pop_front()
 		if growth >= 1.0: open_quests()
 	note("ate", data)

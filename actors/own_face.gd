@@ -1,0 +1,307 @@
+class_name OwnFace
+extends Node3D
+## Your own muzzle and jaws, in front of your eyes. They are cut from the same body that others see,
+## and stand low in the picture until you bite.
+
+## long, flat: how much a short face is drawn out forward and pressed down for its owner.
+## low: how far below the middle of the picture the closed muzzle stays, in degrees. back: how far behind the eyeballs
+## you look from, as part of the muzzle's length. open: how far the jaw turns. jut: how far it comes forward in a bite.
+## broad: how much wider than the muzzle the jaw is drawn, so that its teeth show on both sides. lift: how far the skull bends back.
+const LOOK := {
+	"frog": {},
+	"piranha": {"long": 1.9, "flat": 0.45, "slim": 0.8, "sink": 0.35, "low": 24.0, "back": 0.05, "open": 0.45, "jut": 0.45, "raise": 0.3, "broad": 1.5, "lift": 0.10, "teeth": {"many": 9, "long": 0.022, "thin": 0.36, "flat": 0.35, "fang": 0.9, "row": 0.9}},
+	"tapeti": {"long": 1.7, "flat": 0.6, "slim": 0.5, "sink": 0.45, "low": 26.0, "back": 0.2, "open": 0.22, "jut": 0.3, "raise": 0.0, "broad": 1.2, "lift": 0.08},
+	"ocelot": {"long": 2.2, "flat": 0.55, "slim": 0.5, "sink": 0.45, "low": 23.0, "back": 0.2, "open": 0.45, "jut": 0.75, "raise": 0.45, "broad": 2.3, "lift": 0.15, "teeth": {"many": 8, "long": 0.0075, "thin": 0.26, "fang": 0.72, "more": 2.6, "row": 0.8}},
+	"caiman": {"low": 22.0, "back": 0.10, "behind": 0.1, "open": 0.24, "jut": 0.2, "raise": 0.2, "broad": 1.9, "lift": 0.24, "teeth": {"many": 17, "long": 0.0085, "thin": 0.24, "fang": 0.62, "more": 0.9, "row": 0.85}},
+	"jaguar": {"long": 2.0, "flat": 0.55, "slim": 0.5, "sink": 0.45, "low": 23.0, "back": 0.2, "open": 0.45, "jut": 0.75, "raise": 0.42, "broad": 2.1, "lift": 0.15, "teeth": {"many": 8, "long": 0.008, "thin": 0.28, "fang": 0.72, "more": 2.6, "row": 0.8}}}
+
+var look: Dictionary = {}
+var muzzle := MeshInstance3D.new()
+var jaw := MeshInstance3D.new()
+var _body: AnimalBody
+var _hinge := Vector3.ZERO
+var _eye := Vector3.ZERO
+var _tip := 0.0
+var _nose := Vector3.ZERO            ## the foremost point of your muzzle
+var food := ""                       ## what is between your teeth: "", meat, grass, leaf or fruit
+var left := 0.0                      ## how much of it is still there, 1..0
+var _bit := MeshInstance3D.new()
+
+func setup(body: AnimalBody, role: String) -> void:
+	_body = body
+	look = LOOK[role]
+	for n: MeshInstance3D in [muzzle, jaw, _bit]:       # also for a frog, which sees nothing of them
+		add_child(n)
+		_plain(n)
+	_bit.visible = false
+	if look.is_empty(): return
+	var f := _cut(body, look)
+	_hinge = f.hinge
+	_eye = f.view
+	_tip = f.tip
+	_nose = f.nose
+	for k: int in [1, 2]:
+		var n := muzzle if k == 1 else jaw
+		n.mesh = f.get("muzzle" if k == 1 else "jaw")
+		n.material_override = body.mesh.material_override
+		n.set_instance_shader_parameter("own", body.mesh.get_instance_shader_parameter("own"))
+		for extra: String in ["flesh%d" % k, "teeth%d" % k]:
+			var m: Variant = f.get(extra)
+			if m == null or m.get_surface_count() == 0: continue
+			var x := MeshInstance3D.new()
+			x.mesh = m
+			n.add_child(x)
+			_plain(x)
+	pose(0.0, 0.0)
+
+func _plain(n: MeshInstance3D) -> void:
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.extra_cull_margin = 1.0
+
+## gape: 0 closed, 1 as wide as it goes.
+## toss: 0 at rest, 1 with the head thrown back for a bite. It stays back while the jaws snap shut.
+func pose(gape: float, toss: float) -> void:
+	if look.is_empty(): return
+	var s := _body.size
+	# your eyes sit on the skull, so the face can only turn around them: it never swings through your view
+	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
+	var about := Transform3D(Basis(), _hinge)
+	muzzle.transform = place
+	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise), -float(look.jut)) * _tip * toss) * about.affine_inverse()
+
+## Puts a bite of food between your teeth, or takes it away.
+func hold(what: String, still: float, chew: float) -> void:
+	left = still
+	if look.is_empty(): return
+	if what != food:
+		food = what
+		_bit.mesh = _morsel(what) if what != "" else null
+	_bit.visible = what != "" and still > 0.02
+	if not _bit.visible: return
+	# it is drawn in little by little, and moves with the jaw
+	var pull := Vector3(0, -_tip * (0.10 + 0.05 * chew), _tip * 0.35 * (1.0 - still))
+	var turn := Basis(Vector3.BACK, 0.12 * sin(chew * 5.0)) * Basis.from_scale(Vector3.ONE * lerpf(0.35, 1.0, still))
+	_bit.transform = muzzle.transform * Transform3D(turn, _nose + pull)
+
+func _morsel(what: String) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.55
+	if what in ["grass", "leaf"]:
+		for i in (7 if what == "grass" else 3):
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var long := _tip * (0.75 + 0.35 * sin(i * 2.3))
+			var wide := _tip * (0.035 if what == "grass" else 0.17)
+			var way := Vector3(side * (0.95 - 0.10 * i), 0.10 + 0.06 * sin(i * 1.7), -0.30 - 0.13 * i).normalized()
+			var across := way.cross(Vector3.UP).normalized() * wide
+			var tint := Color(0.20, 0.36, 0.09).lerp(Color(0.40, 0.50, 0.16), fposmod(i * 0.37, 1.0))
+			for k in 5:
+				var a := k / 5.0; var b := (k + 1) / 5.0
+				var pa := way * long * a - Vector3.UP * long * 0.55 * a * a; var pb := way * long * b - Vector3.UP * long * 0.55 * b * b
+				var wa := sin(PI * minf(1.0, a + 0.12)) if what == "leaf" else 1.0 - a; var wb := sin(PI * minf(1.0, b + 0.12)) if what == "leaf" else 1.0 - b
+				for q: Vector3 in [pa - across * wa, pb - across * wb, pa + across * wa, pa + across * wa, pb - across * wb, pb + across * wb]:
+					st.set_color(tint)
+					st.add_vertex(q)
+	else:
+		var ball := SphereMesh.new()
+		ball.radius = _tip * (0.25 if what == "meat" else 0.22); ball.height = ball.radius * 2.0; ball.radial_segments = 28; ball.rings = 16
+		var a := ball.get_mesh_arrays()
+		var ps: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			var q := ps[i]
+			var lump := 0.0
+			if what == "meat":
+				lump = sin(q.x / _tip * 19.0) * cos(q.z / _tip * 16.0 + 1.0) * 0.16 + sin(q.y / _tip * 27.0 + q.x / _tip * 11.0) * 0.08
+				# dark red flesh in strands, with pale sinew between them
+				var strand := pow(0.5 + 0.5 * sin((q.x * 0.9 + q.y * 0.5) / _tip * 62.0 + sin(q.z / _tip * 23.0) * 1.6), 5.0)
+				st.set_color(Color(0.34, 0.06, 0.05).lerp(Color(0.56, 0.17, 0.13), clampf(0.5 + lump * 3.0, 0.0, 1.0)).lerp(Color(0.74, 0.56, 0.47), strand * 0.55))
+			else: st.set_color(Color(0.55, 0.16, 0.05))
+			st.add_vertex(Vector3(q.x * (1.25 if what == "meat" else 1.0), q.y * 0.75, q.z) * (1.0 + lump))
+		m.roughness = 0.42
+	st.generate_normals()
+	st.set_material(m)
+	return st.commit()
+
+## The tip of your nose, in the measures of the camera.
+func nose() -> Vector3: return muzzle.transform * _nose
+
+## The wet inside of the mouth: a floor on the jaw and a roof under the muzzle.
+func _flesh(rim: Dictionary, step: float, eye: Vector3, lower: bool, L: float, tip: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ways: Array = rim.keys().filter(func(k: int) -> bool: return rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]) and (lower or k * step > tip * 0.45))
+	ways.sort()
+	var up := 1.0 if lower else -1.0
+	for n in ways.size():
+		var e: Array = rim[ways[n]]
+		var x: float = (e[0] if lower else e[2]) * (0.80 if lower else 0.70)
+		var y: float = (e[1] if lower else e[3]) + up * L * 0.0015
+		for j in 5:
+			var u := (j - 2) / 2.0
+			st.set_color(Color(0.42, 0.13, 0.12).lerp(Color(0.24, 0.05, 0.05), 1.0 - float(n) / ways.size()))
+			st.add_vertex(Vector3(u * x, y - up * L * 0.006 * (1.0 - u * u), eye.z - ways[n] * step))
+	for n in ways.size() - 1: for j in 4:
+		var a := n * 5 + j
+		for k: int in ([a, a + 5, a + 1, a + 1, a + 5, a + 6]): st.add_index(k)
+	if ways.size() > 1: st.generate_normals(not lower)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.2
+	m.metallic_specular = 0.7
+	st.set_material(m)
+	return st.commit() if ways.size() > 1 else ArrayMesh.new()
+
+## The part of your own face that you can see: what lies in front of your eyes.
+## Two stiff pieces, muzzle and lower jaw, in the measures of the resting body, both with their teeth.
+## eye: the middle between the eyeballs. hinge: where the jaw turns. tip: how far the mouth goes forward.
+func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
+	var mesh := body.mesh
+	var skeleton := body.skeleton
+	var _rest := body._rest
+	var _i := body._i
+	var L: float = AnimalBody._shapes[body.shape].length
+	var a: Array = body._face_source.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var jaw := {}; var head := {}
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
+		if n == "jaw": jaw[i] = true
+		if n == "head": head[i] = true
+	var eye := Vector3.ZERO; var eyes := 0
+	for i in v.size():
+		if c[i].b > 0.95: eye += v[i]; eyes += 1
+	eye = eye / eyes if eyes > 0 else _rest[_i.head]
+	eye.x = 0.0
+	# A short face falls away so steeply that its owner sees nothing of it. Drawn out a little, the bridge of the nose shows.
+	var hinge: Vector3 = _rest[_i.jaw]
+	var long: float = bite.get("long", 1.0); var flat: float = bite.get("flat", 1.0)
+	if long != 1.0 or flat != 1.0:
+		var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in v.size():
+			v[i].x *= float(bite.get("slim", 1.0))
+			if v[i].z < eye.z: v[i].z = eye.z + (v[i].z - eye.z) * long
+			if v[i].y > hinge.y: v[i].y = hinge.y + (v[i].y - hinge.y) * flat
+			nr[i] = Vector3(nr[i].x, nr[i].y / flat, nr[i].z / long).normalized()
+		a[Mesh.ARRAY_NORMAL] = nr
+		a[Mesh.ARRAY_VERTEX] = v
+	var most := 0.0            # some skulls give the jaw bone only half of the skin
+	for i in v.size():
+		var w := 0.0
+		for k in per: if jaw.has(bones[i * per + k]): w += weights[i * per + k]
+		most = maxf(most, w)
+	var part := PackedByteArray(); part.resize(v.size())          # 0 not seen, 1 muzzle, 2 jaw
+	var rim := {}             # z in steps -> [jaw: widest x, top y; muzzle: widest x, lowest y]
+	var tip := 0.0
+	for i in v.size():
+		if c[i].b < 0.3: tip = maxf(tip, eye.z - v[i].z)
+	# the brow sinks away under your eye: the tip of the nose is the highest thing you see of yourself
+	var sink: float = bite.get("sink", 0.0)
+	if sink > 0.0:
+		for i in v.size(): v[i].y -= maxf(0.0, v[i].z - eye.z + tip * 0.75) * sink
+		a[Mesh.ARRAY_VERTEX] = v
+	var reach_back := tip * (float(bite.back) + float(bite.get("behind", 1.2)))      # skin as far as under your own eye, so that it has no open end
+	var step: float = L * 0.006
+	for i in v.size():
+		if c[i].b > 0.62: continue           # eyes and fins
+		var j := 0.0; var h := 0.0
+		for k in per:
+			if jaw.has(bones[i * per + k]): j += weights[i * per + k]
+			if head.has(bones[i * per + k]): h += weights[i * per + k]
+		if j + h < 0.6 or v[i].z > (eye.z + reach_back if j <= most * 0.45 else hinge.z): continue
+		part[i] = 2 if j > most * 0.45 else 1
+		if part[i] == 2: v[i].x *= float(bite.broad)
+		tip = maxf(tip, eye.z - v[i].z)
+	# where you look from: just high enough that the front half of the muzzle stays low in the picture
+	var view := Vector3(0, -INF, eye.z + float(bite.back) * tip)
+	var slope := tan(deg_to_rad(float(bite.low)))
+	for i in v.size():
+		if part[i] == 1 and c[i].b < 0.3 and view.z - v[i].z > 0.0: view.y = maxf(view.y, v[i].y + (view.z - v[i].z) * slope)
+	# brow and cheeks that would stand in the way are left out: with two eyes you look past them
+	for i in v.size():
+		if part[i] == 1 and v[i].y > view.y - (view.z - v[i].z) * slope * 0.98: part[i] = 0
+	a[Mesh.ARRAY_VERTEX] = v
+	for i in v.size():
+		if part[i] == 0 or c[i].b > 0.3: continue            # whiskers do not count
+		var at := floori((eye.z - v[i].z) / step)
+		if not rim.has(at): rim[at] = [0.0, -INF, 0.0, INF]
+		if part[i] == 2: rim[at][0] = maxf(rim[at][0], absf(v[i].x)); rim[at][1] = maxf(rim[at][1], v[i].y)
+		else: rim[at][2] = maxf(rim[at][2], absf(v[i].x)); rim[at][3] = minf(rim[at][3], v[i].y)
+	var nose := Vector3(0, 0, INF)
+	for i in v.size(): if part[i] == 1 and c[i].b < 0.3 and v[i].z < nose.z: nose = Vector3(0, v[i].y, v[i].z)
+	var out := {"hinge": hinge, "eye": eye, "tip": tip, "view": view, "nose": nose}
+	for want: int in [1, 2]:
+		var st := {}
+		var order := PackedInt32Array(); var ix := PackedInt32Array()
+		var all: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, all.size(), 3):
+			var x := part[all[t]]; var y := part[all[t + 1]]; var z := part[all[t + 2]]
+			if x == 0 or y == 0 or z == 0 or maxi(x, maxi(y, z)) != want: continue
+			for k in 3:
+				var i := all[t + k]
+				if not st.has(i): st[i] = order.size(); order.append(i)
+				ix.append(st[i])
+		if order.is_empty(): continue
+		var arr := []; arr.resize(Mesh.ARRAY_MAX)
+		for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			if a[what] == null: continue
+			var few: Variant = a[what].duplicate(); few.resize(order.size())
+			for i in order.size(): few[i] = a[what][order[i]]
+			arr[what] = few
+		arr[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out["muzzle" if want == 1 else "jaw"] = m
+		out["flesh%d" % want] = _flesh(rim, step, eye, want == 2, L, tip)
+		if bite.has("teeth"): out["teeth%d" % want] = _teeth(rim, step, eye, bite.teeth, want == 2, L)
+	return out
+
+## Cones along the edge of the mouth. teeth: {many, long, thin, fang: at which part the long ones stand}
+func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bool, L: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ways: Array = rim.keys().filter(func(k: int) -> bool: return k > 0 and rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]))
+	ways.sort()
+	if ways.is_empty(): return st.commit()
+	var last: int = ways[-1]
+	var from := int(last * (1.0 - float(t.get("row", 0.8))))
+	var up := 1.0 if lower else -1.0
+	for i in int(t.many):
+		var f := (i + 0.5) / float(t.many)
+		var want := lerpf(from, last - 1, f)
+		var near: int = ways[0]
+		for k: int in ways: if absf(k - want) < absf(near - want): near = k
+		var e: Array = rim[near]
+		var fang := exp(-pow((f - float(t.fang)) / 0.07, 2.0))
+		var long: float = L * t.long * (0.55 + 0.45 * sin(i * 2.7) * 0.5 + 0.2 + fang * float(t.get("more", 0.0)))
+		for side: float in [-1.0, 1.0]:
+			var x: float = (e[0] if lower else e[2]) * lerpf(0.90, 0.55, pow(f, 6.0)) * (1.0 + (0.0 if lower else 0.35) * fang) * side
+			var y: float = e[1] if lower else e[3]
+			cone(st, Vector3(x, y - up * L * 0.002, eye.z - near * step), Vector3(-side * long * 0.12, up * long, -long * 0.10), long * float(t.thin) * (1.0 + 0.5 * fang), t.get("flat", 1.0))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.86, 0.82, 0.70)
+	m.roughness = 0.22
+	m.metallic_specular = 0.7
+	st.set_material(m)
+	return st.commit()
+
+static func cone(st: SurfaceTool, foot: Vector3, way: Vector3, r: float, flat: float) -> void:
+	var faces: Array = []
+	for i in 7:
+		var p := Vector3(cos(TAU * i / 7) * flat, 0, sin(TAU * i / 7)); var q := Vector3(cos(TAU * (i + 1) / 7) * flat, 0, sin(TAU * (i + 1) / 7))
+		for k: Array in [[foot + p * r, p], [foot + way * 0.55 + p * r * 0.62, p], [foot + q * r, q], [foot + q * r, q], [foot + way * 0.55 + p * r * 0.62, p], [foot + way * 0.55 + q * r * 0.62, q], [foot + way * 0.55 + p * r * 0.62, p], [foot + way, p], [foot + way * 0.55 + q * r * 0.62, q]]:
+			faces.append(k)
+	for t in range(0, faces.size(), 3):
+		var n: Vector3 = (faces[t + 1][0] - faces[t][0]).cross(faces[t + 2][0] - faces[t][0])
+		var out: Vector3 = faces[t][1] + faces[t + 1][1] + faces[t + 2][1]
+		for k: int in ([t, t + 1, t + 2] if n.dot(out) < 0.0 else [t, t + 2, t + 1]):          # seen from outside, whichever way the tooth points
+			st.set_normal(faces[k][1].normalized()); st.add_vertex(faces[k][0])

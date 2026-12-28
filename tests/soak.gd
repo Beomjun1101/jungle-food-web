@@ -26,6 +26,9 @@ func press(box: Node, words: String) -> void:
 			return
 	check(false, "there is a button '%s'" % words)
 
+## A new life may first have to plant its forest behind the loading picture.
+func planted() -> void: while m.mode == Main.Mode.LOADING: await process_frame
+
 ## From frog to tapeti and back again, through the real screens.
 func climbing() -> void:
 	m.session.climb.growth = 1.0
@@ -37,7 +40,8 @@ func climbing() -> void:
 	press(m._rise, "Rise: choose your next animal")
 	check(m.mode == Main.Mode.CHOOSE and m._cards.get_child_count() == 1, "the next rank has one animal")
 	press(m._cards, "Tapeti")
-	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.session.climb.rank() == 2, "you live as a tapeti")
+	await planted()
+	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.session.climb.rank() == 2, "you live as a tapeti (%s, %s)" % [Main.Mode.keys()[m.mode], m.game.player.role])
 	var saved := Settings.new("user://soak.cfg")
 	check(saved.progress.get("role") == "tapeti", "rising is saved at once")
 	m.game._end("puma")
@@ -46,13 +50,18 @@ func climbing() -> void:
 	press(m._screens[Main.Mode.DEAD], "Choose your next life")
 	check(m._cards.get_child_count() == 2, "back to rank 1")
 	press(m._cards, "Red-bellied piranha")
+	await planted()
 	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
 	m.try_out("jaguar")
+	await planted()
 	check(m.game.player.role == "jaguar" and m.session.climb.role == "piranha", "trying the jaguar leaves your climb alone")
 	m.go_climb()
+	await planted()
 	check(m.game.player.role == "piranha", "and you can go back to it")
 	m.try_out("frog")
+	await planted()
 	m.go_climb()
+	await planted()
 	m.hud.reset()
 	m.session.climb.news.emit("Quest done: a test.")
 	m.game.said.emit("You eat: ants", 2.5)
@@ -131,8 +140,10 @@ func _run() -> void:
 			lives += 1
 			roles[g.player.role] = true
 			m.try_out(Roles.ALL.keys()[lives % 6])
+			await planted()
 			check(m.mode == Main.Mode.PLAY and g.alive, "you live again after death")
 		elif i % 500 == 499: m.try_out(Roles.ALL.keys()[(i / 500 + 1) % 6])
+		await planted()
 		if i % 60 == 0: goal = rng.randf() * TAU
 		p.yaw = lerp_angle(p.yaw, goal, 0.1)
 		p.input = {"forward": 1.0, "side": rng.randf_range(-0.3, 0.3), "sprint": i % 200 > 60, "crouch": i % 200 < 20}
@@ -152,6 +163,7 @@ func _run() -> void:
 			break
 		if i == steps / 3: early = _things()
 	var late := _things()
+	if Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) > 0: Node.print_orphan_nodes()
 	check(late < early * 1.35 + 500 and Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing piles up in memory (%d -> %d objects)" % [early, late])
 	print("soak: %d lives, %.0f m, %d species met, objects %d -> %d, slowest step %.0f ms, %d of %d steps over 16 ms" % [lives, way, g.journal.size(), early, late, worst / 1000.0, slow, steps])
 	print("soak %s" % ("passed" if bad == 0 else "FAILED"))

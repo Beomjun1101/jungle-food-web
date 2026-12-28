@@ -37,6 +37,7 @@ func _wound(g: Game) -> void:
 	p.bleeding = 0.08; p.poison = 0.05
 	p._places = [[g.world.global_xz(p.pos), p._clock]]
 	p._tasted = {4242: true}
+	g.bugs.gone = {Vector3i(3, -2, 1): p._clock - 20.0}
 	g.lived = 31.5
 	g.meals = ["panthera_onca"]
 	g.cycle.hour = 21.3
@@ -61,6 +62,7 @@ func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	t.check(is_equal_approx(h.cycle.hour, 21.3) and is_equal_approx(h.lived, 31.5) and h.meals == ["panthera_onca"], "%s: same hour, same days lived" % role)
 	t.check(p._places.size() == 1 and p._clock - p._places[0][1] < 1.0, "%s: places you emptied stay empty" % role)
 	t.check(p._tasted == {4242: true}, "%s: an animal you bit is not counted again" % role)
+	t.check(h.bugs.gone.has(Vector3i(3, -2, 1)) and absf(p._clock - h.bugs.gone[Vector3i(3, -2, 1)] - 20.0) < 1.0, "%s: eaten insects stay eaten" % role)
 	h.step(0.05)
 	t.check(h.alive and h.player.animal().health < 0.311, "%s: life goes on" % role)
 

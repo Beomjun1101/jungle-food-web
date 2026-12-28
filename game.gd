@@ -13,6 +13,7 @@ var land: Land
 var forest: Forest
 var world: World
 var wildlife: Wildlife
+var bugs: Bugs
 var atmosphere: Atmosphere
 var player: Player
 var cycle := DayCycle.new(7.0)
@@ -52,6 +53,9 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	wildlife.setup(world, forest, rng.randi())
 	wildlife.limit = [18, 30, 44][q]
 	wildlife.happened.connect(_on_wild)
+	bugs = Bugs.new()
+	add_child(bugs)
+	bugs.setup(self)
 	player = Player.new()
 	player.game = self
 	add_child(player)
@@ -257,10 +261,12 @@ func step(dt: float) -> void:
 	if alive: player.step(dt)
 	var move := world.recentre(player.pos)
 	if move != Vector3.ZERO:
+		player._let_go()
 		player.pos += move
 		player.camera.position += move
 		player.body.position += move
 		wildlife.shift(move)
+		bugs.shift(move)
 		if not errand.is_empty(): errand.pos += move; errand.node.position += move
 	world.focus(player.pos)
 	cycle.step(dt)
@@ -271,6 +277,7 @@ func step(dt: float) -> void:
 	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "length": player.body.length, "loud": player.loudness(),
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
+	bugs.step(dt)
 	if alive: _deeds(dt, hours)
 	_notice(dt)
 	if atmosphere != null: atmosphere.apply(cycle, forest.weather, player.r.night, player.is_fish())

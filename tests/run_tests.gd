@@ -9,9 +9,12 @@ func check(ok: bool, what: String) -> void:
 		failed += 1
 		print("FAIL  ", what)
 
-func _init() -> void:
+## Deferred: a skeleton only moves inside a running scene.
+func _init() -> void: _run.call_deferred()
+
+func _run() -> void:
 	var suites := OS.get_cmdline_user_args()
-	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "settings", "speed", "browser", "camera", "placement", "saves", "practice", "session", "growing", "hits", "experiments"]
+	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "settings", "speed", "browser", "camera", "placement", "saves", "practice", "session", "growing", "hits", "tongue", "mouth", "experiments"]
 	for suite in suites:
 		var path := "res://tests/test_%s.gd" % suite
 		if not FileAccess.file_exists(path): continue
