@@ -4,8 +4,6 @@ extends RefCounted
 ## Nothing here draws anything, so a host can run it for every player.
 ## Animals the world shows as bodies are "held": the background leaves them alone.
 
-const COLD_BLOODED := ["frog", "piranha", "lizard", "groundsnake", "boa", "caiman"]
-
 var web: FoodWeb
 var rng := RandomNumberGenerator.new()
 var hour := 6.0
@@ -19,29 +17,42 @@ var births := 0
 var arrivals := 0
 var deaths: Dictionary = {}
 
-var _next_id := 1
+var limits: Dictionary = {}  ## animal species -> {start, min, max} here
+var capacity: Dictionary = {}  ## biomass this region can hold, kg
+var shared_weather := false
+
+static var _next_id := 1
 var _flows: Dictionary = {}
 var _by_species: Dictionary = {}
 var _pool_ids: Array = []
 var _animal_species: Array = []
 var _carry := 0.0
 
-func _init(w: FoodWeb, world_seed: int) -> void:
+## habitat: how much water, flooded forest, forest, canopy and clearing this place has (0..1 each).
+func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 	web = w
 	rng.seed = world_seed
 	for id: String in web.species:
 		var s: Dictionary = web.species[id]
+		var fit := 1.0
+		if not habitat.is_empty():
+			fit = 0.0
+			for h: String in s.habitats: fit = maxf(fit, habitat.get(h, 0.0))
+			if fit < 0.08: fit = 0.0
+			fit *= rng.randf_range(0.65, 1.35)  # no two places hold the same mix
 		if s.kind == "animal":
 			_animal_species.append(id)
 			_by_species[id] = []
-			for i in int(s.start):
+			limits[id] = {"start": roundi(s.start * fit), "min": roundi(s.min * fit), "max": ceili(s.max * fit)}
+			for i in limits[id].start:
 				var a := add_animal(id)
 				a.age = rng.randf() * s.lifespan_days * 0.8
 				a.energy = rng.randf_range(0.55, 1.0)
 		else:
 			_pool_ids.append(id)
+			capacity[id] = float(s.capacity_kg) * fit
 			var fill := 0.12 if id == "carrion" else rng.randf_range(0.6, 0.85)
-			pools[id] = float(s.capacity_kg) * fill
+			pools[id] = capacity[id] * fill
 	_new_weather()
 
 # ---------------------------------------------------------------- individuals
@@ -67,6 +78,17 @@ func add_animal(sp: String, is_player := false, parent: Dictionary = {}) -> Dict
 	_by_species[sp].append(a.id)
 	return a
 
+## Take an animal out alive, for moving to a neighbouring region.
+func take_out(id: int) -> Dictionary:
+	var a: Dictionary = animals[id]
+	animals.erase(id)
+	_by_species[a.species].erase(id)
+	return a
+
+func put_in(a: Dictionary) -> void:
+	animals[a.id] = a
+	_by_species[a.species].append(a.id)
+
 func recount() -> void:
 	for sp: String in _by_species: _by_species[sp].clear()
 	for a: Dictionary in animals.values(): _by_species[a.species].append(a.id)
@@ -75,8 +97,8 @@ func population(sp: String) -> int:
 	return _by_species[sp].size() if _by_species.has(sp) else 0
 
 func biomass(sp: String) -> float:
-	if pools.has(sp): return pools[sp] / float(web.species[sp].capacity_kg)
-	return float(population(sp)) / float(web.species[sp].max)
+	if pools.has(sp): return pools[sp] / capacity[sp] if capacity[sp] > 0.0 else 0.0
+	return float(population(sp)) / limits[sp].max if limits[sp].max > 0 else 0.0
 
 func mass(a: Dictionary) -> float:
 	var s: Dictionary = web.species[a.species]
@@ -90,7 +112,7 @@ func release(id: int) -> void:
 
 ## Food for one day, from body mass (larger animals need less per kilogram).
 func daily_need(a: Dictionary) -> float:
-	var k := 0.015 if a.species in COLD_BLOODED else 0.08
+	var k := 0.015 if web.has_trait(a.species, "cold") else 0.08
 	return k * pow(mass(a), 0.75)
 
 # ---------------------------------------------------------------- eating
@@ -176,7 +198,7 @@ func step_hours(h: float) -> void:
 func _tick() -> void:
 	var before := int(hour / 24.0)
 	hour += 1.0
-	if int(hour / 24.0) != before: _new_weather()
+	if int(hour / 24.0) != before and not shared_weather: _new_weather()
 	for k: String in _flows: _flows[k] *= 0.9592  # about one day of memory
 	_grow_pools()
 	for id: int in animals.keys():
@@ -200,7 +222,8 @@ func _grow_pools() -> void:
 	var fallen := 0.0
 	for id: String in _pool_ids:
 		var s: Dictionary = web.species[id]
-		var cap := float(s.capacity_kg)
+		var cap: float = capacity[id]
+		if cap <= 0.0: continue
 		var b: float = pools[id]
 		var full := b / cap
 		if s.kind == "producer":
@@ -214,19 +237,20 @@ func _grow_pools() -> void:
 			var want := 0.0
 			for l: Dictionary in web.eats(id):
 				want += l.pref
-				food += l.pref * minf(1.0, pools[l.food] / (float(web.species[l.food].capacity_kg) * 0.35))
+				food += l.pref * minf(1.0, biomass(l.food) / 0.35)
 			food /= want
 			pools[id] = maxf(cap * 0.01, b + s.regrow / 24.0 * (b + cap * 0.02) * (food - full) * wet)
 			var intake := b * 0.05 / 24.0
 			for l: Dictionary in web.eats(id):
+				if not pools.has(l.food): continue  # blood meals from large animals
 				var kg := minf(intake * l.pref / want, pools[l.food] * 0.05)
 				pools[l.food] -= kg
 				_add_flow(id, l.food, kg)
 				if web.species[l.food].kind == "dead": soil += kg * 0.0001
-	pools["litter"] = minf(float(web.species.litter.capacity_kg), pools["litter"] + fallen)
+	pools["litter"] = minf(capacity["litter"], pools["litter"] + fallen)
 	var rot: float = pools["carrion"] * 0.018 * wet
 	pools["carrion"] -= rot
-	soil = clampf(soil + rot * 0.0006 + pools["litter"] * 0.0000004, 0.3, 1.6)
+	soil = clampf(soil + rot * 0.0006 + biomass("litter") * 0.0001, 0.3, 1.6)
 	soil = lerpf(soil, 1.0, 0.002)
 
 func _live(a: Dictionary) -> void:
@@ -244,6 +268,16 @@ func _live(a: Dictionary) -> void:
 	if a.held: return
 	var awake: bool = s.active == "any" or (s.active == "night") == is_night()
 	if awake or rng.randf() < 0.15: _forage(a, s)
+	if animals.has(a.id) and "territorial" in s.traits: _defend(a)
+
+## Territorial hunters fight when there are too many of them.
+func _defend(a: Dictionary) -> void:
+	var crowding := float(population(a.species)) / maxf(1.0, limits[a.species].max)
+	if crowding > 0.8 and rng.randf() < 0.02 * crowding * a.boldness * 2.0:
+		var ids: Array = _by_species[a.species]
+		var rival: Dictionary = animals[ids[rng.randi() % ids.size()]]
+		if rival.id != a.id and not rival.held:
+			hurt(rival.id, rng.randf_range(0.2, 0.6) * a.size / rival.size, "a rival")
 
 func _forage(a: Dictionary, s: Dictionary) -> void:
 	var hunger: float = 1.0 - a.energy
@@ -266,7 +300,13 @@ func _forage(a: Dictionary, s: Dictionary) -> void:
 			l = o[1]
 			break
 	if pools.has(l.food): eat_pool(a.id, l.food)
+	elif "parasite" in s.traits: _bite(a, l.food)
 	else: _hunt(a, l.food)
+
+## Vampire bats drink a little blood and leave the host alive.
+func _bite(a: Dictionary, host: String) -> void:
+	if population(host) == 0: return
+	_swallow(a, host, 0.02)
 
 func _hunt(a: Dictionary, prey_sp: String) -> void:
 	var prey := _weakest_of_two(a, prey_sp)
@@ -292,16 +332,21 @@ func _arrive_and_breed() -> void:
 	for sp: String in _animal_species:
 		var s: Dictionary = web.species[sp]
 		var n := population(sp)
-		if n < int(s.min) and rng.randf() < 0.02:
+		var lim: Dictionary = limits[sp]
+		if lim.max == 0: continue
+		if n < lim.min and rng.randf() < (0.06 if n == 0 else 0.02):
 			# the map is a small part of a huge forest: a newcomer may wander in
 			var a := add_animal(sp)
 			a.age = s.lifespan_days * 0.2
 			arrivals += 1
 			_event("arrival", sp)
 		if n < 2: continue
-		var room := maxf(0.0, 1.0 - float(n) / float(s.max))
+		var room := maxf(0.0, 1.0 - float(n) / lim.max)
 		if rng.randf() < s.births_per_day / 24.0 * n * room * 2.0:
-			var p: Dictionary = animals[_by_species[sp][rng.randi() % n]]
+			var p := {}
+			for i in 4:  # only grown animals breed
+				p = animals[_by_species[sp][rng.randi() % n]]
+				if p.age > s.lifespan_days * 0.1: break
 			if p.energy > 0.5 and p.age > s.lifespan_days * 0.1 and not p.player:
 				p.energy -= 0.12
 				add_animal(sp, false, p)
@@ -311,5 +356,5 @@ func _arrive_and_breed() -> void:
 func summary() -> String:
 	var out := ""
 	for sp: String in _animal_species: out += "%s:%d " % [sp, population(sp)]
-	for id: String in _pool_ids: out += "%s:%.3f " % [id, biomass(id)]
+	for id: String in _pool_ids: out += "%s:%.4f " % [id, biomass(id)]
 	return out + "soil:%.4f" % soil

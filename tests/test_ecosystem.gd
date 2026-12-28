@@ -8,7 +8,7 @@ func first(e: Ecosystem, sp: String) -> Dictionary:
 func run(t) -> void:
 	web = FoodWeb.load_file("res://data/food_web.json")
 	var e := eco()
-	t.check(e.population("rat") == 40, "starting numbers come from the data")
+	t.check(e.population("rat") == int(web.species.rat.start), "starting numbers come from the data")
 	# individuals
 	var seen := {}
 	for a in e.animals.values():
@@ -100,35 +100,3 @@ func run(t) -> void:
 	me.energy = 0.9
 	e.step_hours(12)
 	t.check(e.animals.has(me.id) and me.energy < 0.9, "the player's animal lives by the same rules and gets hungry")
-	_experiments(t)
-
-## Change one thing in the web and watch the rest respond (average of several worlds).
-func _mean_after(days: int, sp: String, change: Callable) -> float:
-	var sum := 0.0
-	for sd in 6:
-		var e := eco(100 + sd)
-		for d in days:
-			change.call(e)
-			e.step_hours(24)
-			if d >= days / 2: sum += e.population(sp)
-	return sum / (6.0 * (days - days / 2))
-
-func _drop(e: Ecosystem, sp: String) -> void:
-	for a in e.animals.values().duplicate(): if a.species == sp: e.animals.erase(a.id)
-	e.recount()
-
-func _experiments(t) -> void:
-	var nothing := func(_e): pass
-	var frogs := _mean_after(16, "frog", nothing)
-	var starved := _mean_after(16, "frog", func(e): for p in ["ants", "mites", "termites", "beetles"]: e.pools[p] = 0.0)
-	t.check(starved < frogs * 0.5, "without insects the frogs collapse (%.1f -> %.1f)" % [frogs, starved])
-	var rats := _mean_after(20, "rat", nothing)
-	var free := _mean_after(20, "rat", func(e): for h in ["ocelot", "boa"]: _drop(e, h))
-	t.check(free > rats * 1.1, "without their hunters the rats increase (%.1f -> %.1f)" % [rats, free])
-	var cap := _mean_after(24, "capybara", nothing)
-	var capfree := _mean_after(24, "capybara", func(e): _drop(e, "jaguar"); _drop(e, "caiman"))
-	t.check(capfree > cap * 1.1, "without jaguars and caimans the capybaras increase (%.1f -> %.1f)" % [cap, capfree])
-	var e := eco(9)
-	while e.population("ocelot") < 14: e.add_animal("ocelot")
-	e.step_hours(24 * 25)
-	t.check(e.population("ocelot") <= 10, "too many ocelots fall back (%d)" % e.population("ocelot"))

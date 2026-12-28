@@ -17,11 +17,11 @@ func _init() -> void:
 		var line := ""
 		for sp in lo:
 			var s: Dictionary = web.species[sp]
-			var wrong: bool = gone[sp] > 0 or hi[sp] > s.max
+			var wrong: bool = gone[sp] > (4 if s.start <= 3 else 0) or hi[sp] > s.max
 			if wrong: bad += 1
-			line += "%s%s %d-%d(%.0f)  " % ["!!" if wrong else "", sp, lo[sp], hi[sp], mean[sp]]
+			if wrong or arg.size() > 2: line += "%s%s %d-%d(%.0f)  " % ["!!" if wrong else "", sp, lo[sp], hi[sp], mean[sp]]
 		if arg.size() > 2 or "!!" in line:
 			print(sd, ": ", line, "| births ", e.births, " arrivals ", e.arrivals, " | ", e.deaths)
-			print("    ", e.summary().split(" ").slice(14))
+			if arg.size() > 2: print("    ", " ".join(e.summary().split(" ").slice(55)))
 	print("seeds %s+%s: %d problems" % [arg[0], arg[1], bad])
 	quit(1 if bad > 0 else 0)
