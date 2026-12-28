@@ -25,6 +25,16 @@ func run(t) -> void:
 	t.check(p.growth == 1.0 and p.stage() == "quests" and p.quests.size() == 3, "full growth opens three quests")
 	t.check(p.options().is_empty(), "you cannot rise before the quests are done")
 
+	# a big hunter does not grow up on snails
+	var snack := Progress.new(1); snack.begin("caiman")
+	var hunt := Progress.new(1); hunt.begin("caiman")
+	snack.ate({"group": "snails", "kind": "a", "share": 0.15, "pref": 0.5, "class": "invertebrate", "small": true})
+	hunt.ate({"group": "tapeti", "kind": "a", "share": 0.6, "pref": 0.5, "class": "mammal"})
+	t.check(hunt.growth > snack.growth * 9.0, "one real catch is worth many snails (%.3f, %.3f)" % [hunt.growth, snack.growth])
+	var small := Progress.new(1); small.begin("frog")
+	small.ate({"group": "ants", "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate", "small": true})
+	t.check(small.growth > 0.08, "but a frog lives on tiny things")
+
 	# every quest of every animal can be finished, and only by its own deed
 	for r: String in Roles.ALL:
 		for q: Dictionary in Roles.ALL[r].quests:

@@ -304,7 +304,7 @@ func _search() -> void:
 		_places.append([here, _clock])
 		_feed = 1.1 if r.rank < 3 else 2.5
 		var k := e._pick_kind(food)
-		_meal(food, k, had)
+		_meal(food, k, had, {"small": true})
 		said.emit("You eat: %s" % game.web.kinds[k].name, 2.5)
 
 func _eat_carcass(c: Dictionary) -> void:

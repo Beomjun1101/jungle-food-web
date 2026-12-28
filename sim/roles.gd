@@ -18,7 +18,7 @@ const ALL := {
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"},
 			{"id": "far", "text": "Cross 120 metres of forest floor", "goal": 120, "on": "moved", "unit": "m"}]},
 	"piranha": {
-		"kind": "pygocentrus_nattereri", "grow": 0.2, "rank": 1, "name": "Red-bellied piranha", "moves": "fish",
+		"kind": "pygocentrus_nattereri", "grow": 0.3, "rank": 1, "name": "Red-bellied piranha", "moves": "fish",
 		"text": "You never leave the river. Eat small fish, fruit and the dead, and nip pieces from animals far larger than you.",
 		"stalk": 0.35, "walk": 0.9, "run": 3.8, "swim": 0.9, "leap": 5.0, "leap_time": 0.22, "leap_cost": 0.10, "leap_up": 0.0,
 		"night": 0.6, "fov": 74.0, "search": 2.5, "near": 9.0, "far": 38.0, "attack": "bite", "special": "frenzy",
@@ -52,10 +52,10 @@ const ALL := {
 			{"id": "keep", "text": "Guard your kill for a minute, then eat from it again", "goal": 1, "on": "ate", "need": {"own": true}},
 			{"id": "prey", "text": "Hunt 4 different species", "goal": 4, "on": "kill", "distinct": "kind"}]},
 	"caiman": {
-		"kind": "caiman_crocodilus", "grow": 0.45, "rank": 3, "name": "Spectacled caiman", "moves": "both",
+		"kind": "caiman_crocodilus", "grow": 0.3, "rank": 3, "name": "Spectacled caiman", "moves": "both",
 		"text": "Patience with teeth. Wait in the water until something comes to drink.",
 		"stalk": 0.25, "walk": 0.6, "run": 3.0, "swim": 2.4, "leap": 7.5, "leap_time": 0.42, "leap_cost": 0.24, "leap_up": 0.12,
-		"night": 0.9, "fov": 68.0, "search": 7.0, "near": 14.0, "far": 50.0, "attack": "lunge", "special": "roll",
+		"night": 0.9, "fov": 68.0, "search": 18.0, "near": 14.0, "far": 50.0, "attack": "lunge", "special": "roll",
 		"skill1": ["Ambush lunge", "Click. Much stronger when you start from the water."], "skill2": ["Death roll", "Q beside prey. Holds it and tears it down."], "sense": ["Feeling ripples", "You feel everything that moves in or beside the water."],
 		"quests": [
 			{"id": "shore", "text": "Catch a land animal at the water", "goal": 1, "on": "kill", "need": {"shore": true}},
