@@ -62,6 +62,7 @@ func tree(r: float, H: float, buttress: float, spread: float, cards: int, card_s
 			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]: st.add_index(k)
 	var count := (R + 1) * (N + 1)
 	var blobs := []
+	var perches := []
 	var limbs := rng.randi_range(4, 7) if H > 10.0 else rng.randi_range(2, 4)
 	for i in limbs:
 		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / limbs
@@ -73,9 +74,10 @@ func tree(r: float, H: float, buttress: float, spread: float, cards: int, card_s
 			pts.append(from.lerp(tip, u) + Vector3(0, sin(u * PI) * -0.12 * spread, 0) + Vector3(rng.randf(), rng.randf(), rng.randf()) * 0.08 * spread * u)
 			rad.append(lerpf(r * 0.42, r * 0.08, u))
 		count = _tube(st, count, pts, rad, 7)
+		perches.append(pts[2] + Vector3(0, rad[2], 0))
 		blobs.append([tip, spread * rng.randf_range(0.42, 0.7)])
 	blobs.append([Vector3(0, H - 0.6, 0), spread * 0.6])
-	return {"trunk": _commit(st), "crown": _crown(blobs, cards, card_size, H < 14.0), "radius": r, "height": H, "buttress": buttress}
+	return {"trunk": _commit(st), "crown": _crown(blobs, cards, card_size, H < 14.0), "radius": r, "height": H, "buttress": buttress, "perches": perches}
 
 func _crown(blobs: Array, cards: int, size: float, layered := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -126,7 +128,7 @@ func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 
 		var L := rng.randf_range(1.8, 3.0) * clampf(H / 7.0, 0.45, 1.3)
 		if fan: _fan(lf, pts[-1], a, L, rng.randf_range(-0.2, 1.4), green)
 		else: frond(lf, pts[-1], a, L, rng.randf_range(0.2, 1.15), green)
-	return {"trunk": _commit(st), "crown": _commit(lf, false), "radius": r, "height": H, "buttress": 0.0}
+	return {"trunk": _commit(st), "crown": _commit(lf, false), "radius": r, "height": H, "buttress": 0.0, "perches": [pts[-1] + Vector3(0, 0.1, 0)]}
 
 func frond(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, green: Color) -> void:
 	var out := Vector3(cos(a), 0, sin(a))

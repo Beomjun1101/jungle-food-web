@@ -16,6 +16,7 @@ var _asleep: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _day := -1
 var _carry := 0.0
+var _todo: Array = []
 
 func _init(w: FoodWeb, l: Land, world_seed: int) -> void:
 	web = w
@@ -43,6 +44,24 @@ func update(center: Vector2, hours: float) -> void:
 		if int(hour / 24.0) != _day: _new_day()
 		for r: Ecosystem in regions.values(): r.step_hours(1.0)
 		_wander()
+
+## The same, but one region at a time, so the picture never stutters. Call every frame.
+func work(center: Vector2, hours: float) -> void:
+	_carry += hours
+	if not _todo.is_empty():
+		var k: Vector2i = _todo.pop_front()
+		if regions.has(k): regions[k].step_hours(1.0)
+		if _todo.is_empty(): _wander()
+		return
+	if _carry < 1.0: return
+	_carry -= 1.0
+	var due := _carry
+	_carry = 0.0
+	update(center, 0.0)
+	_carry = due
+	hour += 1.0
+	if int(hour / 24.0) != _day: _new_day()
+	_todo = regions.keys()
 
 func _wake(k: Vector2i) -> Ecosystem:
 	if regions.has(k): return regions[k]

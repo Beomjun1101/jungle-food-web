@@ -160,10 +160,6 @@ func _compute(k: Vector2i, near: bool, full: bool, here: Dictionary) -> Dictiona
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nm; arr[Mesh.ARRAY_INDEX] = ix
 	out["ground"] = arr
-	if near:
-		var f := PackedVector3Array()
-		for i in n * n * 6: f.append(v[ix[i]])
-		out["faces"] = f
 	_plant_trees(out, rng, ox, oz, here)
 	rng.seed = hash([land.seed_value, k.x, k.y, "floor"])
 	if near: _plant_floor(out, rng, ox, oz, here)
@@ -219,7 +215,13 @@ func _plant_trees(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: fl
 			var at := Vector3(x, h, z)
 			_put(buf, [id, young and not l.palm, 0], id, [parts[0]], 0.0, true, at, b, own)
 			_put(buf, [id, young and not l.palm, 1], id, [parts[1]], 0.0, true, at, b, Color(own.r * 0.35, own.g, own.b, own.a))
-			if radius * s > 0.045: out.solid.append([at, radius * s * (1.15 if l.buttress > 0.2 else 1.0)])
+			var stands := []
+			if full:
+				for q: Vector3 in (l.young_perches if young and not l.palm else l.perches):
+					var hh := maxf(q.y, 0.0)   # the trunk shader bends each tree; perches bend with it
+					var ph := own.b * 91.0
+					stands.append(at + b * (q + Vector3(sin(hh * 0.21 + ph) - sin(ph), 0, cos(hh * 0.17 + ph * 1.3) - cos(ph * 1.3)) * 0.35 * own.g))
+			out.solid.append({"at": at, "r": radius * s * (1.15 if l.buttress > 0.2 else 1.0), "perches": stands, "species": id})
 			if out.near and not young and not l.palm and l.height > 14.0:
 				for e in rng.randi_range(0, 5):  # orchids, bromeliads and climbing leaves live on trees
 					var group := "flowers" if rng.randf() < 0.6 else "leaves"
@@ -318,22 +320,48 @@ func _build(out: Dictionary) -> void:
 				mi.visibility_range_end = it.reach * [0.7, 1.0, 1.25][quality] + CHUNK * 0.5
 				mi.visibility_range_end_margin = 4.0
 			node.add_child(mi)
-	if out.near:
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var sh := ConcavePolygonShape3D.new()
-		sh.set_faces(out.faces)
-		cs.shape = sh
-		body.add_child(cs)
-		for s: Array in out.solid:
-			var c := CollisionShape3D.new()
-			var cy := CylinderShape3D.new()
-			cy.radius = s[1]
-			cy.height = 8.0
-			c.shape = cy
-			c.position = s[0] + Vector3(0, 3.5, 0)
-			body.add_child(c)
-		node.add_child(body)
 	if _chunks.has(out.k): _chunks[out.k].node.queue_free()
-	_chunks[out.k] = {"node": node, "near": out.near, "full": out.full}
+	_chunks[out.k] = {"node": node, "near": out.near, "full": out.full, "solid": out.solid}
 	add_child(node)
+
+# ------------------------------------------------------------------ asked by the animals
+
+## Trees within r metres: {at (scene position), r, perches, species}
+func trees_near(p: Vector3, r: float) -> Array:
+	var out := []
+	var c0 := Vector2i(floori(gx(p.x - r) / CHUNK), floori(gz(p.z - r) / CHUNK))
+	var c1 := Vector2i(floori(gx(p.x + r) / CHUNK), floori(gz(p.z + r) / CHUNK))
+	for x in range(c0.x, c1.x + 1): for z in range(c0.y, c1.y + 1):
+		var c: Variant = _chunks.get(Vector2i(x, z))
+		if c == null: continue
+		var o: Vector3 = c.node.position
+		for t: Dictionary in c.solid:
+			if Vector2(o.x + t.at.x - p.x, o.z + t.at.z - p.z).length() < r: out.append({"at": o + t.at, "r": t.r, "off": o, "perches": t.perches, "species": t.species})
+	return out
+
+## Slides a round body along trunks instead of through them.
+func push_out(p: Vector3, radius: float) -> Vector3:
+	for t: Dictionary in trees_near(p, radius + 3.0):
+		var d := Vector2(p.x - t.at.x, p.z - t.at.z)
+		var need: float = radius + t.r
+		if t.r > 0.03 and d.length() < need and p.y < t.at.y + 12.0:
+			d = d.normalized() if d.length() > 0.001 else Vector2.RIGHT
+			p.x = t.at.x + d.x * need
+			p.z = t.at.z + d.y * need
+	return p
+
+## Can a sees b? Trunks and hills hide things.
+func clear_view(a: Vector3, b: Vector3) -> bool:
+	var d := b - a
+	var flat := Vector2(d.x, d.z)
+	var n := clampi(int(flat.length() / 3.0), 1, 14)
+	for i in range(1, n):
+		var q := a + d * (float(i) / n)
+		if ground(q) > q.y + 0.05: return false
+	var dir := flat.normalized()
+	for t: Dictionary in trees_near((a + b) * 0.5, flat.length() * 0.5 + 1.0):
+		if t.r < 0.12: continue
+		var to := Vector2(t.at.x - a.x, t.at.z - a.z)
+		var along := to.dot(dir)
+		if along > 0.3 and along < flat.length() - 0.3 and absf(to.cross(dir)) < t.r * 0.85: return false
+	return true

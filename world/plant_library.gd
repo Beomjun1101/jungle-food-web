@@ -86,8 +86,8 @@ func _tree_species(k: Dictionary, sap: Dictionary) -> void:
 		crown.set_shader_parameter("tone", tone)
 	var bark := _bark_material(k.get("bark", "grey"))
 	var l := _look(k.id, [[[t.trunk, bark, Basis.IDENTITY], [t.crown, crown, Basis.IDENTITY]]], Vector2(0.72, 1.25), Vector3.ONE, 0.0)
-	l.merge({"radius": r, "height": h, "buttress": k.get("butt", 0.0), "palm": k.has("palm")})
-	if not k.has("palm"): l["young"] = [[sap.trunk, bark, Basis.IDENTITY], [sap.crown, crown, Basis.IDENTITY]]; l["young_radius"] = sap.radius
+	l.merge({"radius": r, "height": h, "buttress": k.get("butt", 0.0), "palm": k.has("palm"), "perches": t.perches})
+	if not k.has("palm"): l["young"] = [[sap.trunk, bark, Basis.IDENTITY], [sap.crown, crown, Basis.IDENTITY]]; l["young_radius"] = sap.radius; l["young_perches"] = sap.perches
 
 func _bark_material(kind: String) -> ShaderMaterial:
 	if not _bark.has(kind):

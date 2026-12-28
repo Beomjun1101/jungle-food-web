@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.." || exit 1
 G="$1"; T=$(mktemp -d); bad=0; ps=""
 run() { n=$1; shift; timeout 100 "$G" --headless --path . "$@" > "$T/$n" 2>&1 & ps="$ps $!"; }
 timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || { grep -A1 -E "ERROR|BROKEN" "$T/0" | head -20; exit 1; }
-run a -s tests/run_tests.gd -- food_web species ecosystem forest rules world
+run a -s tests/run_tests.gd -- food_web species ecosystem forest rules bodies world
 run b -s tests/run_tests.gd -- experiments
 for s in 1 5 9; do run c$s -s tests/balance.gd -- $s 4; done
 for p in $ps; do wait $p || bad=1; done

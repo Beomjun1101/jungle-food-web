@@ -63,3 +63,9 @@ func run(t) -> void:
 		ms = minf(ms, (Time.get_ticks_usec() - t0) / 1000.0)
 	print("nine regions: %.1f ms per game hour" % ms)
 	t.check(ms < 60.0, "background life is cheap (%.1f ms per game hour)" % ms)
+	# spreading the work over many frames gives the same number of hours
+	var g := Forest.new(web, Land.new(4), 4)
+	g.update(Vector2.ZERO, 0.0)
+	for i in 60: g.work(Vector2.ZERO, 0.1)
+	t.check(g.hour >= 11.0 and g.hour <= 12.0, "work() keeps time (%.1f)" % g.hour)
+	for r: Ecosystem in g.regions.values(): t.check(absf(r.hour - g.hour) <= 1.0, "every region keeps up")
