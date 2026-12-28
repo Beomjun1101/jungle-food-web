@@ -4,6 +4,7 @@ extends Node3D
 
 signal died(why: String)
 signal said(text: String, seconds: float)
+signal news(text: String)
 signal made_sound(name: String)
 signal met(kind: String, first: bool)
 
@@ -21,7 +22,7 @@ var quality := 1
 var progress: Progress:
 	set(p):
 		progress = p
-		p.news.connect(func(t: String) -> void: said.emit(t, 5.0))
+		if not p.news.is_connected(_tell): p.news.connect(_tell)
 var errand: Dictionary = {}       ## something to carry: {stage, pos, node}
 var alive := false
 var lived := 0.0                  ## game hours of this life
@@ -31,6 +32,8 @@ var _escapes: Dictionary = {}     ## hunters you got away from, and when
 var _unseen := 0.0
 var _home := Vector2.INF          ## middle of the water you hold
 var last_attacker := {"group": "", "name": ""}
+
+func _tell(t: String) -> void: news.emit(t)
 
 ## luck: leave it out for a different life each time; tests give a number to repeat one.
 func setup(world_seed: int, q: int, luck := -1) -> void:

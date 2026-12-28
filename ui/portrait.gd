@@ -45,7 +45,7 @@ func show_role(r: String) -> void:
 	_camera.near = L * 0.05
 	_camera.far = L * 12.0
 	_camera.fov = 32
-	_camera.position = Vector3(0, mid + L * 0.42, L * 2.35)
+	_camera.position = Vector3(0, mid + L * 0.35, L * 1.95)
 	_camera.look_at_from_position(_camera.position, Vector3(0, mid, 0))
 	_stage.rotation.y = 0.9
 

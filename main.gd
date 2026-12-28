@@ -366,7 +366,6 @@ func _choose(practice: bool) -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.mouse_entered.connect(_describe.bind(r))
 		b.focus_entered.connect(_describe.bind(r))
-		if list.size() < 4: _label(box, Roles.ALL[r].text, 16, DIM)
 	_describe(list[0])
 	_go(Mode.CHOOSE)
 

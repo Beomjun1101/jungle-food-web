@@ -16,6 +16,9 @@ func key(k: Key) -> void:
 		e.pressed = down
 		root.push_input(e)
 
+## Objects that are not scenery: a dense piece of forest simply has more plants (two objects each).
+func _things() -> int: return int(Performance.get_monitor(Performance.OBJECT_COUNT) - 2.0 * Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+
 func press(box: Node, words: String) -> void:
 	for b: Button in box.find_children("*", "Button", true, false):
 		if b.text == words:
@@ -48,6 +51,12 @@ func climbing() -> void:
 	check(m.game.player.role == "jaguar" and m.climb.role == "piranha", "trying the jaguar leaves your climb alone")
 	m.go_climb()
 	check(m.game.player.role == "piranha", "and you can go back to it")
+	m.try_out("frog")
+	m.go_climb()
+	m.hud.reset()
+	m.climb.news.emit("Quest done: a test.")
+	m.game.said.emit("You eat: ants", 2.5)
+	check(m.hud._news == ["Quest done: a test."] and m.hud._text == "You eat: ants", "quest news is shown once and not hidden by other words (%s)" % str(m.hud.get("_news")))
 	m.climb.growth = 0.4
 	m._save()
 	check(is_equal_approx(Settings.new("user://soak.cfg").progress.growth, 0.4), "growth is saved")
@@ -128,9 +137,9 @@ func _run() -> void:
 		if not p.pos.is_finite() or p.pos.y > 30.0 or p.pos.y < -3.0:
 			check(false, "you are still in the forest (%s)" % p.pos)
 			break
-		if i == steps / 3: early = int(Performance.get_monitor(Performance.OBJECT_COUNT))
-	var late := int(Performance.get_monitor(Performance.OBJECT_COUNT))
-	check(late < early * 1.35 + 500, "nothing piles up in memory (%d -> %d objects)" % [early, late])
+		if i == steps / 3: early = _things()
+	var late := _things()
+	check(late < early * 1.35 + 500 and Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing piles up in memory (%d -> %d objects)" % [early, late])
 	print("soak: %d lives, %.0f m, %d species met, objects %d -> %d, slowest step %.0f ms, %d of %d steps over 16 ms" % [lives, way, g.journal.size(), early, late, worst / 1000.0, slow, steps])
 	print("soak %s" % ("passed" if bad == 0 else "FAILED"))
 	quit(1 if bad > 0 else 0)

@@ -176,3 +176,11 @@ If stage 1 animals do not look good enough, we stop and choose: a less realistic
 
 ## 11. Left to the builder
 Exact numbers for speed, damage and hunger; screen layout; file structure; how NPC decisions are coded; how plants are drawn efficiently; the exact Godot version, matched to yours.
+
+## Changes made while building stage 2 [my call]
+
+- The tadpole goes to a small pool on the forest floor (*Dendrobates tinctorius* really uses such pools), because the frog cannot climb yet.
+- "Survive in a shrinking pool" is replaced by quests that need no season: seasons are not built yet.
+- Tapeti: one full night instead of two. Ocelot "keep a kill from a rival" is: guard your kill for a minute, then eat from it again.
+- Caiman: "hold a territory one day" is 8 hours (about 13 minutes of play).
+- "Try any animal" was added for practice. It never changes the climb.

@@ -8,6 +8,8 @@ var game: Game
 var font: Font
 var _text := ""
 var _left := 0.0
+var _news: Array = []             ## growth and quest news, one after another
+var _news_left := 5.0
 var _card: Dictionary = {}
 var _card_left := 0.0
 var _queue: Array = []
@@ -22,6 +24,7 @@ func setup(g: Game, f: Font) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	g.said.connect(say)
+	g.news.connect(func(t: String) -> void: if t not in _news: _news.append(t))
 	g.met.connect(func(k: String, first: bool) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
 
@@ -34,6 +37,8 @@ func reset() -> void:
 	_last = 1.0
 	_left = 0.0
 	_queue.clear()
+	_news.clear()
+	_news_left = 5.0
 
 func _values() -> Array:
 	var a := game.player.animal()
@@ -43,6 +48,11 @@ func _process(dt: float) -> void:
 	if game == null or not visible: return
 	_left = maxf(0.0, _left - dt)
 	_card_left -= dt
+	if not _news.is_empty():
+		_news_left -= dt
+		if _news_left <= 0.0:
+			_news.pop_front()
+			_news_left = 5.0
 	if _card_left <= -0.4 and not _queue.is_empty():
 		_card = game.web.kinds[_queue.pop_front()]
 		_card_left = 6.0
@@ -87,6 +97,9 @@ func _draw() -> void:
 	if _left > 0.0:
 		var w := font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		_words(Vector2((size.x - w) * 0.5, size.y - 92), _text, 19, Color(INK, minf(1.0, _left * 2.0)))
+	if not _news.is_empty():
+		var w := font.get_string_size(_news[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_words(Vector2((size.x - w) * 0.5, size.y * 0.2), _news[0], 22, Color(Color("f0c46a"), clampf(minf(_news_left, 5.0 - _news_left) * 3.0, 0.0, 1.0)))
 	if _card_left > 0.0:
 		var a := minf(1.0, minf(_card_left, (6.0 - _card_left) * 2.5))
 		var w := 330.0
