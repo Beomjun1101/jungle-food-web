@@ -6,7 +6,7 @@ extends RefCounted
 const CURVES := {
 	# parrots, toucans and small birds: a loud dawn, a quiet noon, a second round before dark
 	"bird": [[0, 0.02], [4.7, 0.05], [5.8, 0.9], [7.0, 1.0], [9.5, 0.8], [12.0, 0.45], [13.5, 0.4], [16.0, 0.75], [17.4, 0.85], [18.6, 0.2], [19.4, 0.03], [24, 0.02]],
-	# monkeys and coatis
+	# monkeys, coatis, and the harpy that hunts them
 	"day": [[0, 0.03], [5.2, 0.08], [6.5, 0.8], [8.5, 1.0], [11.5, 0.65], [13.0, 0.45], [15.0, 0.8], [17.0, 0.85], [18.6, 0.2], [19.6, 0.03], [24, 0.03]],
 	# big soaring birds wait for warm rising air
 	"soar": [[0, 0.02], [6.0, 0.06], [8.0, 0.4], [10.0, 0.95], [14.5, 1.0], [16.5, 0.6], [18.2, 0.1], [24, 0.02]],
@@ -24,7 +24,7 @@ const CURVES := {
 	"any": [[0, 0.55], [6.0, 0.8], [12.0, 0.6], [18.0, 0.85], [24, 0.55]],
 }
 const OF := {"macaw": "bird", "toucan": "bird", "hoatzin": "bird", "antbird": "bird", "hummingbird": "bird", "kingfisher": "bird", "curassow": "bird",
-	"vulture": "soar", "harpy": "soar", "iguana": "sun", "lizard": "sun", "tegu": "sun", "tortoise": "sun", "turtle": "sun", "groundsnake": "sun",
+	"vulture": "soar", "harpy": "day", "iguana": "sun", "lizard": "sun", "tegu": "sun", "tortoise": "sun", "turtle": "sun", "groundsnake": "sun",
 	"deer": "dusk", "agouti": "dusk", "capybara": "dusk", "tapir": "dusk", "tapeti": "dusk", "paca": "night", "puma": "cat", "jaguar": "cat",
 	"bat": "bat", "vampire": "bat", "frog": "damp", "sloth": "any", "anteater": "any", "anaconda": "any", "dolphin": "any",
 	"ocelot": "night", "margay": "night", "owl": "night", "treefrog": "night", "toad": "night", "viper": "night", "boa": "night", "rat": "night", "opossum": "night",

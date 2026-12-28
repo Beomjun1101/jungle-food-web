@@ -661,14 +661,9 @@ func _search() -> void:
 func _eat_carcass(c: Dictionary) -> void:
 	var a := animal()
 	var had: float = a.energy
-	var full: float = game.eco_of(id).daily_need(a) * float(game.web.species[role].reserve_days)
-	var kg := minf(minf(c.kg, full * (1.0 - a.energy)), full * 0.35)
+	var kg := game.eco_of(id).eat_remains(id, c.kg)
 	if kg <= 0.0: return
 	c.kg -= kg
-	a.energy = minf(1.0, a.energy + kg / full)
-	var e := game.eco_of(id)
-	e.pools["carrion"] = maxf(0.0, e.pools["carrion"] - kg)
-	e._add_flow(role, "carrion", kg)
 	_feed = 3.0
 	_feed_yaw = atan2(-(c.pos.x - pos.x), -(c.pos.z - pos.z)) if Vector2(c.pos.x - pos.x, c.pos.z - pos.z).length() > 0.1 else yaw
 	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0}, not c.get("counted", false))

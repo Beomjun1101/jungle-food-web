@@ -38,6 +38,7 @@ class Actor extends RefCounted:
 	var lead: Actor = null          ## the one its herd keeps close to
 	var deed := ""                  ## what it is going for: drink or fruit
 	var spot := Vector3.INF         ## and where that is
+	var remains := {}               ## the dead body it goes to or eats from
 	var asleep := false              ## resting in its quiet hours: it moves little and notices less
 	var noted := false         ## you have looked at this one closely
 	var nap := 0.0                  ## seconds until it thinks about resting again
@@ -64,8 +65,8 @@ var _frame := 0
 const HERD := {"peccary": 7, "capybara": 5, "coati": 6, "squirrelmonkey": 6, "capuchin": 5, "howler": 4, "smallfish": 9, "piranha": 5, "tambaqui": 3, "otter": 4,
 	"macaw": 3, "hoatzin": 4, "toucan": 2, "bat": 4, "vulture": 3, "deer": 2, "curassow": 2, "dolphin": 2}
 
-const FLYERS := ["macaw", "toucan", "hoatzin", "kingfisher", "owl", "antbird", "hummingbird", "bat", "vampire", "curassow"]
-const SOARERS := ["vulture", "harpy"]
+const FLYERS := ["macaw", "toucan", "hoatzin", "kingfisher", "owl", "antbird", "hummingbird", "bat", "vampire", "curassow", "harpy"]     # a harpy hunts from a branch, not from the sky
+const SOARERS := ["vulture"]
 const TREE := ["sloth", "squirrelmonkey", "capuchin", "howler", "treefrog", "iguana"]
 const WATER := ["smallfish", "piranha", "tambaqui", "catfish", "arapaima", "eel", "stingray", "dolphin"]
 const BANK := ["caiman", "blackcaiman", "turtle", "otter", "anaconda", "capybara"]
@@ -81,6 +82,7 @@ func shift(move: Vector3) -> void:
 		n.pos += move
 		n.from += move
 		if n.goal != Vector3.INF: n.goal += move
+		if n.spot != Vector3.INF: n.spot += move
 		n.body.position += move
 	for c: Dictionary in carcasses:
 		c.pos += move
@@ -282,13 +284,14 @@ func _live(n: Actor, dt: float) -> void:
 		var d: Vector3 = at - n.pos
 		dist = d.length()
 		to = Vector2(d.x, d.z).normalized()
+		if to == Vector2.ZERO: to = Vector2(-sin(n.yaw), -cos(n.yaw))      # right above it is still a way to go
 	else: n.sig = 0.0
 	n.brain.hunger = 1.0 - n.a.energy
 	n.brain.body.hunter = n.hunting
 	_nap(n, dt)
 	if not n.asleep:
 		_together(n)
-		if n.life == Life.GROUND: _go_for(n, dt)
+		if n.life in [Life.GROUND, Life.SWIM]: _go_for(n, dt)
 	var act := n.brain.step(dt, n.sig * (0.55 if n.asleep else 1.0), to, dist)
 	if n.asleep and n.brain.state == AnimalBrain.CALM: act.speed = 0.0
 	if n.feeding > 0.0:
@@ -348,7 +351,26 @@ func _together(n: Actor) -> void:
 			n.spot = Vector3.INF
 		elif n.life == Life.SWIM: n.brain._dir = n.brain._dir.slerp(Vector2(-sin(n.lead.yaw), -cos(n.lead.yaw)), 0.04)     # a school turns as one
 
-## A calm animal does not only wander: it goes to drink, or to what falls from the trees.
+## The nearest dead body that this animal would eat and can reach. A big hunter beside it keeps others away.
+func _find_remains(n: Actor, far: float) -> Dictionary:
+	if n.a.energy > 0.85 or web.link(n.a.species, "carrion").is_empty(): return {}
+	var best := {}
+	for c: Dictionary in carcasses:
+		var d := Vector2(c.pos.x - n.pos.x, c.pos.z - n.pos.z).length()
+		if d > far or c.body.dead < 1.0 or not _still_there(c): continue
+		if (world.ground(c.pos) < -0.3) != (n.life == Life.SWIM): continue
+		far = d
+		best = c
+	return best
+
+func _still_there(c: Dictionary) -> bool:
+	return c.kg > 0.02 and c in carcasses and not (player.on and player.mass > 5.0 and player.pos.distance_to(c.pos) < 8.0)
+
+func _eat_remains(n: Actor) -> void:
+	n.remains.kg -= n.eco.eat_remains(n.id, n.remains.kg)
+	n.feeding = _rng.randf_range(7.0, 13.0)
+
+## A calm animal does not only wander: it goes to remains, to drink, or to what falls from the trees.
 func _go_for(n: Actor, dt: float) -> void:
 	if n.brain.state != AnimalBrain.CALM:
 		n.spot = Vector3.INF
@@ -359,7 +381,13 @@ func _go_for(n: Actor, dt: float) -> void:
 		if n.idle > 0.0: return
 		n.idle = _rng.randf_range(9.0, 26.0)
 		n.deed = ""
-		if n.lead != null: return
+		n.remains = _find_remains(n, 45.0)
+		if not n.remains.is_empty():
+			n.spot = n.remains.pos
+			n.deed = "remains"
+			n.idle = 40.0
+			return
+		if n.lead != null or n.life == Life.SWIM: return
 		if _rng.randf() < 0.5:
 			for i in 24:
 				var q := n.pos + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (3.0 + i * 1.4)
@@ -374,6 +402,16 @@ func _go_for(n: Actor, dt: float) -> void:
 	n.idle -= dt
 	var to := n.spot - n.pos
 	to.y = 0.0
+	if n.deed == "remains":
+		if not _still_there(n.remains):
+			n.spot = Vector3.INF
+			return
+		if to.length() < 0.4 + n.body.length * 0.5 + n.remains.body.length * 0.35:
+			n.spot = Vector3.INF
+			n.yaw = lerp_angle(n.yaw, atan2(-to.x, -to.z), 0.6)
+			n.idle = 1.0             # it comes back for more while it is hungry
+			_eat_remains(n)
+			return
 	var ahead := n.pos + to.normalized() * (n.body.length * 0.5 + 0.35)
 	if (n.deed == "drink" and world.ground(ahead) < 0.06) or (n.deed == "fruit" and to.length() < 1.6 + n.body.length):
 		n.spot = Vector3.INF
@@ -414,8 +452,8 @@ func _sense(n: Actor) -> void:
 		if not fear and not want: continue
 		if me and want and not n.eco.can_eat(n.id, player.id) and n.eco.animals.has(player.id): want = false
 		if not me:
-			if fear: fear = not n.eco.animals.has(o.id) or n.eco.can_eat(o.id, n.id)
-			if want: want = n.eco.can_eat(n.id, o.id)
+			if fear: fear = n.eco.may_eat(o.a, n.a)
+			if want: want = n.eco.may_eat(n.a, o.a)
 		var v: float = player.speed if me else o.vel.length()
 		var big: float = clampf(player.length if me else o.body.length, 0.05, 2.5)
 		var cover: float = player.cover if me else 0.15
@@ -481,6 +519,7 @@ func _in_trees(n: Actor, dt: float) -> void:
 			n.trip = 0.0
 			n.rest = 3.0
 			return
+		if n.hunting and _where(n.other) != null and _where(n.other).distance_to(n.pos) < 2.0 + n.body.length: n.rest = maxf(n.rest, 1.0)     # it holds on, and strikes again
 		if n.rest <= 0.0 and not n.asleep:
 			var reach := (26.0 if flies else 7.0) if n.a.species != "sloth" else 0.0
 			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species) if reach > 0.0 else Vector3.INF
@@ -489,24 +528,66 @@ func _in_trees(n: Actor, dt: float) -> void:
 				n.goal = q
 				n.from = n.pos
 				n.trip = 0.0
-	else:
-		var d := n.from.distance_to(n.goal)
-		var v := clampf(3.0 + n.body.length * 7.0, 3.5, 9.0)
-		n.trip = minf(1.0, n.trip + dt * v / maxf(1.0, d))
-		var arc := sin(n.trip * PI) * (d * 0.10 if flies else d * 0.16)
-		var next := n.from.lerp(n.goal, smoothstep(0.0, 1.0, n.trip) if flies else n.trip) + Vector3(0, arc, 0)
-		n.vel = (next - n.pos) / maxf(dt, 0.001)
-		n.pos = next
-		if Vector2(n.vel.x, n.vel.z).length() > 0.1:
-			var goal := atan2(-n.vel.x, -n.vel.z)
-			n.body.turn = clampf(angle_difference(n.yaw, goal), -1.0, 1.0)
-			n.yaw = lerp_angle(n.yaw, goal, minf(1.0, dt * 5.0))
-		if n.trip >= 1.0: n.goal = Vector3.INF
+	else: _travel(n, dt, clampf(3.0 + n.body.length * 7.0, 3.5, 9.0), 0.10 if flies else 0.16, flies)
 	n.body.flying = flies and n.goal != Vector3.INF
 	n.body.air = move_toward(n.body.air, 1.0 if not flies and n.goal != Vector3.INF else 0.0, dt * 5.0)
 
+func _set_off(n: Actor, to: Vector3, deed: String) -> void:
+	n.goal = to
+	n.from = n.pos
+	n.trip = 0.0
+	n.deed = deed
+
+## Along the way to n.goal, by air.
+func _travel(n: Actor, dt: float, v: float, high: float, flies: bool) -> void:
+	var d := n.from.distance_to(n.goal)
+	n.trip = minf(1.0, n.trip + dt * v / maxf(1.0, d))
+	var arc := sin(n.trip * PI) * d * high
+	var next := n.from.lerp(n.goal, smoothstep(0.0, 1.0, n.trip) if flies else n.trip) + Vector3(0, arc, 0)
+	n.vel = (next - n.pos) / maxf(dt, 0.001)
+	n.pos = next
+	if Vector2(n.vel.x, n.vel.z).length() > 0.1:
+		var goal := atan2(-n.vel.x, -n.vel.z)
+		n.body.turn = clampf(angle_difference(n.yaw, goal), -1.0, 1.0)
+		n.yaw = lerp_angle(n.yaw, goal, minf(1.0, dt * 5.0))
+	if n.trip >= 1.0: n.goal = Vector3.INF
+
+## Vultures circle by day, come down to remains, and spend the night in a tree.
 func _in_sky(n: Actor, dt: float) -> void:
 	n.rest -= dt
+	if n.goal != Vector3.INF:
+		_travel(n, dt, 9.0, 0.0, true)
+		n.body.flying = n.goal != Vector3.INF
+		return
+	var floor_ := maxf(world.ground(n.pos), 0.0)
+	var busy := n.eco.liveliness(n.a, hour)
+	if n.pos.y < floor_ + 20.0:                  # it sits: at its meal, or in a tree for the night
+		n.vel = Vector3.ZERO
+		n.body.flying = false
+		n.body.turn = 0.0
+		if n.deed == "roost" and busy < 0.35: return
+		if n.deed == "remains" and _still_there(n.remains):
+			if n.feeding > 0.0: return
+			if n.a.energy < 0.95:
+				_eat_remains(n)
+				return
+		n.feeding = 0.0
+		_set_off(n, Vector3(n.pos.x, floor_ + _rng.randf_range(30.0, 42.0), n.pos.z) + Vector3(-sin(n.yaw), 0, -cos(n.yaw)) * 45.0, "")
+		return
+	if n.rest <= 0.0:
+		n.rest = _rng.randf_range(2.0, 6.0)
+		n.remains = _find_remains(n, 120.0) if busy > 0.25 else {}
+		if not n.remains.is_empty():
+			var side: Vector3 = Vector3(n.pos.x - n.remains.pos.x, 0, n.pos.z - n.remains.pos.z).normalized() * (0.5 + n.remains.body.length * 0.4)
+			var at: Vector3 = n.remains.pos + side.rotated(Vector3.UP, _rng.randf_range(-1.0, 1.0))
+			at.y = world.ground(at)
+			_set_off(n, at, "remains")
+			return
+		if busy < 0.2:
+			var q := _perch(n.pos, 30.0, n.a.species)
+			if q != Vector3.INF:
+				_set_off(n, q, "roost")
+				return
 	n.yaw += dt * (0.16 + 0.10 * sin(n.body._time * 0.2 + n.a.coat * 6.0))
 	n.body.turn = 0.5
 	n.vel = Vector3(-sin(n.yaw), sin(n.body._time * 0.15) * 0.05, -cos(n.yaw)) * 8.5
@@ -534,11 +615,11 @@ func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 
 ## Calm plant and insect eaters really eat from the forest around them.
 func _graze(n: Actor, _dt: float) -> void:
-	if n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
-		n.cool = _rng.randf_range(4.0, 11.0)
+	if n.life != Life.SOAR and n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
 		var foods := []
 		for l: Dictionary in web.eats(n.a.species):
-			if n.eco.pools.has(l.food) and n.eco.biomass(l.food) > 0.05: foods.append(l.food)
+			if n.eco.pools.has(l.food) and l.food != "carrion" and n.eco.biomass(l.food) > 0.05: foods.append(l.food)     # remains lie where you can see them
+		if not foods.is_empty(): n.cool = _rng.randf_range(4.0, 11.0)      # an animal that only hunts does not wait for this
 		if not foods.is_empty() and n.eco.eat_pool(n.id, foods[_rng.randi() % foods.size()]): n.feeding = _rng.randf_range(2.0, 5.0)
 	n.body.feed = move_toward(n.body.feed, 1.0 if n.feeding > 0.0 else 0.0, 0.05)
 
@@ -555,11 +636,18 @@ func _try_catch(n: Actor, dist: float) -> void:
 	var prey: Actor = o
 	if _rng.randf() < n.eco.attack_risk(n.a.species, prey.a.species) * 0.5:
 		n.eco.hurt(n.id, _rng.randf_range(0.1, 0.3), prey.a.species)
-	elif _rng.randf() < 0.62 * n.a.quick / prey.a.quick and prey.eco == n.eco and n.eco.eat_animal(n.id, prey.id):
+	elif _rng.randf() < 0.62 * n.a.quick / prey.a.quick * n.eco.size_ease(n.a, prey.a) and _same_region(n, prey) and n.eco.eat_animal(n.id, prey.id):
 		n.feeding = 9.0
 		happened.emit("hunt", {"by": n, "prey": prey})
 		_fall(prey, n.a.species)
 	else: prey.brain.alarm = 1.0
+
+## Prey that stands across a region border belongs, for its last moment, where its hunter lives.
+func _same_region(n: Actor, prey: Actor) -> bool:
+	if prey.eco != n.eco and prey.eco.animals.has(prey.id):
+		n.eco.put_in(prey.eco.take_out(prey.id))
+		prey.eco = n.eco
+	return true
 
 ## The body stays as food for scavengers.
 func _fall(n: Actor, by: String) -> void:
@@ -597,7 +685,7 @@ func _place(n: Actor, dt: float) -> void:
 	if n.life == Life.PERCH and n.goal == Vector3.INF and n.a.species in TREE and b.plan == AnimalBody.Plan.LEGS: up = Vector3.UP
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	b.basis = Basis.looking_at(fwd, up)
-	if n.life == Life.SOAR: b.basis = b.basis * Basis(Vector3.BACK, 0.35)
+	if n.life == Life.SOAR and b.flying: b.basis = b.basis * Basis(Vector3.BACK, 0.35)
 	var at: Variant = _where(n.other)
 	var aim := Vector2.ZERO
 	if at != null and n.brain.state != AnimalBrain.FLEE:

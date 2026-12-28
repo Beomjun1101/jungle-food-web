@@ -26,6 +26,7 @@ static var _next_id := 1
 var _flows: Dictionary = {}
 var _by_species: Dictionary = {}
 var _pool_ids: Array = []
+var _ease_to_find: Dictionary = {}  ## for this hour, so it is not worked out again for every animal
 var _animal_species: Array = []
 var _carry := 0.0
 var _kind_rng := RandomNumberGenerator.new()
@@ -215,11 +216,25 @@ func daily_need(a: Dictionary) -> float:
 
 func can_eat(eater_id: int, prey_id: int) -> bool:
 	if eater_id == prey_id or not animals.has(eater_id) or not animals.has(prey_id): return false
-	var l := web.link(animals[eater_id].species, animals[prey_id].species)
+	return may_eat(animals[eater_id], animals[prey_id])
+
+## The rule itself, also for two animals that live in different regions.
+func may_eat(eater: Dictionary, prey: Dictionary) -> bool:
+	var l := web.link(eater.species, prey.species)
 	if l.is_empty(): return false
 	# a hunter cannot take a relative of its prey that is far too big for it
-	if web.kinds[animals[prey_id].kind].relative > 3.0 * web.kinds[animals[eater_id].kind].relative: return false
-	return l.type != "wounded_only" or animals[prey_id].health < 0.5
+	if web.kinds[prey.kind].relative > 3.0 * web.kinds[eater.kind].relative: return false
+	return l.type != "wounded_only" or prey.health < 0.5
+
+## How much of its usual luck a hunter keeps against prey of this size: 1 for small prey, near 0
+## for a giant. Ambush, venom and electricity let a hunter master prey larger than itself.
+func size_ease(hunter: Dictionary, prey: Dictionary) -> float:
+	var strength := 1.0
+	for t: String in web.species[hunter.species].traits: strength = maxf(strength, STRENGTH.get(t, 1.0))
+	var ratio := mass(prey) / (mass(hunter) * strength)
+	return 1.0 if ratio <= 0.5 else pow(0.5 / ratio, 1.5)
+
+const STRENGTH := {"ambush": 2.5, "venom": 2.5, "shock": 2.5, "troop": 1.5}
 
 func eat_animal(eater_id: int, prey_id: int) -> bool:
 	if not can_eat(eater_id, prey_id): return false
@@ -233,6 +248,16 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 		if eater.player: eater["dose"] = dose * 0.6      # for you the rest burns slowly: see Player
 		hurt(eater_id, dose * (0.4 if eater.player else 1.0), "poison")
 	return true
+
+## Eating from a body that lies here: left_kg of it is there. Returns what was eaten.
+func eat_remains(eater_id: int, left_kg: float) -> float:
+	var a: Dictionary = animals[eater_id]
+	var full := daily_need(a) * float(web.species[a.species].reserve_days)
+	var kg := maxf(0.0, minf(minf(left_kg, full * (1.0 - a.energy)), full * 0.35))
+	a.energy = minf(1.0, a.energy + kg / full)
+	pools["carrion"] = maxf(0.0, pools["carrion"] - kg)
+	_add_flow(a.species, "carrion", kg)
+	return kg
 
 ## most: largest meal, as a part of what the animal needs in a day.
 func eat_pool(eater_id: int, food: String, most := 0.5) -> bool:
@@ -303,6 +328,10 @@ func _tick() -> void:
 	if int(hour / 24.0) != before and not shared_weather: _new_weather()
 	for k: String in _flows: _flows[k] *= 0.9592  # about one day of memory
 	_grow_pools()
+	for id: String in web.species:
+		var x := biomass(id)
+		# rare food is hard to find, so hunters switch to what is common: this keeps a web steady
+		_ease_to_find[id] = x * x / (x * x + 0.09)
 	for id: int in animals.keys():
 		if animals.has(id): _live(animals[id])
 	_arrive_and_breed()
@@ -387,9 +416,7 @@ func _forage(a: Dictionary, s: Dictionary) -> void:
 	var total := 0.0
 	var options := []
 	for l: Dictionary in s.eats:
-		var x := biomass(l.food)
-		# rare food is hard to find, so hunters switch to what is common: this keeps a web steady
-		var w: float = l.pref * x * x / (x * x + 0.09)
+		var w: float = l.pref * _ease_to_find[l.food]
 		if w > 0.0:
 			total += w
 			options.append([w, l])
@@ -416,7 +443,7 @@ func _hunt(a: Dictionary, prey_sp: String) -> void:
 	if rng.randf() < attack_risk(a.species, prey_sp) * (0.6 + 0.4 * a.boldness):
 		hurt(a.id, rng.randf_range(0.1, 0.4), prey_sp)
 		return
-	var chance: float = 0.3 * a.quick / prey.quick * (1.6 - 0.6 * prey.health)
+	var chance: float = 0.3 * a.quick / prey.quick * (1.6 - 0.6 * prey.health) * size_ease(a, prey)
 	if rng.randf() < chance: eat_animal(a.id, prey.id)
 
 ## Hunters mostly catch the slow, young or wounded, which is what shapes the next generation.

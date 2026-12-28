@@ -574,6 +574,12 @@
      "pref": 0.7,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "bees",
+     "pref": 0.3,
+     "note": "caught in webs",
+     "type": "eats"
     }
    ],
    "fact": "The goliath birdeater is one of the heaviest spiders in the world. It mostly eats invertebrates, not birds."
@@ -1254,7 +1260,7 @@
    "traits": [
     "cold"
    ],
-   "births_per_day": 0.16,
+   "births_per_day": 0.26,
    "lifespan_days": 35,
    "reserve_days": 6,
    "eats": [
@@ -1649,6 +1655,18 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "hummingbird",
+     "pref": 0.05,
+     "note": "tree vipers wait beside flowers",
+     "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
     }
    ],
    "fact": "Pits on its face sense the warmth of its prey.",
@@ -1723,6 +1741,24 @@
      "food": "squirrelmonkey",
      "pref": 0.2,
      "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capuchin",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "vampire",
+     "pref": 0.1,
+     "note": "caught as it leaves the roost",
      "type": "eats"
     },
     {
@@ -1976,6 +2012,12 @@
      "type": "eats"
     },
     {
+     "food": "stingray",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
      "food": "snails",
      "pref": 0.3,
      "note": "mostly when young",
@@ -2177,6 +2219,12 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.05,
+     "note": "takes chicks from nests",
+     "type": "eats"
     }
    ],
    "fact": "Its huge bill is light and helps it lose heat.",
@@ -2372,6 +2420,24 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "hummingbird",
+     "pref": 0.05,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "vampire",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
     }
    ],
    "fact": "Soft-edged feathers let it fly almost silently.",
@@ -2481,6 +2547,12 @@
     {
      "food": "agouti",
      "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "tayra",
+     "pref": 0.1,
      "note": "",
      "type": "eats"
     }
@@ -2671,7 +2743,7 @@
    "max": 106,
    "active": "night",
    "traits": [],
-   "births_per_day": 0.16,
+   "births_per_day": 0.2,
    "lifespan_days": 28,
    "reserve_days": 3,
    "eats": [
@@ -3139,6 +3211,12 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "hoatzin",
+     "pref": 0.05,
+     "note": "takes eggs and chicks",
+     "type": "eats"
     }
    ],
    "fact": "Clever hands: it smashes hard fruit against branches.",
@@ -3505,6 +3583,12 @@
      "pref": 0.3,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "bees",
+     "pref": 0.2,
+     "note": "raids nests for honey",
+     "type": "eats"
     }
    ],
    "fact": "It hides unripe fruit and returns when it is ready to eat.",
@@ -3582,6 +3666,12 @@
     {
      "food": "treefruit",
      "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     }
@@ -3674,6 +3764,18 @@
     {
      "food": "curassow",
      "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "antbird",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capuchin",
+     "pref": 0.05,
      "note": "",
      "type": "eats"
     },
@@ -3777,6 +3879,12 @@
     },
     {
      "food": "iguana",
+     "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "capuchin",
      "pref": 0.1,
      "note": "",
      "type": "eats"
@@ -3952,43 +4060,43 @@
    "eats": [
     {
      "food": "smallfish",
-     "pref": 0.8,
-     "note": "",
+     "pref": 1.0,
+     "note": "its main food",
      "type": "eats"
     },
     {
      "food": "piranha",
-     "pref": 0.9,
+     "pref": 0.4,
      "note": "",
      "type": "eats"
     },
     {
      "food": "catfish",
-     "pref": 0.25,
+     "pref": 0.1,
      "note": "",
      "type": "eats"
     },
     {
      "food": "tambaqui",
-     "pref": 0.4,
-     "note": "",
+     "pref": 0.1,
+     "note": "mostly young ones",
      "type": "eats"
     },
     {
      "food": "crabs",
-     "pref": 0.4,
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     },
     {
      "food": "caiman",
-     "pref": 0.1,
+     "pref": 0.04,
      "note": "a family can kill one",
      "type": "eats"
     },
     {
      "food": "anaconda",
-     "pref": 0.03,
+     "pref": 0.01,
      "note": "",
      "type": "eats"
     }
@@ -4025,32 +4133,32 @@
     },
     {
      "food": "catfish",
-     "pref": 0.35,
+     "pref": 0.15,
      "note": "",
      "type": "eats"
     },
     {
      "food": "piranha",
-     "pref": 0.6,
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     },
     {
      "food": "crabs",
-     "pref": 0.4,
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     },
     {
      "food": "turtle",
-     "pref": 0.1,
+     "pref": 0.05,
      "note": "",
      "type": "eats"
     },
     {
      "food": "tambaqui",
-     "pref": 0.3,
-     "note": "",
+     "pref": 0.1,
+     "note": "mostly young ones",
      "type": "eats"
     }
    ],
