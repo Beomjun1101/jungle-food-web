@@ -35,14 +35,37 @@ const SHADE := Vector3(1.0, 0.9, 0.3)   ## likes: forest, flooded forest, cleari
 static var _ready_made: Dictionary = {}
 ## The same forest needs its plants only once, however often a world is built.
 static func of(web: FoodWeb, world_seed: int) -> PlantLibrary:
+	var l := start(web, world_seed)
+	while l.work(): pass
+	return l
+## The same, but made in small steps with work(), so a loading picture can move meanwhile.
+static func start(web: FoodWeb, world_seed: int) -> PlantLibrary:
 	if not _ready_made.has(world_seed): _ready_made = {world_seed: PlantLibrary.new(web, world_seed)}
 	return _ready_made[world_seed]
 static func forget() -> void: _ready_made = {}
 
+var _todo: Array = []
+var _all := 1
+var _seed := 0
+func done() -> float: return 1.0 - float(_todo.size()) / _all
+## One more species. False when nothing is left to do.
+func work() -> bool:
+	if not _todo.is_empty(): (_todo.pop_front() as Callable).call()
+	return not _todo.is_empty()
+
 func _init(web: FoodWeb, world_seed: int) -> void:
 	_f = TreeFactory.new(world_seed)
+	_seed = world_seed
+	_todo.append(_first)
+	for g: String in ["canopy", "treefruit"]: for k: Dictionary in web.kinds_of(g): _todo.append(_tree_species.bind(k))
+	for x: Array in [["grass", _grass_species], ["leaves", _leaf_species], ["flowers", _flower_species], ["waterplants", _water_species], ["fungi", _fungus_species], ["fruit", _fruit_species]]:
+		for k: Dictionary in web.kinds_of(x[0]): _todo.append((x[1] as Callable).bind(k))
+	_todo.append(_litter)
+	_all = _todo.size()
+
+func _first() -> void:
 	var n := FastNoiseLite.new()
-	n.seed = world_seed
+	n.seed = _seed
 	n.frequency = 0.012
 	n.fractal_octaves = 5
 	var img := n.get_seamless_image(512, 512)
@@ -51,25 +74,19 @@ func _init(web: FoodWeb, world_seed: int) -> void:
 	surfaces["painted"] = _stuff("plant_painted_far")
 	surfaces["crown"] = _stuff("crown", {"tex": load("res://assets/trees/sprays.png")})
 	surfaces["fronds"] = _stuff("crown_painted")
-	for g: String in ["canopy", "treefruit"]:
-		for k: Dictionary in web.kinds_of(g): _tree_species(k)
-	for k: Dictionary in web.kinds_of("grass"): _grass_species(k)
-	for k: Dictionary in web.kinds_of("leaves"): _leaf_species(k)
-	for k: Dictionary in web.kinds_of("flowers"): _flower_species(k)
-	for k: Dictionary in web.kinds_of("waterplants"): _water_species(k)
-	for k: Dictionary in web.kinds_of("fungi"): _fungus_species(k)
-	for k: Dictionary in web.kinds_of("fruit"):
-		var c := Color.from_hsv(k.hue, 0.78, 0.42).srgb_to_linear()
-		var s: float = k.size
-		var v := []
-		for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.lathe([Vector2(0.0, 0.0), Vector2(0.018, 0.006) * s, Vector2(0.025, 0.022) * s, Vector2(0.019, 0.040) * s, Vector2(0.0, 0.048) * s], 12 if _f.detail >= 1.0 else 6, 0.25, c), 0.05))
-		_look(k.id, v, Vector2(0.75, 1.3), Vector3(1.0, 0.8, 0.2), 0.95, {"tilt": 1.0, "sink": 0.012})
-	_litter()
+
+func _fruit_species(k: Dictionary) -> void:
+	var c := Color.from_hsv(k.hue, 0.78, 0.42).srgb_to_linear()
+	var s: float = k.size
+	var v := []
+	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.lathe([Vector2(0.0, 0.0), Vector2(0.018, 0.006) * s, Vector2(0.025, 0.022) * s, Vector2(0.019, 0.040) * s, Vector2(0.0, 0.048) * s], 12 if _f.detail >= 1.0 else 6, 0.25, c), 0.05))
+	_look(k.id, v, Vector2(0.75, 1.3), Vector3(1.0, 0.8, 0.2), 0.95, {"tilt": 1.0, "sink": 0.012})
 
 func _look(id: String, variants: Array, sc: Vector2, likes: Vector3, patchy: float, more := {}) -> Dictionary:
 	var l := {"variants": variants.map(func(v: Array) -> Array: return v.map(func(p: Dictionary) -> Array: return [p.mesh, p.mat, p.basis])),
 		"far": variants.map(func(v: Array) -> Array: return v.map(func(p: Dictionary) -> Array: return [p.far, p.kind])), "tone": Color(0.5, 0.5, 0.5), "tall": 1.0, "grows": "", "solid": false, "flat": false,
 		"scale": sc, "likes": likes, "patchy": patchy, "tilt": 0.14, "sink": 0.0, "bank": false, "age": 0.0, "on_trees": false, "noise": absi(hash(id)) % 5000}
+	l["sparse"] = l.far.map(func(v: Array) -> Array: return v.map(func(p: Array) -> Array: return [_thin(p[0]), p[1]]))
 	if not variants.is_empty():
 		var box := AABB()
 		for p: Dictionary in variants[0]: box = box.merge(p.mesh.get_aabb())
@@ -78,6 +95,105 @@ func _look(id: String, variants: Array, sc: Vector2, likes: Vector3, patchy: flo
 	l.merge(more, true)
 	if id != "": looks[id] = l
 	return l
+
+## For plants more than 24 m away: every third leaf, but larger, so the plant keeps its body and its colour.
+static func _thin(a: Array) -> Array:
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if ix.size() < 300: return a
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	# which corners hang together: one leaf, one stem
+	var root := PackedInt32Array()
+	root.resize(v.size())
+	for i in root.size(): root[i] = i
+	for i in range(0, ix.size(), 3):
+		var r := [0, 0, 0]
+		for c in 3:
+			var x := ix[i + c]
+			while root[x] != x:
+				root[x] = root[root[x]]
+				x = root[x]
+			r[c] = x
+		var low: int = mini(r[0], mini(r[1], r[2]))
+		for x: int in r: root[x] = low
+	var number := {}             # piece -> its number
+	var of := PackedInt32Array()
+	of.resize(v.size())
+	for i in v.size():
+		var x := i
+		while root[x] != x: x = root[x]
+		of[i] = number.get_or_add(x, number.size())
+	if number.size() < 6: return _coarse(a)
+	var mid := PackedVector3Array(); mid.resize(number.size())
+	var many := PackedInt32Array(); many.resize(number.size())
+	var all := AABB(v[0], Vector3.ZERO)
+	var boxes := {}
+	for i in v.size():
+		mid[of[i]] += v[i]
+		many[of[i]] += 1
+		all = all.expand(v[i])
+		boxes[of[i]] = (boxes[of[i]] as AABB).expand(v[i]) if boxes.has(of[i]) else AABB(v[i], Vector3.ZERO)
+	# small leaves grow by 1.62; a blade or stem nearly as long as the plant stays as it is
+	var tall := all.get_longest_axis_size()
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var take := PackedInt32Array()
+	var j := PackedInt32Array()
+	var nv := PackedVector3Array()
+	var now := PackedInt32Array(); now.resize(v.size()); now.fill(-1)
+	for i in ix:
+		var piece: AABB = boxes[of[i]]
+		var long := piece.get_longest_axis_size() / tall
+		# the outermost leaves stay, so the plant is as wide and as high as before
+		var rim := piece.position.x <= all.position.x or piece.position.z <= all.position.z or piece.end.x >= all.end.x or piece.end.y >= all.end.y or piece.end.z >= all.end.z
+		if of[i] % 3 != 0 and long < 0.75 and not rim: continue
+		if now[i] < 0:
+			now[i] = take.size()
+			take.append(i)
+			var m: Vector3 = mid[of[i]] / many[of[i]]
+			nv.append(m + (v[i] - m) * clampf(0.5 / maxf(long, 0.01), 1.0, 1.62))
+		j.append(now[i])
+	out[Mesh.ARRAY_VERTEX] = nv
+	out[Mesh.ARRAY_INDEX] = j
+	for what: int in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+		var from: Variant = a[what]
+		if from == null: continue
+		var to: Variant = from.duplicate()
+		to.resize(take.size())
+		for i in take.size(): to[i] = from[take[i]]
+		out[what] = to
+	return _coarse(out)
+
+## Corners that lie close together become one; what is left without a surface goes away.
+static func _coarse(a: Array) -> Array:
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if ix.size() < 750: return a
+	var box := AABB(v[0], Vector3.ZERO)
+	for p in v: box = box.expand(p)
+	var cell := box.get_longest_axis_size() * 0.055
+	var at := {}
+	var first := PackedInt32Array()
+	var to := PackedInt32Array(); to.resize(v.size())
+	for i in v.size():
+		var k := Vector3i((v[i] / cell).round())
+		if not at.has(k):
+			at[k] = first.size()
+			first.append(i)
+		to[i] = at[k]
+	var j := PackedInt32Array()
+	for i in range(0, ix.size(), 3):
+		var x := to[ix[i]]; var y := to[ix[i + 1]]; var z := to[ix[i + 2]]
+		if x != y and y != z and x != z: j.append_array([x, y, z])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_INDEX] = j
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+		if a[what] == null: continue
+		var few: Variant = a[what].duplicate()
+		few.resize(first.size())
+		for i in first.size(): few[i] = a[what][first[i]]
+		out[what] = few
+	return out
 
 func green(hue: float, value := 0.42, sat := 0.62) -> Color:
 	return Color.from_hsv(hue - 0.035, sat, value).srgb_to_linear()

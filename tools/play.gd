@@ -34,7 +34,7 @@ func _run() -> void:
 		climb.growth = a.grown
 		if a.grown >= 1.0: climb.open_quests()
 		m.session.start(climb)
-		m._enter()
+		await m._enter()
 		g.skip_to(a.hour)
 		g.world.focus(g.player.pos, true)
 		for i in int(a.steps):

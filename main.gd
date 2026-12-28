@@ -44,6 +44,8 @@ var _lessons: Array = []
 var _since_save := 0.0
 var _speed: SpeedCheck
 var _check_bar: ProgressBar
+var _load_bar: ProgressBar
+var _load_text: Label
 var _check_text: Label
 var _result: Label
 var _marks: Array = []
@@ -92,9 +94,7 @@ func _ready() -> void:
 	_fit()
 	_build_screens()
 	_go(Mode.LOADING)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	load_world()
+	_grow()
 
 ## Words keep a readable size on every screen; the 3D picture is drawn at a size the Mac can keep up with.
 func _fit() -> void:
@@ -104,10 +104,30 @@ func _fit() -> void:
 	w.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if Plain.light() else Viewport.SCALING_3D_MODE_FSR
 	w.scaling_3d_scale = clampf(([540.0, 720.0, 1000.0] if Plain.light() else [720.0, 960.0, 1300.0])[settings.quality] / maxf(high, 1.0), 0.4, 1.0)
 
+## Makes the forest step by step, so the bar moves and the window never looks frozen.
+func _grow() -> void:
+	await _stage("Growing 391 species", 0.02)
+	var lib := PlantLibrary.start(FoodWeb.load_file("res://data/food_web.json"), seed_value)
+	var next := Time.get_ticks_msec() + 60
+	while lib.work():
+		if Time.get_ticks_msec() < next: continue
+		await _stage("Growing 391 species", 0.02 + 0.55 * lib.done())
+		next = Time.get_ticks_msec() + 60
+	await _stage("Planting the forest around you", 0.6)
+	load_world()
+
+## Tells the loading picture, and the web page around the game, how far things are.
+func _stage(what: String, part: float) -> void:
+	_load_text.text = what
+	_load_bar.value = part
+	if OS.has_feature("web"): JavaScriptBridge.eval("window.forestStage && forestStage(%s, %.3f)" % [JSON.stringify(what), part])
+	await get_tree().process_frame
+
 func load_world() -> void:
 	game = Game.new()
 	add_child(game)
 	game.setup(seed_value, settings.quality)
+	game.world.patient = DisplayServer.get_name() != "headless"
 	game.atmosphere = Atmosphere.new()
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
@@ -132,8 +152,13 @@ func load_world() -> void:
 	_root.add_child(web_view)
 	_volume()
 	game.step(0.001)
-	if settings.checked == "": check_speed()
-	else: _go(Mode.TITLE)
+	var measure := OS.has_feature("web") and "measure" in str(JavaScriptBridge.eval("location.hash"))
+	if settings.checked == "" and not measure: await check_speed()
+	else:
+		await _plant("Planting the forest around you", 0.6)
+		_go(Mode.TITLE)
+	if OS.has_feature("web"): JavaScriptBridge.eval("window.forestStage && forestStage('', 1)")
+	if measure: add_child(load("res://ui/probe.gd").new(self))
 
 # ------------------------------------------------------------------ screens
 
@@ -171,6 +196,16 @@ func _button(box: Container, t: String, f: Callable) -> Button:
 	box.add_child(b)
 	return b
 
+func _bar(box: Container) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.max_value = 1.0
+	b.step = 0.001
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(300, 5)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(b)
+	return b
+
 func _space(box: Container, h: float) -> void:
 	var c := Control.new()
 	c.custom_minimum_size.y = h
@@ -179,7 +214,8 @@ func _space(box: Container, h: float) -> void:
 func _build_screens() -> void:
 	var b := _screen(Mode.LOADING, 1.0)
 	_label(b, "The forest is growing", 34)
-	_label(b, "391 species are finding their places. This takes a few seconds.", 18, DIM)
+	_load_text = _label(b, "", 18, DIM)
+	_load_bar = _bar(b)
 	b = _screen(Mode.TITLE, 0.45)
 	_label(b, "Jungle Food Web", 54)
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
@@ -278,12 +314,7 @@ func _build_screens() -> void:
 	b.offset_bottom = -70
 	_label(b, "Checking your computer", 30)
 	_check_text = _label(b, "", 18)
-	_check_bar = ProgressBar.new()
-	_check_bar.max_value = 1.0
-	_check_bar.show_percentage = false
-	_check_bar.custom_minimum_size = Vector2(300, 5)
-	_check_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.add_child(_check_bar)
+	_check_bar = _bar(b)
 	_space(b, 6)
 	_button(b, "Skip this", skip_check)
 	b = _screen(Mode.RESULT, 0.84)
@@ -427,6 +458,7 @@ func check_speed() -> void:
 	_lessons = []
 	_speed = SpeedCheck.new(1 if Plain.page() else 0)
 	_picture(_speed.quality, _speed.mist)
+	await _plant("Planting the forest around you", 0.6)
 	_go(Mode.CHECK)
 
 ## Leave the check. The picture stays as it was, or becomes a safe one if none was ever chosen.
@@ -487,8 +519,21 @@ func try_out(r: String) -> void:
 	session.practise(r)
 	_enter()
 
+## The forest around a new place, made behind the loading picture.
+func _plant(text: String, from := 0.0) -> void:
+	if game.world.fill(game.player.pos, 0) >= 1.0: return
+	_go(Mode.LOADING)
+	get_viewport().disable_3d = true        # drawing a half-made forest would only cost time
+	var part := 0.0
+	while part < 1.0:
+		part = game.world.fill(game.player.pos, 100)
+		await _stage(text, lerpf(from, 0.97, part))
+	get_viewport().disable_3d = false
+	await _stage("Letting in the light", 0.98)      # the first picture prepares the graphics card
+
 func _enter() -> void:
 	_crouch = false
+	await _plant("The forest grows around you")
 	life._home = Vector3.INF
 	hud.reset()
 	var r := game.player.role

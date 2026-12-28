@@ -133,9 +133,16 @@ func recentre(p: Vector3) -> Vector3:
 	_seen_from = Vector3.INF
 	return move
 
+var patient := false              ## only the squares around your feet are made at once; fill() makes the rest behind a loading bar
+var _calm := []                   ## where nothing was left to do, so the search need not run again every picture
+
 func focus(p: Vector3, wait := false) -> void:
 	_water.position = Vector3(snappedf(p.x, 8.0), Land.WATER, snappedf(p.z, 8.0))
 	var c := Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK))
+	if not wait and _calm == [c, quality, _chunks.size()] and _busy.is_empty() and _done.is_empty() and _uploads.is_empty():
+		_come_close(p)
+		return
+	_calm = []
 	var R := radius()
 	for k: Vector2i in _chunks.keys():
 		var away := maxi(absi(k.x - c.x), absi(k.y - c.y))
@@ -154,11 +161,15 @@ func focus(p: Vector3, wait := false) -> void:
 		if have == null or have.level > level: grow = level
 		elif have.level < level and ring != 2 and ring != 5: grow = level   # a little patience, so nothing flickers at a border
 		var floor_too: bool = ring <= 2 and (have == null or not have.near)
-		if grow >= 0 or floor_too: need.append([ring * 4 + (0 if have == null else 1), k, grow, floor_too])
+		var fine := ring <= fine_ring()
+		if grow >= 0 or floor_too: need.append([ring * 4 + (0 if have == null else 1), k, grow, floor_too, fine])
+		elif fine and have.near and not have.fine: need.append([ring * 4 + 2, k, -2, false, true])
+	if need.is_empty() and _busy.is_empty(): _calm = [c, quality, _chunks.size()]
 	need.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for n: Array in need:
+		if wait and patient and n[0] >= 8: break
 		if _busy.size() >= (1 if alone else 6) and not wait: break
-		var job := _job(n[1], n[2], n[3], _places(n[1]))
+		var job := _job(n[1], n[2], n[3], _places(n[1]), true, n[4]) if n[2] > -2 else _finer(n[1])
 		_busy[n[1]] = -1
 		if wait: _work(job)
 		elif alone: _jobs.append(job)
@@ -173,6 +184,15 @@ func focus(p: Vector3, wait := false) -> void:
 		(_uploads.pop_front() as Callable).call()
 		if not wait: break
 	_come_close(p)
+
+## Works for one picture's time on the squares around p. Returns how much of the view is there, 0..1.
+func fill(p: Vector3, ms := 45) -> float:
+	var until := Time.get_ticks_msec() + ms
+	focus(p)
+	while _calm.is_empty() and Time.get_ticks_msec() < until:
+		if not alone: OS.delay_msec(1)
+		focus(p)
+	return 1.0 if not _calm.is_empty() and settled() else minf(0.99, float(_chunks.size()) / pow(2 * radius() + 1, 2))
 
 ## Background jobs still read the land and the plants, so nothing may be freed before they end.
 func _notification(what: int) -> void:
@@ -213,8 +233,8 @@ func compute(k: Vector2i, near: bool, full: bool) -> Dictionary:
 
 ## Work is cut into short steps. A helper thread does them all; a web page does a few in each picture.
 ## level: how fine the trees are (-1 = keep those that stand). near: soil and everything on it as well.
-func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true) -> Dictionary:
-	var o := {"k": k, "level": level, "near": near, "here": here, "ox": k.x * CHUNK, "oz": k.y * CHUNK, "items": [], "solid": [], "tops": [], "logs": [], "cells": {}, "taken": {}, "buf": {},
+func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true, fine := true) -> Dictionary:
+	var o := {"k": k, "level": level, "near": near, "fine": fine, "here": here, "ox": k.x * CHUNK, "oz": k.y * CHUNK, "items": [], "solid": [], "tops": [], "logs": [], "cells": {}, "taken": {}, "buf": {},
 		"hs": PackedFloat32Array(), "bake_trees": Bake.new(), "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_shade": Bake.new(), "todo": []}
 	var todo: Array = o.todo
 	if near or level >= 0:
@@ -237,6 +257,13 @@ func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true) -
 	if draw and level >= 0: todo.append(func() -> void:
 		for i in range(0, o.solid.size(), 6): todo.append(_melt_trees.bind(o, i))
 		for b: Bake in [o.bake_trees, o.bake_shade, o.bake_floor, o.bake_small]: todo.append(b.pack))
+	return o
+
+## The same plants of a square you now come near to, drawn better.
+func _finer(k: Vector2i) -> Dictionary:
+	var o := {"k": k, "level": -1, "near": false, "fine": true, "again": true, "items": _chunks[k].items, "solid": [], "bake_floor": Bake.new(), "bake_small": Bake.new(), "todo": []}
+	for it: Dictionary in o.items: for from in range(0, it.xf.size(), 60): o.todo.append(_melt.bind(o, it, from))
+	for b: Bake in [o.bake_floor, o.bake_small]: o.todo.append(b.pack)
 	return o
 
 func _work(o: Dictionary) -> void:
@@ -602,10 +629,12 @@ func _on_wood(o: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictiona
 
 func _melt(o: Dictionary, it: Dictionary, from: int) -> void:
 	var l: Dictionary = it.look
+	if it.reach < 20.0 and not o.fine: return       # nobody sees a mushroom from there
 	var bake: Bake = o.bake_small if it.reach < 20.0 else o.bake_floor
+	var shapes: Array = (l.far if o.fine else l.sparse)[it.vi]
 	for i in range(from, mini(from + 60, it.xf.size())):
 		var x: Transform3D = it.xf[i]
-		for p: Array in l.far[it.vi]: bake.add(p[1], p[0], x, it.own[i], x.origin, _height_of(l, p[1]) * x.basis.y.length(), l.tone)
+		for p: Array in shapes: bake.add(p[1], p[0], x, it.own[i], x.origin, _height_of(l, p[1]) * x.basis.y.length(), l.tone)
 
 func _height_of(l: Dictionary, kind: String) -> float:
 	return 0.45 if kind.begins_with("leaf") else maxf(l.tall, 0.1) if not l.flat else 9.0
@@ -641,8 +670,14 @@ func _build(o: Dictionary) -> void:
 		var node := Node3D.new()
 		node.position = Vector3(o.k.x * CHUNK - origin.x * SHIFT, 0, o.k.y * CHUNK - origin.y * SHIFT)
 		add_child(node)
-		_chunks[o.k] = {"node": node, "near": false, "level": 9, "solid": [], "hs": PackedFloat32Array(), "items": [], "cells": {}, "tops": [], "ground": null, "trees": null, "shade": null, "floor": null, "small": null}
+		_chunks[o.k] = {"node": node, "near": false, "fine": false, "level": 9, "solid": [], "hs": PackedFloat32Array(), "items": [], "cells": {}, "tops": [], "ground": null, "trees": null, "shade": null, "floor": null, "small": null}
 	var c: Dictionary = _chunks[o.k]
+	if o.has("again"):
+		if c.near and is_same(c.items, o.items):
+			c.fine = true
+			_later(c, "floor", o.bake_floor)
+			_later(c, "small", o.bake_small)
+		return
 	if o.has("ground") and (o.near or not c.near):
 		var gm := ArrayMesh.new()
 		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o.ground)
@@ -657,6 +692,7 @@ func _build(o: Dictionary) -> void:
 	if o.near or c.solid.is_empty() or o.level in [0, 1]: c.solid = o.solid
 	if o.near:
 		c.near = true
+		c.fine = o.fine
 		c.hs = o.hs; c.items = o.items; c.cells = o.cells; c.tops = o.tops
 		_swap(c, "floor", null)
 		_swap(c, "small", null)
@@ -685,6 +721,9 @@ func _swap(c: Dictionary, what: String, m: Mesh) -> void:
 func _clear_floor(c: Dictionary) -> void:
 	c.near = false; c.items = []; c.cells = {}; c.tops = []
 	for what: String in ["floor", "small"]: c[what].mesh = null
+
+## Squares whose floor is drawn with all leaves; the ring outside them gets fewer, larger ones.
+func fine_ring() -> int: return 0 if quality == 0 else 1
 
 ## How far from the eye plants are drawn one by one, with all their detail.
 func close_range() -> float: return ([5.0, 7.0, 10.0] if Plain.light() else [7.0, 10.0, 15.0])[quality]
@@ -777,6 +816,15 @@ func walk(from: Vector3, to: Vector3, radius: float, climb: float) -> Vector3:
 	for q: Vector3 in [Vector3(next.x, next.y, from.z), Vector3(from.x, next.y, next.z)]:
 		if _top(q) <= h + climb: return q
 	return Vector3(from.x, next.y, from.z)
+
+## Can a paw or a jaw go straight from a to b? Like clear_view, and fallen wood and roots stop it too.
+func clear_way(a: Vector3, b: Vector3) -> bool:
+	if not clear_view(a, b): return false
+	var n := clampi(int(a.distance_to(b) / 0.15), 2, 40)
+	for i in range(1, n):
+		var q := a.lerp(b, float(i) / n)
+		if _top(q) > q.y + 0.04 or soil(q) > q.y + 0.06: return false
+	return true
 
 ## Can a sees b? Trunks and hills hide things.
 func clear_view(a: Vector3, b: Vector3) -> bool:

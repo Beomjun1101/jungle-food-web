@@ -38,7 +38,7 @@ func _run() -> void:
 		climb.begin(role)
 		climb.growth = 0.0 if who[row].ends_with("-") else 1.0
 		m.session.start(climb)
-		m._enter()
+		await m._enter()
 		m._lessons = []
 		g.skip_to(a.hour)
 		g.forest.weather.rain = a.rain

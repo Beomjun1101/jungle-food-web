@@ -7,7 +7,7 @@ func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1200, 560)
 	var web := FoodWeb.load_file("res://data/food_web.json")
-	var lib := PlantLibrary.new(web, 7)
+	var lib := PlantLibrary.of(web, 7)
 	var at := Atmosphere.new()
 	root.add_child(at)
 	at.setup(0)

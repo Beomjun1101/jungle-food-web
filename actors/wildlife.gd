@@ -451,7 +451,7 @@ func lay_dead(d: Dictionary, at: Vector3, eco: Ecosystem) -> void:
 	body.animate(3.0)
 	body.position = at
 	body.rotation.y = LifeState.num(d, "yaw", 0.0)
-	carcasses.append({"pos": at, "species": d.species, "kind": d.kind, "kg": LifeState.num(d, "kg", 0.0, 0.0, web.kinds[d.kind].kg * 1.4), "body": body, "age": LifeState.num(d, "age", 0.0, 0.0), "eco": eco, "coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "own": d.get("own") is bool and d.own})
+	carcasses.append({"pos": at, "species": d.species, "kind": d.kind, "kg": LifeState.num(d, "kg", 0.0, 0.0, web.kinds[d.kind].kg * 1.4), "body": body, "age": LifeState.num(d, "age", 0.0, 0.0), "eco": eco, "coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "own": d.get("own") is bool and d.own, "counted": d.get("counted") is bool and d.counted})
 
 func forget_dead() -> void:
 	for c: Dictionary in carcasses: c.body.queue_free()

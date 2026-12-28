@@ -33,7 +33,7 @@ func _run() -> void:
 	var climb := Progress.new(3)
 	climb.begin(a.role)
 	m.session.start(climb)
-	m._enter()
+	await m._enter()
 	g.skip_to(a.hour)
 	for i in 40: g.world.focus(g.player.pos, true)
 	# the cost of thinking: the same straight walk for everybody

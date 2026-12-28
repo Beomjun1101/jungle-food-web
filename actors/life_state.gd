@@ -22,7 +22,7 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 	out["player"] = {"role": p.role, "x": w.gx(p.pos.x), "y": p.pos.y, "z": w.gz(p.pos.z), "yaw": p.yaw, "pitch": p.pitch, "health": a.health, "energy": a.energy,
 		"animal": {} if not a.has("id") else {"id": a.id, "kind": a.kind, "size": a.size, "quick": a.quick, "boldness": a.boldness, "coat": a.coat, "female": a.female},
 		"water": p.water, "stamina": p.stamina.value, "exhausted": p.stamina.exhausted, "cool": p.cool, "rest": p.rest_special, "frenzy": p.frenzy, "crouched": p.crouched,
-		"bleeding": p.bleeding, "poison": p.poison, "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
+		"bleeding": p.bleeding, "poison": p.poison, "tasted": p._tasted.keys(), "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
 	out["world"] = {"origin": w.origin, "hour": g.cycle.hour, "lived": g.lived, "meals": g.meals.duplicate(), "unseen": g._unseen, "home": g._home, "escapes": g._escapes.duplicate(),
 		"attacker": g.last_attacker.duplicate(), "luck": g.rng.state, "errand": {} if g.errand.is_empty() else {"stage": g.errand.stage, "x": w.gx(g.errand.pos.x), "z": w.gz(g.errand.pos.z)}}
 	var actors := []
@@ -30,7 +30,7 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 		if n.eco.animals.has(n.id): actors.append({"id": n.id, "x": w.gx(n.pos.x), "y": n.pos.y, "z": w.gz(n.pos.z), "yaw": n.yaw, "life": n.life, "state": n.brain.state, "alarm": n.brain.alarm, "breath": n.brain._breath,
 			"hunting": n.hunting, "you": n.other is String, "cool": n.cool, "bleed": n.bleed, "feeding": n.feeding})
 	var dead := []
-	for c: Dictionary in g.wildlife.carcasses: dead.append({"species": c.species, "kind": c.kind, "kg": c.kg, "x": w.gx(c.pos.x), "y": c.pos.y, "z": w.gz(c.pos.z), "yaw": c.body.rotation.y, "age": c.age, "own": c.get("own", false), "coat": c.get("coat", 0.5)})
+	for c: Dictionary in g.wildlife.carcasses: dead.append({"species": c.species, "kind": c.kind, "kg": c.kg, "x": w.gx(c.pos.x), "y": c.pos.y, "z": w.gz(c.pos.z), "yaw": c.body.rotation.y, "age": c.age, "own": c.get("own", false), "counted": c.get("counted", false), "coat": c.get("coat", 0.5)})
 	out["wild"] = {"actors": actors, "carcasses": dead}
 	if with_forest: out["forest"] = g.forest.to_dict()
 	return out
@@ -104,6 +104,8 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 	p.poison = num(s, "poison", 0.0, 0.0, 1.0)
 	for q: Variant in list(s, "places"):
 		if q is Array and q.size() == 3 and q.all(func(v: Variant) -> bool: return v is float and is_finite(v)): p._places.append([Vector2(q[0], q[1]), p._clock - q[2]])
+	p._tasted.clear()
+	for q: Variant in list(s, "tasted"): if q is int: p._tasted[q] = true
 	g._start(role)
 	g.lived = num(wd, "lived", 0.0, 0.0)
 	g.meals = list(wd, "meals").filter(func(k: Variant) -> bool: return k is String and g.web.kinds.has(k))

@@ -43,6 +43,7 @@ func setup(quality: int) -> void:
 	set_quality(quality)
 
 func set_quality(q: int) -> void:
+	env.glow_enabled = q > 0 or not _plain
 	env.ssao_enabled = q > 0 and not _plain
 	env.volumetric_fog_enabled = q > 0 and not _plain
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

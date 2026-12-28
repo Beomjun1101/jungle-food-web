@@ -4,10 +4,11 @@ extends Node3D
 ## see. What each animal can do stands in Roles; how it feels to move stands here.
 
 signal said(text: String, seconds: float)
-signal caught(n: Wildlife.Actor)
+signal struck(what: String, n: Wildlife.Actor)      ## "miss", "hit" or "kill"; n is null for a miss
 signal wounded
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
+const FRONT := 0.95                ## how far from the middle of your view you can still strike, in radians
 const BITE := 0.15                ## a crab or a few insects, as part of a day's food
 
 var game: Game
@@ -35,6 +36,8 @@ var crouched := 0.0
 var _leap := -1.0                 ## seconds into a leap or bite, -1 when not
 var _leap_dir := Vector3.FORWARD
 var _hit := false
+var _want: Wildlife.Actor         ## the animal you leapt at
+var _tasted := {}                 ## animals already in your field guide that you bit without killing
 var _feed := 0.0
 var _bob := 0.0
 var _body_yaw := 0.0
@@ -89,6 +92,8 @@ func dress(a: Dictionary) -> void:
 	stamina = Stamina.new()
 	water = 0.9
 	_places = []
+	_tasted = {}
+	_want = null
 	sensed = []
 	cool = 0.0
 	rest_special = 0.0
@@ -118,6 +123,31 @@ func _grow(a: Dictionary) -> void:
 
 # ------------------------------------------------------------------ skills
 
+## The animal you would hit: in front of you, within reach, and with nothing solid between.
+## The middle of your view counts for more than being near.
+func target(reach: float, filter := Callable()) -> Wildlife.Actor:
+	var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
+	var look := aim() if is_fish() else fwd()
+	var best: Wildlife.Actor = null
+	var least := INF
+	for n: Wildlife.Actor in game.wildlife.actors:
+		var mid := n.pos + Vector3(0, n.body.length * 0.15, 0)
+		var to := mid - eye
+		var far := maxf(0.0, to.length() - n.body.length * 0.4)
+		if far > reach: continue
+		if not is_fish():
+			if absf(to.y) > reach + n.body.length * 0.4: continue
+			to.y = 0.0
+		# a big animal fills more of your view
+		var off := maxf(0.0, look.angle_to(to) - atan2(n.body.length * 0.4, maxf(to.length(), 0.05))) if to.length() > 0.01 else 0.0
+		if off > FRONT or look.dot(to) <= 0.0: continue
+		if filter.is_valid() and not filter.call(n): continue
+		var cost := off * 2.0 + far / reach
+		if cost < least and game.world.clear_way(eye, mid):
+			least = cost
+			best = n
+	return best
+
 ## Skill 1, on the mouse button.
 func attack() -> void:
 	if _leap >= 0.0 or cool > 0.0: return
@@ -129,6 +159,12 @@ func attack() -> void:
 	_hit = r.attack in ["leap", "zigzag"]     # these are for getting away, not for catching
 	_feed = 0.0
 	_leap_dir = aim() if is_fish() else fwd()
+	_want = null
+	if not _hit:
+		_want = target(r.leap * r.leap_time + body.length)
+		if _want != null:      # paws find what the eyes hold, but only a little
+			var to := (_want.pos - pos) * (Vector3.ONE if is_fish() else Vector3(1, 0, 1))
+			if to.length() > 0.05: _leap_dir = _leap_dir.slerp(to.normalized(), minf(1.0, 0.2 / maxf(_leap_dir.angle_to(to), 0.001))).normalized() if _leap_dir.angle_to(to) < 3.0 else _leap_dir
 	if r.attack == "zigzag":
 		var side: float = input.get("side", 0.0)
 		if side == 0.0: side = 1.0 if game.rng.randf() < 0.5 else -1.0
@@ -164,9 +200,13 @@ func special() -> void:
 			frenzy = lerpf(5.0, 10.0, growth())
 			said.emit("Frenzy!", 1.5)
 		"roll":
-			var n := game.wildlife.nearest(pos + fwd() * body.length * 0.3 + Vector3(0, 0.2, 0), body.length * 0.75)
+			var n := target(body.length * 1.05)
 			if n == null:
 				said.emit("Nothing close enough to hold.", 2.0)
+				return
+			if game.web.link(role, n.a.species).is_empty() or n.kind.relative > 3.0 * game.web.kinds[animal().kind].relative:
+				said.emit("You cannot hold a %s." % n.kind.name.to_lower(), 2.5)
+				n.brain.alarm = 1.0
 				return
 			if not _ready_for(0.3, 5.0): return
 			_roll = 1.2
@@ -176,9 +216,13 @@ func special() -> void:
 				game.wildlife.struck(n)
 				game.wildlife.carcasses[-1]["own"] = true
 				_killed(n, false)
+				game.meet(n.a.kind)
+				struck.emit("kill", n)
 				said.emit("You drowned: %s. Eat with E." % n.kind.name, 4.0)
 			elif n.a.health < 0.55 and game.eco_of(id).can_eat(id, n.id): _strike(n, true)
-			else: said.emit("The %s is still fighting." % n.kind.name.to_lower(), 2.0)
+			else:
+				struck.emit("hit", n)
+				said.emit("The %s is still fighting." % n.kind.name.to_lower(), 2.0)
 
 func _ready_for(cost: float, wait: float) -> bool:
 	if rest_special > 0.0:
@@ -217,8 +261,9 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 			game.wildlife.struck(n)
 			game.wildlife.carcasses[-1]["own"] = true
 			_feed = 3.0
-			caught.emit(n)
+			game.wildlife.carcasses[-1]["counted"] = true
 			_killed(n, unseen)
+			struck.emit("kill", n)
 			_meal(n.a.species, n.a.kind, had)
 			poison += float(animal().get("dose", 0.0))
 			animal().erase("dose")
@@ -228,6 +273,7 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 			else: said.emit("You caught: %s" % n.kind.name, 4.0)
 	else:
 		n.brain.alarm = 1.0
+		struck.emit("miss", n)
 		n.vel = -fwd().rotated(Vector3.UP, game.rng.randf_range(-1, 1)) * n.fast * 0.7
 		said.emit("It slipped away.", 2.0)
 
@@ -237,12 +283,18 @@ func _nip(n: Wildlife.Actor) -> void:
 	var had: float = a.energy
 	var full: float = game.eco_of(id).daily_need(a) * float(game.web.species[role].reserve_days)
 	var kg: float = minf(full * 0.022 * power() * (1.6 if frenzy > 0.0 else 1.0), full * (1.0 - a.energy))
-	a.energy += kg / full
+	a.energy = minf(1.0, a.energy + kg / full)
 	n.bleed = 10.0
 	n.brain.alarm = 1.0
 	n.eco.hurt(n.id, 0.05 * power(), role)
 	_feed = 0.5
-	_meal(n.a.species, n.a.kind, had, {"larger": n.kind.kg > game.web.kinds[a.kind].kg})
+	var first := not _tasted.has(n.id)
+	_tasted[n.id] = true
+	_meal(n.a.species, n.a.kind, had, {"larger": n.kind.kg > game.web.kinds[a.kind].kg}, first)
+	struck.emit("hit", n)
+	if not n.eco.animals.has(n.id):
+		game.wildlife.struck(n)
+		_killed(n, false)
 	said.emit("You bite a piece from: %s" % n.kind.name, 2.5)
 
 func _killed(n: Wildlife.Actor, unseen: bool) -> void:
@@ -252,12 +304,14 @@ func _killed(n: Wildlife.Actor, unseen: bool) -> void:
 		"shore": wet and game.web.species[n.a.species].group in ["mammal", "bird", "reptile"] and n.life != Wildlife.Life.SWIM})
 
 ## Tells your growth and quests what you just ate. had: how full you were before.
-func _meal(group: String, kind: String, had: float, more: Dictionary = {}) -> void:
+## first: this animal or plant is not in your records yet. More bites of it feed you, but it stays one.
+func _meal(group: String, kind: String, had: float, more: Dictionary = {}, first := true) -> void:
+	if animal().energy <= had: return          # nothing went down
 	var l := game.web.link(role, group)
 	var data := {"group": group, "kind": kind, "class": game.web.species[group].group, "pref": l.get("pref", 0.6),
 		"share": maxf(0.0, animal().energy - had) * float(game.web.species[role].reserve_days), "frenzy": frenzy > 0.0}
 	data.merge(more, true)
-	game.meet(kind, true)
+	game.meet(kind, first)
 	game.progress.ate(data)
 
 # ------------------------------------------------------------------ eating and drinking
@@ -285,11 +339,16 @@ func eat() -> void:
 		if c.pos.distance_to(pos) < 0.6 + body.length + c.body.length * 0.3 and _likes_dead(c):
 			_eat_carcass(c)
 			return
-	var close := game.wildlife.nearest(pos + aim() * body.length * 0.5, body.length * 0.9, func(n: Wildlife.Actor) -> bool: return n.pos.y < pos.y + body.length)
-	if close != null and game.eco_of(id).can_eat(id, close.id):
+	var close := target(body.length * 1.1, func(n: Wildlife.Actor) -> bool: return n.pos.y < pos.y + body.length and _can_eat(n))
+	if close != null:
 		_strike(close)
 		return
 	_search()
+
+## The same rule as in the ecosystem, also for an animal on the other side of a region border.
+func _can_eat(n: Wildlife.Actor) -> bool:
+	var l := game.web.link(role, n.a.species)
+	return not l.is_empty() and n.kind.relative <= 3.0 * game.web.kinds[animal().kind].relative and (l.type != "wounded_only" or n.a.health < 0.5)
 
 func _likes_dead(c: Dictionary) -> bool:
 	return not game.web.link(role, "carrion").is_empty() or not game.web.link(role, c.species).is_empty()
@@ -344,7 +403,8 @@ func _eat_carcass(c: Dictionary) -> void:
 	e.pools["carrion"] = maxf(0.0, e.pools["carrion"] - kg)
 	e._add_flow(role, "carrion", kg)
 	_feed = 3.0
-	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0})
+	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0}, not c.get("counted", false))
+	c["counted"] = true
 	said.emit("You eat from the %s." % game.web.kinds[c.kind].name.to_lower(), 3.0)
 
 func hurt() -> void:
@@ -439,14 +499,24 @@ func _in_leap(dt: float) -> void:
 		# paws reach down to the ground as well as up to the height of the leap
 		var L := body.length
 		var front := pos + _leap_dir * L * 0.45
-		var n := game.wildlife.nearest(Vector3(front.x, (pos.y if is_fish() else _y) + L * 0.2, front.z), L * 0.85)
-		if n == null: n = game.wildlife.nearest(front + Vector3(0, L * 0.2, 0), L * 0.85)
+		var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
+		var touch := func(n: Wildlife.Actor) -> bool: return (n.pos - pos).dot(_leap_dir) > 0.0 and game.world.clear_way(eye, n.pos + Vector3(0, n.body.length * 0.15, 0))
+		var held := func(n: Wildlife.Actor) -> bool: return n == _want and touch.call(n)
+		var high := Vector3(front.x, (pos.y if is_fish() else _y) + L * 0.2, front.z)
+		var low := front + Vector3(0, L * 0.2, 0)
+		var n: Wildlife.Actor = null
+		for tries: Array in [[high, held], [low, held], [high, touch], [low, touch]]:
+			if n == null: n = game.wildlife.nearest(tries[0], L * 0.85, tries[1])
 		if n != null:
 			_hit = true
 			_strike(n)
 			_leap = maxf(_leap, r.leap_time * 0.8)
 	if t >= 1.0:
+		if not _hit:
+			struck.emit("miss", null)
+			said.emit("You missed.", 1.2)
 		_leap = -1.0
+		_want = null
 		cool = 0.35 if r.attack in ["bite", "leap", "zigzag"] else 0.9
 
 ## A fish moves where it looks, and the river holds it on every side.

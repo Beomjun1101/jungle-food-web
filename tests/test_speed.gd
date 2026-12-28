@@ -1,6 +1,17 @@
 extends RefCounted
 ## The speed check before the start screen: it must choose what a computer can really draw.
 func run(t) -> void:
+	var bar := SpeedCheck.new(0)
+	var last := 0.0
+	var back := false
+	for i in 3000:
+		if bar.done: break
+		if i == 300: bar.again()
+		bar.step(1.0 / 20.0)
+		if bar.part() < last: back = true
+		last = bar.part()
+	t.check(not back and last == 1.0, "the bar only moves forward, and ends full (%.2f)" % last)
+	t.check("unavailable" in bar.report("chip", 0, "Web", Vector2i(800, 600)) and "0 GB" not in bar.report("chip", 0, "Web", Vector2i(800, 600)) and "16 GB" in bar.report("chip", 16, "macOS", Vector2i(800, 600)), "unknown memory is called unavailable, never 0 GB")
 	t.check(_try([120.0, 120.0, 120.0, 120.0]) == [2, true], "a fast computer gets the High picture")
 	t.check(_try([31.0, 59.0, 60.0, 60.0]) == [1, true], "a normal one gets Medium")
 	t.check(_try([12.0, 25.0, 55.0, 60.0]) == [0, true], "a slow one gets Low")

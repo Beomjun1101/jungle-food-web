@@ -94,6 +94,7 @@ func _run() -> void:
 	# the speed check, and leaving it
 	press("Settings")
 	press("Check speed again")
+	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.CHECK and m.game.progress.practice, "the speed check runs apart from your life")
 	check(press("Skip this") and m.mode == M.TITLE and m.settings.quality == 0 and m.settings.checked == "done" and m.session.climb.fallen, "and can be skipped, leaving everything as it was")
 	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)

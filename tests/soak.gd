@@ -92,6 +92,7 @@ func _run() -> void:
 	check(m.mode == Main.Mode.CHOOSE, "a newcomer chooses an animal first")
 	check(m._cards.get_child_count() == 2, "two animals of rank 1 to choose from")
 	press(m._cards, "Poison dart frog")
+	while m.mode == Main.Mode.LOADING: await process_frame
 	check(m.mode == Main.Mode.PLAY and m.game.player.role == "frog" and m.session.climb.role == "frog", "you begin as the frog you chose")
 	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
 		key(t[0])
@@ -100,6 +101,7 @@ func _run() -> void:
 	for b: Button in m._screens[Main.Mode.PAUSE].find_children("*", "Button", true, false):
 		if not b.text.to_lower().contains("quit"): b.pressed.emit()
 	await climbing()
+	while m.mode == Main.Mode.LOADING: await process_frame
 	m._play()
 	var yaw := m.game.player.yaw
 	var mm := InputEventMouseMotion.new()

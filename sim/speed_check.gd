@@ -15,10 +15,13 @@ var done := false
 var lines: Array = []
 var _time := 0.0
 var _frames: Array = []
+var _first := 0
+var _far := 0.0
 
 ## first: the round to begin with. A web page never tries High.
 func _init(first := 0) -> void:
 	round_ = first
+	_first = first
 	quality = ROUNDS[first][1]
 	mist = ROUNDS[first][2]
 
@@ -47,7 +50,10 @@ func again() -> void:
 	_time = 0.0
 	_frames.clear()
 
-func part() -> float: return clampf(_time / (WARM + LONG), 0.0, 1.0)
+## How much of the whole check is behind you. It never goes back.
+func part() -> float:
+	_far = maxf(_far, 1.0 if done else clampf((round_ - _first + clampf(_time / (WARM + LONG), 0.0, 1.0)) / (ROUNDS.size() - _first), 0.0, 1.0))
+	return _far
 
 func report(chip: String, gigabytes: int, system: String, window: Vector2i) -> String:
-	return "Jungle Food Web speed check\n%s, %d GB, %s\nWindow %d x %d\n%s\nChosen: %s" % [chip, gigabytes, system, window.x, window.y, "\n".join(lines), ROUNDS[round_][0]]
+	return "Jungle Food Web speed check\n%s, memory %s, %s\nWindow %d x %d\n%s\nChosen: %s" % [chip, "%d GB" % gigabytes if gigabytes > 0 else "unavailable", system, window.x, window.y, "\n".join(lines), ROUNDS[round_][0]]

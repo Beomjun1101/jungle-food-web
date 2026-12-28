@@ -56,7 +56,6 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	player.game = self
 	add_child(player)
 	player.said.connect(func(t: String, s: float) -> void: said.emit(t, s))
-	player.caught.connect(func(n: Wildlife.Actor) -> void: meet(n.a.kind, true))
 
 func headless_setup(world_seed: int) -> void:
 	setup(world_seed, 0, 1)
@@ -301,7 +300,7 @@ func _deeds(dt: float, hours: float) -> void:
 		if here.distance_to(_home) > 60.0:
 			_home = here
 			progress.note("left", {})
-		progress.note("held", {"amount": hours})
+		if player.swimming or player._water_near(player.pos, 2.0): progress.note("held", {"amount": hours})     # only water can be held
 	_carry()
 
 # Father poison frogs really carry their tadpoles, one by one, on their backs to tiny pools
