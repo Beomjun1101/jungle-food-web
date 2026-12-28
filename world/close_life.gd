@@ -63,6 +63,7 @@ func _leaf() -> Mesh:
 		var u := (j - 2) / 2.0
 		var wide := 0.23 * pow(sin(PI * pow(t, 0.8)), 0.7) + 0.006
 		var rib := 1.0 - absf(u)
+		st.set_color(Color.WHITE)
 		st.set_uv(Vector2(u, t))
 		st.add_vertex(Vector3(u * wide, 0.05 * absf(u) + 0.10 * sin(t * PI) * (0.4 + 0.6 * rib) + 0.05 * u * sin(t * 5.0), t - 0.5))
 	for i in rows - 1: for j in 4:

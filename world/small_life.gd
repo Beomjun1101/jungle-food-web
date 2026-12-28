@@ -36,8 +36,10 @@ func _make(m: MultiMeshInstance3D, mesh: Mesh, n: int, shader: Shader, mat: Mate
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = Plain.light()
 	mm.mesh = mesh
 	mm.instance_count = n
+	if mm.use_colors: for i in n: mm.set_instance_color(i, Color.WHITE)
 	m.multimesh = mm
 	if shader != null:
 		var s := ShaderMaterial.new()

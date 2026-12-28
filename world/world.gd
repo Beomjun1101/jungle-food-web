@@ -13,6 +13,7 @@ var library: PlantLibrary
 var web: FoodWeb
 var forest: Forest               ## decides which species live where, and how many
 var quality := 1
+var alone := Plain.page()         ## no helper threads: one square of forest per picture
 var origin := Vector2i.ZERO      ## in SHIFT units
 var _chunks: Dictionary = {}     ## Vector2i -> {node, lod}
 var _busy: Dictionary = {}
@@ -53,7 +54,7 @@ func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_water)
 
-func radius() -> int: return [5, 7, 8][quality]
+func radius() -> int: return ([4, 5, 7] if Plain.light() else [5, 7, 8])[quality]
 func plant_factor() -> float: return [0.45, 0.8, 1.15][quality]
 
 # world position <-> scene position
@@ -88,10 +89,10 @@ func focus(p: Vector3, wait := false) -> void:
 		if not _chunks.has(k) or (near and not _chunks[k].near) or (ring <= 4 and not _chunks[k].full): need.append([ring, k, near])
 	need.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for n: Array in need:
-		if _busy.size() >= 6 and not wait: break
+		if _busy.size() >= (1 if alone else 6) and not wait: break
 		_busy[n[1]] = -1
 		var here := _places(n[1])
-		if wait: _job(n[1], n[2], n[0] <= 4, here)
+		if wait or alone: _job(n[1], n[2], n[0] <= 4, here)
 		else: _busy[n[1]] = WorkerThreadPool.add_task(_job.bind(n[1], n[2], n[0] <= 4, here))
 	_finish(1000 if wait else 1)
 
@@ -315,11 +316,13 @@ func _build(out: Dictionary) -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
+			mm.use_colors = Plain.light()   # there, a missing colour would paint every plant black
 			mm.mesh = part[0]
 			mm.instance_count = it.xf.size()
 			for i in it.xf.size():
 				mm.set_instance_transform(i, it.xf[i] * Transform3D(part[2], Vector3.ZERO))
 				mm.set_instance_custom_data(i, it.own[i])
+				if mm.use_colors: mm.set_instance_color(i, Color.WHITE)
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = part[1]

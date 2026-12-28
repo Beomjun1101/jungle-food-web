@@ -16,6 +16,12 @@ var lines: Array = []
 var _time := 0.0
 var _frames: Array = []
 
+## first: the round to begin with. A web page never tries High.
+func _init(first := 0) -> void:
+	round_ = first
+	quality = ROUNDS[first][1]
+	mist = ROUNDS[first][2]
+
 func step(dt: float) -> void:
 	if done: return
 	_time += minf(dt, 0.1) if _frames.is_empty() else dt   # a long stop while shaders are built is not the real speed

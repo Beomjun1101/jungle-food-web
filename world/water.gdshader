@@ -15,6 +15,9 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.22 + 0.2 * wind.z;
 	vec2 suv = SCREEN_UV + (n.xy - 0.5) * 0.03;
 	float d = texture(depth_tex, suv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	d = d * 2.0 - 1.0;   // browser graphics count depth from -1 to 1
+#endif
 	vec4 p = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d, 1.0);
 	float deep = max(0.0, VERTEX.z - p.z / p.w);
 	// tea-coloured water: dead leaves stain it, as in real Amazon blackwater

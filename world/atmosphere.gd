@@ -7,6 +7,7 @@ var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var fog_on := true
 var _sky := ShaderMaterial.new()
+var _plain := Plain.light()      ## no light shafts here: thicker simple fog and softer sun take their place
 
 func setup(quality: int) -> void:
 	_sky.shader = preload("res://world/sky.gdshader")
@@ -37,15 +38,16 @@ func setup(quality: int) -> void:
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.2
 	sun.shadow_normal_bias = 1.2
+	if _plain: sun.shadow_normal_bias = 2.5; sun.shadow_bias = 0.15
 	add_child(sun)
 	set_quality(quality)
 
 func set_quality(q: int) -> void:
-	env.ssao_enabled = q > 0
-	env.volumetric_fog_enabled = q > 0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	env.ssao_enabled = q > 0 and not _plain
+	env.volumetric_fog_enabled = q > 0 and not _plain
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = [36.0, 55.0, 80.0][q]
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048 if _plain else 4096, 4096][q], true)
 
 ## night_eyes: 0 = human eyes, 1 = a cat's.
 func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := false) -> void:
@@ -83,6 +85,11 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	env.volumetric_fog_density = mist
 	env.volumetric_fog_albedo = Color(0.88, 0.95, 0.88)
 
+	if _plain:
+		sun.light_energy *= 0.38
+		env.ambient_light_energy *= 2.1
+		env.fog_density = mist * 1.1
+
 	# under water the river itself is the fog: brown like tea, and dark below
 	if under:
 		env.fog_light_color = Color(0.25, 0.20, 0.085)
@@ -96,8 +103,8 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	# a cat's eyes: far more light, less colour
 	var eyes := night_eyes * dark
 	env.tonemap_exposure = 1.25 + eyes * 6.0
-	env.adjustment_saturation = lerpf(1.0, 0.35, eyes)
-	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = lerpf(1.3 if _plain else 1.0, 0.35, eyes)
+	env.adjustment_contrast = 1.06 if _plain else 1.10
 	RenderingServer.global_shader_parameter_set("wind", Vector4(weather.wind.x, weather.wind.y, clampf(weather.wind.length(), 0.2, 1.5), 0))
 	RenderingServer.global_shader_parameter_set("wetness", clampf(weather.rain * 1.2 + dawn * 0.4, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("canopy_light", horizon * lerpf(0.5, 0.85, day))

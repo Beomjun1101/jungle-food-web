@@ -45,6 +45,7 @@ var _result: Label
 var _marks: Array = []
 var _death: Label
 var _death_text: Label
+var _held := false                ## the mouse belongs to the game now
 
 ## The first minutes as each animal explain it. After that the forest gives no more help.
 func _lessons_for(r: String) -> Array:
@@ -93,8 +94,8 @@ func _fit() -> void:
 	var w := get_tree().root
 	var high := float(w.size.y)
 	w.content_scale_factor = clampf(high / 900.0, 0.75, 4.0)
-	w.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	w.scaling_3d_scale = clampf([720.0, 960.0, 1300.0][settings.quality] / maxf(high, 1.0), 0.4, 1.0)
+	w.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if Plain.light() else Viewport.SCALING_3D_MODE_FSR
+	w.scaling_3d_scale = clampf(([540.0, 720.0, 1000.0] if Plain.light() else [720.0, 960.0, 1300.0])[settings.quality] / maxf(high, 1.0), 0.4, 1.0)
 
 func load_world() -> void:
 	game = Game.new()
@@ -179,7 +180,7 @@ func _build_screens() -> void:
 	_begin = _button(b, "Begin", go_climb)
 	_button(b, "Try any animal", func() -> void: _choose(true))
 	_button(b, "Settings", func() -> void: _go(Mode.PAUSE))
-	_button(b, "Quit", _quit)
+	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
 	_space(b, 8)
@@ -208,7 +209,7 @@ func _build_screens() -> void:
 		_volume())
 	_button(b, "Check speed again", check_speed)
 	_space(b, 14)
-	_button(b, "Quit", _quit)
+	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.DEAD, 0.74)
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
@@ -217,7 +218,7 @@ func _build_screens() -> void:
 		if game.progress.practice: try_out(game.progress.role)
 		else: _choose(false))
 	_button(b, "Food web", func() -> void: _go(Mode.WEB))
-	_button(b, "Quit", _quit)
+	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.CHOOSE, 0.84)
 	b.offset_right = 640
 	_choose_title = _label(b, "", 36)
@@ -341,6 +342,7 @@ func _go(m: Mode) -> void:
 	if m == Mode.TITLE:
 		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 	if m == Mode.GUIDE: _write_guide()
+	_held = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m == Mode.PLAY else Input.MOUSE_MODE_VISIBLE
 
 func _play() -> void:
@@ -356,7 +358,7 @@ func check_speed() -> void:
 	game.live_again()
 	life._home = Vector3.INF
 	_lessons = []
-	_speed = SpeedCheck.new()
+	_speed = SpeedCheck.new(1 if Plain.page() else 0)
 	_picture(_speed.quality, _speed.mist)
 	_go(Mode.CHECK)
 
@@ -559,7 +561,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		var p := game.player
 		p.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		p.pitch = clampf(p.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: game.player.attack()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not Plain.page(): game.player.attack()
+		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
@@ -568,6 +572,11 @@ func _process(dt: float) -> void:
 		check_step(dt)
 		return
 	if mode != Mode.PLAY: return
+	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if Plain.page() and _held and not held:   # in a web page Esc only frees the mouse; the game never sees the key
+		_go(Mode.PAUSE)
+		return
+	_held = held
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch}
 	advance(dt)
