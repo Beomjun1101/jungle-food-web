@@ -331,7 +331,7 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 		n.body.air = maxf(0.0, sin(n.body._phase * TAU))
 		n.pos.y += n.body.air * n.body.length * 0.9
 	else: n.body.air = 0.0
-	n.up = n.up.lerp(world.land.normal(world.gx(n.pos.x), world.gz(n.pos.z)) if not swim else Vector3.UP, minf(1.0, dt * 6.0)).normalized()
+	n.up = n.up.lerp(world.slope(n.pos) if not swim else Vector3.UP, minf(1.0, dt * 6.0)).normalized()
 
 ## Birds, bats, monkeys and tree frogs: rest on a branch, then fly or leap to another.
 func _in_trees(n: Actor, dt: float) -> void:

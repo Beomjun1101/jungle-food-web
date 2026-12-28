@@ -36,6 +36,7 @@ var _feed := 0.0
 var _bob := 0.0
 var _body_yaw := 0.0
 var _y := 0.0
+var _up := Vector3.UP
 var _hurt := 0.0
 var _roll := 0.0
 var _roar := 0.0
@@ -56,6 +57,16 @@ func aim() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(y
 func eye_in_body() -> Vector3:
 	var h: Vector3 = body._rest[body._i.head] * body.size
 	return Vector3(0, h.y * 0.955, h.z * 1.05)
+
+## The least room your eyes keep above the ground or the water, however low you bend.
+func room() -> float: return maxf(eye_in_body().y * 0.36, camera.near * 2.0)
+
+## Bends and shakes may bring the eyes low, but never through what you stand on or swim in.
+func _keep_clear(p: Vector3) -> Vector3:
+	var h := game.world.ground(p)
+	if is_fish(): p.y = clampf(p.y, h + 0.04, -0.03)
+	else: p.y = maxf(p.y, maxf(h, 0.0) + room())
+	return p
 
 func dress(a: Dictionary) -> void:
 	if body != null: body.queue_free()
@@ -370,7 +381,8 @@ func step(dt: float) -> void:
 		pos = next
 		if _leap >= 0.0: arc = sin(clampf(_leap / r.leap_time, 0.0, 1.0) * PI) * r.leap_up
 		elif r.moves == "hop" and vel.length() > 0.04: arc = maxf(0.0, sin(body._phase * TAU)) * 0.02
-		_y = lerpf(_y, maxf(game.world.ground(pos), -eye.y * 0.72), minf(1.0, dt * 14.0))
+		var floor_ := maxf(game.world.ground(pos), -eye.y * 0.72)
+		_y = clampf(lerpf(_y, floor_, minf(1.0, dt * 14.0)), floor_ - eye.y * 0.12, floor_ + maxf(eye.y * 0.8, 0.05))
 		pos.y = _y + arc
 	_draw_body(dt, arc)
 	_look -= dt
@@ -450,14 +462,14 @@ func _draw_body(dt: float, arc: float) -> void:
 		var tilt := Basis(Vector3.UP, _body_yaw) * Basis(Vector3.RIGHT, clampf(pitch, -0.9, 0.9))
 		body.basis = tilt
 		body.position = pos - tilt * Vector3(0, eye.y, eye.z)
-		camera.position = pos + shake
+		camera.position = _keep_clear(pos + shake)
 		camera.rotation = Vector3(pitch, yaw, sin(_bob * 0.4) * 0.01 + _hurt * 0.06)
 	else:
-		var up := game.world.land.normal(game.world.gx(pos.x), game.world.gz(pos.z)).lerp(Vector3.UP, 0.5).normalized()
-		if swimming: up = Vector3.UP
+		_up = _up.lerp(Vector3.UP if swimming else game.world.slope(pos, clampf(body.length * 0.5, 0.03, 0.4)).lerp(Vector3.UP, 0.5), minf(1.0, dt * 12.0) if dt > 0.0 else 1.0).normalized()
+		var up := _up
 		body.position = pos + ahead * eye.z   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
-		camera.position = pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + sin(_bob) * 0.007 * tall * minf(v, 5.0), 0) + shake
+		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + sin(_bob) * 0.007 * tall * minf(v, 5.0), 0) + shake)
 		camera.rotation = Vector3(pitch - body.feed * 0.5, yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
 	var fast: bool = v > r.run * 0.55
 	camera.fov = lerpf(camera.fov, r.fov + (9.0 if fast or frenzy > 0.0 else 0.0), minf(1.0, dt * 5.0))

@@ -1,0 +1,87 @@
+extends RefCounted
+## Your eyes must never see the underside of the ground. This reads the triangles that are really
+## drawn, so it does not trust the game's own idea of how high the land is.
+var _faces: Dictionary = {}
+
+func drawn(w: World, p: Vector3) -> float:
+	var k := Vector2i(floori(w.gx(p.x) / World.CHUNK), floori(w.gz(p.z) / World.CHUNK))
+	if not w._chunks.has(k): return NAN
+	var c: Dictionary = w._chunks[k]
+	if not _faces.has(c.node):
+		var a: Array = (c.node.get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)
+		_faces[c.node] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX], roundi(sqrt(float(World.GRID * World.GRID if c.near else 64)))]
+	var f: Array = _faces[c.node]
+	var n: int = f[2]
+	var q: Vector3 = p - c.node.position
+	var i := clampi(int(q.x / World.CHUNK * n), 0, n - 1)
+	var j := clampi(int(q.z / World.CHUNK * n), 0, n - 1)
+	for t in 2:
+		var at := (j * n + i) * 6 + t * 3
+		var tri: Array = [f[0][f[1][at]], f[0][f[1][at + 1]], f[0][f[1][at + 2]]]
+		var b := Geometry3D.get_triangle_barycentric_coords(Vector3(q.x, 0, q.z), Vector3(tri[0].x, 0, tri[0].z), Vector3(tri[1].x, 0, tri[1].z), Vector3(tri[2].x, 0, tri[2].z))
+		if b.x >= -0.001 and b.y >= -0.001 and b.z >= -0.001: return b.x * tri[0].y + b.y * tri[1].y + b.z * tri[2].y + c.node.position.y
+	return NAN
+
+func run(t) -> void:
+	var g := Game.new()
+	g.headless_setup(7)
+	g.forest.weather.rain = 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var gap := 0.0
+	for i in 400:
+		var q := g.player.pos + Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30))
+		var d := drawn(g.world, q)
+		if not is_nan(d): gap = maxf(gap, absf(d - g.world.ground(q)))
+	t.check(gap < 0.002, "animals walk on the ground that is drawn (%.3f m apart)" % gap)
+	for role: String in Roles.ALL: for young: bool in [true, false]: _live(t, g, role, young, rng)
+	g.free()
+
+func _live(t, g: Game, role: String, young: bool, rng: RandomNumberGenerator) -> void:
+	g.progress = g.practise(role)
+	g.progress.growth = 0.0 if young else 1.0
+	g.live_again()
+	g.wildlife.limit = 0
+	g.wildlife.leave_all()
+	var p := g.player
+	var low := INF         # least room under the eyes, as a part of their normal height
+	var what := ""
+	var under := 0
+	var jump := 0.0
+	var wet := 0
+	var chunks := {}
+	var last := Vector3.INF
+	var eye: float = p.body.length * 0.2 if p.is_fish() else p.eye_in_body().y
+	for i in 900:
+		if not g.alive: break
+		p.animal().health = 1.0
+		p.animal().energy = 0.6
+		p.water = 0.6
+		p.stamina.value = 1.0
+		if i % 90 == 0: p.yaw = rng.randf() * TAU
+		if i % 45 == 0 and p.is_fish(): p.pitch = rng.randf_range(-1.1, 1.1)
+		var phase := i / 60 % 6
+		p.input = {"forward": -1.0 if phase == 5 else 1.0, "side": 0.4 * (i % 3 - 1), "sprint": phase in [1, 3], "crouch": phase == 2}
+		if phase == 3 and i % 20 == 0: p.cool = 0.0; p.attack()
+		if phase == 4 and i % 30 == 0: p._feed = 1.0
+		# a slow computer and a fast one
+		g.step([0.016, 0.033, 0.1][i / 30 % 3])
+		var cam := p.camera.position
+		var h := drawn(g.world, cam)
+		if is_nan(h): continue
+		chunks[Vector2i(floori(g.world.gx(cam.x) / 24.0), floori(g.world.gz(cam.z) / 24.0))] = true
+		if p.swimming: wet += 1
+		var room := (cam.y - h) / eye
+		if room < low:
+			low = room
+			what = "phase %d, %s" % [phase, "in water" if p.swimming else "on land"]
+		if p.is_fish(): under += 1 if cam.y > -0.02 else 0
+		elif h < 0.0 and cam.y < 0.2 * eye: under += 1
+		if last != Vector3.INF and not p.is_fish():
+			var gone := Vector2(cam.x - last.x, cam.z - last.z).length()
+			jump = maxf(jump, absf(cam.y - last.y) - gone * 1.6 - eye * 0.6 - p.r.leap_up)
+		last = cam
+	var who := "%s %s" % ["young" if young else "grown", role]
+	t.check(low > (0.25 if not p.is_fish() else 0.03 / eye), "%s: the eyes stay above the ground (%.2f of eye height left, %s)" % [who, low, what])
+	t.check(under == 0, "%s: the eyes stay on their side of the water (%d moments wrong, %d in water)" % [who, under, wet])
+	t.check(jump < 0.02, "%s: the eyes never jump (%.2f m)" % [who, jump])

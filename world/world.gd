@@ -5,6 +5,7 @@ extends Node3D
 
 const CHUNK := 24.0
 const GRID := 30                 ## ground squares per chunk side (0.8 m)
+const STEP := CHUNK / GRID
 const BLEND := 90.0             ## metres over which neighbouring regions mix
 const SHIFT := 4096.0            ## keep the player near the origin for precision
 
@@ -60,7 +61,30 @@ func plant_factor() -> float: return [0.45, 0.8, 1.15][quality]
 # world position <-> scene position
 func gx(x: float) -> float: return x + origin.x * SHIFT
 func gz(z: float) -> float: return z + origin.y * SHIFT
-func ground(p: Vector3) -> float: return land.height(gx(p.x), gz(p.z))
+
+## Height of the ground that is drawn: the flat triangles, not the smooth formula behind them.
+## Animals, plants and eyes all use this, so nothing floats and nobody looks from below.
+func ground(p: Vector3) -> float:
+	var x := gx(p.x) / STEP
+	var z := gz(p.z) / STEP
+	var i := floori(x)
+	var j := floori(z)
+	var c: Variant = _chunks.get(Vector2i(floori(float(i) / GRID), floori(float(j) / GRID)))
+	if c != null and c.near: return _on_triangle(c.hs, posmod(i, GRID) + 1, posmod(j, GRID) + 1, x - i, z - j)
+	var h := PackedFloat32Array([land.height(i * STEP, j * STEP), land.height((i + 1) * STEP, j * STEP), land.height(i * STEP, (j + 1) * STEP), land.height((i + 1) * STEP, (j + 1) * STEP)])
+	return _between(h[0], h[1], h[2], h[3], x - i, z - j)
+
+static func _on_triangle(hs: PackedFloat32Array, i: int, j: int, fx: float, fz: float) -> float:
+	var q := j * (GRID + 3) + i
+	return _between(hs[q], hs[q + 1], hs[q + GRID + 3], hs[q + GRID + 4], fx, fz)
+
+static func _between(a: float, b: float, c: float, d: float, fx: float, fz: float) -> float:
+	if fx + fz <= 1.0: return a + fx * (b - a) + fz * (c - a)
+	return d + (1.0 - fx) * (c - d) + (1.0 - fz) * (b - d)
+
+## Which way the ground faces here. d: how wide the animal stands.
+func slope(p: Vector3, d := 0.4) -> Vector3:
+	return Vector3(ground(p - Vector3(d, 0, 0)) - ground(p + Vector3(d, 0, 0)), 2.0 * d, ground(p - Vector3(0, 0, d)) - ground(p + Vector3(0, 0, d))).normalized()
 func global_xz(p: Vector3) -> Vector2: return Vector2(gx(p.x), gz(p.z))
 
 ## Moves everything when the player has gone very far. Returns how much the caller must move by.
@@ -167,6 +191,7 @@ func _compute(k: Vector2i, near: bool, full: bool, here: Dictionary) -> Dictiona
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nm; arr[Mesh.ARRAY_INDEX] = ix
 	out["ground"] = arr
+	out["hs"] = hs if near else PackedFloat32Array()
 	_plant_trees(out, rng, ox, oz, here)
 	rng.seed = hash([land.seed_value, k.x, k.y, "floor"])
 	if near: _plant_floor(out, rng, ox, oz, here)
@@ -257,22 +282,22 @@ func _plant_floor(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: fl
 			var l: Dictionary = library.looks[id]
 			if l.on_trees and rng.randf() > 0.1: continue
 			if rng.randf() > l.get("thin", 1.0): continue
-			_grow(buf, rng, id, l, g[1], ox, oz, x, z, group == "waterplants")
+			_grow(buf, rng, id, l, g[1], ox, oz, x, z, group == "waterplants", out.hs)
 	for l: Dictionary in library.litter:
 		var place := _place_at(rng, here, ox, oz)
 		if l.has("needs") and place.full[l.needs] < 0.05: continue
 		var tries: float = l.density * CHUNK * CHUNK
 		for i in int(tries) + (1 if rng.randf() < fposmod(tries, 1.0) else 0):
-			_grow(buf, rng, "", l, l.reach, ox, oz, rng.randf() * CHUNK, rng.randf() * CHUNK, false)
+			_grow(buf, rng, "", l, l.reach, ox, oz, rng.randf() * CHUNK, rng.randf() * CHUNK, false, out.hs)
 	out.items.append_array(buf.values())
 
-func _grow(buf: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictionary, reach: float, ox: float, oz: float, x: float, z: float, afloat: bool) -> void:
+func _grow(buf: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictionary, reach: float, ox: float, oz: float, x: float, z: float, afloat: bool, hs: PackedFloat32Array) -> void:
 	var wx := ox + x
 	var wz := oz + z
 	# each species has its own patches, so the mix changes as you walk
 	var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(wx, wz, l.noise))
 	if rng.randf() > lerpf(1.0, p * p, l.patchy): return
-	var h := land.height(wx, wz)
+	var h := _on_triangle(hs, int(x / STEP) + 1, int(z / STEP) + 1, fmod(x, STEP) / STEP, fmod(z, STEP) / STEP)
 	if afloat:
 		if h > -0.12 or h < -1.7: return
 		h = Land.WATER
@@ -332,7 +357,7 @@ func _build(out: Dictionary) -> void:
 				mi.visibility_range_end_margin = 4.0
 			node.add_child(mi)
 	if _chunks.has(out.k): _chunks[out.k].node.queue_free()
-	_chunks[out.k] = {"node": node, "near": out.near, "full": out.full, "solid": out.solid}
+	_chunks[out.k] = {"node": node, "near": out.near, "full": out.full, "solid": out.solid, "hs": out.hs}
 	add_child(node)
 
 # ------------------------------------------------------------------ asked by the animals

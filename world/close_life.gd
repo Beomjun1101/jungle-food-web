@@ -158,7 +158,7 @@ func _scatter(mid: Vector2i) -> void:
 		var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * _cell
 		var at := Vector3(g.x - w.origin.x * World.SHIFT, 0, g.y - w.origin.y * World.SHIFT)
 		at.y = w.ground(at)
-		var up := w.land.normal(g.x, g.y)
+		var up := w.slope(at, 0.05)
 		var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
 		var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
 		var under := at.y < 0.0
