@@ -69,8 +69,16 @@ func _run() -> void:
 	m.settings = Settings.new("user://soak.cfg")
 	root.add_child(m)
 	for i in 200:
-		if m.mode == Main.Mode.TITLE: break
+		if m.mode == Main.Mode.CHECK: break
 		await process_frame
+	check(m.mode == Main.Mode.CHECK, "the first start checks the speed before anything else")
+	m.set_process(false)
+	for i in 2000:
+		if m.mode != Main.Mode.CHECK: break
+		m.check_step(1.0 / (60.0 if m._speed.quality == 1 else 20.0))
+	check(m.mode == Main.Mode.RESULT and m.settings.quality == 1 and "Medium" in m._result.text, "it picks the picture this computer can draw")
+	check(m.climb.role == "" and Settings.new("user://soak.cfg").checked != "", "it leaves your climb alone and runs only once")
+	press(m._screens[Main.Mode.RESULT], "Go to the start screen")
 	check(m.mode == Main.Mode.TITLE, "the start screen appears")
 	if bad > 0: quit(1); return
 	m.set_process(false)
@@ -87,7 +95,7 @@ func _run() -> void:
 		await process_frame
 		check(m.mode == t[1], "%s leads to %s" % [OS.get_keycode_string(t[0]), Main.Mode.keys()[t[1]]])
 	for b: Button in m._screens[Main.Mode.PAUSE].find_children("*", "Button", true, false):
-		if b.text not in ["Quit"]: b.pressed.emit()
+		if b.text not in ["Quit", "Check speed again"]: b.pressed.emit()
 	await climbing()
 	m._play()
 	var yaw := m.game.player.yaw

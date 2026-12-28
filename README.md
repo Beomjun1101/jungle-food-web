@@ -29,7 +29,8 @@ Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a co
 3. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**. You do this only once.
 
 It needs macOS 11 or newer, on an Apple Silicon or Intel Mac.
-If it runs slowly: press Esc and set Picture to Low, or turn Mist off.
+The first start checks how fast your Mac is (up to about half a minute) and chooses the best picture for it.
+You can change it later: press Esc and choose Picture, Mist or **Check speed again**.
 
 ## Keys
 

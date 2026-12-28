@@ -8,6 +8,7 @@ var volume := 0.8
 var fog := true
 var journal: Dictionary = {}
 var progress: Dictionary = {}     ## the climb: see Progress
+var checked := ""                 ## result of the speed check; empty until it has run
 var taught: Array = []            ## animals whose first lessons you have had
 var _path: String
 
@@ -29,6 +30,8 @@ func _init(path := "user://settings.cfg") -> void:
 func _more(c: ConfigFile) -> void:
 	var p: Variant = c.get_value("play", "progress", {})
 	if p is Dictionary: progress = p
+	var r: Variant = c.get_value("play", "checked", "")
+	if r is String: checked = r
 	var t: Variant = c.get_value("play", "taught", [])
 	if t is Array: taught = t.filter(func(x: Variant) -> bool: return x is String and Roles.ALL.has(x))
 
@@ -39,5 +42,5 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k: String in ["quality", "mouse", "volume", "fog", "journal", "progress", "taught"]: c.set_value("play", k, get(k))
+	for k: String in ["quality", "mouse", "volume", "fog", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
 	c.save(_path)

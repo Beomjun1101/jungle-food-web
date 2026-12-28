@@ -2,7 +2,7 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS, CHECK, RESULT }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
@@ -38,6 +38,11 @@ var _next_life: Button
 var _back := Mode.TITLE
 var _lessons: Array = []
 var _since_save := 0.0
+var _speed: SpeedCheck
+var _check_bar: ProgressBar
+var _check_text: Label
+var _result: Label
+var _marks: Array = []
 var _death: Label
 var _death_text: Label
 
@@ -119,7 +124,8 @@ func load_world() -> void:
 	_root.add_child(web_view)
 	_volume()
 	game.step(0.001)
-	_go(Mode.TITLE)
+	if settings.checked == "": check_speed()
+	else: _go(Mode.TITLE)
 
 # ------------------------------------------------------------------ screens
 
@@ -200,6 +206,7 @@ func _build_screens() -> void:
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v
 		_volume())
+	_button(b, "Check speed again", check_speed)
 	_space(b, 14)
 	_button(b, "Quit", _quit)
 	b = _screen(Mode.DEAD, 0.74)
@@ -246,6 +253,28 @@ func _build_screens() -> void:
 	_rise = VBoxContainer.new()
 	b.add_child(_rise)
 	_button(b, "Return to the forest", _play)
+	b = _screen(Mode.CHECK, 0.0)
+	b.alignment = BoxContainer.ALIGNMENT_END
+	b.offset_bottom = -70
+	_label(b, "Checking your computer", 30)
+	_check_text = _label(b, "", 18)
+	_check_bar = ProgressBar.new()
+	_check_bar.max_value = 1.0
+	_check_bar.show_percentage = false
+	_check_bar.custom_minimum_size = Vector2(300, 5)
+	_check_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_child(_check_bar)
+	b = _screen(Mode.RESULT, 0.84)
+	_label(b, "Ready", 38)
+	_result = _label(b, "", 16, DIM)
+	_button(b, "Copy the result to send it", func() -> void: DisplayServer.clipboard_set(settings.checked))
+	_space(b, 10)
+	_label(b, "How to play", 24)
+	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click and Q", "your two skills"],
+			["E", "eat or drink"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
+		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_space(b, 10)
+	_button(b, "Go to the start screen", func() -> void: _go(Mode.TITLE))
 	b = _screen(Mode.GUIDE, 0.90)
 	b.offset_right = 1000
 	b.offset_top = 60
@@ -282,6 +311,7 @@ func _choice(box: Container, name_: String, names: Array, now: Callable, pick: C
 			mark.call()
 			settings.save())
 	mark.call()
+	_marks.append(mark)
 
 func _slider(box: Container, name_: String, low: float, high: float, at: float, set_: Callable) -> void:
 	var h := _row(box, name_)
@@ -307,6 +337,7 @@ func _go(m: Mode) -> void:
 		web_view.eco = game.eco()
 		web_view.you = game.player.role
 	if m == Mode.STATUS: _write_status()
+	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
 		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 	if m == Mode.GUIDE: _write_guide()
@@ -315,6 +346,46 @@ func _go(m: Mode) -> void:
 func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
 	else: _go(Mode.PLAY)
+
+# ------------------------------------------------------------------ speed check
+
+## Walks through the real forest with each picture setting until one is smooth.
+func check_speed() -> void:
+	_save()
+	game.progress = game.practise("ocelot")   # your own animal is not touched
+	game.live_again()
+	life._home = Vector3.INF
+	_lessons = []
+	_speed = SpeedCheck.new()
+	_picture(_speed.quality, _speed.mist)
+	_go(Mode.CHECK)
+
+func _picture(q: int, mist: bool) -> void:
+	settings.quality = q
+	settings.fog = mist
+	game.set_quality(q)
+	game.atmosphere.fog_on = mist
+	_fit()
+
+func check_step(dt: float) -> void:
+	if not get_window().has_focus() and DisplayServer.get_name() != "headless":
+		_speed.again()      # a window in the background is drawn slowly on purpose
+		_check_text.text = "Click this window to go on."
+	var was := _speed.round_
+	_speed.step(dt)
+	if _speed.done:
+		var mem := roundi(float(OS.get_memory_info().get("physical", 0)) / 1073741824.0)
+		settings.checked = _speed.report("%s, %s" % [OS.get_processor_name(), RenderingServer.get_video_adapter_name()], mem, "%s %s" % [OS.get_name(), OS.get_version()], get_window().size)
+		_result.text = settings.checked
+		_save()
+		_go(Mode.RESULT)
+		return
+	if _speed.round_ != was: _picture(_speed.quality, _speed.mist)
+	if get_window().has_focus() or DisplayServer.get_name() == "headless": _check_text.text = "Picture: %s. This takes about %d seconds or less." % [SpeedCheck.ROUNDS[_speed.round_][0], 6 * (SpeedCheck.ROUNDS.size() - _speed.round_)]
+	_check_bar.value = _speed.part()
+	game.player.yaw += dt * 0.35
+	game.player.input = {"forward": 1.0}
+	advance(dt)
 
 # ------------------------------------------------------------------ lives
 
@@ -434,6 +505,9 @@ func _write_guide() -> void:
 	_guide.text = t if t != "" else "\nNothing yet. Look closely at an animal to learn its name."
 
 func _on_died(why: String) -> void:
+	if mode == Mode.CHECK:
+		game.live_again()
+		return
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
 	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "thirst": "You dried out." if game.player.role == "frog" else "You died of thirst.", "blood loss": "You bled to death.", "a rival": "You were killed by a rival.", "old age": "You died of old age."}.get(why, "You died: %s." % why)
@@ -459,12 +533,13 @@ func _span(h: float) -> String:
 # ------------------------------------------------------------------ controls
 
 func _unhandled_input(e: InputEvent) -> void:
-	if mode == Mode.LOADING: return
+	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
 				if mode == Mode.PLAY: _go(Mode.PAUSE)
 				elif mode == Mode.CHOOSE: _go(_back)
+				elif mode == Mode.RESULT: _go(Mode.TITLE)
 				elif mode not in [Mode.TITLE, Mode.DEAD]: _play()
 			KEY_TAB:
 				if mode == Mode.WEB: _play()
@@ -489,6 +564,9 @@ func _unhandled_input(e: InputEvent) -> void:
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
 func _process(dt: float) -> void:
+	if mode == Mode.CHECK:
+		check_step(dt)
+		return
 	if mode != Mode.PLAY: return
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch}

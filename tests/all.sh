@@ -6,7 +6,7 @@ run() { n=$1; shift; timeout 100 "$G" --headless --path . "$@" > "$T/$n" 2>&1 & 
 timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || { grep -A1 -E "ERROR|BROKEN" "$T/0" | head -20; exit 1; }
 timeout 60 "$G" --headless --path . -s tests/run_tests.gd -- forest > "$T/f" 2>&1 || bad=1   # measures speed, so it runs alone
 run a -s tests/run_tests.gd -- food_web species ecosystem rules progress bodies world
-run b -s tests/run_tests.gd -- play roles settings
+run b -s tests/run_tests.gd -- play roles settings speed
 run e -s tests/run_tests.gd -- experiments
 run m -s tests/soak.gd -- 2000
 run q -s tests/quit_check.gd

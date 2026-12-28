@@ -12,6 +12,7 @@ func _run() -> void:
 	var m: Main = load("res://main.tscn").instantiate()
 	m.settings = Settings.new("user://play_tool.cfg")
 	m.settings.quality = int(a.q)
+	m.settings.checked = "done"      # the speed check would measure this tool, not a computer
 	m.seed_value = int(a.seed)
 	root.add_child(m)
 	for i in 200:
@@ -67,6 +68,11 @@ func _run() -> void:
 			else:
 				for q: Dictionary in m.climb.quests: q.done = true
 				m._choose(false)
+		"check":
+			m.check_speed()
+			for i in 40: m.check_step(0.05)
+			if a.kinds > 0.0:
+				for i in 2000: if m.mode == Main.Mode.CHECK: m.check_step(1.0 / 60.0)
 		"guide": m._go(Main.Mode.GUIDE)
 		"pause": m._go(Main.Mode.PAUSE)
 		"dead": g._end("jaguar")
