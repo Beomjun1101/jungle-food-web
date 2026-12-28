@@ -17,7 +17,9 @@ var _path: String
 func _init(path := "user://settings.cfg") -> void:
 	_path = path
 	var c := ConfigFile.new()
-	if not FileAccess.file_exists(path) or c.load(path) != OK or not c.has_section("play"):
+	var text := SaveFile.shelved(path)
+	if text != "" and c.parse(text) == OK and c.has_section("play"): pass
+	elif not FileAccess.file_exists(path) or c.load(path) != OK or not c.has_section("play"):
 		c = ConfigFile.new()          # the one before
 		if not FileAccess.file_exists(path + ".old") or c.load(path + ".old") != OK: return
 	quality = int(_number(c, "quality", 1.0, 0.0, 2.0))
@@ -54,4 +56,6 @@ func save() -> bool:
 	if c.save(_path + ".new") != OK: return false
 	var now := ConfigFile.new()
 	if FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play"): DirAccess.rename_absolute(_path, _path + ".old")
-	return DirAccess.rename_absolute(_path + ".new", _path) == OK
+	if DirAccess.rename_absolute(_path + ".new", _path) != OK: return false
+	if SaveFile.twin != null: SaveFile.shelve(_path, c.encode_to_text())
+	return true

@@ -7,6 +7,7 @@ const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
 var mode := Mode.LOADING
+var _shelf := _open_shelf()        ## before the settings, which already read from it
 var settings := Settings.new()
 var game: Game
 var session: Session              ## your real life, kept apart from practice
@@ -388,6 +389,7 @@ func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.000
 func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish(), game.player.r.colour)
 
 func _go(m: Mode) -> void:
+	if mode == Mode.PLAY and m == Mode.PAUSE: _save()
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
@@ -440,6 +442,10 @@ func leave_practice() -> void:
 	life._home = Vector3.INF
 	if session.has_life(): _enter()
 	else: to_title()
+
+static func _open_shelf() -> bool:
+	if OS.has_feature("web"): SaveFile.twin = PageShelf.new()
+	return SaveFile.twin != null
 
 ## A web page can be closed or hidden at any moment. This is the last chance to save.
 func _watch_page() -> void:

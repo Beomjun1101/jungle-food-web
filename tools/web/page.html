@@ -37,6 +37,12 @@ button:focus-visible{outline:2px solid #eef3e6;outline-offset:2px}
 </div>
 <script src="/*NAME*/.js"></script>
 <script>
+// a store that is safe at once; browsers may forbid it, or it may be full
+window.jungleShelf = {
+	put(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+	take(k) { try { return localStorage.getItem(k); } catch { return null; } },
+	drop(k) { try { localStorage.removeItem(k); } catch { } }
+};
 {
 const NAME = '/*NAME*/', PARTS = [/*PARTS*/], WASM = /*WASM*/0, all = PARTS.reduce((s, p) => s + p[1], WASM);
 const $ = id => document.getElementById(id), MB = n => (n / 1048576).toFixed(0);

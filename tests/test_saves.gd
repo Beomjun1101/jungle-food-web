@@ -66,7 +66,40 @@ func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	h.step(0.05)
 	t.check(h.alive and h.player.animal().health < 0.311, "%s: life goes on" % role)
 
+## A browser writes its files some seconds late. A copy that is safe at once closes that gap.
+class _Shelf:
+	var held := {}
+	func put(k: String, v: String) -> bool: held[k] = v; return true
+	func take(k: String) -> String: return held.get(k, "")
+	func drop(k: String) -> void: held.erase(k)
+
+func _late(t) -> void:
+	var shelf := _Shelf.new()
+	SaveFile.twin = shelf
+	SaveFile.write(PATH, {"a": 1})
+	var before := FileAccess.get_file_as_bytes(PATH)
+	SaveFile.write(PATH, {"a": 2})
+	var f := FileAccess.open(PATH, FileAccess.WRITE)      # the page was closed before the file arrived
+	f.store_buffer(before)
+	f.close()
+	t.check(SaveFile.read(PATH).data == {"a": 2}, "a page closed at once keeps the newest save")
+	shelf.held[PATH] = shelf.held[PATH].left(20)
+	t.check(SaveFile.read(PATH).data == {"a": 1}, "a damaged copy is not used")
+	SaveFile.write(PATH, {"a": 3})
+	SaveFile.remove(PATH)
+	t.check(SaveFile.read(PATH).state == "none", "a life that ended is gone from the copy too")
+	var s := Settings.new("user://late_test.cfg")
+	s.progress = {"role": "frog"}
+	s.save()
+	s.progress = {"role": "frog", "fallen": true}
+	s.save()
+	DirAccess.rename_absolute("user://late_test.cfg.old", "user://late_test.cfg")
+	t.check(Settings.new("user://late_test.cfg").progress.get("fallen", false), "closing the page does not undo a death")
+	SaveFile.twin = null
+	SaveFile.remove("user://late_test.cfg")
+
 func _files(t) -> void:
+	_late(t)
 	for f: String in [PATH, PATH + ".old"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 	t.check(SaveFile.read(PATH).state == "none", "no file is not an error")
 	t.check(SaveFile.write(PATH, {"a": 1}) and SaveFile.write(PATH, {"a": 2}), "a save says that it worked")

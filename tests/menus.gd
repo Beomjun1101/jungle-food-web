@@ -52,6 +52,7 @@ func _run() -> void:
 	check(m._crouch, "C crouches")
 	key(KEY_ESCAPE)
 	check(m.mode == M.PAUSE, "Escape pauses")
+	check(absf(SaveFile.read("user://menus_test.sav").data.world.lived - m.game.lived) < 0.001, "pausing saves")
 	key(KEY_C)
 	check(m._crouch, "C does nothing in a menu")
 	var hour := m.game.cycle.hour
