@@ -111,8 +111,11 @@ func note(event: String, data: Dictionary) -> void:
 		if not fits: continue
 		var before := int(q.count)
 		if d.has("distinct"):
-			var x := str(data.get(d.distinct, ""))
-			if x == "" or x in q.seen: continue
+			var x := ""                 # one deed can fit in more than one way, but counts once
+			var all: Variant = data.get(d.distinct, "")
+			for one: Variant in (all if all is Array else [all]):
+				if x == "" and str(one) not in q.seen: x = str(one)
+			if x == "": continue
 			q.seen.append(x)
 			q.count = float(q.seen.size())
 		else: q.count += float(data.get("amount", 1.0))
@@ -140,6 +143,9 @@ func tick(hours: float, dark: bool) -> void:
 	while _hours >= 24.0:
 		_hours -= 24.0
 		note("day", {})
+
+## The clock was moved by hand: a night must be lived in one piece.
+func skipped() -> void: _dark = 0.0
 
 func to_dict() -> Dictionary:
 	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}

@@ -21,7 +21,8 @@ tests/run_tests.gd -- saves
 tests/run_tests.gd -- practice
 tests/run_tests.gd -- growing
 tests/run_tests.gd -- hits
-tests/run_tests.gd -- tongue
+tests/run_tests.gd -- tongue hud
+tests/run_tests.gd -- wild
 tests/run_tests.gd -- mouth
 tests/balance.gd -- 1 4
 tests/balance.gd -- 5 4

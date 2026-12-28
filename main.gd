@@ -17,7 +17,7 @@ var life := SmallLife.new()
 var close := CloseLife.new()
 var life_path := "user://life.sav"
 var seed_value := 7
-var _font := SystemFont.new()
+var _font: Font = load(Hud.FONT)          # our own letters: a browser has no others
 var _ui := CanvasLayer.new()
 var _root := Control.new()
 var _screens: Dictionary = {}
@@ -71,7 +71,6 @@ func _lessons_for(r: String) -> Array:
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
-	_font.font_names = ["Avenir Next", "Helvetica Neue", "Noto Sans", "DejaVu Sans"]
 	add_child(_ui)
 	_ui.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -79,6 +78,7 @@ func _ready() -> void:
 	var th := Theme.new()
 	th.default_font = _font
 	th.default_font_size = 18
+	th.set_font("bold_font", "RichTextLabel", load("res://assets/fonts/Inter-SemiBold.otf"))
 	for st: Array in [["normal", 0.0], ["hover", 0.10], ["pressed", 0.18], ["focus", 0.0]]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.93, 0.97, 0.88, st[1])
@@ -147,6 +147,7 @@ func load_world() -> void:
 	game.player.wounded.connect(_soon)
 	_watch_page()
 	hud.setup(game, _font)
+	hud.dot = settings.dot
 	_root.add_child(hud)
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
@@ -260,6 +261,9 @@ func _build_screens() -> void:
 		settings.calm = i == 1
 		game.player.calm = settings.calm
 		settings.save())
+	_choice(b, "Aiming dot", ["Off", "On"], func() -> int: return int(settings.dot), func(i: int) -> void:
+		settings.dot = i == 1
+		hud.dot = settings.dot)
 	_slider(b, "Mouse speed", 0.2, 3.0, settings.mouse, func(v: float) -> void: settings.mouse = v)
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v

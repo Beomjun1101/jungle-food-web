@@ -2,11 +2,11 @@ extends RefCounted
 func run(t) -> void:
 	var path := "user://test_settings.cfg"
 	var s := Settings.new(path)
-	s.quality = 2; s.mouse = 1.7; s.volume = 0.3; s.fog = false
+	s.quality = 2; s.mouse = 1.7; s.volume = 0.3; s.fog = false; s.calm = true; s.dot = true
 	s.journal = {"panthera_onca": {"eaten": 0}, "leopardus_pardalis": {"eaten": 3}}
 	s.save()
 	var r := Settings.new(path)
-	t.check(r.quality == 2 and is_equal_approx(r.mouse, 1.7) and is_equal_approx(r.volume, 0.3) and not r.fog, "settings are remembered")
+	t.check(r.quality == 2 and is_equal_approx(r.mouse, 1.7) and is_equal_approx(r.volume, 0.3) and not r.fog and r.calm and r.dot, "settings are remembered")
 	t.check(r.journal.size() == 2 and r.journal.leopardus_pardalis.eaten == 3, "the field guide is remembered")
 	for bad: String in ["", "}{ not a settings file \u0001", "[play]\nquality=\"lots\"\nmouse=-900\nvolume=nan\nfog=[]\njournal=7\n", "[play]\nquality=99\nmouse=1e30\njournal={1: 2, \"x\": \"y\"}\n"]:
 		var f := FileAccess.open(path, FileAccess.WRITE)

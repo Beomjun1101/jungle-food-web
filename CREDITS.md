@@ -9,4 +9,7 @@ weed_plant_02, and the ground and bark textures in `assets/textures`.
 
 **Animals, coats, movement, sounds, icon:** made for this game by the scripts in `tools/`. No recordings or outside models.
 
+**Letters:** Inter, by The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1, a part of the
+characters only. The licence is in `assets/fonts/OFL.txt`.
+
 **Species facts:** written for this game from general biological knowledge. They have not been checked by a biologist.

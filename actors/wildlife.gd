@@ -35,6 +35,10 @@ class Actor extends RefCounted:
 	var up := Vector3.UP
 	var tick := 0
 	var bleed := 0.0
+	var lead: Actor = null          ## the one its herd keeps close to
+	var deed := ""                  ## what it is going for: drink or fruit
+	var spot := Vector3.INF         ## and where that is
+	var idle := 0.0                 ## seconds until it thinks of something to do
 
 var world: World
 var forest: Forest
@@ -52,6 +56,10 @@ var player_eco: Ecosystem
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
 var _frame := 0
+
+## Animals that live together, and how many you may meet at once.
+const HERD := {"peccary": 7, "capybara": 5, "coati": 6, "squirrelmonkey": 6, "capuchin": 5, "howler": 4, "smallfish": 9, "piranha": 5, "tambaqui": 3, "otter": 4,
+	"macaw": 3, "hoatzin": 4, "toucan": 2, "bat": 4, "vulture": 3, "deer": 2, "curassow": 2, "dolphin": 2}
 
 const FLYERS := ["macaw", "toucan", "hoatzin", "kingfisher", "owl", "antbird", "hummingbird", "bat", "vampire", "curassow"]
 const SOARERS := ["vulture", "harpy"]
@@ -128,7 +136,36 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
 	if best.is_empty(): return
 	if not eco.is_awake(best, eco.hour) and _rng.randf() < 0.75: return
-	add(eco, best, p)
+	_eye = eye
+	_facing = facing.normalized()
+	bring(eco, best, p)
+
+var _eye := Vector3.INF
+var _facing := Vector3.FORWARD
+## Would you see an animal of this size at p come out of nothing?
+func _in_view(p: Vector3, long: float) -> bool:
+	if _eye == Vector3.INF: return false
+	var to := p - _eye
+	if to.length() > 8.0 + long * 30.0 or to.normalized().dot(_facing) < 0.35: return false
+	return world.clear_view(_eye, p + Vector3(0, long * 0.2, 0)) or world.clear_view(_eye, p + Vector3(0, long * 0.6, 0))
+
+## Brings an animal near you, with the others of its herd that really live here.
+func bring(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
+	var first := add(eco, a, p, true)
+	if first == null or not HERD.has(a.species): return first
+	var want: int = _rng.randi_range(maxi(1, HERD[a.species] / 2), HERD[a.species]) - 1
+	var all: Array = eco._by_species.get(a.species, []).duplicate()
+	for i in mini(all.size(), 40):
+		if want <= 0: break
+		var c: Dictionary = eco.animals[all[_rng.randi() % all.size()]]
+		if c.held or c.player: continue
+		var wide := maxf(1.5, first.body.length * 3.0)
+		var n := add(eco, c, first.pos + Vector3(_rng.randf_range(-wide, wide), 0, _rng.randf_range(-wide, wide)), true)
+		if n == null: continue
+		n.lead = first
+		n.yaw = first.yaw
+		want -= 1
+	return first
 
 func _life_of(sp: String) -> Life:
 	if sp in WATER: return Life.SWIM
@@ -137,7 +174,7 @@ func _life_of(sp: String) -> Life:
 	return Life.GROUND
 
 ## Puts one real animal into the world near p, if there is a fitting place.
-func add(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
+func add(eco: Ecosystem, a: Dictionary, p: Vector3, unseen := false) -> Actor:
 	var life := _life_of(a.species)
 	var kind := eco.kind_of(a)
 	if kind.get("in", "") == "canopy" and life == Life.GROUND and web.species[a.species].group in ["mammal", "reptile"]: life = Life.PERCH
@@ -164,6 +201,7 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
 				if h < -0.6 or h > 1.2: return null
 			elif h < 0.05: return null
 			p.y = maxf(h, 0.0)
+	if unseen and _in_view(p, clampf(1.8 * pow(kind.kg / 12.0, 0.333), 0.05, 4.0)): return null
 	eco.hold(a.id)
 	var n := Actor.new()
 	enter(n, eco, a, p, life)
@@ -244,6 +282,8 @@ func _live(n: Actor, dt: float) -> void:
 	else: n.sig = 0.0
 	n.brain.hunger = 1.0 - n.a.energy
 	n.brain.body.hunter = n.hunting
+	_together(n)
+	if n.life == Life.GROUND: _go_for(n, dt)
 	var act := n.brain.step(dt, n.sig, to, dist)
 	if n.feeding > 0.0:
 		n.feeding -= dt
@@ -257,6 +297,76 @@ func _live(n: Actor, dt: float) -> void:
 	if n.hunting and n.brain.state == AnimalBrain.CHARGE and n.cool <= 0.0: _try_catch(n, dist)
 	_graze(n, dt)
 	_place(n, dt)
+
+## A herd keeps together, and the fear of one is the fear of all.
+func _together(n: Actor) -> void:
+	if n.lead == null: return
+	if n.lead not in actors:          # another one goes first now
+		var old := n.lead
+		var next: Actor = null
+		for o: Actor in actors:
+			if o.lead != old: continue
+			if next == null: next = o; o.lead = null
+			else: o.lead = next
+		return
+	var off := n.lead.pos - n.pos
+	var d := off.length()
+	if d < 22.0 and n.lead.brain.state == AnimalBrain.FLEE and n.brain.state != AnimalBrain.FLEE and n.brain.alarm < 0.85:
+		n.brain.alarm = 0.9
+		n.brain._start_flee(Vector2(-n.lead.vel.x, -n.lead.vel.z).normalized())
+	elif d < 22.0 and n.brain.state == AnimalBrain.FLEE and n.brain.alarm > 0.8 and n.lead.brain.state in [AnimalBrain.CALM, AnimalBrain.ALERT]:
+		n.lead.brain.alarm = 0.9
+		n.lead.brain._start_flee(Vector2(-n.vel.x, -n.vel.z).normalized())
+	if n.brain.state != AnimalBrain.CALM: return
+	var room := 1.2 + n.body.length * 3.0
+	if n.life in [Life.GROUND, Life.SWIM]:
+		if d > room and d < 60.0:
+			n.brain._dir = Vector2(off.x, off.z).normalized()
+			n.brain._moving = true
+			n.brain._timer = 0.5
+			n.spot = Vector3.INF
+		elif n.life == Life.SWIM: n.brain._dir = n.brain._dir.slerp(Vector2(-sin(n.lead.yaw), -cos(n.lead.yaw)), 0.04)     # a school turns as one
+
+## A calm animal does not only wander: it goes to drink, or to what falls from the trees.
+func _go_for(n: Actor, dt: float) -> void:
+	if n.brain.state != AnimalBrain.CALM:
+		n.spot = Vector3.INF
+		return
+	if n.feeding > 0.0: return
+	if n.spot == Vector3.INF:
+		n.idle -= dt
+		if n.idle > 0.0: return
+		n.idle = _rng.randf_range(9.0, 26.0)
+		n.deed = ""
+		if n.lead != null: return
+		if _rng.randf() < 0.5:
+			for i in 24:
+				var q := n.pos + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (3.0 + i * 1.4)
+				if world.ground(q) < -0.05: n.spot = q; n.deed = "drink"; break
+		if n.spot == Vector3.INF and web.eats(n.a.species).any(func(l: Dictionary) -> bool: return l.food in ["fruit", "treefruit", "flowers", "leaves"]):
+			var trees := world.trees_near(n.pos, 24.0)
+			if not trees.is_empty():
+				n.spot = trees[_rng.randi() % trees.size()].at + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3))
+				n.deed = "fruit"
+		n.idle = 30.0
+		return
+	n.idle -= dt
+	var to := n.spot - n.pos
+	to.y = 0.0
+	var ahead := n.pos + to.normalized() * (n.body.length * 0.5 + 0.35)
+	if (n.deed == "drink" and world.ground(ahead) < 0.06) or (n.deed == "fruit" and to.length() < 1.6 + n.body.length):
+		n.spot = Vector3.INF
+		n.feeding = _rng.randf_range(5.0, 11.0)
+		n.yaw = lerp_angle(n.yaw, atan2(-to.x, -to.z), 0.6)
+		if n.deed == "fruit" and n.a.energy < 0.92:
+			for l: Dictionary in web.eats(n.a.species): if l.food in ["fruit", "treefruit", "flowers", "leaves"] and n.eco.pools.has(l.food) and n.eco.eat_pool(n.id, l.food): break
+		return
+	if n.idle <= 0.0:                # it cannot get there
+		n.spot = Vector3.INF
+		return
+	n.brain._dir = Vector2(to.x, to.z).normalized()
+	n.brain._moving = true
+	n.brain._timer = 0.4
 
 func _where(o: Variant) -> Variant:
 	if o == null: return null

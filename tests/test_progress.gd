@@ -56,6 +56,15 @@ func run(t) -> void:
 	v.quests = [{"id": "insects", "count": 0.0, "seen": [], "done": false}]
 	for i in 9: v.note("ate", {"group": "ants", "class": "invertebrate"})
 	t.check(v.quests[0].count == 1.0, "nine ants are one kind of food")
+	# a kill at the water in the dark counts for whichever of the two you still need
+	var k := Progress.new(1); k.begin("ocelot"); k.growth = 1.0
+	k.quests = [{"id": "places", "count": 0.0, "seen": [], "done": false}]
+	k.note("kill", {"place": ["dark", "water"]}); k.note("kill", {"place": ["dark"]})
+	t.check(k.quests[0].count == 1.0, "the same place twice counts once")
+	k.note("kill", {"place": ["dark", "water"]})
+	t.check(k.quests[0].seen == ["dark", "water"], "a second one at the water counts as the water")
+	k.note("kill", {"place": ["land"]})
+	t.check(k.quests[0].done, "and one on land by day finishes it")
 	# a bite breaks a clean run of escapes
 	var e := Progress.new(1); e.begin("tapeti"); e.growth = 1.0
 	e.quests = [{"id": "chases", "count": 0.0, "seen": [], "done": false}]

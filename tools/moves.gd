@@ -4,7 +4,7 @@ extends SceneTree
 func _init() -> void: _run.call_deferred()
 
 func _run() -> void:
-	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0}
+	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0, "ill": 0.0}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -51,6 +51,9 @@ func _run() -> void:
 	if a.pitch < 90.0: p.pitch = a.pitch
 	p.show_mouth = a.mouth
 	for i in 4: g.step(0.0001 if a.mouth == 0.0 else 0.05)
+	if a.ill > 0.0:           # everything wrong at once, to see the warnings
+		m.hud.dot = true
+		p.poison = 0.1; p.bleeding = 0.1; p.water = 0.2; p.animal().health = 0.28; p.stamina.value = 0.4
 	match a.do:
 		"eat": p.eat()
 		"walk", "run":

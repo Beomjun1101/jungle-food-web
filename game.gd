@@ -207,6 +207,7 @@ func skip_to(hour: float) -> void:
 	var ahead := fposmod(hour - cycle.hour, 24.0)
 	cycle.hour = fposmod(hour, 24.0)
 	forest.hour += ahead
+	if progress != null: progress.skipped()
 	for r: Ecosystem in forest.regions.values(): r.hour += ahead
 
 func set_quality(q: int) -> void:

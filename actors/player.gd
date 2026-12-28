@@ -6,6 +6,7 @@ extends Node3D
 signal said(text: String, seconds: float)
 signal struck(what: String, n: Wildlife.Actor)      ## "miss", "hit" or "kill"; n is null for a miss
 signal wounded
+signal refused(skill: int)          ## you asked for skill 1 or 2 too soon, or without the strength for it
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const FRONT := 0.95                ## how far from the middle of your view you can still strike, in radians
@@ -28,7 +29,9 @@ var water := 1.0                  ## thirst; for a frog, how wet its skin is
 var swimming := false
 var cool := 0.0
 var rest_special := 0.0           ## seconds until skill 2 is ready again
+var rest_full := 1.0              ## and how long that was at first
 var frenzy := 0.0
+var frenzy_full := 7.5
 var frozen := false
 var bleeding := 0.0               ## health you will still lose from open wounds
 var poison := 0.0                 ## and from poison in your body
@@ -183,10 +186,13 @@ func target(reach: float, filter := Callable()) -> Wildlife.Actor:
 
 ## Skill 1, on the mouse button.
 func attack() -> void:
-	if _leap >= 0.0 or cool > 0.0: return
+	if _leap >= 0.0 or cool > 0.0:
+		refused.emit(1)
+		return
 	_let_go()
 	if swimming and r.attack in ["pounce", "zigzag"] and r.swim < 1.5: return   # jaguars do hunt in water
 	if not stamina.spend(r.leap_cost):
+		refused.emit(1)
 		said.emit("Too tired. Rest a moment.", 2.0)
 		return
 	_leap = 0.0
@@ -229,10 +235,12 @@ func special() -> void:
 		"frenzy":
 			var blood := not _blood(26.0).is_empty()
 			if not blood:
+				refused.emit(2)
 				said.emit("There is no blood in the water.", 2.0)
 				return
 			if not _ready_for(0.1, 30.0): return
 			frenzy = lerpf(5.0, 10.0, growth())
+			frenzy_full = frenzy
 			said.emit("Frenzy!", 1.5)
 		"roll":
 			var n := target(body.length * 1.05)
@@ -272,12 +280,15 @@ func _scare(n: Wildlife.Actor) -> void:
 
 func _ready_for(cost: float, wait: float) -> bool:
 	if rest_special > 0.0:
+		refused.emit(2)
 		said.emit("Not yet. %d seconds more." % ceili(rest_special), 1.5)
 		return false
 	if not stamina.spend(cost):
+		refused.emit(2)
 		said.emit("Too tired. Rest a moment.", 2.0)
 		return false
 	rest_special = wait
+	rest_full = wait
 	return true
 
 func _strike(n: Wildlife.Actor, held := false) -> void:
@@ -346,7 +357,7 @@ func _nip(n: Wildlife.Actor) -> void:
 func _killed(n: Wildlife.Actor, unseen: bool) -> void:
 	var wet := _water_near(n.pos, 3.0)
 	var dark := game.cycle.darkness() > 0.4
-	game.progress.note("kill", {"kind": n.a.kind, "group": n.a.species, "unseen": unseen, "place": "dark" if dark else ("water" if wet else "land"),
+	game.progress.note("kill", {"kind": n.a.kind, "group": n.a.species, "unseen": unseen, "place": (["dark"] if dark else []) + (["water"] if wet else ([] if dark else ["land"])),
 		"shore": wet and game.web.species[n.a.species].group in ["mammal", "bird", "reptile"] and n.life != Wildlife.Life.SWIM})
 
 ## Tells your growth and quests what you just ate. had: how full you were before.

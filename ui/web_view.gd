@@ -39,9 +39,7 @@ func setup(w: FoodWeb, e: Ecosystem, player_species: String) -> void:
 	you = player_species
 	selected = player_species
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var f := SystemFont.new()
-	f.font_names = ["Avenir Next", "Helvetica Neue", "Noto Sans", "DejaVu Sans"]
-	_font = f
+	_font = load(Hud.FONT)
 	_layout()
 
 ## Each species sits at the height of its food level; sideways it drifts toward what it is
