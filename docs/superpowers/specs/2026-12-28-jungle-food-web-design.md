@@ -31,6 +31,10 @@ A hard, realistic, first-person 3D survival game. Every player is an animal insi
 - Difficulty that feels random
 - Cartoon-looking animals
 
+### What matters most (your words, 2026-12-28)
+"The most important thing is the biologic system and showing our perfect food webs." Motion and graphics are important too, and come second.
+So: when time or speed forces a choice, correct biology wins, and the player must always be able to **see** the web and their place in it.
+
 ## 2. Limits
 - **Money:** only free tools and assets whose licence allows use in a game. A credits file lists every source.
 - **Mac:** Apple Silicon. Aim for 60 fps on a mid-range Mac and 30 fps on a base M1 at Low. Low, Medium and High graphics settings. **[my call]**
@@ -146,9 +150,9 @@ One difficulty: hard. There is a short tutorial of about 5 minutes, then no hint
 ## 10. Order of building
 Each stage ends with something you can play. We do not start the next until you are happy.
 
-1. **Look test:** 100 m x 100 m of jungle. You are an ocelot; NPC tapetis graze and flee. Walk, stalk, pounce. Day, night and fog. *Question: does it look and feel real enough?*
+1. **Living food web:** the full ecosystem runs from day one: plants, fungi, insects, fish, prey, predators, scavengers and decay, with real diets. You are an ocelot in 100 m x 100 m of it, by day, night and fog. A food web screen shows every species, who eats whom, live numbers, today's real energy flow, and your own place. *Question: is the biology right, can you see the web, and does the jungle feel real?*
 2. **Survival core:** senses, hunger, wounds, eating, death. Ocelot and tapeti both playable, solo.
-3. **Food web:** all 6 animals, NPC balance, full map.
+3. **All 6 animals playable**, full map.
 4. **Status:** growth, quests, choosing species, saving, tutorial.
 5. **Online:** connection test, friend rooms, then public rooms.
 6. **Polish:** performance, sound, difficulty, downloadable Mac app.
