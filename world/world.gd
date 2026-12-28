@@ -89,11 +89,17 @@ func focus(p: Vector3, wait := false) -> void:
 	need.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for n: Array in need:
 		if _busy.size() >= 6 and not wait: break
-		_busy[n[1]] = true
+		_busy[n[1]] = -1
 		var here := _places(n[1])
 		if wait: _job(n[1], n[2], n[0] <= 4, here)
-		else: WorkerThreadPool.add_task(_job.bind(n[1], n[2], n[0] <= 4, here))
+		else: _busy[n[1]] = WorkerThreadPool.add_task(_job.bind(n[1], n[2], n[0] <= 4, here))
 	_finish(1000 if wait else 1)
+
+## Background jobs still read the land and the plants, so nothing may be freed before they end.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for task: int in _busy.values():
+			if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
 
 func ready_around(p: Vector3) -> bool:
 	return _chunks.has(Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK)))
@@ -292,6 +298,8 @@ func _finish(limit: int) -> void:
 		_build(out)
 
 func _build(out: Dictionary) -> void:
+	var task: int = _busy.get(out.k, -1)
+	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
 	_busy.erase(out.k)
 	var node := Node3D.new()
 	node.position = Vector3(out.k.x * CHUNK - origin.x * SHIFT, 0, out.k.y * CHUNK - origin.y * SHIFT)

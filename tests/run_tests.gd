@@ -11,7 +11,7 @@ func check(ok: bool, what: String) -> void:
 
 func _init() -> void:
 	var suites := OS.get_cmdline_user_args()
-	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "bodies", "world", "experiments"]
+	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "bodies", "world", "play", "experiments"]
 	for suite in suites:
 		var path := "res://tests/test_%s.gd" % suite
 		if not FileAccess.file_exists(path): continue
