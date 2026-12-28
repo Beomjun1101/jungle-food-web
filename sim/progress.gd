@@ -1,0 +1,157 @@
+class_name Progress
+extends RefCounted
+## One player's climb through the web. Knows no pictures and no world: the game tells it what
+## happened, so the same rules can run on the host of an online room.
+
+signal news(text: String)
+
+const DRAWN := 3
+const RATE := [0.0, 0.62, 0.62, 0.34, 0.26]   ## growth for a day's food, by rank
+const NIGHT_HOURS := 10.0
+
+var role := ""
+var growth := 0.0
+var quests: Array = []          ## {id, count, seen, done}
+var foods: Array = []           ## groups eaten lately, newest last
+var best := 0
+var legends := 0
+var practice := false           ## trying an animal: nothing is won or lost
+var _dark := 0.0
+var _hours := 0.0
+var _rng := RandomNumberGenerator.new()
+
+func _init(luck := -1) -> void:
+	if luck >= 0: _rng.seed = luck
+	else: _rng.randomize()
+
+func rank() -> int: return Roles.ALL[role].rank if role != "" else 0
+
+func begin(r: String) -> void:
+	role = r
+	growth = 0.0
+	quests = []
+	foods = []
+	_dark = 0.0
+	_hours = 0.0
+	if not practice: best = maxi(best, rank())
+
+## growing -> quests -> ready to rise (or a legend)
+func stage() -> String:
+	if growth < 1.0: return "growing"
+	for q: Dictionary in quests: if not q.done: return "quests"
+	if quests.is_empty(): return "quests"
+	return "legend" if rank() == 4 else "ready"
+
+## Animals you may become now.
+func options() -> Array:
+	match stage():
+		"ready": return Roles.of_rank(rank() + 1)
+		"legend": return Roles.of_rank(1)
+	return []
+
+func rise(r: String) -> void:
+	if r not in options(): return
+	if stage() == "legend": legends += 1
+	begin(r)
+
+## You lose one rank. Returns the animals you may live as next.
+func died() -> Array: return Roles.of_rank(maxi(1, rank() - 1))
+
+## data: group, kind, class, pref, share (part of a day's food) and what made this meal special.
+func ate(data: Dictionary) -> void:
+	if role == "": return
+	if growth < 1.0 and not practice:
+		var again := foods.count(data.group)
+		growth = minf(1.0, growth + minf(data.share, 0.6) * RATE[rank()] * lerpf(0.55, 1.0, clampf(data.pref, 0.0, 1.0)) / (1.0 + 0.45 * again))
+		foods.append(data.group)
+		if foods.size() > 6: foods.pop_front()
+		if growth >= 1.0: open_quests()
+	note("ate", data)
+
+func open_quests() -> void:
+	var pool: Array = Roles.ALL[role].quests.duplicate()
+	if rank() < 4:
+		while pool.size() > DRAWN: pool.remove_at(_rng.randi() % pool.size())
+	quests = pool.map(func(q: Dictionary) -> Dictionary: return {"id": q.id, "count": 0.0, "seen": [], "done": false})
+	news.emit("You are fully grown. Quests are open: press J.")
+
+func quest(id: String) -> Dictionary:
+	for q: Dictionary in Roles.ALL[role].quests: if q.id == id: return q
+	return {}
+
+func active(id: String) -> bool:
+	for q: Dictionary in quests: if q.id == id and not q.done: return true
+	return false
+
+func note(event: String, data: Dictionary) -> void:
+	if role == "" or growth < 1.0: return
+	var were := stage()
+	for q: Dictionary in quests:
+		if q.done: continue
+		var d := quest(q.id)
+		if d.get("breaks", "") == event:
+			q.count = 0.0
+			continue
+		if d.on != event: continue
+		var fits := true
+		for k: String in d.get("need", {}): if data.get(k) != d.need[k]: fits = false
+		if not fits: continue
+		var before := int(q.count)
+		if d.has("distinct"):
+			var x := str(data.get(d.distinct, ""))
+			if x == "" or x in q.seen: continue
+			q.seen.append(x)
+			q.count = float(q.seen.size())
+		else: q.count += float(data.get("amount", 1.0))
+		if q.count >= d.goal:
+			q.count = float(d.goal)
+			q.done = true
+			news.emit("Quest done: %s." % d.text)
+		elif int(q.count) > before and not d.has("unit"): news.emit(line(q))
+	if were == "quests" and stage() != "quests":
+		news.emit("You are a legend of this forest. Press J." if rank() == 4 else "You are ready to rise. Press J.")
+
+func line(q: Dictionary) -> String:
+	var d := quest(q.id)
+	return d.text if d.goal == 1 else "%s: %d of %d%s" % [d.text, int(q.count), d.goal, " " + d.unit if d.has("unit") else ""]
+
+## Time you really lived through. Skipping hours in the menu does not count.
+func tick(hours: float, dark: bool) -> void:
+	if role == "" or growth < 1.0: return
+	if dark:
+		var was := _dark
+		_dark += hours
+		if was < NIGHT_HOURS and _dark >= NIGHT_HOURS: note("night", {})
+	else: _dark = 0.0
+	_hours += hours
+	while _hours >= 24.0:
+		_hours -= 24.0
+		note("day", {})
+
+func to_dict() -> Dictionary:
+	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "foods": foods.duplicate(), "best": best, "legends": legends, "dark": _dark, "hours": _hours}
+
+static func _num(v: Variant, high: float) -> float:
+	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
+
+## Reads a save. Anything damaged is left out.
+func load_dict(d: Dictionary) -> void:
+	best = int(_num(d.get("best"), 4))
+	legends = int(_num(d.get("legends"), 9999))
+	var r: Variant = d.get("role")
+	if not (r is String and Roles.ALL.has(r)): return
+	role = r
+	best = maxi(best, rank())
+	growth = _num(d.get("growth"), 1.0)
+	_dark = _num(d.get("dark"), 24.0)
+	_hours = _num(d.get("hours"), 24.0)
+	if d.get("foods") is Array: foods = d.foods.filter(func(x: Variant) -> bool: return x is String).slice(-6)
+	if d.get("quests") is Array:
+		for q: Variant in d.quests:
+			if not (q is Dictionary and q.get("id") is String): continue
+			var t := quest(q.id)
+			if t.is_empty() or quests.any(func(o: Dictionary) -> bool: return o.id == q.id): continue
+			var seen: Array = q.seen.filter(func(x: Variant) -> bool: return x is String) if q.get("seen") is Array else []
+			var c := _num(q.get("count"), t.goal)
+			quests.append({"id": q.id, "count": c, "seen": seen, "done": c >= t.goal})
+	if growth >= 1.0 and quests.is_empty(): open_quests()
