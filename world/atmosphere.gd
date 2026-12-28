@@ -139,6 +139,11 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 		env.volumetric_fog_density = 0.02
 		env.ambient_light_color = Color(0.58, 0.66, 0.50)
 	env.fog_sky_affect = 0.0
+	# far trees fade into the mist, so the low sky behind them must be of the same mist
+	var haze := (env.fog_light_color.srgb_to_linear() * env.fog_light_energy).linear_to_srgb()
+	haze.a = smoothstep(0.0, 0.02, env.fog_density) * lerpf(0.95, 0.45, day * (1.0 - 0.6 * rain)) if fog_on else 0.0
+	_sky.set_shader_parameter("haze", haze)
+	_sky.set_shader_parameter("thickness", smoothstep(0.012, 0.04, env.fog_density) if fog_on else 0.0)
 	_sky.set_shader_parameter("under", 1.0 if under else 0.0)
 	if under: _sky.set_shader_parameter("river", Color(env.fog_light_color * env.fog_light_energy, 1.0))
 

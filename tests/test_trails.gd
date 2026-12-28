@@ -62,6 +62,28 @@ func run(t) -> void:
 	n.pos += Vector3(60, 0, 0)
 	n.vel = Vector3(4, 0, 0)
 	t.check(Soundscape.step_level(n, g.player) <= -60.0, "steps far away are not heard")
+	# bites, misses and meals are heard
+	var s := Soundscape.new()
+	g.add_child(s)
+	s.setup(g)
+	n = g.wildlife.actors[0]
+	g.player.struck.emit("miss", null)
+	t.check(s.heard == "snap", "teeth that close on air are heard (%s)" % s.heard)
+	g.player.struck.emit("hit", n)
+	t.check(s.heard == "bite", "a bite is heard (%s)" % s.heard)
+	s.heard = ""
+	g.wildlife.happened.emit("attacked", {"by": n, "force": 0.0})
+	t.check(s.heard == "bitten", "you hear it when you are bitten (%s)" % s.heard)
+	g.player._feed = 2.0
+	g.player._sip = false
+	s.step(0.05)
+	t.check(s.heard == "eat", "eating is heard (%s)" % s.heard)
+	g.player._feed = 0.0
+	s.step(0.05)
+	g.player._feed = 1.8
+	g.player._sip = true
+	s.step(0.05)
+	t.check(s.heard == "drink", "drinking is heard (%s)" % s.heard)
 	g.free()
 
 func _put(sp: String, d: float) -> Wildlife.Actor:

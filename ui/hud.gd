@@ -44,6 +44,7 @@ func setup(g: Game, f: Font) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
 
 var lessons: Lessons
+var _lesson_box := Rect2()
 var _box := Rect2()                ## where your animal and its quests stand
 var _look_wait := 0.0
 var _prey: Wildlife.Actor
@@ -185,11 +186,12 @@ func _draw() -> void:
 		var w := 330.0
 		var x := size.x - w - 30.0
 		var lines := font.get_multiline_string_size(_card.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14).y
-		draw_rect(Rect2(x, 30, w, 78 + lines), Color(0.035, 0.055, 0.045, 0.78 * a))
-		draw_rect(Rect2(x, 30, 3, 78 + lines), Color(WebView.COLORS[game.web.species[_card.group].group], a))
-		_plain(Vector2(x + 18, 60), _card.name, 19, Color(INK, a))
-		_plain(Vector2(x + 18, 80), _card.sci, 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
-		draw_multiline_string(font, Vector2(x + 18, 102), _card.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
+		var top := 30.0 if not _lesson_box.intersects(Rect2(x - 8, 30, w, 78 + lines)) else _lesson_box.end.y + 10.0
+		draw_rect(Rect2(x, top, w, 78 + lines), Color(0.035, 0.055, 0.045, 0.78 * a))
+		draw_rect(Rect2(x, top, 3, 78 + lines), Color(WebView.COLORS[game.web.species[_card.group].group], a))
+		_plain(Vector2(x + 18, top + 30), _card.name, 19, Color(INK, a))
+		_plain(Vector2(x + 18, top + 50), _card.sci, 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
+		draw_multiline_string(font, Vector2(x + 18, top + 72), _card.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
 
 ## Middle of the view: an aiming dot if wanted, what your strike did, and whether your prey knows.
 func _draw_middle() -> void:
@@ -248,6 +250,7 @@ func _draw_needs(v: Array) -> void:
 
 ## One lesson at a time, high in the middle, on a dark plate so it can be read before bright leaves.
 func _draw_lesson() -> void:
+	_lesson_box = Rect2()
 	if lessons == null or lessons.over or lessons.quiet or waiting: return
 	var s := lessons.current()
 	if s.is_empty(): return
@@ -262,7 +265,8 @@ func _draw_lesson() -> void:
 	if at.x < _box.end.x + 12.0:         # never over the quests: beside them, or below
 		if _box.end.x + 24.0 + wide < size.x: at.x = _box.end.x + 12.0
 		else: at.y = _box.end.y + 12.0
-	draw_rect(Rect2(at, Vector2(wide, tall)), Color(0.035, 0.055, 0.045, 0.82))
+	_lesson_box = Rect2(at, Vector2(wide, tall))
+	draw_rect(_lesson_box, Color(0.035, 0.055, 0.045, 0.82))
 	draw_rect(Rect2(at + Vector2(0, tall - 3), Vector2(wide * (1.0 if lessons.ticked() else lessons.part), 3)), GREEN)
 	var x := at.x + (wide - w - key) * 0.5
 	if key > 0.0:
@@ -272,7 +276,7 @@ func _draw_lesson() -> void:
 	_plain(Vector2(x + key, at.y + 32), s.text, 20, GREEN if lessons.ticked() else INK)
 	if s.more != "": _plain(Vector2(at.x + (wide - more) * 0.5, at.y + 57), s.more, 15, Color(INK, 0.75))
 	var hint := "X skips the lessons"
-	_plain(Vector2((size.x - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) * 0.5, at.y + tall - 11), hint, 12, Color(INK, 0.5))
+	_plain(Vector2(at.x + (wide - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) * 0.5, at.y + tall - 11), hint, 12, Color(INK, 0.5))
 
 ## Something dark behind a sign, so it can be read in front of bright leaves.
 func _dim(at: Vector2, r: float, a: float) -> void: draw_circle(at, r + 1.0, Color(0.02, 0.035, 0.03, 0.5 * a), true, -1.0, true)

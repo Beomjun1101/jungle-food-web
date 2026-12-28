@@ -52,8 +52,9 @@ void fragment() {
 	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(bn, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, close * 0.8);
 	NORMAL_MAP_DEPTH = 1.3;
 	// wet soil shines in air; under water nothing does
-	ROUGHNESS = mix(mix(mix(0.9, 0.62, wetness), 0.28, wet), 0.9, sunk);
-	SPECULAR = mix(0.5, 0.02, sunk);
+	// a low sun may not turn every crumb into a mirror: rough, and weaker the flatter you look
+	ROUGHNESS = mix(mix(mix(0.95, 0.78, wetness), 0.55, wet), 0.95, sunk);
+	SPECULAR = mix(0.30, 0.02, sunk) * mix(0.25, 1.0, smoothstep(0.0, 0.5, dot(normalize(NORMAL), VIEW)));
 	if (sunk > 0.0) {      // light bent by the waves dances over the river bed
 		float g1 = texture(grain, wp.xz * 0.16 + vec2(TIME * 0.011, TIME * 0.007)).r;
 		float g2 = texture(grain, wp.zx * 0.19 - vec2(TIME * 0.009, -TIME * 0.012)).r;

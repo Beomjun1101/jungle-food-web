@@ -4,7 +4,7 @@ Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a co
 80 feeding groups that hold 391 real species, in an endless forest that never repeats.
 
 
-**Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 45 MB the first time).
+**Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB the first time).
 The browser version has simpler light and lighter models. The Mac app looks better.
 
 ## Rising in status
@@ -25,6 +25,17 @@ The browser version has simpler light and lighter models. The Mac app looks bett
 | Ocelot | Pounce | Silent stalk (C) | Night eyes |
 | Spectacled caiman | Ambush lunge | Death roll (Q) | Feeling ripples |
 | Jaguar | Skull bite | Roar (Q) | Scent trails |
+
+A day lasts 24 minutes and never stops. Animals wake, hunt and sleep at their real hours, rain and mist come and go,
+and each of the six animals sees, hears or smells the forest in its own way.
+
+The first minutes of a new animal teach it by doing. X skips the lessons; **Settings > Show the first lessons again** repeats them.
+
+## Your saved life
+
+Your life is saved every half minute, when you pause and when you close the game: animal, growth, quests, wounds, hunger,
+place, hour, weather and the forest around you. Lives saved by older versions still open. A damaged file never stops the
+game: the copy before it is used. In a browser the life belongs to that browser on that computer.
 
 ## Open the game on a Mac
 
@@ -48,7 +59,8 @@ You can change it later: press Esc and choose Picture, Mist or **Check speed aga
 | E | Eat what is near you, or drink |
 | J | Status and quests |
 | Tab | The food web around you |
-| G | Field guide: the species you have met |
+| G | Field guide: all 391 species, and which you have met |
+| X | Skip the lessons of the first minutes |
 | Esc | Pause and settings |
 
 ## Open the project in Godot
@@ -61,4 +73,13 @@ Use Godot 4.8 or newer. Import `project.godot`, then press F5.
 - `data/*.json`, `assets/animals`, `assets/sounds` and `icon.png` are made by the scripts in `tools/`.
 - `sim/roles.gd` holds the six playable animals and their quests; `sim/progress.gd` the rules of rising.
 - `tests/climb.gd` lets a simple robot live as one animal and says how fast it grows and what hurts it.
-- `tests/all.sh <path to godot>` runs every test.
+- `tests/all.sh <path to godot>` runs every test (about 5 minutes) and ends with ALL GOOD.
+  `<godot> --headless --path . -s tests/run_tests.gd -- hits saves` runs only the named suites.
+- `tools/measure.gd` measures the cost of a picture at one fixed place: `-- q=0|1|2 role= hour= "sky=heavy rain"`.
+- `tools/day.gd`, `tools/look.gd`, `tools/moves.gd` and `tools/web_shot.gd` make the pictures used to check the game.
+
+### Builds
+
+- Browser: `tools/web/build.sh <path to godot>` makes `build/web`. Put that folder on any web host; it needs no special
+  headers. Every version has its own file names, so a browser never mixes two versions.
+- Mac: `<godot> --headless --path . --export-release macOS build/JungleFoodWeb.zip`

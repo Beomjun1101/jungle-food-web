@@ -18,6 +18,8 @@ var _sounds: Dictionary = {}
 var _pool: Array = []
 var _own := AudioStreamPlayer.new()
 var _heart := AudioStreamPlayer.new()
+var _jaws := AudioStreamPlayer.new()     ## chewing and drinking: ends with the mouthful
+var heard := ""                 ## the last thing your own mouth did
 var _wait := 2.0
 var _far := 4.0
 var _stride := 0.0
@@ -54,6 +56,9 @@ func setup(g: Game) -> void:
 	add_child(_own)
 	add_child(_heart)
 	add_child(_storm)
+	add_child(_jaws)
+	g.player.struck.connect(_teeth)
+	g.wildlife.happened.connect(func(what: String, d: Dictionary) -> void: if what == "attacked": _bitten(d))
 	g.made_sound.connect(func(n: String) -> void: own(n, -1.0))
 
 func _clip(n: String) -> AudioStream:
@@ -80,6 +85,39 @@ func own(n: String, db := -6.0, pitch := 1.0) -> void:
 	_own.volume_db = db
 	_own.pitch_scale = pitch * _rng.randf_range(0.92, 1.08)
 	_own.play()
+
+## Teeth on flesh, or on nothing. What you catch cries out, if it has a voice.
+func _teeth(what: String, n: Wildlife.Actor) -> void:
+	if game.player.role == "frog": return       # its tongue has its own sound
+	var small := clampf(1.25 - 0.12 * log(maxf(game.player.animal().get("mass", game.web.species[game.player.role].mass_kg), 0.05)), 0.7, 1.6)
+	if what == "miss" or n == null:
+		heard = "snap"
+		own("bite", -19.0, small * 1.35)
+		return
+	heard = "bite"
+	own("bite", -5.0 if what == "hit" else -2.0, small * (1.0 if what == "hit" else 0.82))
+	if VOICES.has(n.a.species) and n.life != Wildlife.Life.SWIM:
+		voice(VOICES[n.a.species], n.pos, clampf(1.25 * pow(float(game.web.species[n.a.species].mass_kg) / n.kind.kg, 0.22), 0.7, 2.0), -3.0 if what == "hit" else -7.0)
+
+func _bitten(d: Dictionary) -> void:
+	heard = "bitten"
+	own("bite", -1.0, 0.8)
+	var n: Wildlife.Actor = d.by
+	if n != null and VOICES.has(n.a.species): voice(VOICES[n.a.species], n.pos, 0.9, 0.0)
+
+## Chewing and lapping last as long as the mouthful does.
+func _mouthful() -> void:
+	var p := game.player
+	var busy := p._feed > 0.0 and p.role != "frog"
+	if busy and not _was_fed:
+		heard = "drink" if p._sip else "eat"
+		_jaws.stream = _clip("stream" if p._sip else "eat")
+		_jaws.volume_db = -9.0 if p._sip else -8.0
+		_jaws.pitch_scale = _rng.randf_range(1.5, 1.7) if p._sip else clampf(1.3 - 0.10 * log(maxf(game.web.species[p.role].mass_kg, 0.05)), 0.75, 1.5)
+		_jaws.play(0.0 if not p._sip else _rng.randf() * 4.0)
+	elif not busy and _was_fed: _jaws.stop()
+	_was_fed = busy
+var _was_fed := false
 
 ## How loud the feet of an animal near you are, in dB. Heavy and fast is loud; a stalking cat is not.
 static func step_level(n: Wildlife.Actor, p: Player) -> float:
@@ -162,6 +200,7 @@ func step(dt: float) -> void:
 		for f: Array in FAR: if hour >= f[0] and hour < f[1]: list = f[2]
 		var a := _rng.randf() * TAU
 		voice(list[_rng.randi() % list.size()], p.pos + Vector3(cos(a), 0.15, sin(a)) * _rng.randf_range(55.0, 110.0), 1.0, 2.0, 14.0)
+	_mouthful()
 	if not p.is_fish(): _feet(dt)
 	# your own feet: quiet when you stalk
 	var v := Vector2(p.vel.x, p.vel.z).length()

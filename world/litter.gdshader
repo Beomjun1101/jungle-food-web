@@ -23,7 +23,7 @@ void fragment() {
 	col = mix(col, tint * 1.7, rib * 0.7 + vein * 0.35);
 	if (rot < 0.24 && fine < 0.5 && side < 0.8 && fract(own * 1.7) < 0.3) discard;   // a few are half eaten
 	ALBEDO = col * mix(1.0, 0.7, wetness);
-	ROUGHNESS = mix(0.8, 0.35, wetness);
+	ROUGHNESS = mix(0.85, 0.52, wetness);
 	NORMAL_MAP = vec3(0.5 + (fine - 0.5) * 0.5, 0.5 + vein * 0.25 - rib * 0.2, 1.0);
 	BACKLIGHT = tint * 0.35;
 	EMISSION = col * canopy_light.rgb * 0.12;

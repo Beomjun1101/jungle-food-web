@@ -6,6 +6,8 @@ uniform float cloud = 0.4;
 uniform float glow = 0.0;       // the band of light where the sun is just below the edge
 uniform vec3 river : source_color = vec3(0.0);   // the colour of the water, for eyes under it
 uniform float under = 0.0;
+uniform vec4 haze : source_color = vec4(0.0);       // the colour of the mist between the trees, and how much of it hides the low sky
+uniform float thickness = 0.0;    // thick mist hides the sky higher up
 uniform vec2 drift = vec2(0.4, 0.1);
 float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -40,6 +42,7 @@ void sky() {
 	float wall = 0.030 + 0.020 * noise(vec2(turn * 9.0, 1.0)) + 0.012 * noise(vec2(turn * 41.0, 5.0)) + 0.005 * noise(vec2(turn * 160.0, 9.0));
 	vec3 trees = mix(vec3(dot(low, vec3(0.3, 0.5, 0.2))) * vec3(0.30, 0.40, 0.30), low, 0.42);
 	c = mix(c, trees, smoothstep(wall + 0.004, wall - 0.002, EYEDIR.y));
+	c = mix(c, haze.rgb, haze.a * exp(-y * mix(4.5, 0.9, thickness)));
 	// under water: light comes from above and is lost below
 	if (under > 0.5) c = river * mix(1.0, EYEDIR.y > 0.0 ? 1.7 : 0.30, pow(abs(EYEDIR.y), 0.8));
 	COLOR = c;
