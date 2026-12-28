@@ -40,10 +40,10 @@ func dress(a: Dictionary) -> void:
 	body = AnimalBody.make(a.kind, a)
 	add_child(body)
 	# your own head would block your eyes
-	body.skeleton.set_bone_pose_scale(body._i.head, Vector3.ONE * 0.01)
+	body.wear()
 	if camera.get_parent() == null:
 		add_child(camera)
-		camera.fov = 78
+		camera.fov = 64
 		camera.near = 0.02
 		camera.far = 420
 		camera.current = true
@@ -198,7 +198,7 @@ func _draw_body(dt: float, arc: float) -> void:
 	var eye := EYE * lerpf(1.0, 0.66, crouched) - body.feed * 0.20
 	camera.position = pos + Vector3(0, eye + sin(_bob) * 0.007 * minf(v, 5.0), 0) + shake
 	camera.rotation = Vector3(pitch - body.feed * 0.5, yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06)
-	camera.fov = lerpf(camera.fov, 78.0 + (9.0 if v > 5.0 else 0.0), minf(1.0, dt * 5.0))
+	camera.fov = lerpf(camera.fov, 64.0 + (9.0 if v > 5.0 else 0.0), minf(1.0, dt * 5.0))
 
 func cover() -> float:
 	return clampf(crouched * 0.75 + (0.15 if game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z)) < 0.2 else 0.0), 0.0, 0.9)

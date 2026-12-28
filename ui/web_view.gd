@@ -9,6 +9,13 @@ const COLORS := {
 }
 const NAMES := {"plant": "Plants", "dead": "Dead matter", "decomposer": "Fungi", "invertebrate": "Insects and other small life", "fish": "Fish",
 	"amphibian": "Amphibians", "reptile": "Reptiles", "bird": "Birds", "mammal": "Mammals"}
+## A dot that holds many species is named for all of them.
+const MANY := {"piranha": "Piranhas", "tambaqui": "Fruit-eating fish", "catfish": "Catfish", "arapaima": "Arapaima and arowana", "eel": "Electric and swamp eels", "stingray": "River stingrays",
+	"frog": "Poison frogs", "treefrog": "Tree frogs", "toad": "Toads", "lizard": "Small lizards", "tegu": "Tegus", "iguana": "Iguanas", "tortoise": "Tortoises", "turtle": "River turtles",
+	"groundsnake": "Ground snakes", "viper": "Pit vipers", "boa": "Boas", "caiman": "Small caimans", "hummingbird": "Hummingbirds", "antbird": "Small forest birds", "macaw": "Macaws and parrots",
+	"toucan": "Toucans", "curassow": "Curassows and guans", "kingfisher": "Fishing birds", "owl": "Owls", "vulture": "Vultures", "harpy": "Eagles", "bat": "Forest bats", "vampire": "Vampire bats",
+	"opossum": "Opossums", "rat": "Rats", "agouti": "Agoutis", "armadillo": "Armadillos", "anteater": "Anteaters", "sloth": "Sloths", "squirrelmonkey": "Small monkeys", "capuchin": "Capuchins and sakis",
+	"howler": "Large monkeys", "coati": "Coati and kinkajou", "deer": "Brocket deer", "peccary": "Peccaries", "tayra": "Small carnivores", "margay": "Small cats", "otter": "Otters", "dolphin": "River dolphins"}
 const INK := Color("eef3e6")
 const DIM := Color("a9b8a2")
 const PANEL := 370.0
@@ -21,13 +28,17 @@ var _pos: Dictionary = {}
 var _time := 0.0
 var _hover := ""
 var _font: Font
+var show_kinds := false          ## right panel: food links, or the real species in the group
+var journal: Dictionary = {}
+var _tabs := [Rect2(), Rect2()]
+var _scroll := 0.0
 
 func setup(w: FoodWeb, e: Ecosystem, player_species: String) -> void:
 	web = w
 	eco = e
 	you = player_species
 	selected = player_species
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var f := SystemFont.new()
 	f.font_names = ["Avenir Next", "Helvetica Neue", "Noto Sans", "DejaVu Sans"]
 	_font = f
@@ -81,7 +92,25 @@ func _process(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
+## Real species of a group: those living here first, the most common on top.
+func kinds_here(group: String) -> Array:
+	var living := eco.living_kinds()
+	var rows := []
+	for k: Dictionary in web.kinds_of(group): rows.append([k, living.get(k.id, 0)])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1] if a[1] != b[1] else a[0].name < b[0].name)
+	return rows
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _scroll += 60.0
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: _scroll = maxf(0.0, _scroll - 60.0)
+		for i in 2:
+			if _tabs[i].has_point(event.position):
+				show_kinds = i == 1
+				_scroll = 0.0
+				return
+		if event.button_index != MOUSE_BUTTON_LEFT: return
+	if event is InputEventMouse and event.position.x > size.x - PANEL - 18: return
 	if event is InputEventMouse:
 		_hover = ""
 		var best := 26.0
@@ -90,12 +119,14 @@ func _gui_input(event: InputEvent) -> void:
 			if d < best:
 				best = d
 				_hover = id
-		if event is InputEventMouseButton and event.pressed and _hover != "": selected = _hover
+		if event is InputEventMouseButton and event.pressed and _hover != "":
+			selected = _hover
+			_scroll = 0.0
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.055, 0.045, 0.94))
 	_text(Vector2(28, 40), "The food web around you", 24, INK)
-	_text(Vector2(28, 64), "Each line runs from food to the animal that eats it. Moving sparks show meals from the last day. Select a species to follow it.", 14, DIM)
+	_text(Vector2(28, 64), "Each line runs from food to the animal that eats it. Moving sparks show meals from the last day. Click one to follow it. Tab closes this.", 14, DIM)
 	var focus := selected
 	var near := {focus: true}
 	var links := []
@@ -165,6 +196,7 @@ func _node(id: String, on: bool) -> void:
 	draw_string(_font, tp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 1.0 if on else (0.75 if id == _hover else 0.5)))
 
 func _short(id: String) -> String:
+	if MANY.has(id): return MANY[id]
 	var n: String = web.species[id].name
 	for cut: String in [" (jungle rabbit)", "White-throated ", "Yellow-spotted ", "Yellow-footed ", "White-plumed ", "Nine-banded ", "Red-rumped ", "Razor-billed ", "Fork-tailed ",
 		"Brown-throated ", "South American ", " and seeds", " and shoots", " and caterpillars", " and springtails", " and larvae", " and katydids", " and algae", " and nectar",
@@ -191,8 +223,8 @@ func _panel(id: String) -> void:
 	var w := PANEL - 36.0
 	draw_rect(Rect2(x - 18, 0, PANEL + 18, size.y), Color(0.06, 0.09, 0.075, 0.96))
 	var y := 48.0
-	y += _para(Vector2(x, y), s.name, w, 22, INK) - 4.0
-	_text(Vector2(x, y), s.sci, 14, Color(COLORS[s.group], 0.95))
+	y += _para(Vector2(x, y), MANY.get(id, s.name), w, 22, INK) - 4.0
+	_text(Vector2(x, y), s.sci if not MANY.has(id) else "%d real species" % web.kinds_of(id).size(), 14, Color(COLORS[s.group], 0.95))
 	y += 28.0
 	var here := "Not found in this area"
 	if s.kind == "animal":
@@ -200,9 +232,44 @@ func _panel(id: String) -> void:
 	elif eco.biomass(id) > 0.0: here = "%d%% of what this area can hold" % roundi(eco.biomass(id) * 100.0)
 	_text(Vector2(x, y), here, 15, INK)
 	y += 24.0
-	y += _para(Vector2(x, y), s.fact, w, 14, DIM) + 16.0
+	y += _para(Vector2(x, y), s.fact if not MANY.has(id) else "%s: %s" % [s.name, s.fact], w, 14, DIM) + 16.0
+	var all := kinds_here(id)
+	if not all.is_empty():
+		var tx := x
+		for i in 2:
+			var label: String = ["Food links", "%d species" % all.size()][i]
+			var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			_tabs[i] = Rect2(tx - 8, y - 20, tw + 16, 30)
+			var on := show_kinds == (i == 1)
+			_text(Vector2(tx, y), label, 15, INK if on else DIM)
+			if on: draw_rect(Rect2(tx, y + 7, tw, 2), COLORS[s.group])
+			tx += tw + 28
+		y += 36.0
+		if show_kinds:
+			_kinds(x, y, w, all, s.kind == "animal")
+			return
 	y = _list(x, y, w, "Eats", web.eats(id).map(func(l: Dictionary) -> Array: return [l.food, l.pref, l.note, eco.flow(id, l.food)]))
 	_list(x, y, w, "Eaten by", web.eaten_by(id).map(func(l: Dictionary) -> Array: return [l.eater, l.pref, l.note, eco.flow(l.eater, id)]))
+
+func _kinds(x: float, y: float, w: float, rows: Array, counted: bool) -> void:
+	var top := y
+	var tall := 0.0
+	for r: Array in rows: tall += 28.0 + _font.get_multiline_string_size(r[0].difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
+	_scroll = clampf(_scroll, 0.0, maxf(0.0, tall - (size.y - top - 40.0)))
+	y -= _scroll
+	for r: Array in rows:
+		var k: Dictionary = r[0]
+		var h := 28.0 + _font.get_multiline_string_size(k.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
+		if y > top - 6.0 and y + h < size.y - 14.0:
+			var here: bool = r[1] > 0
+			var c: Color = COLORS[web.species[k.group].group]
+			if here: draw_circle(Vector2(x + 5, y - 5), 4, c)
+			else: draw_arc(Vector2(x + 5, y - 5), 3.5, 0, TAU, 16, Color(c, 0.6), 1.0, true)
+			_text(Vector2(x + 16, y), k.name, 14, INK if here else DIM)
+			var n := "elsewhere" if not here else ("%d here" % r[1] if counted else "%d%%" % maxi(1, roundi(r[1] * 100.0)))
+			_text(Vector2(x + w - _font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y), n, 12, DIM)
+			draw_multiline_string(_font, Vector2(x + 16, y + 16), k.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, -1, DIM)
+		y += h
 
 func _list(x: float, y: float, w: float, title: String, rows: Array) -> float:
 	_text(Vector2(x, y), title, 16, INK)

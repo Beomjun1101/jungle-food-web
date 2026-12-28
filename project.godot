@@ -15,7 +15,7 @@ window/dpi/allow_hidpi=true
 
 [physics]
 3d/physics_engine="Jolt Physics"
-common/physics_interpolation=true
+common/physics_interpolation=false
 
 [rendering]
 renderer/rendering_method="forward_plus"

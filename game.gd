@@ -20,6 +20,7 @@ var quality := 1
 var alive := false
 var lived := 0.0                  ## game hours of this life
 var meals: Array = []
+var last_attacker := {"group": "", "name": ""}
 
 ## luck: leave it out for a different life each time; tests give a number to repeat one.
 func setup(world_seed: int, q: int, luck := -1) -> void:
@@ -103,11 +104,25 @@ func meet(kind: String, eaten := false) -> void:
 		meals.append(kind)
 	met.emit(kind, first)
 
+## Jumps forward to an hour of the day. The animals' clocks move too.
+func skip_to(hour: float) -> void:
+	var ahead := fposmod(hour - cycle.hour, 24.0)
+	cycle.hour = fposmod(hour, 24.0)
+	forest.hour += ahead
+	for r: Ecosystem in forest.regions.values(): r.hour += ahead
+
+func set_quality(q: int) -> void:
+	quality = q
+	world.quality = q
+	wildlife.limit = [18, 30, 44][q]
+	if atmosphere != null: atmosphere.set_quality(q)
+
 func _on_wild(what: String, d: Dictionary) -> void:
 	if what == "attacked" and alive:
 		var n: Wildlife.Actor = d.by
 		var e := eco_of(player.id)
 		player.hurt()
+		last_attacker = {"group": n.a.species, "name": n.kind.name}
 		meet(n.a.kind)
 		said.emit("A %s attacks you! Run or fight." % n.kind.name.to_lower(), 3.0)
 		var health: float = e.animals[player.id].health

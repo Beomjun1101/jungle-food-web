@@ -135,6 +135,59 @@ func _from_parent(bone: int) -> Vector3:
 	if p < 0: return _rest[bone]
 	return skeleton.get_bone_global_pose(p) * (_rest[bone] - _rest[p])
 
+## For the body you wear yourself: your head and neck would block your eyes, so they are cut out
+## of what is drawn. The whole body still casts the shadow.
+func wear() -> void:
+	var whole: MeshInstance3D = mesh.duplicate()
+	mesh.get_parent().add_child(whole)
+	whole.skeleton = whole.get_path_to(skeleton) if whole.is_inside_tree() else mesh.skeleton
+	whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	whole.material_override = _far_material()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gone := {}
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
+		if n in ["neck", "head", "jaw", "ear_r", "ear_l"]: gone[i] = true
+	var a := mesh.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var count: int = a[Mesh.ARRAY_VERTEX].size()
+	var per := bones.size() / count
+	var cut := PackedByteArray()
+	cut.resize(count)
+	for v in count:
+		var w := 0.0
+		for j in per: if gone.has(bones[v * per + j]): w += weights[v * per + j]
+		cut[v] = 1 if w > 0.3 else 0
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if cut[ix[t]] + cut[ix[t + 1]] + cut[ix[t + 2]] == 0: keep.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	var move := PackedInt32Array()
+	move.resize(count)
+	move.fill(-1)
+	var order := PackedInt32Array()
+	for k in keep.size():
+		var v := keep[k]
+		if move[v] < 0:
+			move[v] = order.size()
+			order.append(v)
+		keep[k] = move[v]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for c in Mesh.ARRAY_MAX:
+		if a[c] == null or c == Mesh.ARRAY_INDEX: continue
+		var step: int = a[c].size() / count
+		var arr: Variant = a[c].duplicate()
+		arr.resize(order.size() * step)
+		for k in order.size(): for j in step: arr[k * step + j] = a[c][order[k] * step + j]
+		out[c] = arr
+	out[Mesh.ARRAY_INDEX] = keep
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	mesh.mesh = m
+
 func animate(delta: float) -> void:
 	_time += delta
 	if dead > 0.0:

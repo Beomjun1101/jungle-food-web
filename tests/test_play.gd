@@ -6,6 +6,11 @@ func run(t) -> void:
 	var p := g.player
 	var w := g.world
 	t.check(w.ground(p.pos) > 0.1, "you start on dry land")
+	g.step(0.03)
+	var eye := Vector3(0, Player.EYE, -0.36) / p.body.size
+	var close := INF
+	for v: Vector3 in p.body.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: close = minf(close, v.distance_to(eye) * p.body.size)
+	t.check(close > 0.11, "your own head does not block your eyes (%.2f m)" % close)
 	# moving
 	var walk := _go(g, {"forward": 1.0}, 1.5)
 	t.check(walk > 1.6 and walk < 2.4, "walking speed %.2f m/s" % walk)
@@ -85,6 +90,9 @@ func run(t) -> void:
 	var held := 0
 	for r: Ecosystem in g.forest.regions.values(): for a: Dictionary in r.animals.values(): if a.held and not a.player: held += 1
 	t.check(held == g.wildlife.actors.size(), "each body is one real animal (%d held, %d bodies)" % [held, g.wildlife.actors.size()])
+	# choosing the time of day moves the whole forest, not only the sun
+	g.skip_to(22.0)
+	t.check(absf(g.cycle.hour - 22.0) < 0.01 and g.eco().is_night() and g.cycle.darkness() > 0.5, "skipping to night makes it night for every animal")
 	g.free()
 
 func _go(g: Game, input: Dictionary, secs: float) -> float:
