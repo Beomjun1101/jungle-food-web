@@ -36,7 +36,7 @@ const got = {};
 const show = () => {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
   document.getElementById('fill').style.width = Math.min(100, 100 * n / all) + '%';
-  say(n < all ? `Loading the forest: ${Math.round(n / 1e6)} of ${Math.round(all / 1e6)} MB` : 'Starting. This can take a minute the first time.');
+  say(n < all ? `Loading the forest: ${Math.floor(100 * n / all)}%` : 'Starting. This can take a minute the first time.');
 };
 async function part([name, size]) {
   const r = await fetch(name);
