@@ -46,7 +46,7 @@ func set_quality(q: int) -> void:
 	env.ssao_enabled = q > 0 and not _plain
 	env.volumetric_fog_enabled = q > 0 and not _plain
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [36.0, 55.0, 80.0][q]
+	sun.directional_shadow_max_distance = ([26.0, 42.0, 70.0] if _plain else [36.0, 55.0, 80.0])[q]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048 if _plain else 4096, 4096][q], true)
 
 ## night_eyes: 0 = human eyes, 1 = a cat's.
@@ -92,12 +92,13 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 
 	# under water the river itself is the fog: brown like tea, and dark below
 	if under:
-		env.fog_light_color = Color(0.25, 0.20, 0.085)
-		env.fog_light_energy = lerpf(0.10, 0.75, day)
-		env.fog_density = 0.34
-		sun.light_energy *= 0.45
+		env.fog_light_color = Color(0.35, 0.33, 0.17)
+		env.fog_light_energy = lerpf(0.10, 0.80, day)
+		env.fog_density = 0.20
+		sun.light_energy *= 0.85
+		env.ambient_light_energy *= 1.35
 		env.volumetric_fog_density = 0.02
-		env.ambient_light_color = Color(0.62, 0.58, 0.34)
+		env.ambient_light_color = Color(0.58, 0.66, 0.50)
 	env.fog_sky_affect = 1.0 if under else 0.0
 
 	# a cat's eyes: far more light, less colour

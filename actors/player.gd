@@ -82,6 +82,7 @@ func dress(a: Dictionary) -> void:
 		camera.current = true
 	camera.fov = r.fov
 	camera.near = clampf(body.length * 0.02, 0.001, 0.02)
+	RenderingServer.global_shader_parameter_set("clear_near", clampf(eye_in_body().y * 0.4, 0.004, 0.14) if not is_fish() else 0.03)
 	stamina = Stamina.new()
 	water = 0.9
 	_places = []
@@ -375,7 +376,7 @@ func step(dt: float) -> void:
 	var arc := 0.0
 	if is_fish(): _swim(dt)
 	else:
-		var next := game.world.push_out(pos + vel * minf(dt, 0.2), body.length * 0.2)
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2), body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, r.leap_up))
 		var nh := game.world.ground(next)
 		if nh - h > 1.1 * maxf(0.12, Vector2(next.x - pos.x, next.z - pos.z).length()) and _leap < 0.0: next = pos.lerp(next, 0.3)  # steep banks slow you
 		pos = next

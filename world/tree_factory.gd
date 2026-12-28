@@ -4,6 +4,7 @@ extends RefCounted
 ## trees. The shaders then bend and colour each standing tree differently.
 
 var rng := RandomNumberGenerator.new()
+var detail := 1.0        ## below 1: the same plant drawn with fewer pieces, for far away
 var _noise := FastNoiseLite.new()
 
 func _init(s: int) -> void:
@@ -35,115 +36,212 @@ func _tube(st: SurfaceTool, base: int, pts: Array, radii: Array, sides: int, vsc
 			for k: int in [q, q + sides + 1, q + 1, q + 1, q + sides + 1, q + sides + 2]: st.add_index(k)
 	return base + pts.size() * (sides + 1)
 
-## Returns {trunk: Mesh, crown: Mesh, radius, height}
-func tree(r: float, H: float, buttress: float, spread: float, cards: int, card_size: float) -> Dictionary:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 40 if buttress > 0.2 else (18 if r > 0.12 else 9)
-	var R := 26 if buttress > 0.2 else 14
+## A tree grown the way trees grow: trunk, limbs, branches, and leafy twigs of true size on the branches.
+## k: r, H, butt, spread, clear (bare part of the trunk), leaf (row of the twig picture), cols, flat, bloom, tint, bloom_tint, twig (m)
+## Returns three versions of the same tree, finest first: levels[i] = {trunk, crown} as mesh arrays.
+func tree(k: Dictionary) -> Dictionary:
+	var r: float = k.r; var H: float = k.H; var spread: float = k.spread; var butt: float = k.get("butt", 0.0)
 	var ph := rng.randf() * TAU
 	var fins := rng.randi_range(4, 7)
 	var fin_len := []
 	for i in fins: fin_len.append(rng.randf_range(0.45, 1.3))
-	for j in R + 1:
-		var t := pow(float(j) / R, 1.7)
-		var y := t * H - 0.6
-		for i in N + 1:
+	var limbs := []; var twigs := []; var perches := []
+	var n := clampi(int(3.0 + spread * 0.9 + H * 0.06), 4, 11)
+	var turn := rng.randf() * TAU
+	var clear: float = k.get("clear", 0.55)
+	for i in n:
+		var u := (i + rng.randf_range(0.2, 0.8)) / n
+		var y := H * lerpf(clear, 0.95, u)
+		turn += 2.4 + rng.randf_range(-0.35, 0.35)
+		var out := _around(turn, 0)
+		var lift := lerpf(0.30, 1.15, u) * (0.45 if k.get("flat", false) else 1.0) + rng.randf_range(-0.12, 0.12)
+		var L := spread * (lerpf(0.75, 1.05, u) if k.get("flat", false) else lerpf(1.05, 0.62, u)) * rng.randf_range(0.8, 1.15)
+		var from := Vector3(0, y, 0)
+		var r0 := _girth(r, y / H) * 0.52
+		var pts := []; var rad := []
+		var side := Vector3(-out.z, 0, out.x) * rng.randf_range(-0.22, 0.22)
+		for j in 5:
+			var t := j / 4.0
+			pts.append(from + (out + Vector3(0, lift, 0) * (1.0 - 0.35 * t)).normalized() * L * t + side * L * sin(t * PI) + Vector3(0, -0.05 * L * t * t, 0))
+			rad.append(maxf(r0 * pow(1.0 - 0.9 * t, 0.8), 0.006))
+		limbs.append([pts, rad])
+		perches.append(pts[2] + Vector3(0, rad[2], 0))
+		var m := clampi(int(2.0 + L * 0.8), 2, 6)
+		for q in m:
+			var t := lerpf(0.32, 0.92, (q + rng.randf()) / m)
+			var at := _along(pts, t)
+			var dir := (_along(pts, minf(t + 0.1, 1.0)) - at).normalized()
+			var way := dir.rotated(Vector3.UP, (1.0 if q % 2 == 0 else -1.0) * rng.randf_range(0.5, 1.05)) + Vector3(0, rng.randf_range(-0.05, 0.5), 0)
+			var l := L * lerpf(0.55, 0.28, t) * rng.randf_range(0.8, 1.2)
+			var sub := [at, at + way.normalized() * l * 0.55 + Vector3(0, 0.05 * l, 0), at + way.normalized() * l]
+			var w := maxf(rad[1] * (1.0 - t) * 0.6, 0.008)
+			limbs.append([sub, [w, w * 0.6, 0.004]])
+			twigs.append([sub, way.normalized()])
+		twigs.append([[pts[3], pts[3].lerp(pts[4], 0.5), pts[4]], (pts[4] - pts[3]).normalized()])
+	twigs.append([[Vector3(0, H * 0.93, 0), Vector3(0, H * 0.97, 0), Vector3(0, H, 0)], Vector3.UP])
+	# leafy twigs along the branches
+	var want := clampf(13.0 * pow(spread, 1.75), 34.0, 430.0)
+	var each := maxi(2, ceili(want / twigs.size()))
+	var mid := Vector3(0, H * lerpf(clear, 1.0, 0.45), 0)
+	var cards := []
+	var size: float = k.get("twig", 1.35)
+	for b: Array in twigs: for i in each:
+		var t := 1.0 if i == 0 else rng.randf_range(0.25, 1.0)
+		var d := ((b[1] as Vector3) * (1.3 if i == 0 else 0.7) + _around(rng.randf() * TAU, 0) * 0.75 + Vector3(0, rng.randf_range(-0.35, 0.40), 0)).normalized()
+		var face := (Vector3.UP + _around(rng.randf() * TAU, 0) * rng.randf_range(0.1, 0.65)).normalized()
+		var bloom: bool = rng.randf() < float(k.get("bloom", 0.0))
+		cards.append([_along(b[0], t), d, face, size * rng.randf_range(0.7, 1.2), (k.cols as Array)[rng.randi() % k.cols.size()], bloom, rng.randf_range(0.82, 1.14)])
+	var rings := _rings(k, ph, fins, fin_len, 40 if butt > 0.2 else (18 if r > 0.12 else 9), 26 if butt > 0.2 else 14)
+	var out := {"levels": [], "rings": rings, "radius": r, "height": H, "perches": perches}
+	for level in 3:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var g: Dictionary = rings if level == 0 else _rings(k, ph, fins, fin_len, [0, 18 if butt > 0.2 else 8, 6][level], [0, 9, 5][level])
+		var count := _skin(st, g, r)
+		for l: Array in limbs:
+			if level == 2 and l[0].size() == 3: continue
+			var pts: Array = l[0]; var rad: Array = l[1]
+			if level > 0 and pts.size() == 5: pts = [pts[0], pts[2], pts[4]]; rad = [rad[0], rad[2], rad[4]]
+			elif level > 0: pts = [pts[0], pts[2]]; rad = [rad[0], rad[2]]
+			count = _tube(st, count, pts, rad, [7 if l[0].size() == 5 else 5, 4, 3][level])
+		st.generate_normals()
+		out.levels.append({"trunk": st.commit_to_arrays(), "crown": _leaves(k, cards, mid, level)})
+	return out
+
+func _girth(r: float, t: float) -> float: return maxf(r * (1.0 - 0.80 * pow(clampf(t, 0.0, 1.0), 1.25)), 0.012)
+
+func _along(pts: Array, t: float) -> Vector3:
+	var f := clampf(t, 0.0, 1.0) * (pts.size() - 1)
+	var i := mini(int(f), pts.size() - 2)
+	return (pts[i] as Vector3).lerp(pts[i + 1], f - i)
+
+## The trunk as rings: {n: corners in a ring, y: heights, r: radii}. It goes deep into the soil, for slopes.
+func _rings(k: Dictionary, ph: float, fins: int, fin_len: Array, N: int, R: int) -> Dictionary:
+	var r: float = k.r; var H: float = k.H; var butt: float = k.get("butt", 0.0)
+	var ys := PackedFloat32Array(); var rs := PackedFloat32Array()
+	for j in R + 2:
+		var y := -0.7 - butt * 0.6 if j == 0 else pow(float(j - 1) / R, 1.7) * (H + 0.3) - 0.3
+		ys.append(y)
+		for i in N:
 			var a := TAU * i / N
 			var w := (a + ph) / TAU * fins
 			var fin := pow(absf(cos((w - roundf(w)) * PI)), 9.0) * float(fin_len[posmod(int(roundf(w)), fins)])
-			var rr := r * (1.0 - 0.5 * t) + fin * buttress * exp(-maxf(y, 0.0) / (0.5 + buttress * 0.6))
-			rr += _noise.get_noise_3d(cos(a) + ph, y * 0.6, sin(a)) * r * 0.22
-			st.set_uv(Vector2(float(i) / N * maxf(1.0, roundf(r * 5.0)), y * 0.5))
-			st.add_vertex(Vector3(cos(a) * rr, y, sin(a) * rr))
-	for j in R:
-		for i in N:
-			var q := j * (N + 1) + i
-			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]: st.add_index(k)
-	var count := (R + 1) * (N + 1)
-	var blobs := []
-	var perches := []
-	var limbs := rng.randi_range(4, 7) if H > 10.0 else rng.randi_range(2, 4)
-	for i in limbs:
-		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / limbs
-		var from := Vector3(0, H * rng.randf_range(0.62, 0.86) - 0.6, 0)
-		var tip := from + Vector3(cos(a), rng.randf_range(0.35, 1.0), sin(a)) * spread * rng.randf_range(0.6, 1.0)
-		var pts := []; var rad := []
-		for k in 5:
-			var u := k / 4.0
-			pts.append(from.lerp(tip, u) + Vector3(0, sin(u * PI) * -0.12 * spread, 0) + Vector3(rng.randf(), rng.randf(), rng.randf()) * 0.08 * spread * u)
-			rad.append(lerpf(r * 0.42, r * 0.08, u))
-		count = _tube(st, count, pts, rad, 7)
-		perches.append(pts[2] + Vector3(0, rad[2], 0))
-		blobs.append([tip, spread * rng.randf_range(0.42, 0.7)])
-	blobs.append([Vector3(0, H - 0.6, 0), spread * 0.6])
-	return {"trunk": _commit(st), "crown": _crown(blobs, cards, card_size, H < 14.0), "radius": r, "height": H, "buttress": buttress, "perches": perches}
+			var rr := _girth(r, y / H) + fin * butt * exp(-maxf(y, 0.0) / (0.5 + butt * 0.6))
+			rs.append(rr + _noise.get_noise_3d(cos(a) + ph, y * 0.6, sin(a)) * _girth(r, y / H) * 0.22)
+	return {"n": N, "y": ys, "r": rs}
 
-func _crown(blobs: Array, cards: int, size: float, layered := false) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mid := Vector3.ZERO
-	for b: Array in blobs: mid += b[0] / blobs.size()
-	for i in cards:
-		var b: Array = blobs[i % blobs.size()]
-		var d := Vector3(rng.randfn(), absf(rng.randfn()) * 0.9 - 0.25, rng.randfn()).normalized()
-		var c: Vector3 = b[0] + d * Vector3(1, 0.62, 1) * b[1] * rng.randf_range(0.35, 1.25)
-		if layered: c = Vector3(b[0].x, b[0].y, b[0].z) * Vector3(rng.randf_range(0.2, 1.5), 1, rng.randf_range(0.2, 1.5)) + Vector3(rng.randfn(), rng.randfn() * 0.8 - 0.5, rng.randfn()) * b[1] * 0.75
-		var face := (d * (0.7 if layered else 1.0) + Vector3(0, 0.3 if layered else 0.0, 0) + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.0, 0.7), rng.randf_range(-0.6, 0.6))).normalized()
-		var x := face.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()).normalized()
-		var y := face.cross(x)
-		var s := size * rng.randf_range(0.7, 1.25)
-		var q := rng.randi() % 4
-		var uv0 := Vector2(q % 2, q / 2) * 0.5
-		var n := (d * 0.7 + (c - mid).normalized() * 0.6 + face * 0.4).normalized()
-		var bend := s * rng.randf_range(0.1, 0.28)
-		var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			var p: Vector2 = corners[k]
-			st.set_normal((n + (x * p.x + y * p.y) * 0.45).normalized())
-			st.set_uv(uv0 + (p * 0.485 + Vector2(0.5, 0.5)) * 0.5)
-			st.add_vertex(c + (x * p.x + y * p.y) * s * 0.5 - Vector3(0, bend * p.length_squared() * 0.5, 0))
-	return _commit(st, false)
+func _skin(st: SurfaceTool, g: Dictionary, r: float) -> int:
+	var N: int = g.n; var R: int = g.y.size() - 1
+	for j in R + 1: for i in N + 1:
+		var a := TAU * i / N
+		var rr: float = g.r[j * N + i % N]
+		st.set_uv(Vector2(float(i) / N * maxf(1.0, roundf(r * 5.0)), g.y[j] * 0.5))
+		st.add_vertex(Vector3(cos(a) * rr, g.y[j], sin(a) * rr))
+	for j in R: for i in N:
+		var q := j * (N + 1) + i
+		for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]: st.add_index(k)
+	return (R + 1) * (N + 1)
+
+## Twigs become small bent sheets with the twig's picture, base on the branch. Far trees get fewer, larger ones.
+func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
+	var skip: int = [1, 2, 6][level]
+	var grow: float = [1.0, 1.38, 2.3][level]
+	for i in range(0, cards.size(), skip):
+		var q: Array = cards[i]
+		var len: float = q[3] * grow
+		var d: Vector3 = q[1]
+		var side := d.cross(q[2]).normalized()
+		var up := side.cross(d).normalized()
+		if up.y < 0.0: up = -up
+		var row: int = 3 if q[5] else k.leaf
+		var col: int = 2 + i % 2 if q[5] else q[4]
+		var tint: Color = (k.bloom_tint if q[5] else k.tint) * float(q[6]) * 0.5
+		tint.a = 1.0
+		var b := v.size()
+		var puff: Vector3 = ((q[0] - mid).normalized() * 0.55 + up * 0.75).normalized()
+		var across: Array = [-0.5, 0.0, 0.5] if level == 0 else [-0.5, 0.5]
+		for t: float in [0.0, 1.0]: for s: float in across:
+			v.append(q[0] + d * len * t + side * len * s + up * len * (0.13 * (0.5 - absf(s) * 2.0 if level == 0 else 0.0)) - Vector3(0, 0.16 * len * t * t, 0))
+			n.append((puff + side * s * 0.7 + d * (t - 0.5) * 0.4).normalized())
+			c.append(tint)
+			uv.append(Vector2((col + 0.5 + s * 0.99) * 0.25, (row + 0.995 - t * 0.99) * 0.25))
+		var w := across.size()
+		for s in w - 1:
+			for z: int in [b + s, b + s + w, b + s + 1, b + s + 1, b + s + w, b + s + w + 1]: ix.append(z)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = ix
+	return a
 
 ## Palms such as acai: thin ringed trunk and long feather leaves.
 func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 0.2, 0.04)) -> Dictionary:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pts := []; var rad := []
-	for j in 22:
-		var y := H * j / 21.0
-		pts.append(Vector3(sin(y * 0.3) * 0.12, y - 0.4, cos(y * 0.23) * 0.12))
-		rad.append(r * (1.25 - 0.4 * j / 21.0) * (1.0 + 0.07 * (j % 2)))
-	var count := _tube(st, 0, pts, rad, 10)
-	if stilt:  # a walking palm stands on a cone of roots
-		for i in 11:
+	var out := {"levels": [], "rings": {}, "radius": r, "height": H}
+	var fronds := rng.randi_range(9, 13)
+	var from := rng.state
+	for level in 3:
+		rng.state = from
+		detail = [1.0, 0.45, 0.3][level]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var pts := []; var rad := []
+		var R: int = [22, 9, 5][level]
+		for j in R:
+			var y := H * j / (R - 1.0)
+			pts.append(Vector3(sin(y * 0.3) * 0.12, y - 0.4, cos(y * 0.23) * 0.12))
+			rad.append(r * (1.25 - 0.4 * j / (R - 1.0)) * (1.0 + 0.07 * (j % 2 if level == 0 else 0)))
+		var count := _tube(st, 0, pts, rad, [10, 7, 5][level])
+		for i in (11 if stilt else 0):  # a walking palm stands on a cone of roots
 			var d := _around(i * TAU / 11 + rng.randf_range(-0.2, 0.2), 0)
 			var y := rng.randf_range(0.7, 1.7)
-			count = _tube(st, count, [Vector3(0, y, 0), d * 0.25 + Vector3(0, y * 0.6, 0), d * 0.5 + Vector3(0, -0.3, 0)], [0.04, 0.03, 0.022], 6)
-	var lf := SurfaceTool.new()
-	lf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fronds := rng.randi_range(9, 13)
-	for f in fronds:
-		var a := TAU * f / fronds + rng.randf_range(-0.25, 0.25)
-		var L := rng.randf_range(1.8, 3.0) * clampf(H / 7.0, 0.45, 1.3)
-		if fan: _fan(lf, pts[-1], a, L, rng.randf_range(-0.2, 1.4), green)
-		else: frond(lf, pts[-1], a, L, rng.randf_range(0.2, 1.15), green)
-	return {"trunk": _commit(st), "crown": _commit(lf, false), "radius": r, "height": H, "buttress": 0.0, "perches": [pts[-1] + Vector3(0, 0.1, 0)]}
+			if level < 2: count = _tube(st, count, [Vector3(0, y, 0), d * 0.25 + Vector3(0, y * 0.6, 0), d * 0.5 + Vector3(0, -0.45, 0)], [0.04, 0.03, 0.022], 6 if level == 0 else 3)
+		st.generate_normals()
+		var lf := SurfaceTool.new()
+		lf.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for f in fronds:
+			var a := TAU * f / fronds + rng.randf_range(-0.25, 0.25)
+			var L := rng.randf_range(1.8, 3.0) * clampf(H / 7.0, 0.45, 1.3)
+			var lift := rng.randf_range(-0.2, 1.4) if fan else rng.randf_range(0.2, 1.15)
+			var next := rng.randi()
+			if fan: _fan(lf, pts[-1], a, L, lift, green)
+			else: frond(lf, pts[-1], a, L, lift, green)
+			rng.seed = next
+		lf.index()
+		out.levels.append({"trunk": st.commit_to_arrays(), "crown": lf.commit_to_arrays()})
+		out["perches"] = [pts[-1] + Vector3(0, 0.1, 0)]
+	detail = 1.0
+	return out
+
+## A tree fern: rough dark stem and a wheel of fronds.
+func tree_fern(H: float, green: Color) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 3: _stem(st, Vector3(0, H * j / 3.0 - (0.3 if j == 0 else 0.0), 0), Vector3(0, H * (j + 1) / 3.0, 0), 0.085 - 0.012 * j, Color(0.045, 0.028, 0.016))
+	var n := rng.randi_range(9, 13)
+	for f in n:
+		var a := TAU * f / n + rng.randf_range(-0.25, 0.25)
+		var L := rng.randf_range(1.1, 1.7)
+		var lift := rng.randf_range(0.2, 1.0)
+		var next := rng.randi()
+		frond(st, Vector3(0, H, 0), a, L, lift, green)
+		rng.seed = next
+	return _commit(st, false)
 
 func frond(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, green: Color) -> void:
 	var out := Vector3(cos(a), 0, sin(a))
 	var side := Vector3(-sin(a), 0, cos(a))
 	var spine := func(t: float) -> Vector3: return base + out * L * (t - 0.12 * t * t) + Vector3.UP * L * (lift * t - (0.55 + lift * 0.55) * t * t)
-	for i in 26:
+	var m0 := maxi(8, int(26 * detail))
+	for i in m0:
 		var shade := rng.randf_range(0.8, 1.2)
-		var t := 0.12 + 0.88 * i / 25.0
+		var t := 0.12 + 0.88 * i / (m0 - 1.0)
 		var p: Vector3 = spine.call(t)
 		var fwd: Vector3 = (spine.call(t + 0.02) - p).normalized()
 		var up := side.cross(fwd).normalized()
 		var len := L * 0.30 * sin(clampf(t * 1.08, 0.0, 1.0) * PI * 0.86 + 0.32) * rng.randf_range(0.88, 1.08)
 		for s: float in [-1.0, 1.0]:
 			var dir := (side * s * 0.85 + fwd * 0.5 - up * 0.22 + Vector3.DOWN * rng.randf_range(0.0, 0.25)).normalized()
-			var wide := fwd * L * 0.016
+			var wide := fwd * L * 0.016 * 26.0 / m0
 			var tip := p + dir * len + Vector3.DOWN * len * 0.22
 			var m := p + dir * len * 0.5 + up * len * 0.05
 			var n := (up + Vector3.UP * 0.4).normalized()
@@ -189,30 +287,34 @@ func grass(h_max: float, w: float, c: Color) -> ArrayMesh:
 			h = h_max * rng.randf_range(0.18, 0.4)
 		var lean := rng.randf_range(0.3, 1.3) * h
 		var col := c.lerp(Color(0.42, 0.36, 0.12), rng.randf() * 0.25) * rng.randf_range(0.75, 1.2)
-		for k in 4:
-			var t0 := k / 4.0; var t1 := (k + 1) / 4.0
+		if detail < 1.0 and i % 2 == 1: continue   # half the blades, twice as wide
+		var K := 4 if detail >= 1.0 else 2
+		if detail < 1.0: side *= 1.8
+		for k in K:
+			var t0 := float(k) / K; var t1 := float(k + 1) / K
 			var p0 := base + out * lean * t0 * t0 + Vector3(0, h * (t0 - 0.3 * t0 * t0), 0)
 			var p1 := base + out * lean * t1 * t1 + Vector3(0, h * (t1 - 0.3 * t1 * t1), 0)
 			var w0 := side * sin(minf(1.0, t0 + 0.35) * PI * 0.98) ; var w1 := side * sin(minf(1.0, t1 + 0.35) * PI * 0.98)
-			if k == 3: w1 = Vector3.ZERO
+			if k == K - 1: w1 = Vector3.ZERO
 			for v: Vector3 in [p0 - w0, p0 + w0, p1 + w1, p0 - w0, p1 + w1, p1 - w1]: _dot(st, v, (Vector3.UP + out * 0.5).normalized(), col)
 	if stems > 1:
 		for s in stems: _stem(st, Vector3(sin(s * 2.4), 0, cos(s * 2.4)) * 0.05 * h_max, Vector3(sin(s * 2.4) * 0.1, 1, cos(s * 2.4) * 0.1) * h_max, 0.004 + 0.004 * h_max, c * 0.8)
 	return _commit(st, false)
 
-func _dot(st: SurfaceTool, v: Vector3, n: Vector3, c: Color) -> void:
+func _dot(st: SurfaceTool, v: Vector3, n: Vector3, c: Color, uv := Vector2.INF) -> void:
 	st.set_normal(n)
 	st.set_color(c)
-	st.set_uv(Vector2(v.x + v.y * 0.3, v.z + v.y))
+	st.set_uv(uv if uv != Vector2.INF else Vector2(v.x + v.y * 0.3, v.z + v.y))   # 19 to 21 across = the blade of a leaf, with veins
 	st.add_vertex(v)
 
 func _stem(st: SurfaceTool, a: Vector3, b: Vector3, r: float, c: Color) -> void:
 	var f := (b - a).normalized()
 	var x := f.cross(Vector3(0.3, 0.1, 0.9)).normalized()
 	var y := f.cross(x)
-	for i in 5:
-		var d0 := x * cos(TAU * i / 5) + y * sin(TAU * i / 5)
-		var d1 := x * cos(TAU * (i + 1) / 5) + y * sin(TAU * (i + 1) / 5)
+	var n := 5 if detail >= 1.0 else 3
+	for i in n:
+		var d0 := x * cos(TAU * i / n) + y * sin(TAU * i / n)
+		var d1 := x * cos(TAU * (i + 1) / n) + y * sin(TAU * (i + 1) / n)
 		for q: Array in [[a, d0, r], [b, d0, r * 0.7], [b, d1, r * 0.7], [a, d0, r], [b, d1, r * 0.7], [a, d1, r]]: _dot(st, q[0] + q[1] * q[2], q[1], c)
 
 ## One broad leaf or petal: curves down along its length and folds along its middle.
@@ -221,7 +323,7 @@ func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droo
 	var side := dir.cross(Vector3.UP)
 	if side.length() < 0.05: side = Vector3.RIGHT
 	side = side.normalized()
-	var N := 7
+	var N := 7 if detail >= 1.0 else 2
 	for k in N:
 		var row := []
 		for t: float in [float(k) / N, float(k + 1) / N]:
@@ -231,8 +333,8 @@ func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droo
 			row.append([p - side * w + up * w * fold, p, p + side * w + up * w * fold, up])
 		var up: Vector3 = row[0][3]
 		var dark := c * (0.8 + 0.12 * (k % 2)); dark.a = 1.0
-		for v: Vector3 in [row[0][0], row[0][1], row[1][1], row[0][0], row[1][1], row[1][0]]: _dot(st, v, (up - side * 0.25).normalized(), dark if v != row[0][1] and v != row[1][1] else c * 1.15)
-		for v: Vector3 in [row[0][1], row[0][2], row[1][2], row[0][1], row[1][2], row[1][1]]: _dot(st, v, (up + side * 0.25).normalized(), dark if v != row[0][1] and v != row[1][1] else c * 1.15)
+		for q: Array in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0], [0, 1], [0, 2], [1, 2], [0, 1], [1, 2], [1, 1]]:
+			_dot(st, row[q[0]][q[1]], up, dark if q[1] != 1 else c * 1.15, Vector2(19.0 + q[1], float(k + q[0]) / N))
 
 func _around(a: float, lift: float) -> Vector3:
 	return Vector3(cos(a), lift, sin(a))
@@ -267,7 +369,7 @@ func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
 				var top := _around(a0, 0) * h * rng.randf_range(0.1, 0.35) + Vector3(0, h * rng.randf_range(0.7, 1.0), 0)
 				_stem(st, _around(a0, 0) * 0.04, top, 0.008, green * 0.8)
 				for i in 12: leaf(st, (top * (0.25 + i * 0.062)), _around(a0 + i * 1.05, 0.35), h * 0.16, h * 0.055, 0.35, green)
-				for i in 22:
+				for i in range(0, 22, 1 if detail >= 1.0 else 3):
 					var f := i / 22.0
 					leaf(st, top + Vector3(0, f * 0.13, 0), _around(i * 2.4, 1.0 + f * 2.0), 0.05 * (1.15 - f), 0.03, 0.0, col, 0.7)
 		"rosette", "nest":
@@ -277,7 +379,7 @@ func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
 				leaf(st, Vector3(0, 0.02, 0), _around(i * 2.4, lerpf(0.5, 2.2, ring)), h * lerpf(1.0, 0.75, ring), h * (0.10 if style == "rosette" else 0.26), 0.5, green * lerpf(0.85, 1.15, ring), 0.6, 0.86)
 			if style == "rosette":
 				_stem(st, Vector3.ZERO, Vector3(0, h * 0.8, 0), 0.008, col * 0.7)
-				for i in 26:
+				for i in range(0, 26, 1 if detail >= 1.0 else 3):
 					var f := i / 26.0
 					leaf(st, Vector3(0, h * (0.7 + f * 0.55), 0), _around(i * 2.4, 1.6), h * 0.16 * (1.1 - f), h * 0.05, 0.0, col, 0.7)
 		"orchid":
@@ -302,7 +404,7 @@ func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
 					"trumpet":
 						for i in 6: leaf(st, top - Vector3(0, 0.03, 0), _around(i * TAU / 6, -2.8), 0.24, 0.10, -0.25, col, 0.6, 0.62)
 					"brush":
-						for i in 40: leaf(st, top + Vector3(i % 9 * 0.012, 0, 0), _around(i * 2.4, rng.randf_range(0.4, 2.5)), 0.055, 0.004, 0.0, col, 0.0)
+						for i in range(0, 40, 1 if detail >= 1.0 else 4): leaf(st, top + Vector3(i % 9 * 0.012, 0, 0), _around(i * 2.4, 0.4 + 2.1 * fposmod(i * 0.618, 1.0)), 0.055, 0.004, 0.0, col, 0.0)
 					"lips":
 						for q: float in [-1.0, 1.0]: leaf(st, top, _around(a0, 0.25 * q), 0.07, 0.075, 0.15 * q, col, 0.3)
 					"pipe":
@@ -342,38 +444,95 @@ func water_plant(style: String, size: float, green: Color) -> ArrayMesh:
 			for i in 14: leaf(st, Vector3(0, -0.25, 0), _around(i * 2.4, 1.8), size * rng.randf_range(1.0, 1.7), size * 0.22, 0.35, green * rng.randf_range(0.8, 1.2), 0.3)
 	return _commit(st, false)
 
+## Fungi of one species, growing together. Ground fungi stand on stems that enter the soil; shelf fungi
+## are half discs whose back edge lies inside the wood: z = 0 is the bark, z > 0 is open air.
 func mushroom(style: String, s: float, c: Color) -> ArrayMesh:
 	var pale := Color(0.62, 0.55, 0.42)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for m in rng.randi_range(3, 7):  # fungi come in groups
-		var at := _around(m * 2.4, 0) * 0.035 * s * m
+	var next := rng.randi()
+	if style == "shelf":
+		for m in rng.randi_range(5, 9):
+			var r := s * rng.randf_range(0.014, 0.034)
+			_bracket(st, Vector3(rng.randf_range(-0.055, 0.055) * s, (m - 3) * 0.022 * s + rng.randf_range(-0.006, 0.006), 0), r, c, pale, rng.randf_range(0.10, 0.45), rng.randf() * 9.0)
+		rng.seed = next
+		return _commit(st, false)
+	for m in rng.randi_range(3, 6):  # fungi come in groups
+		var at := _around(m * 2.4 + rng.randf(), 0) * 0.020 * s * m
 		var q := s * rng.randf_range(0.6, 1.2)
+		var lean := _around(rng.randf() * TAU, 0) * rng.randf_range(0.0, 0.16)
 		match style:
-			"shelf":
-				for i in 5: _turned(st, at + Vector3(0, i * 0.02 * q, 0), [Vector2(0.0, 0.0), Vector2(0.05, 0.004), Vector2(0.055, 0.010), Vector2(0.0, 0.014)], q * (1.1 - i * 0.12), c * (0.6 + 0.25 * (i % 3)), pale)
 			"coral":
-				for i in 16: _stem(st, at, at + _around(i * 2.4, rng.randf_range(1.2, 3.0)).normalized() * 0.06 * q, 0.003, c.lerp(Color(0.5, 0.42, 0.6), rng.randf()))
+				_stem(st, at - Vector3(0, 0.02, 0), at + Vector3(0, 0.02 * q, 0), 0.007 * q, c.lerp(pale, 0.6))
+				for i in 16: _stem(st, at - Vector3(0, 0.004, 0), at + _around(i * 2.4, rng.randf_range(1.2, 3.0)).normalized() * 0.06 * q, 0.003, c.lerp(Color(0.5, 0.42, 0.6), rng.randf()))
 			"hair":
-				for i in 7: _stem(st, at, at + _around(i * 2.4, 2.0).normalized() * 0.08 * q, 0.0008, Color(0.03, 0.02, 0.02))
-				_turned(st, at + Vector3(0, 0.07 * q, 0), [Vector2(0.010, 0.0), Vector2(0.007, 0.005), Vector2(0.0, 0.007)], q, c, pale)
-			"cup": _turned(st, at, [Vector2(0.004, 0), Vector2(0.004, 0.02), Vector2(0.02, 0.035), Vector2(0.025, 0.055), Vector2(0.018, 0.038), Vector2(0.0, 0.03)], q, c, c)
+				_stem(st, at - Vector3(0, 0.01, 0), at + Vector3(0, 0.072 * q, 0), 0.0009, Color(0.06, 0.045, 0.035))
+				_turned(st, at + Vector3(0, 0.062 * q, 0), [Vector2(0.001, 0.0), Vector2(0.010, 0.005), Vector2(0.0075, 0.011), Vector2(0.0, 0.013)], q, c, pale)
+			"cup": _turned(st, at, [Vector2(0.004, -0.02), Vector2(0.004, 0.02), Vector2(0.02, 0.035), Vector2(0.025, 0.055), Vector2(0.022, 0.054), Vector2(0.017, 0.038), Vector2(0.0, 0.03)], q, c, c, lean)
 			"veil":
-				_turned(st, at, [Vector2(0.012, 0), Vector2(0.012, 0.13), Vector2(0.022, 0.12), Vector2(0.018, 0.145), Vector2(0.0, 0.16)], q, Color(0.25, 0.20, 0.10), Color(0.42, 0.40, 0.34))
-				for i in 26: _stem(st, at + Vector3(0, 0.125 * q, 0), at + Vector3(0, 0.03 * q, 0) + _around(i * TAU / 26, 0) * 0.06 * q, 0.0014, Color(0.45, 0.43, 0.37))
-			"spike": _turned(st, at, [Vector2(0.002, 0), Vector2(0.0015, 0.05), Vector2(0.006, 0.055), Vector2(0.004, 0.075), Vector2(0.0, 0.08)], q, c, pale)
-			_: _turned(st, at, [Vector2(0.005, 0), Vector2(0.0035, 0.05), Vector2(0.026, 0.047), Vector2(0.030, 0.053), Vector2(0.020, 0.066), Vector2(0.0, 0.073)], q, c, pale)
+				_turned(st, at, [Vector2(0.014, -0.03), Vector2(0.012, 0.13), Vector2(0.022, 0.12), Vector2(0.018, 0.145), Vector2(0.0, 0.16)], q, Color(0.25, 0.20, 0.10), Color(0.42, 0.40, 0.34), lean)
+				_lace(st, at + lean * 0.125 * q + Vector3(0, 0.125 * q, 0), 0.062 * q, 0.095 * q, Color(0.72, 0.69, 0.60))
+			"zombie":
+				if m > 0: break
+				_ant_under_leaf(st, c)
+			_:
+				_turned(st, at, [Vector2(0.0055, -0.025), Vector2(0.0042, 0.02), Vector2(0.0038, 0.050), Vector2(0.024, 0.0475), Vector2(0.0295, 0.049), Vector2(0.0285, 0.055), Vector2(0.021, 0.064), Vector2(0.010, 0.0705), Vector2(0.0, 0.072)], q, c, pale, lean)
+	rng.seed = next
 	return _commit(st, false)
 
-func _turned(st: SurfaceTool, at: Vector3, prof: Array, s: float, top: Color, foot: Color) -> void:
-	var N := 11
+## One shelf: grows out of the bark, thick at the wood, thin and wavy at the rim, striped above, pale below.
+func _bracket(st: SurfaceTool, at: Vector3, r: float, c: Color, pale: Color, droop: float, wave: float) -> void:
+	var A := 14 if detail >= 1.0 else 5
+	var rows := [[-0.35, 0.20], [0.0, 0.17], [0.3, 0.14], [0.55, 0.10], [0.8, 0.055], [1.0, 0.0]] if detail >= 1.0 else [[-0.35, 0.20], [0.5, 0.11], [1.0, 0.0]]
+	var p := func(i: int, f: float, up: float) -> Vector3:
+		var a := lerpf(-1.62, 1.62, float(i) / A)
+		var R := r * (1.0 + 0.10 * sin(a * 5.0 + wave) + 0.05 * sin(a * 11.0 - wave))
+		var wide := maxf(f, 0.0)
+		return at + Vector3(sin(a) * R * (wide if f > 0.0 else 0.0) + sin(a) * r * 0.55 * (1.0 - wide), up * r - droop * r * wide * wide * 0.5 + 0.05 * r * wide * sin(a * 6.0 + wave), cos(a) * R * wide + (f * r if f < 0.0 else 0.0) - r * 0.12 * (1.0 - wide))
+	for i in A:
+		for j in rows.size() - 1:
+			var f0: float = rows[j][0]; var f1: float = rows[j + 1][0]
+			var band := c * (0.55 + 0.6 * (j % 2)) if j < rows.size() - 2 else c.lerp(pale, 0.7)
+			var q := [p.call(i, f0, rows[j][1]), p.call(i + 1, f0, rows[j][1]), p.call(i, f1, rows[j + 1][1]), p.call(i + 1, f1, rows[j + 1][1])]
+			var nr: Vector3 = (Vector3.UP + Vector3(0, 0, 0.4 * droop + 0.2)).normalized()
+			for z: int in [0, 1, 2, 1, 3, 2]: _dot(st, q[z], nr, band)
+			var u := [p.call(i, f0, -rows[j][1] * 0.5), p.call(i + 1, f0, -rows[j][1] * 0.5), p.call(i, f1, -rows[j + 1][1] * 0.5), p.call(i + 1, f1, -rows[j + 1][1] * 0.5)]
+			for z: int in [0, 2, 1, 1, 2, 3]: _dot(st, u[z], Vector3(0, -0.9, 0.35).normalized(), pale * (0.75 + 0.2 * (i % 2)))
+
+## The net skirt of a stinkhorn, open like lace.
+func _lace(st: SurfaceTool, top: Vector3, wide: float, tall: float, c: Color) -> void:
+	var n := 22 if detail >= 1.0 else 8
+	var at := func(i: int, j: int) -> Vector3:
+		var f := j / 5.0
+		return top + _around(TAU * (i + 0.5 * (j % 2)) / n, 0) * wide * (0.12 + 0.88 * sqrt(f)) + Vector3(0, -tall * f, 0)
+	for i in n: for j in 5:
+		_stem(st, at.call(i, j), at.call(i, j + 1), 0.0009, c)
+		_stem(st, at.call(i, j), at.call(i - 1 if j % 2 == 0 else i + 1, j + 1), 0.0009, c)
+
+## Zombie-ant fungus: a seedling, a dead ant biting the underside of its leaf, and the stalk that grew from it.
+func _ant_under_leaf(st: SurfaceTool, c: Color) -> void:
+	var green := Color(0.07, 0.16, 0.035)
+	var top := Vector3(0.02, 0.17, 0.0)
+	_stem(st, Vector3(0, -0.03, 0), top, 0.0025, green * 0.8)
+	for i in 5: leaf(st, top * (1.0 - 0.16 * i), _around(i * 2.4, 0.25), 0.13, 0.055, 0.35, green, 0.2)
+	var bite := top + _around(0.0, 0.25).normalized() * 0.06 + Vector3(0, -0.009, 0)
+	_stem(st, top, bite + Vector3(0, 0.002, 0), 0.0012, green)
+	var red := Color(0.10, 0.035, 0.015)
+	for q: Array in [[-0.0045, 0.0022], [0.0, 0.0016], [0.0048, 0.0030]]:
+		_turned(st, bite + Vector3(q[0], -0.004, 0), [Vector2(0.0, -1.0), Vector2(0.8, -0.6), Vector2(1.0, 0.0), Vector2(0.8, 0.6), Vector2(0.0, 1.0)], q[1], red, red)
+	for i in 6: _stem(st, bite + Vector3((i % 3 - 1) * 0.0022, -0.004, 0), bite + Vector3((i % 3 - 1) * 0.004, 0.001, 0.006 * (1 if i < 3 else -1)), 0.0004, red)
+	_stem(st, bite + Vector3(-0.004, -0.004, 0), bite + Vector3(-0.010, -0.024, 0.003), 0.0006, c * 0.6)
+	_turned(st, bite + Vector3(-0.009, -0.021, 0.0025), [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)], 0.0016, c, c)
+
+func _turned(st: SurfaceTool, at: Vector3, prof: Array, s: float, top: Color, foot: Color, lean := Vector3.ZERO) -> void:
+	var N := 14 if detail >= 1.0 else 6
 	for j in prof.size() - 1:
 		var a: Vector2 = prof[j]; var b: Vector2 = prof[j + 1]
 		var c := foot if j < 2 and prof.size() > 4 else top
 		var nr := Vector2(b.y - a.y, a.x - b.x).normalized()
 		for i in N:
 			var d0 := _around(TAU * i / N, 0); var d1 := _around(TAU * (i + 1) / N, 0)
-			for q: Array in [[d0, a], [d0, b], [d1, b], [d0, a], [d1, b], [d1, a]]: _dot(st, at + (q[0] * q[1].x + Vector3(0, q[1].y, 0)) * s, (q[0] * nr.x + Vector3(0, nr.y, 0)).normalized(), c)
+			for q: Array in [[d0, a], [d0, b], [d1, b], [d0, a], [d1, b], [d1, a]]: _dot(st, at + (q[0] * q[1].x + Vector3(0, q[1].y, 0) + lean * maxf(q[1].y, 0.0)) * s, (q[0] * nr.x + Vector3(0, nr.y, 0)).normalized(), c)
 
 func _fan(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, c: Color) -> void:
 	var hub := base + _around(a, lift).normalized() * L * 0.55
@@ -383,23 +542,26 @@ func _fan(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, c: Co
 		var d := (_around(a, lift * 0.5).normalized() * cos(t) + _around(a + PI / 2, 0) * sin(t) + Vector3(0, 0.1, 0)).normalized()
 		leaf(lf, hub, d, L * 0.5, 0.07 * L, 0.35, c, 0.2)
 
-## A single dead leaf, curled by drying.
+## A single dead leaf, curled by drying, with a pale rib and darker blotches.
 func dead_leaf() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var L := 0.11; var curl := rng.randf_range(-0.03, 0.04)
-	for k in 5:
-		var t0 := k / 5.0; var t1 := (k + 1) / 5.0
+	var L := 0.11; var curl := rng.randf_range(-0.012, 0.022); var twist := rng.randf_range(-0.010, 0.010)
+	var wide := rng.randf_range(0.020, 0.031)
+	var base := Color.from_hsv(rng.randf_range(0.055, 0.105), rng.randf_range(0.42, 0.66), rng.randf_range(0.42, 0.66)).srgb_to_linear()
+	var K := 6 if detail >= 1.0 else 2
+	var q := func(t: float, o: float) -> Vector3: return Vector3(o * wide * pow(sin(clampf(t, 0.02, 0.985) * PI), 0.7) , 0.004 + curl * sin(t * PI) + absf(o) * 0.007 + o * twist * (t - 0.5), (t - 0.5) * L)
+	for k in K:
 		for s: float in [-1.0, 1.0]:
-			var q := func(t: float, o: float) -> Vector3: return Vector3(o * 0.026 * sin(t * PI) , 0.006 + curl * sin(t * PI * 1.3) + absf(o) * 0.010, (t - 0.5) * L)
+			var t0 := float(k) / K; var t1 := float(k + 1) / K
 			var v := [q.call(t0, 0.0), q.call(t0, s), q.call(t1, s), q.call(t0, 0.0), q.call(t1, s), q.call(t1, 0.0)]
-			for p: Vector3 in v:
-				st.set_uv(Vector2(0.25, 0.22) + Vector2(p.x, p.z) * 0.4)
-				st.add_vertex(p)
-	return _commit(st)
+			for i in 6:
+				var c := base * (1.25 if i in [0, 3, 5] else 0.72 + 0.18 * ((k + i) % 3)); c.a = 1.0
+				_dot(st, v[i], Vector3(-s * 0.25, 1.0, 0.0).normalized(), c)
+	return _commit(st, false)
 
 ## Turned shape: mushrooms, fruit and termite mounds.
-func lathe(profile: Array, sides: int, wobble := 0.0) -> ArrayMesh:
+func lathe(profile: Array, sides: int, wobble := 0.0, c := Color.WHITE) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in profile.size():
@@ -407,6 +569,7 @@ func lathe(profile: Array, sides: int, wobble := 0.0) -> ArrayMesh:
 			var a := TAU * i / sides
 			var r: float = profile[j].x * (1.0 + wobble * _noise.get_noise_3d(cos(a) * 1.5, profile[j].y * 3.0, sin(a) * 1.5))
 			st.set_uv(Vector2(float(i) / sides * 2.0, float(j) / profile.size()))
+			st.set_color(c)
 			st.add_vertex(Vector3(cos(a) * r, profile[j].y, sin(a) * r))
 	for j in profile.size() - 1:
 		for i in sides:

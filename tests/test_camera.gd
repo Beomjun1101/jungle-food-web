@@ -7,10 +7,10 @@ func drawn(w: World, p: Vector3) -> float:
 	var k := Vector2i(floori(w.gx(p.x) / World.CHUNK), floori(w.gz(p.z) / World.CHUNK))
 	if not w._chunks.has(k): return NAN
 	var c: Dictionary = w._chunks[k]
-	if not _faces.has(c.node):
-		var a: Array = (c.node.get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)
-		_faces[c.node] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX], roundi(sqrt(float(World.GRID * World.GRID if c.near else 64)))]
-	var f: Array = _faces[c.node]
+	if not _faces.has(c.ground.mesh):
+		var a: Array = (c.ground as MeshInstance3D).mesh.surface_get_arrays(0)
+		_faces[c.ground.mesh] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX], roundi(sqrt(float(World.GRID * World.GRID if c.near else 64)))]
+	var f: Array = _faces[c.ground.mesh]
 	var n: int = f[2]
 	var q: Vector3 = p - c.node.position
 	var i := clampi(int(q.x / World.CHUNK * n), 0, n - 1)
@@ -32,7 +32,7 @@ func run(t) -> void:
 	for i in 400:
 		var q := g.player.pos + Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30))
 		var d := drawn(g.world, q)
-		if not is_nan(d): gap = maxf(gap, absf(d - g.world.ground(q)))
+		if not is_nan(d): gap = maxf(gap, absf(d - g.world.soil(q)))
 	t.check(gap < 0.002, "animals walk on the ground that is drawn (%.3f m apart)" % gap)
 	for role: String in Roles.ALL: for young: bool in [true, false]: _live(t, g, role, young, rng)
 	g.free()

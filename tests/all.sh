@@ -8,6 +8,7 @@ timeout 60 "$G" --headless --path . -s tests/run_tests.gd -- forest > "$T/f" 2>&
 run a -s tests/run_tests.gd -- food_web species ecosystem rules progress bodies world
 run b -s tests/run_tests.gd -- play roles settings speed browser
 run k -s tests/run_tests.gd -- camera
+run l -s tests/run_tests.gd -- placement
 run e -s tests/run_tests.gd -- experiments
 run m -s tests/soak.gd -- 2000
 run q -s tests/quit_check.gd

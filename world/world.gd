@@ -8,6 +8,7 @@ const GRID := 30                 ## ground squares per chunk side (0.8 m)
 const STEP := CHUNK / GRID
 const BLEND := 90.0             ## metres over which neighbouring regions mix
 const SHIFT := 4096.0            ## keep the player near the origin for precision
+const SLICE := 5000              ## a web page has no helpers: work this many microseconds, then draw a picture
 
 var land: Land
 var library: PlantLibrary
@@ -16,7 +17,11 @@ var forest: Forest               ## decides which species live where, and how ma
 var quality := 1
 var alone := Plain.page()         ## no helper threads: one square of forest per picture
 var origin := Vector2i.ZERO      ## in SHIFT units
-var _chunks: Dictionary = {}     ## Vector2i -> {node, lod}
+var _chunks: Dictionary = {}     ## Vector2i -> {node, near, level, solid, hs, items, cells, tops}
+var _jobs: Array = []            ## work begun but not finished, only when alone
+var _single: Dictionary = {}     ## plants close to the eye, drawn one by one: key -> MultiMeshInstance3D
+var _seen_from := Vector3.INF
+var _uploads: Array = []         ## finished meshes waiting for their turn, one in each picture
 var _busy: Dictionary = {}
 var _done: Array = []
 var _lock := Mutex.new()
@@ -62,9 +67,40 @@ func plant_factor() -> float: return [0.45, 0.8, 1.15][quality]
 func gx(x: float) -> float: return x + origin.x * SHIFT
 func gz(z: float) -> float: return z + origin.y * SHIFT
 
-## Height of the ground that is drawn: the flat triangles, not the smooth formula behind them.
+## Height of what you stand on here: the soil, or a log, root or termite mound lying on it.
+func ground(p: Vector3) -> float: return maxf(soil(p), _top(p))
+
+func _top(p: Vector3) -> float:
+	var best := -INF
+	var k := Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK))
+	var c: Variant = _chunks.get(k)
+	if c == null or c.tops.is_empty(): return best
+	var q := Vector2(p.x - c.node.position.x, p.z - c.node.position.z)
+	for t: Dictionary in c.tops:
+		if (t.mid as Vector2).distance_squared_to(q) < t.reach: best = maxf(best, top_at(t, q.x, q.y))
+	return best
+
+## Upper surface of a solid thing at this place in its square, or -INF beside it.
+static func top_at(t: Dictionary, x: float, z: float) -> float:
+	var l: Vector3 = t.back * Vector3(x, t.xf.origin.y, z)
+	var m: Dictionary = t.map
+	var fx: float = (l.x - m.box.position.x) / m.box.size.x * m.nx
+	var fz: float = (l.z - m.box.position.z) / m.box.size.z * m.nz
+	if fx < 0.0 or fz < 0.0 or fx >= m.nx or fz >= m.nz: return -INF
+	var i := int(fx); var j := int(fz); var w: int = m.nx + 1
+	var h := -INF; var low := INF
+	for q: int in [j * w + i, j * w + i + 1, (j + 1) * w + i, (j + 1) * w + i + 1]:
+		h = maxf(h, m.h[q])
+	if h < -8.0: return -INF
+	# smooth between the corners; a corner without wood counts as the foot of the thing
+	var foot: float = m.box.position.y
+	var a := lerpf(maxf(m.h[j * w + i], foot), maxf(m.h[j * w + i + 1], foot), fx - i)
+	var b := lerpf(maxf(m.h[(j + 1) * w + i], foot), maxf(m.h[(j + 1) * w + i + 1], foot), fx - i)
+	return (t.xf * Vector3(l.x, lerpf(a, b, fz - j), l.z)).y
+
+## Height of the soil that is drawn: the flat triangles, not the smooth formula behind them.
 ## Animals, plants and eyes all use this, so nothing floats and nobody looks from below.
-func ground(p: Vector3) -> float:
+func soil(p: Vector3) -> float:
 	var x := gx(p.x) / STEP
 	var z := gz(p.z) / STEP
 	var i := floori(x)
@@ -94,6 +130,7 @@ func recentre(p: Vector3) -> Vector3:
 	origin += s
 	var move := Vector3(-s.x * SHIFT, 0, -s.y * SHIFT)
 	for c: Dictionary in _chunks.values(): c.node.position += move
+	_seen_from = Vector3.INF
 	return move
 
 func focus(p: Vector3, wait := false) -> void:
@@ -101,24 +138,41 @@ func focus(p: Vector3, wait := false) -> void:
 	var c := Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK))
 	var R := radius()
 	for k: Vector2i in _chunks.keys():
-		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
+		var away := maxi(absi(k.x - c.x), absi(k.y - c.y))
+		if away > R + 1:
 			_chunks[k].node.queue_free()
 			_chunks.erase(k)
+		elif away > 3 and _chunks[k].near: _clear_floor(_chunks[k])
 	var need := []
 	for x in range(-R, R + 1): for z in range(-R, R + 1):
 		var k := c + Vector2i(x, z)
 		var ring := maxi(absi(x), absi(z))
-		var near := ring <= 2
 		if _busy.has(k): continue
-		if not _chunks.has(k) or (near and not _chunks[k].near) or (ring <= 4 and not _chunks[k].full): need.append([ring, k, near])
+		var have: Variant = _chunks.get(k)
+		var level := (0 if quality > 0 else 1) if ring <= 1 else (1 if ring <= (4 if quality > 0 else 2) else 2)
+		var grow := -1
+		if have == null or have.level > level: grow = level
+		elif have.level < level and ring != 2 and ring != 5: grow = level   # a little patience, so nothing flickers at a border
+		var floor_too: bool = ring <= 2 and (have == null or not have.near)
+		if grow >= 0 or floor_too: need.append([ring * 4 + (0 if have == null else 1), k, grow, floor_too])
 	need.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for n: Array in need:
 		if _busy.size() >= (1 if alone else 6) and not wait: break
+		var job := _job(n[1], n[2], n[3], _places(n[1]))
 		_busy[n[1]] = -1
-		var here := _places(n[1])
-		if wait or alone: _job(n[1], n[2], n[0] <= 4, here)
-		else: _busy[n[1]] = WorkerThreadPool.add_task(_job.bind(n[1], n[2], n[0] <= 4, here))
-	_finish(1000 if wait else 1)
+		if wait: _work(job)
+		elif alone: _jobs.append(job)
+		else: _busy[n[1]] = WorkerThreadPool.add_task(_work.bind(job))
+	if not _jobs.is_empty():
+		var until := Time.get_ticks_usec() + (1 << 40 if wait else SLICE)
+		while not _jobs.is_empty() and Time.get_ticks_usec() < until:
+			(_jobs[0].todo.pop_front() as Callable).call()
+			if _jobs[0].todo.is_empty(): _done.append(_jobs.pop_front())
+	if _uploads.is_empty() or wait: _finish(1000 if wait else 1)
+	while not _uploads.is_empty():
+		(_uploads.pop_front() as Callable).call()
+		if not wait: break
+	_come_close(p)
 
 ## Background jobs still read the land and the plants, so nothing may be freed before they end.
 func _notification(what: int) -> void:
@@ -127,7 +181,11 @@ func _notification(what: int) -> void:
 			if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
 
 func ready_around(p: Vector3) -> bool:
-	return _chunks.has(Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK)))
+	var c: Variant = _chunks.get(Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK)))
+	return c != null and c.near
+
+## Nothing left to make or to send to the graphics card.
+func settled() -> bool: return _uploads.is_empty() and _busy.is_empty()
 
 func chunk_count() -> int: return _chunks.size()
 
@@ -147,27 +205,56 @@ func _places(k: Vector2i) -> Dictionary:
 		out[key] = {"mix": e.mix, "full": full}
 	return out
 
+## What stands where in one square, without drawing it.
 func compute(k: Vector2i, near: bool, full: bool) -> Dictionary:
-	return _compute(k, near, full, _places(k))
+	var job := _job(k, 1 if full else 2, near, _places(k), false)
+	while not job.todo.is_empty(): (job.todo.pop_front() as Callable).call()
+	return job
 
-func _job(k: Vector2i, near: bool, full: bool, here: Dictionary) -> void:
-	var out := _compute(k, near, full, here)
+## Work is cut into short steps. A helper thread does them all; a web page does a few in each picture.
+## level: how fine the trees are (-1 = keep those that stand). near: soil and everything on it as well.
+func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true) -> Dictionary:
+	var o := {"k": k, "level": level, "near": near, "here": here, "ox": k.x * CHUNK, "oz": k.y * CHUNK, "items": [], "solid": [], "tops": [], "logs": [], "cells": {}, "taken": {}, "buf": {},
+		"hs": PackedFloat32Array(), "bake_trees": Bake.new(), "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_shade": Bake.new(), "todo": []}
+	var todo: Array = o.todo
+	if near or level >= 0:
+		var n := GRID if near else 8
+		o.hs.resize((n + 3) * (n + 3))
+		for j in range(0, n + 3, 4): todo.append(_heights.bind(o, n, j))
+	todo.append(_plant_trees.bind(o))
+	if near:
+		todo.append(_dress_trees.bind(o))
+		for i in library.litter.size():
+			var many: int = maxi(1, int(library.litter[i].density * CHUNK * CHUNK))
+			for part in ceili(many / 150.0): todo.append(_lay_litter.bind(o, i, part, mini(150, many - part * 150)))
+		for group: String in PlantLibrary.GROUND:
+			var tries := int(PlantLibrary.GROUND[group][0] * CHUNK * CHUNK * (plant_factor() if PlantLibrary.GROUND[group][0] > 0.3 else 1.0))
+			for part in ceili(tries / 200.0): todo.append(_plant_floor.bind(o, group, part, mini(200, tries - part * 200)))
+		todo.append(func() -> void:
+			o.items = o.buf.values()
+			if draw: for it: Dictionary in o.items: for from in range(0, it.xf.size(), 60): todo.append(_melt.bind(o, it, from)))
+	if draw and (near or level >= 0): todo.append(_ground_mesh.bind(o, GRID if near else 8))
+	if draw and level >= 0: todo.append(func() -> void:
+		for i in range(0, o.solid.size(), 6): todo.append(_melt_trees.bind(o, i))
+		for b: Bake in [o.bake_trees, o.bake_shade, o.bake_floor, o.bake_small]: todo.append(b.pack))
+	return o
+
+func _work(o: Dictionary) -> void:
+	while not o.todo.is_empty(): (o.todo.pop_front() as Callable).call()
 	_lock.lock()
-	_done.append(out)
+	_done.append(o)
 	_lock.unlock()
 
-func _compute(k: Vector2i, near: bool, full: bool, here: Dictionary) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([land.seed_value, k.x, k.y, "plants"])
-	var ox := k.x * CHUNK
-	var oz := k.y * CHUNK
-	var out := {"k": k, "near": near, "full": full, "items": [], "solid": []}
-	var n := GRID if near else 8
+## Heights with one extra ring, for seamless light across borders.
+func _heights(o: Dictionary, n: int, from: int) -> void:
 	var step := CHUNK / n
-	# ground, with one extra ring for seamless normals
-	var hs := PackedFloat32Array()
-	hs.resize((n + 3) * (n + 3))
-	for j in n + 3: for i in n + 3: hs[j * (n + 3) + i] = land.height(ox + (i - 1) * step, oz + (j - 1) * step)
+	var hs: PackedFloat32Array = o.hs
+	for j in range(from, mini(from + 4, n + 3)): for i in n + 3: hs[j * (n + 3) + i] = land.height(o.ox + (i - 1) * step, o.oz + (j - 1) * step)
+	o.hs = hs
+
+func _ground_mesh(o: Dictionary, n: int) -> void:
+	var step := CHUNK / n
+	var hs: PackedFloat32Array = o.hs
 	var v := PackedVector3Array(); var nm := PackedVector3Array(); var ix := PackedInt32Array()
 	for j in n + 1: for i in n + 1:
 		var q := (j + 1) * (n + 3) + i + 1
@@ -190,18 +277,31 @@ func _compute(k: Vector2i, near: bool, full: bool, here: Dictionary) -> Dictiona
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nm; arr[Mesh.ARRAY_INDEX] = ix
-	out["ground"] = arr
-	out["hs"] = hs if near else PackedFloat32Array()
-	_plant_trees(out, rng, ox, oz, here)
-	rng.seed = hash([land.seed_value, k.x, k.y, "floor"])
-	if near: _plant_floor(out, rng, ox, oz, here)
-	return out
+	o["ground"] = arr
 
-## own: age, damage, phase, tint
-func _put(buf: Dictionary, key: Variant, species: String, parts: Array, reach: float, shadow: bool, p: Vector3, b: Basis, own: Color) -> void:
-	if not buf.has(key): buf[key] = {"species": species, "parts": parts, "reach": reach, "shadow": shadow, "xf": [], "own": PackedColorArray()}
-	buf[key].xf.append(Transform3D(b, p))
-	buf[key].own.append(own)
+## Soil height inside a square that is being planted; beyond its border the formula has to do.
+func soil_in(o: Dictionary, x: float, z: float) -> float:
+	if x < -STEP or z < -STEP or x >= CHUNK + STEP or z >= CHUNK + STEP: return land.height(o.ox + x, o.oz + z)
+	var i := floori(x / STEP); var j := floori(z / STEP)
+	return _on_triangle(o.hs, i + 1, j + 1, x / STEP - i, z / STEP - j)
+
+func slope_in(o: Dictionary, x: float, z: float, d: float) -> Vector3:
+	return Vector3(soil_in(o, x - d, z) - soil_in(o, x + d, z), 2.0 * d, soil_in(o, x, z - d) - soil_in(o, x, z + d)).normalized()
+
+## own: age, damage, phase, tint, in steps of 1/255 as the graphics card will see them
+static func _own(r: float, g: float, b: float, a: float) -> Color:
+	return Color(roundf(r * 255.0) / 255.0, roundf(g * 255.0) / 255.0, roundf(b * 255.0) / 255.0, roundf(a * 255.0) / 255.0)
+
+## on: what it holds on to: "" = the ground, "bark", "log"
+func _put(o: Dictionary, key: String, species: String, l: Dictionary, vi: int, reach: float, at: Transform3D, own: Color, on := "") -> void:
+	key += str(vi) + on
+	if not o.buf.has(key): o.buf[key] = {"key": key, "species": species, "look": l, "vi": vi, "reach": reach, "on": on, "solid": l.solid, "size": l.tall, "xf": [], "own": PackedColorArray()}
+	var it: Dictionary = o.buf[key]
+	var cell := Vector2i(floori(at.origin.x / 4.0), floori(at.origin.z / 4.0))
+	if not o.cells.has(cell): o.cells[cell] = []
+	o.cells[cell].append([it, it.xf.size()])
+	it.xf.append(at)
+	it.own.append(own)
 
 ## Region borders are blurred, so species fade into each other as you walk.
 func _place_at(rng: RandomNumberGenerator, here: Dictionary, x: float, z: float) -> Dictionary:
@@ -217,101 +317,311 @@ func _choose(rng: RandomNumberGenerator, mix: Dictionary) -> String:
 		if r <= 0.0: break
 	return id
 
-func _plant_trees(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float, here: Dictionary) -> void:
-	var buf := {}
-	var full: bool = out.full
+func _dice(o: Dictionary, what: String) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([land.seed_value, o.k.x, o.k.y, what])
+	return rng
+
+## The same trees come out whatever the distance they are seen from. Every trunk keeps to its own
+## square and leaves room for its neighbours, so no two ever grow through each other.
+func _plant_trees(o: Dictionary) -> void:
+	var rng := _dice(o, "plants")
 	#                       group, spacing m, chance, young, species side by side
 	for layer: Array in [["canopy", 6.0, 0.62, false, 5], ["treefruit", 8.0, 0.30, false, 3], ["canopy", 3.0, 0.36, true, 4], ["treefruit", 6.0, 0.22, true, 3]]:
 		var cell: float = layer[1]
-		if not full and layer[3]: continue
 		var few := []
-		for i in (layer[4] if full else 2): few.append(_choose(rng, _place_at(rng, here, ox + CHUNK * 0.5, oz + CHUNK * 0.5).mix[layer[0]]))
+		for i in layer[4]: few.append(_choose(rng, _place_at(rng, o.here, o.ox + CHUNK * 0.5, o.oz + CHUNK * 0.5).mix[layer[0]]))
 		for i in int(CHUNK / cell): for j in int(CHUNK / cell):
+			var own_dice := rng.randi()
 			if rng.randf() > layer[2]: continue
-			var x := (i + rng.randf()) * cell
-			var z := (j + rng.randf()) * cell
-			var h := land.height(ox + x, oz + z)
-			var open := land.clearing(ox + x, oz + z)
-			if h < 0.12 or rng.randf() < open * 1.2: continue
-			var id: String = few[rng.randi() % few.size()]
+			var dice := RandomNumberGenerator.new()
+			dice.seed = own_dice
+			var id: String = few[dice.randi() % few.size()]
 			var l: Dictionary = library.looks[id]
-			var young: bool = layer[3]
-			var s := rng.randf_range(l.scale.x, l.scale.y)
-			var parts: Array = l.variants[0]
-			var radius: float = l.radius
-			if young:
-				if l.palm: s *= rng.randf_range(0.18, 0.5)
-				else: parts = l.young; radius = l.young_radius
-			var b := Basis.from_euler(Vector3(rng.randfn(0, 0.03), rng.randf() * TAU, rng.randfn(0, 0.03))).scaled(Vector3(s * rng.randf_range(0.85, 1.15), s, s * rng.randf_range(0.85, 1.15)))
-			var own := Color(rng.randf() * rng.randf(), rng.randf(), rng.randf(), rng.randf())
-			var at := Vector3(x, h, z)
-			_put(buf, [id, young and not l.palm, 0], id, [parts[0]], 0.0, true, at, b, own)
-			_put(buf, [id, young and not l.palm, 1], id, [parts[1]], 0.0, true, at, b, Color(own.r * 0.35, own.g, own.b, own.a))
-			var stands := []
-			if full:
-				for q: Vector3 in (l.young_perches if young and not l.palm else l.perches):
-					var hh := maxf(q.y, 0.0)   # the trunk shader bends each tree; perches bend with it
-					var ph := own.b * 91.0
-					stands.append(at + b * (q + Vector3(sin(hh * 0.21 + ph) - sin(ph), 0, cos(hh * 0.17 + ph * 1.3) - cos(ph * 1.3)) * 0.35 * own.g))
-			out.solid.append({"at": at, "r": radius * s * (1.15 if l.buttress > 0.2 else 1.0), "perches": stands, "species": id})
-			if out.near and not young and not l.palm and l.height > 14.0:
-				for e in rng.randi_range(0, 5):  # orchids, bromeliads and climbing leaves live on trees
-					var group := "flowers" if rng.randf() < 0.6 else "leaves"
-					var pid := _choose(rng, _place_at(rng, here, ox + x, oz + z).mix[group])
-					var pl: Dictionary = library.looks[pid]
-					if group == "flowers" and not pl.on_trees: continue
-					if group == "leaves" and pl.scale.y > 2.6: continue
-					var a := rng.randf() * TAU
-					var on := at + Vector3(cos(a) * radius * s * 0.85, rng.randf_range(1.0, 9.0), sin(a) * radius * s * 0.85)
-					var vi: int = rng.randi() % pl.variants.size()
-					var eb := Basis(Vector3(-sin(a), 0, cos(a)), -0.7).scaled(Vector3.ONE * rng.randf_range(0.6, 1.2))
-					_put(buf, [pid, vi, "on tree"], pid, pl.variants[vi], 50.0, false, on, eb, Color(rng.randf() * 0.4, rng.randf() * 0.5, rng.randf(), rng.randf()))
-	out.items.append_array(buf.values())
+			var small: bool = layer[3] and not l.palm
+			var tree: Dictionary = l.young[0] if small else l.trees[dice.randi() % l.trees.size()]
+			var s := dice.randf_range(l.scale.x, l.scale.y) * (dice.randf_range(0.22, 0.5) if layer[3] and l.palm else 1.0)
+			var b := Basis.from_euler(Vector3(dice.randfn(0, 0.03), dice.randf() * TAU, dice.randfn(0, 0.03))).scaled(Vector3(s * dice.randf_range(0.85, 1.15), s, s * dice.randf_range(0.85, 1.15)))
+			var foot := _foot(tree) * s * 1.2 + (0.45 * s if l.stilt else 0.0)
+			for go in 6:
+				var x := clampf((i + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
+				var z := clampf((j + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
+				var free := true
+				for t: Dictionary in o.solid:
+					if Vector2(t.at.x - x, t.at.z - z).length() < t.foot + foot + 0.12: free = false; break
+				if not free: continue
+				var h := land.height(o.ox + x, o.oz + z)
+				if h < 0.12 or dice.randf() < land.clearing(o.ox + x, o.oz + z) * 1.2: break
+				_stand(o, id, l, tree, small, Vector3(x, h, z), b, s, foot, _own(dice.randf() * dice.randf(), dice.randf(), dice.randf(), dice.randf()))
+				break
 
-func _plant_floor(out: Dictionary, rng: RandomNumberGenerator, ox: float, oz: float, here: Dictionary) -> void:
-	var buf := {}
-	for group: String in PlantLibrary.GROUND:
-		var g: Array = PlantLibrary.GROUND[group]
-		for i in int(g[0] * CHUNK * CHUNK * (plant_factor() if g[0] > 0.3 else 1.0)):
-			var x := rng.randf() * CHUNK
-			var z := rng.randf() * CHUNK
-			var place := _place_at(rng, here, ox + x, oz + z)
-			if rng.randf() > place.full[group] / 1.4: continue  # a forest eaten bare looks bare
-			var id := _choose(rng, place.mix[group])
-			if id == "": continue
+func _stand(o: Dictionary, id: String, l: Dictionary, tree: Dictionary, small: bool, at: Vector3, b: Basis, s: float, foot: float, own: Color) -> void:
+	var t := {"at": at, "r": tree.radius * s, "foot": foot, "species": id, "tree": tree, "xf": Transform3D(b, at), "own": own, "s": s, "perches": [], "small": small, "shape": PackedFloat32Array(), "palm": l.palm}
+	if o.near or o.level in [0, 1]:
+		for q: Vector3 in tree.perches:
+			var p := b * q
+			var w := bend(maxf(p.y, 0.0), own)
+			t.perches.append(at + p + Vector3(w.x, 0, w.y))
+		if not tree.rings.is_empty() and not small:
+			for i in 24: 
+				var q: Vector3 = bark_at(t, TAU * i / 24.0, 0.25).origin - at
+				t.shape.append(Vector2(q.x, q.z).length())
+	o.solid.append(t)
+
+## Widest reach of the roots at the soil.
+func _foot(tree: Dictionary) -> float:
+	if tree.rings.is_empty(): return tree.radius * 1.3
+	if not tree.has("foot"):
+		var best := 0.0
+		for j in tree.rings.y.size():
+			if tree.rings.y[j] > 0.8: break
+			for i in tree.rings.n: best = maxf(best, tree.rings.r[j * tree.rings.n + i])
+		tree["foot"] = best
+	return tree.foot
+
+## How far a trunk leans away at height h. The shaders use the same rule.
+static func bend(h: float, own: Color) -> Vector2:
+	var s := own.b * 91.0
+	return Vector2(sin(h * 0.21 + s) - sin(s), cos(h * 0.17 + s * 1.3) - cos(s * 1.3)) * 0.35 * own.g
+
+func _bark_point(t: Dictionary, j: int, i: int) -> Vector3:
+	var g: Dictionary = t.tree.rings
+	var a: float = TAU * i / g.n
+	var r: float = g.r[j * g.n + i % g.n]
+	var p: Vector3 = t.xf.basis * Vector3(cos(a) * r, g.y[j], sin(a) * r)
+	var h := maxf(p.y, 0.0)
+	var s: float = t.own.b * 91.0
+	var w: float = atan2(p.z, p.x)
+	var swell: float = 1.0 + (0.10 * sin(w * 3.0 + s + h * 0.35) * sin(h * 0.9 + s) + 0.05 * sin(w * 7.0 - s + h * 2.1)) * (1.0 - smoothstep(0.30, 0.45, h / (t.tree.height * t.s)))
+	var lean := bend(h, t.own)
+	return t.at + Vector3(p.x * swell + lean.x, p.y, p.z * swell + lean.y)
+
+## The place on the drawn bark in this direction, h metres above the foot. z points away from the wood.
+func bark_at(t: Dictionary, angle: float, h: float) -> Transform3D:
+	var g: Dictionary = t.tree.rings
+	var y: float = h / t.s
+	var j := 0
+	while j < g.y.size() - 2 and g.y[j + 1] < y: j += 1
+	var d: Vector3 = t.xf.basis.inverse() * Vector3(cos(angle), 0, sin(angle))
+	var f: float = fposmod(atan2(d.z, d.x) / TAU, 1.0) * g.n
+	var i := int(f)
+	var a := _bark_point(t, j, i); var b := _bark_point(t, j, i + 1); var c := _bark_point(t, j + 1, i); var e := _bark_point(t, j + 1, i + 1)
+	var u: float = clampf((y - g.y[j]) / (g.y[j + 1] - g.y[j]), 0.0, 1.0)
+	var p := a.lerp(b, f - i).lerp(c.lerp(e, f - i), u)
+	var out := (c.lerp(e, f - i) - a.lerp(b, f - i)).cross(b - a).normalized()
+	if out.dot(Vector3(cos(angle), 0, sin(angle))) < 0.0: out = -out
+	var side := Vector3.UP.cross(out).normalized()
+	return Transform3D(Basis(side, out.cross(side), out), p)
+
+## Orchids, bromeliads and climbing leaves hold on to the bark of large trees.
+func _dress_trees(o: Dictionary) -> void:
+	var rng := _dice(o, "on trees")
+	for t: Dictionary in o.solid:
+		if t.small or t.palm or t.tree.height < 14.0: continue
+		for e in rng.randi_range(0, 5):
+			var group := "flowers" if rng.randf() < 0.6 else "leaves"
+			var id := _choose(rng, _place_at(rng, o.here, o.ox + t.at.x, o.oz + t.at.z).mix[group])
 			var l: Dictionary = library.looks[id]
-			if l.on_trees and rng.randf() > 0.1: continue
-			if rng.randf() > l.get("thin", 1.0): continue
-			_grow(buf, rng, id, l, g[1], ox, oz, x, z, group == "waterplants", out.hs)
-	for l: Dictionary in library.litter:
-		var place := _place_at(rng, here, ox, oz)
+			if group == "flowers" and not l.on_trees: continue
+			if group == "leaves" and l.scale.y > 2.6: continue
+			var bark := bark_at(t, rng.randf() * TAU, rng.randf_range(0.8, 9.0))
+			var up := (bark.basis.z * 0.75 + Vector3.UP * 0.65).normalized()
+			var side := up.cross(bark.basis.x).normalized()
+			var b := (Basis(side.cross(up).normalized(), up, side) * Basis(Vector3.UP, rng.randf() * TAU)).scaled(Vector3.ONE * rng.randf_range(0.6, 1.2))
+			_put(o, id, id, l, rng.randi() % l.variants.size(), 50.0, Transform3D(b, bark.origin - bark.basis.z * 0.02), _own(rng.randf() * 0.4, rng.randf() * 0.5, rng.randf(), rng.randf()), "bark")
+
+## Fallen wood, roots, mounds and dead leaves lie along the ground they fell on.
+func _lay_litter(o: Dictionary, which: int, part: int, many: int) -> void:
+	var rng := _dice(o, "litter %d %d" % [which, part])
+	for l: Dictionary in [library.litter[which]]:
+		var place := _place_at(rng, o.here, o.ox, o.oz)
 		if l.has("needs") and place.full[l.needs] < 0.05: continue
 		var tries: float = l.density * CHUNK * CHUNK
-		for i in int(tries) + (1 if rng.randf() < fposmod(tries, 1.0) else 0):
-			_grow(buf, rng, "", l, l.reach, ox, oz, rng.randf() * CHUNK, rng.randf() * CHUNK, false, out.hs)
-	out.items.append_array(buf.values())
+		var rest := fposmod(tries, 1.0) if tries >= 1.0 else tries
+		var n := many + (1 if part == 0 and tries >= 1.0 and rng.randf() < rest else 0)
+		if tries < 1.0: n = 1 if rng.randf() < rest else 0
+		for i in n:
+			var x := rng.randf() * CHUNK; var z := rng.randf() * CHUNK
+			if not _likes(o, rng, l, x, z): continue
+			var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
+			var vi: int = rng.randi() % l.variants.size()
+			var own := _own(l.age if l.age > 0.0 else pow(rng.randf(), 3.0), rng.randf() * rng.randf(), rng.randf(), rng.randf())
+			if not l.solid:
+				if _in_wood(o, x, z, 0.0): continue
+				_put(o, l.name, "", l, vi, l.reach, _flat_on(o, rng, x, z, s, 0.12, 0.10), own)
+				continue
+			var box: AABB = l.variants[vi][0][0].get_aabb()
+			var wide := Vector2(box.size.x, box.size.z).length() * 0.5 * s
+			for go in 8:
+				var fx := clampf(x + rng.randfn(0, go), wide, CHUNK - wide); var fz := clampf(z + rng.randfn(0, go), wide, CHUNK - wide)
+				if soil_in(o, fx, fz) < 0.10: continue
+				var at := _lay(o, fx, fz, rng.randf() * TAU, box, s, l.sink)
+				if at.origin.y == INF or not _room(o, at, box, s): continue
+				_put(o, l.name, "", l, vi, l.reach, at, own)
+				o.taken["wood %d" % o.taken.size()] = [at, box, s]
+				if l.has("tops"):
+					var mid := at * box.get_center()
+					var top := {"xf": at, "back": at.affine_inverse(), "map": l.tops[vi], "mid": Vector2(mid.x, mid.z), "reach": (wide + 0.3) * (wide + 0.3), "name": l.name}
+					o.tops.append(top)
+					if l.name == "dead_tree_trunk_02": o.logs.append(top)
+				break
 
-func _grow(buf: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictionary, reach: float, ox: float, oz: float, x: float, z: float, afloat: bool, hs: PackedFloat32Array) -> void:
-	var wx := ox + x
-	var wz := oz + z
-	# each species has its own patches, so the mix changes as you walk
+## A long thing resting on the soil below its two ends and its two sides.
+func _lay(o: Dictionary, x: float, z: float, yaw: float, box: AABB, s: float, sink: float) -> Transform3D:
+	var ax := Vector3(cos(yaw), 0, -sin(yaw)); var az := Vector3(sin(yaw), 0, cos(yaw))
+	var hx := maxf(box.size.x * 0.42 * s, 0.05); var hz := maxf(box.size.z * 0.42 * s, 0.05)
+	var at := func(d: Vector3) -> float: return soil_in(o, x + d.x, z + d.z)
+	var a: float = at.call(ax * hx); var b: float = at.call(-ax * hx); var c: float = at.call(az * hz); var d: float = at.call(-az * hz)
+	var mid: float = at.call(Vector3.ZERO)
+	var rest := (a + b) * 0.5 if hx > hz else (c + d) * 0.5
+	if absf(rest - mid) > 0.10 + 0.3 * box.size.y * s: return Transform3D(Basis(), Vector3(0, INF, 0))   # too uneven to lie on
+	var X := (ax * 2.0 * hx + Vector3(0, a - b, 0)).normalized()
+	var Z := (az * 2.0 * hz + Vector3(0, c - d, 0)).normalized()
+	var Y := Z.cross(X).normalized()
+	Z = X.cross(Y).normalized()
+	var basis := Basis(X, Y, Z).scaled_local(Vector3.ONE * s)
+	var foot := box.get_center(); foot.y = box.position.y + box.size.y * sink
+	return Transform3D(basis, Vector3(x, minf(maxf(rest, mid), mid + 0.12), z) - basis * foot)
+
+## Is there room for a solid thing between the trees and the wood already here?
+func _room(o: Dictionary, at: Transform3D, box: AABB, s: float) -> bool:
+	var long := box.size.x > box.size.z
+	var half := (at.basis.x if long else at.basis.z) * maxf(box.size.x, box.size.z) * 0.5
+	var thick := minf(box.size.x, box.size.z) * 0.5 * s
+	var mid := at * box.get_center()
+	var a := Vector2(mid.x - half.x, mid.z - half.z); var b := Vector2(mid.x + half.x, mid.z + half.z)
+	for t: Dictionary in o.solid:
+		var q := Vector2(t.at.x, t.at.z)
+		if Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) < t.foot + thick: return false
+	for w: Variant in o.taken.values():
+		var c: Vector3 = w[0] * w[1].get_center()
+		var other := (w[0].basis.x if w[1].size.x > w[1].size.z else w[0].basis.z) as Vector3
+		var h2: Vector3 = other * maxf(w[1].size.x, w[1].size.z) * 0.5
+		var pair := Geometry2D.get_closest_points_between_segments(a, b, Vector2(c.x - h2.x, c.z - h2.z), Vector2(c.x + h2.x, c.z + h2.z))
+		if pair[0].distance_to(pair[1]) < thick + minf(w[1].size.x, w[1].size.z) * 0.5 * w[2]: return false
+	return true
+
+func _in_wood(o: Dictionary, x: float, z: float, more: float) -> bool:
+	for t: Dictionary in o.solid:
+		if absf(t.at.x - x) < 3.0 and absf(t.at.z - z) < 3.0 and Vector2(t.at.x - x, t.at.z - z).length() < _wide(t, atan2(z - t.at.z, x - t.at.x)) + more: return true
+	for t: Dictionary in o.tops:
+		if t.mid.distance_squared_to(Vector2(x, z)) < t.reach and top_at(t, x, z) > soil_in(o, x, z) - 0.02: return true
+	return false
+
+## How far a trunk with its roots reaches in this direction.
+static func _wide(t: Dictionary, angle: float) -> float:
+	if t.shape.is_empty(): return t.r
+	var f: float = fposmod(angle / TAU, 1.0) * t.shape.size()
+	return lerpf(t.shape[int(f) % t.shape.size()], t.shape[(int(f) + 1) % t.shape.size()], f - int(f))
+
+## Each species has its own patches and its own kind of place, so the mix changes as you walk.
+func _likes(o: Dictionary, rng: RandomNumberGenerator, l: Dictionary, x: float, z: float) -> bool:
+	var wx: float = o.ox + x; var wz: float = o.oz + z
 	var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(wx, wz, l.noise))
-	if rng.randf() > lerpf(1.0, p * p, l.patchy): return
-	var h := _on_triangle(hs, int(x / STEP) + 1, int(z / STEP) + 1, fmod(x, STEP) / STEP, fmod(z, STEP) / STEP)
-	if afloat:
-		if h > -0.12 or h < -1.7: return
-		h = Land.WATER
-	else:
-		if h < 0.06: return
-		var open := land.clearing(wx, wz)
-		var like: float = l.likes.z * open + (1.0 - open) * lerpf(l.likes.x, l.likes.y, land.flooded(wx, wz))
-		if l.bank: like = 1.4 * (1.0 - smoothstep(0.3, 1.3, h))
-		if rng.randf() > like: return
-	var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
-	var b := Basis.from_euler(Vector3(rng.randfn(0, l.tilt), rng.randf() * TAU, rng.randfn(0, l.tilt))).scaled(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s))
-	var age: float = l.age if l.age > 0.0 else pow(rng.randf(), 3.0)
-	var vi: int = rng.randi() % l.variants.size()
-	_put(buf, [id if id != "" else l.noise, vi, l.density if l.has("density") else 0.0], id, l.variants[vi], reach, reach > 28.0, Vector3(x, h - l.sink * s, z), b, Color(age, rng.randf() * rng.randf(), rng.randf(), rng.randf()))
+	if rng.randf() > lerpf(1.0, p * p, l.patchy): return false
+	var h := soil_in(o, x, z)
+	if h < 0.06: return false
+	var open := land.clearing(wx, wz)
+	var like: float = l.likes.z * open + (1.0 - open) * lerpf(l.likes.x, l.likes.y, land.flooded(wx, wz))
+	if l.bank: like = 1.4 * (1.0 - smoothstep(0.3, 1.3, h))
+	return rng.randf() <= like
+
+## Standing or lying on the slope, turned any way, wobbling by tilt. follow: 0 = straight up, 1 = square to the ground
+func _flat_on(o: Dictionary, rng: RandomNumberGenerator, x: float, z: float, s: float, tilt: float, wide: float, follow := 1.0) -> Transform3D:
+	var up := Vector3.UP.slerp(slope_in(o, x, z, wide), follow)
+	var b := Basis(Quaternion(Vector3.UP, up)) * Basis.from_euler(Vector3(rng.randfn(0, tilt), rng.randf() * TAU, rng.randfn(0, tilt)))
+	return Transform3D(b.scaled_local(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s)), Vector3(x, soil_in(o, x, z), z))
+
+func _plant_floor(o: Dictionary, group: String, part: int, tries: int) -> void:
+	var rng := _dice(o, "%s %d" % [group, part])
+	var reach: float = PlantLibrary.GROUND[group][1]
+	for i in tries:
+		var x := rng.randf() * CHUNK
+		var z := rng.randf() * CHUNK
+		var place := _place_at(rng, o.here, o.ox + x, o.oz + z)
+		if rng.randf() > place.full[group] / 1.4: continue  # a forest eaten bare looks bare
+		var id := _choose(rng, place.mix[group])
+		if id == "": continue
+		var l: Dictionary = library.looks[id]
+		if l.on_trees and rng.randf() > 0.1: continue
+		if rng.randf() > l.get("thin", 1.0): continue
+		var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
+		var vi: int = rng.randi() % l.variants.size()
+		var own := _own(pow(rng.randf(), 3.0), rng.randf() * rng.randf(), rng.randf(), rng.randf())
+		if group == "waterplants":
+			var h := soil_in(o, x, z)
+			var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(o.ox + x, o.oz + z, l.noise))
+			if h > -0.12 or h < -1.7 or rng.randf() > lerpf(1.0, p * p, l.patchy): continue
+			_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, Land.WATER, z)), own)
+			continue
+		if l.grows != "" and _on_wood(o, rng, id, l, vi, s, own, reach): continue
+		if l.grows == "wood" or not _likes(o, rng, l, x, z): continue
+		var spot := Vector2i(floori(x / 0.28), floori(z / 0.28))
+		if o.taken.has(spot) or _in_wood(o, x, z, 0.05): 
+			x = clampf(x + rng.randfn(0, 0.6), 0.0, CHUNK - 0.01); z = clampf(z + rng.randfn(0, 0.6), 0.0, CHUNK - 0.01)
+			spot = Vector2i(floori(x / 0.28), floori(z / 0.28))
+			if o.taken.has(spot) or _in_wood(o, x, z, 0.05) or soil_in(o, x, z) < 0.06: continue
+		if group in ["leaves", "flowers"]: o.taken[spot] = [Transform3D(Basis(), Vector3(x, -99, z)), AABB(), 0.0]
+		var at := _flat_on(o, rng, x, z, s, l.tilt, 0.2, 1.0 if group in ["fungi", "fruit"] else 0.35)
+		at.origin.y -= l.sink * s
+		_put(o, id, id, l, vi, reach, at, own)
+
+## Fungi that eat wood grow out of a log, or low on a trunk.
+func _on_wood(o: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictionary, vi: int, s: float, own: Color, reach: float) -> bool:
+	if not o.logs.is_empty() and rng.randf() < 0.6:
+		var t: Dictionary = o.logs[rng.randi() % o.logs.size()]
+		var m: Dictionary = t.map
+		for go in 6:
+			var long := rng.randf_range(0.12, 0.88); var over := rng.randf_range(0.18, 0.82)
+			var q := Vector3(lerpf(m.box.position.x, m.box.end.x, long), 0, lerpf(m.box.position.z, m.box.end.z, over))
+			var w: Vector3 = t.xf * q
+			var y := top_at(t, w.x, w.z)
+			if y < soil_in(o, w.x, w.z) + 0.06: continue
+			if minf(minf(top_at(t, w.x - 0.06, w.z), top_at(t, w.x + 0.06, w.z)), minf(top_at(t, w.x, w.z - 0.06), top_at(t, w.x, w.z + 0.06))) < y - 0.10: continue   # not over the edge
+			var n := Vector3(maxf(top_at(t, w.x - 0.06, w.z), y - 0.12) - maxf(top_at(t, w.x + 0.06, w.z), y - 0.12), 0.12, maxf(top_at(t, w.x, w.z - 0.06), y - 0.12) - maxf(top_at(t, w.x, w.z + 0.06), y - 0.12)).normalized()
+			var b: Basis
+			if l.grows == "wood":
+				var out := Vector3(n.x, 0, n.z)
+				if out.length() < 0.25: continue
+				out = out.normalized()
+				b = Basis(Vector3.UP.cross(out), Vector3.UP, out)
+			else: b = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf() * TAU)
+			_put(o, id, id, l, vi, reach, Transform3D(b.scaled_local(Vector3.ONE * s), Vector3(w.x, y, w.z) - n * 0.012), own, "log")
+			return true
+	if l.grows != "wood": return false
+	for go in 5:
+		if o.solid.is_empty(): return false
+		var t: Dictionary = o.solid[rng.randi() % o.solid.size()]
+		if t.small or t.palm or t.r < 0.12: continue
+		var bark := bark_at(t, rng.randf() * TAU, 0.10 + 1.6 * pow(rng.randf(), 1.6))
+		var out := Vector3(bark.basis.z.x, 0, bark.basis.z.z).normalized()
+		if bark.origin.y < soil_in(o, bark.origin.x, bark.origin.z) + 0.05: continue
+		_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out).scaled_local(Vector3.ONE * s), bark.origin), own, "bark")
+		return true
+	return false
+
+func _melt(o: Dictionary, it: Dictionary, from: int) -> void:
+	var l: Dictionary = it.look
+	var bake: Bake = o.bake_small if it.reach < 20.0 else o.bake_floor
+	for i in range(from, mini(from + 60, it.xf.size())):
+		var x: Transform3D = it.xf[i]
+		for p: Array in l.far[it.vi]: bake.add(p[1], p[0], x, it.own[i], x.origin, _height_of(l, p[1]) * x.basis.y.length(), l.tone)
+
+func _height_of(l: Dictionary, kind: String) -> float:
+	return 0.45 if kind.begins_with("leaf") else maxf(l.tall, 0.1) if not l.flat else 9.0
+
+func _melt_trees(o: Dictionary, from: int) -> void:
+	for i in range(from, mini(from + 6, o.solid.size())):
+		var t: Dictionary = o.solid[i]
+		var l: Dictionary = library.looks[t.species]
+		var g: Dictionary = t.tree.levels[o.level]
+		o.bake_trees.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
+		o.bake_trees.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
+		if o.level > 0: continue
+		# near trees throw the shadow of their lighter shape: nobody can tell, and it is drawn twice in every picture
+		g = t.tree.levels[1]
+		o.bake_shade.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
+		o.bake_shade.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
 
 # ------------------------------------------------------------------ main thread
 
@@ -323,42 +633,115 @@ func _finish(limit: int) -> void:
 		if out == null: return
 		_build(out)
 
-func _build(out: Dictionary) -> void:
-	var task: int = _busy.get(out.k, -1)
+func _build(o: Dictionary) -> void:
+	var task: int = _busy.get(o.k, -1)
 	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
-	_busy.erase(out.k)
-	var node := Node3D.new()
-	node.position = Vector3(out.k.x * CHUNK - origin.x * SHIFT, 0, out.k.y * CHUNK - origin.y * SHIFT)
-	var gm := ArrayMesh.new()
-	gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out.ground)
-	var g := MeshInstance3D.new()
-	g.mesh = gm
-	g.material_override = _ground
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.add_child(g)
-	for it: Dictionary in out.items:
-		for part: Array in it.parts:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true
-			mm.use_colors = Plain.light()   # there, a missing colour would paint every plant black
-			mm.mesh = part[0]
-			mm.instance_count = it.xf.size()
-			for i in it.xf.size():
-				mm.set_instance_transform(i, it.xf[i] * Transform3D(part[2], Vector3.ZERO))
-				mm.set_instance_custom_data(i, it.own[i])
-				if mm.use_colors: mm.set_instance_color(i, Color.WHITE)
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = part[1]
-			if not it.shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if it.reach > 0.0:
-				mi.visibility_range_end = it.reach * [0.7, 1.0, 1.25][quality] + CHUNK * 0.5
-				mi.visibility_range_end_margin = 4.0
-			node.add_child(mi)
-	if _chunks.has(out.k): _chunks[out.k].node.queue_free()
-	_chunks[out.k] = {"node": node, "near": out.near, "full": out.full, "solid": out.solid, "hs": out.hs}
-	add_child(node)
+	_busy.erase(o.k)
+	if not _chunks.has(o.k):
+		var node := Node3D.new()
+		node.position = Vector3(o.k.x * CHUNK - origin.x * SHIFT, 0, o.k.y * CHUNK - origin.y * SHIFT)
+		add_child(node)
+		_chunks[o.k] = {"node": node, "near": false, "level": 9, "solid": [], "hs": PackedFloat32Array(), "items": [], "cells": {}, "tops": [], "ground": null, "trees": null, "shade": null, "floor": null, "small": null}
+	var c: Dictionary = _chunks[o.k]
+	if o.has("ground") and (o.near or not c.near):
+		var gm := ArrayMesh.new()
+		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o.ground)
+		_swap(c, "ground", gm)
+		c.ground.material_override = _ground
+		c.ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if o.level >= 0:
+		c.level = o.level
+		_later(c, "trees", o.bake_trees)
+		if c.shade != null: c.shade.mesh = null
+		if o.level == 0: _later(c, "shade", o.bake_shade)
+	if o.near or c.solid.is_empty() or o.level in [0, 1]: c.solid = o.solid
+	if o.near:
+		c.near = true
+		c.hs = o.hs; c.items = o.items; c.cells = o.cells; c.tops = o.tops
+		_swap(c, "floor", null)
+		_swap(c, "small", null)
+		_later(c, "floor", o.bake_floor)
+		_later(c, "small", o.bake_small)
+		c.floor.visibility_range_end = [40.0, 60.0, 84.0][quality]
+		c.small.visibility_range_end = [20.0, 30.0, 40.0][quality]
+		c.floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.small.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_seen_from = Vector3.INF
+
+func _later(c: Dictionary, what: String, b: Bake) -> void:
+	_uploads.append(func() -> void:
+		if is_instance_valid(c.node) and (what in ["trees", "shade"] or c.near): _swap(c, what, b.mesh(library.surfaces)))
+
+func _swap(c: Dictionary, what: String, m: Mesh) -> void:
+	if c[what] == null:
+		c[what] = MeshInstance3D.new()
+		c.node.add_child(c[what])
+	c[what].mesh = m
+	if what == "shade":
+		c.shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		c.trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif what == "trees": c.trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _clear_floor(c: Dictionary) -> void:
+	c.near = false; c.items = []; c.cells = {}; c.tops = []
+	for what: String in ["floor", "small"]: c[what].mesh = null
+
+## How far from the eye plants are drawn one by one, with all their detail.
+func close_range() -> float: return ([5.0, 7.0, 10.0] if Plain.light() else [7.0, 10.0, 15.0])[quality]
+
+## Replaces the melted plants around the eye with full ones. Both use the same circle, so none is missing or double.
+func _come_close(p: Vector3) -> void:
+	var R := close_range()
+	if p.distance_to(_seen_from) < R * 0.12: return
+	_seen_from = p
+	var sets := {}
+	for x in range(floori(gx(p.x - R) / CHUNK), floori(gx(p.x + R) / CHUNK) + 1): for z in range(floori(gz(p.z - R) / CHUNK), floori(gz(p.z + R) / CHUNK) + 1):
+		var c: Variant = _chunks.get(Vector2i(x, z))
+		if c == null or not c.near: continue
+		var o: Vector3 = c.node.position
+		var q := p - o
+		for i in range(maxi(floori((q.x - R) / 4.0), -1), mini(floori((q.x + R) / 4.0), 6) + 1): for j in range(maxi(floori((q.z - R) / 4.0), -1), mini(floori((q.z + R) / 4.0), 6) + 1):
+			for e: Array in c.cells.get(Vector2i(i, j), []):
+				var it: Dictionary = e[0]
+				var f: Transform3D = it.xf[e[1]]
+				if f.origin.distance_squared_to(q) >= R * R: continue
+				if not sets.has(it.key): sets[it.key] = [it, PackedFloat32Array()]
+				var own: Color = it.own[e[1]]
+				var t: Color = it.look.tone
+				var b := f.basis
+				sets[it.key][1].append_array([b.x.x, b.y.x, b.z.x, f.origin.x + o.x, b.x.y, b.y.y, b.z.y, f.origin.y, b.x.z, b.y.z, b.z.z, f.origin.z + o.z, t.r, t.g, t.b, 1.0, own.r, own.g, own.b, own.a])
+	for key: String in _single:
+		if not sets.has(key): for m: MultiMeshInstance3D in _single[key]: m.visible = false
+	for key: String in sets:
+		var it: Dictionary = sets[key][0]
+		var data: PackedFloat32Array = sets[key][1]
+		if not _single.has(key):
+			_single[key] = []
+			for part: Array in it.look.variants[it.vi]:
+				var mi := MultiMeshInstance3D.new()
+				mi.multimesh = MultiMesh.new()
+				mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+				mi.multimesh.use_colors = true
+				mi.multimesh.use_custom_data = true
+				mi.multimesh.mesh = part[0]
+				mi.material_override = part[1]
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if it.reach > 25.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(mi)
+				_single[key].append(mi)
+		var n := data.size() / 20
+		for m: MultiMeshInstance3D in _single[key]:
+			m.visible = true
+			var room := m.multimesh.instance_count
+			if room < n:
+				room = n + n / 2
+				m.multimesh.instance_count = room
+			var all := data.duplicate()
+			# plants that paint themselves take no colour from their neighbours
+			if m.material_override.shader == library.PAINTED: for i in n: all[i * 20 + 12] = 1.0; all[i * 20 + 13] = 1.0; all[i * 20 + 14] = 1.0
+			all.resize(room * 20)
+			m.multimesh.buffer = all
+			m.multimesh.visible_instance_count = n
+	RenderingServer.global_shader_parameter_set("near_life", Vector4(p.x, p.y, p.z, R))
 
 # ------------------------------------------------------------------ asked by the animals
 
@@ -372,19 +755,28 @@ func trees_near(p: Vector3, r: float) -> Array:
 		if c == null: continue
 		var o: Vector3 = c.node.position
 		for t: Dictionary in c.solid:
-			if Vector2(o.x + t.at.x - p.x, o.z + t.at.z - p.z).length() < r: out.append({"at": o + t.at, "r": t.r, "off": o, "perches": t.perches, "species": t.species})
+			if Vector2(o.x + t.at.x - p.x, o.z + t.at.z - p.z).length() < r: out.append({"at": o + t.at, "r": t.r, "off": o, "perches": t.perches, "species": t.species, "shape": t.shape})
 	return out
 
 ## Slides a round body along trunks instead of through them.
 func push_out(p: Vector3, radius: float) -> Vector3:
-	for t: Dictionary in trees_near(p, radius + 3.0):
+	for t: Dictionary in trees_near(p, radius + 3.5):
 		var d := Vector2(p.x - t.at.x, p.z - t.at.z)
-		var need: float = radius + t.r
+		var need: float = radius + (_wide(t, atan2(d.y, d.x)) if p.y < t.at.y + 1.0 else t.r)
 		if t.r > 0.03 and d.length() < need and p.y < t.at.y + 12.0:
 			d = d.normalized() if d.length() > 0.001 else Vector2.RIGHT
 			p.x = t.at.x + d.x * need
 			p.z = t.at.z + d.y * need
 	return p
+
+## One step over the ground: round trunks, over wood no higher than climb, along or away from what is higher.
+func walk(from: Vector3, to: Vector3, radius: float, climb: float) -> Vector3:
+	var next := push_out(to, radius)
+	var h := ground(from)
+	if _top(next) <= h + climb: return next
+	for q: Vector3 in [Vector3(next.x, next.y, from.z), Vector3(from.x, next.y, next.z)]:
+		if _top(q) <= h + climb: return q
+	return Vector3(from.x, next.y, from.z)
 
 ## Can a sees b? Trunks and hills hide things.
 func clear_view(a: Vector3, b: Vector3) -> bool:

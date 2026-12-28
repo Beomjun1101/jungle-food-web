@@ -6,7 +6,7 @@ func _init() -> void: _run.call_deferred()
 func pct(a: Array, p: float) -> float: return a[mini(a.size() - 1, int(a.size() * p))]
 
 func _run() -> void:
-	var a := {"role": "frog", "q": 1.0, "mist": 1.0, "hour": 9.0, "seed": 7.0, "steps": 600.0, "frames": 6.0, "out": ""}
+	var a := {"role": "frog", "q": 1.0, "mist": 1.0, "hour": 9.0, "seed": 7.0, "steps": 600.0, "frames": 6.0, "out": "", "off": ""}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -47,6 +47,13 @@ func _run() -> void:
 	ms.sort()
 	# the cost of drawing
 	for i in 60: g.world.focus(g.player.pos, true)
+	# off=sun,trees,floor,small,ground,close,singles,animals: leave parts out, to see what each costs
+	var off: PackedStringArray = a.off.split(",")
+	if "sun" in off: g.atmosphere.sun.shadow_enabled = false
+	if "close" in off: g.close_life.visible = false; g.close_life.set_script(null)
+	for c: Dictionary in g.world._chunks.values():
+		for what: String in ["trees", "floor", "small", "ground"]: if what in off and c[what] != null: c[what].visible = false
+	if "singles" in off: for list: Array in g.world._single.values(): for one: Node3D in list: one.transparency = 0.0; one.layers = 0
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	RenderingServer.render_loop_enabled = true
 	for i in 3: await process_frame
@@ -65,7 +72,7 @@ func _run() -> void:
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 	var frame: float = (Time.get_ticks_usec() - t0) / 1000.0 / a.frames
 	var n: float = a.frames
-	print("MEASURE %s q=%d mist=%d | load %.1f s | step mean %.2f p50 %.2f p95 %.2f p99 %.2f max %.1f ms | draw calls %d objects %d triangles %d k | draw cpu %.1f ms frame %.0f ms (software) | video %d MB static %d MB | animals %d scale %.2f" % [a.role, a.q, a.mist, load_ms / 1000.0,
+	print("MEASURE off=" + a.off + " %s q=%d mist=%d | load %.1f s | step mean %.2f p50 %.2f p95 %.2f p99 %.2f max %.1f ms | draw calls %d objects %d triangles %d k | draw cpu %.1f ms frame %.0f ms (software) | video %d MB static %d MB | animals %d scale %.2f" % [a.role, a.q, a.mist, load_ms / 1000.0,
 		sum / ms.size(), pct(ms, 0.5), pct(ms, 0.95), pct(ms, 0.99), ms[-1], calls / n, objs / n, tris / n / 1000.0, cpu / n, frame,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, g.wildlife.actors.size(), root.scaling_3d_scale])
 	if a.out != "": root.get_texture().get_image().save_png(a.out)

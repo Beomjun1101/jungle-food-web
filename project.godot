@@ -34,7 +34,14 @@ textures/default_filters/anisotropic_filtering_level=3
 anti_aliasing/quality/screen_space_aa=1
 
 [shader_globals]
-wind={
+near_life={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clear_near={
+"type": "float",
+"value": 0.1
+}wind={
 "type": "vec4",
 "value": Vector4(1, 0, 0.5, 0)
 }

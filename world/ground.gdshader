@@ -33,17 +33,22 @@ void fragment() {
 	vec3 col = mix(mix(ca, cb, k), cc, m);
 	col = mix(col, cb * vec3(0.72, 0.66, 0.55), wet);
 	vec3 green = vec3(0.10, 0.15, 0.045);
-	col = mix(col, green, smoothstep(0.60, 0.74, texture(grain, wp.xz * 0.125 + 0.7).r) * 0.45 * (1.0 - wet));
+	col = mix(col, green * (0.4 + 3.0 * dot(col, vec3(0.33))), smoothstep(0.60, 0.74, texture(grain, wp.xz * 0.125 + 0.7).r) * 0.45 * (1.0 - wet));
 	// for eyes near the ground: crumbs of soil and leaf, finer the closer you are
 	float close = 1.0 - smoothstep(0.15, 1.6, length(VERTEX));
 	if (close > 0.0) {
-		vec3 f1 = textureGrad(a, turn(u * 9.0, 2.0), dx * 9.0, dy * 9.0).rgb;
-		vec3 f2 = textureGrad(b, turn(u * 31.0, 5.0), dx * 31.0, dy * 31.0).rgb;
-		col = mix(col, col * (0.45 + 1.6 * dot(f1, vec3(0.4)) + 1.2 * dot(f2, vec3(0.4))) + f1 * 0.45, close * 0.85);
+		// each finer layer is measured against its own mean, so it adds shape and no haze
+		float f1 = dot(textureGrad(b, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
+		float f2 = dot(textureGrad(b, turn(u * 29.0, 5.0), dx * 29.0, dy * 29.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
+		vec3 soil = vec3(0.17, 0.115, 0.065) * (0.6 + 0.4 * dot(col, vec3(3.0)));
+		col = mix(col, mix(col, soil, 0.55) * clamp(f1, 0.25, 2.2) * clamp(0.35 + 0.65 * f2, 0.3, 2.0), close * 0.9);
 	}
-	ALBEDO = col * mix(0.62, 0.34, wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
+	ALBEDO = col * mix(0.62, mix(0.34, 0.60, smoothstep(0.0, -0.3, wp.y)), wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
 	NORMAL_MAP = mix(textureGrad(an, turn(u, floor(cell * 8.0)), dx, dy).rgb, texture(bn, u * 0.75).rgb, max(k, wet));
-	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(an, turn(u * 9.0, 2.0), dx * 9.0, dy * 9.0).rgb, close * 0.8);
+	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(bn, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, close * 0.8);
 	NORMAL_MAP_DEPTH = 1.3;
-	ROUGHNESS = mix(mix(0.9, 0.62, wetness), 0.28, wet);
+	// wet soil shines in air; under water nothing does
+	float sunk = smoothstep(0.0, -0.04, wp.y);
+	ROUGHNESS = mix(mix(mix(0.9, 0.62, wetness), 0.28, wet), 0.9, sunk);
+	SPECULAR = mix(0.5, 0.02, sunk);
 }

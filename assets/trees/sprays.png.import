@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbcvvh43mpqkm"
-path="res://.godot/imported/leaf_cards_normal.png-310c8a887386de5b8c7f749869f687a8.ctex"
+uid="uid://cev88fr6p7bc8"
+path="res://.godot/imported/sprays.png-0340a316aefbdeffb15842dbc4acc7ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/trees/leaf_cards_normal.png"
-dest_files=["res://.godot/imported/leaf_cards_normal.png-310c8a887386de5b8c7f749869f687a8.ctex"]
+source_file="res://assets/trees/sprays.png"
+dest_files=["res://.godot/imported/sprays.png-0340a316aefbdeffb15842dbc4acc7ba.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

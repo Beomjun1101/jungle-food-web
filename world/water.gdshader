@@ -19,13 +19,24 @@ void fragment() {
 	d = d * 2.0 - 1.0;   // browser graphics count depth from -1 to 1
 #endif
 	vec4 p = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d, 1.0);
-	float deep = max(0.0, VERTEX.z - p.z / p.w);
+	float deep = VERTEX.z - p.z / p.w;
+	if (deep < 0.0) {       // the ripple reached for something above the water: look straight instead
+		suv = SCREEN_UV;
+		d = texture(depth_tex, suv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		d = d * 2.0 - 1.0;
+#endif
+		p = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d, 1.0);
+		deep = max(0.0, VERTEX.z - p.z / p.w);
+	}
 	// tea-coloured water: dead leaves stain it, as in real Amazon blackwater
-	vec3 through = textureLod(screen, suv, 0.0).rgb * exp(-deep * vec3(1.1, 2.3, 4.6));
+	vec3 through = textureLod(screen, suv, 0.0).rgb * exp(-deep * vec3(0.75, 1.15, 2.3));
+	// fine mud hangs in the river and sends light back
+	through += vec3(0.125, 0.105, 0.048) * canopy_light.rgb * (1.0 - exp(-deep * 1.3));
 	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	float gaps = smoothstep(0.30, 0.85, texture(grain, (wp.xz + (n.xy - 0.5) * 3.0) * 0.03125).r);
 	ALBEDO = vec3(0.012, 0.009, 0.004);
-	EMISSION = through * (1.0 - fres) * 0.85 + canopy_light.rgb * (0.22 + 0.38 * gaps) * (fres * 1.5 + 0.02);
+	EMISSION = through * (1.0 - fres) * 0.85 + canopy_light.rgb * (0.22 + 0.38 * gaps) * (fres * 1.7 + 0.04);
 	ROUGHNESS = 0.05;
 	SPECULAR = 0.5;
 	ALPHA = clamp(deep * 14.0, 0.0, 1.0);
@@ -33,7 +44,7 @@ void fragment() {
 		// from below: a bright round window to the sky, and a brown mirror around it
 		float up = clamp(abs(dot(normalize(VIEW), NORMAL)) + (n.x + n.y - 1.0) * 0.25, 0.0, 1.0);
 		float window = smoothstep(0.60, 0.74, up);
-		EMISSION = mix(vec3(0.10, 0.065, 0.025) * (0.4 + canopy_light.g), textureLod(screen, suv, 0.0).rgb * vec3(0.9, 0.72, 0.42), window);
+		EMISSION = mix(vec3(0.15, 0.115, 0.045) * (0.25 + 1.2 * canopy_light.g), mix(textureLod(screen, suv, 0.0).rgb, canopy_light.rgb * (0.7 + 1.1 * gaps), 0.75) * vec3(1.0, 0.88, 0.52), window);
 		ALPHA = 1.0;
 	}
 }

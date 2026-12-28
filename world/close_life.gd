@@ -3,7 +3,9 @@ extends Node3D
 ## What only very small or swimming animals see: single fallen leaves and twigs, ants on their
 ## way, and specks drifting in the river. Every leaf keeps its place in the world.
 
-const SIDE := 30
+const SIDE := 42
+const GRIT := 0.015     ## m between crumbs
+const MOSS := 0.026
 const ANTS := 46
 const WEEDS := 420
 var game: Game
@@ -12,6 +14,8 @@ var _twigs := MultiMeshInstance3D.new()
 var _ants := MultiMeshInstance3D.new()
 var _specks := MultiMeshInstance3D.new()
 var _weeds := MultiMeshInstance3D.new()
+var _crumbs := MultiMeshInstance3D.new()   ## soil, grit and small stones
+var _moss := MultiMeshInstance3D.new()
 var _at := Vector2i(1 << 30, 0)
 var _origin := Vector2.INF
 var _role := ""
@@ -20,11 +24,49 @@ var _way: Array = []          ## ants: {p, yaw, v}
 var _rng := RandomNumberGenerator.new()
 var _was_eating := false
 
+## A carpet of small things that follows you. Every cell of the ground always holds the same thing;
+## when you move, only the cells that came into reach are laid again, a few in each picture.
+class Carpet:
+	var mm: MultiMesh
+	var side: int
+	var cell: float
+	var has: Array = []
+	var _mid := Vector2i(1 << 30, 0)
+	var _from := 0
+
+	func _init(m: MultiMesh, n: int, c: float) -> void:
+		mm = m; side = n; cell = c
+		has.resize(n * n)
+
+	func forget() -> void:
+		has.fill(null)
+		_mid = Vector2i(1 << 30, 0)
+
+	func follow(at: Vector2, lay: Callable, most: int) -> void:
+		var mid := Vector2i((at / cell).floor())
+		if mid != _mid: _mid = mid; _from = 0
+		var low := mid - Vector2i(side, side) / 2
+		while _from < side * side:
+			var i := _from
+			_from += 1
+			# the one cell within reach that belongs to this slot
+			var c := Vector2i(low.x + posmod(i % side - low.x, side), low.y + posmod(i / side - low.y, side))
+			if has[i] == c: continue
+			has[i] = c
+			lay.call(i, c)
+			most -= 1
+			if most <= 0: return
+
+var _rugs: Array = []         ## [Carpet, what lays it, how many each picture]
+var _fresh := true
+
 func setup(g: Game) -> void:
 	game = g
 	_leaves.multimesh = _many(_leaf(), SIDE * SIDE, true)
-	_twigs.multimesh = _many(_twig(), SIDE * SIDE / 6, true)
+	_twigs.multimesh = _many(_twig(), SIDE * SIDE / 6 + 1, true)
 	_ants.multimesh = _many(_ant(), ANTS, false)
+	_crumbs.multimesh = _many(_crumb(), 33 * 33, true)
+	_moss.multimesh = _many(_tuft(), 26 * 26, true)
 	_weeds.multimesh = _many(_weed(), WEEDS, true)
 	var dot := QuadMesh.new()
 	dot.size = Vector2(0.011, 0.011)
@@ -34,8 +76,8 @@ func setup(g: Game) -> void:
 	_specks.multimesh = _many(dot, 260, false)
 	for i in 260: _specks.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), randf(), randf()) * 4.0))
 	_specks.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
-	for n: MultiMeshInstance3D in [_leaves, _twigs, _ants, _specks, _weeds]:
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for n: MultiMeshInstance3D in [_leaves, _twigs, _ants, _specks, _weeds, _crumbs, _moss]:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] and g.world.quality > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 
 func _many(m: Mesh, n: int, colors: bool) -> MultiMesh:
@@ -46,18 +88,17 @@ func _many(m: Mesh, n: int, colors: bool) -> MultiMesh:
 	mm.instance_count = n
 	return mm
 
-func _stuff(rough: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = rough
+func _stuff() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://world/crumb.gdshader")
+	m.set_shader_parameter("grain", game.world.library.grain)
 	return m
 
 ## A dry leaf one metre long: pointed, folded along its rib, curling at the edge.
 func _leaf() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 9
+	var rows := 8
 	for i in rows: for j in 5:
 		var t := i / float(rows - 1)
 		var u := (j - 2) / 2.0
@@ -96,20 +137,69 @@ func _weed() -> Mesh:
 	return st.commit()
 
 func _twig() -> Mesh:
-	var c := CylinderMesh.new()
-	c.top_radius = 0.010
-	c.bottom_radius = 0.018
-	c.height = 1.0
-	c.radial_segments = 6
-	c.rings = 1
-	c.material = _stuff(0.95)
-	return c
+	# a broken stick, one metre long: crooked, thinner to one end, with a side shoot
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := [Vector3(0, -0.5, 0), Vector3(0.03, -0.25, 0.02), Vector3(0.0, 0.02, 0.05), Vector3(0.05, 0.28, 0.02), Vector3(0.03, 0.5, 0.0)]
+	for i in 4: _limb(st, way[i], way[i + 1], 0.026 - 0.004 * i, 0.022 - 0.004 * i)
+	_limb(st, way[2], Vector3(0.16, 0.16, 0.10), 0.013, 0.007)
+	st.generate_normals()
+	st.set_material(_stuff())
+	return st.commit()
+
+func _limb(st: SurfaceTool, a: Vector3, b: Vector3, r: float, s: float) -> void:
+	var x := (b - a).cross(Vector3(0.3, 0.1, 1)).normalized()
+	var y := (b - a).normalized().cross(x)
+	for i in 6:
+		var p := x * cos(TAU * i / 6) + y * sin(TAU * i / 6)
+		var q := x * cos(TAU * (i + 1) / 6) + y * sin(TAU * (i + 1) / 6)
+		for v: Array in [[a + p * r, 0.8], [b + p * s, 1.0], [a + q * r, 0.8], [a + q * r, 0.8], [b + p * s, 1.0], [b + q * s, 1.0], [b + q * s, 1.4], [b + p * s, 1.4], [b, 1.4]]:
+			st.set_color(Color(v[1], v[1], v[1]))
+			st.set_smooth_group(0)
+			st.add_vertex(v[0])
+
+## A crumb of soil or a small stone: a rough ball, one metre across.
+func _crumb() -> Mesh:
+	var s := SphereMesh.new()
+	s.radius = 0.5; s.height = 1.0; s.radial_segments = 7; s.rings = 3
+	var a := s.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c := PackedColorArray()
+	for i in v.size():
+		var n := sin(v[i].x * 9.0 + 1.0) * cos(v[i].z * 7.0) + 0.5 * sin(v[i].y * 13.0)
+		v[i] *= 1.0 + 0.16 * n
+		c.append(Color.WHITE * (0.85 + 0.2 * n))
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, _stuff())
+	return m
+
+## A tuft of moss, one metre across: many short pointed shoots.
+func _tuft() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	for i in 64:
+		var a := dice.randf() * TAU
+		var r := 0.5 * sqrt(dice.randf())
+		var foot := Vector3(cos(a) * r, -0.05, sin(a) * r)
+		var tip := foot * 1.25 + Vector3(dice.randfn(0, 0.06), 0.5 * (1.1 - r * 1.3) * dice.randf_range(0.7, 1.3), dice.randfn(0, 0.06))
+		var side := Vector3(-sin(a + i), 0, cos(a + i)) * 0.02
+		var own := dice.randf_range(0.6, 1.2)
+		for k: Array in [[foot - side, 0.4 * own], [tip, 1.3 * own], [foot + side, 0.4 * own]]:
+			st.set_color(Color(k[1], k[1], k[1]))
+			st.set_normal((Vector3(cos(a), 0, sin(a)) * r + Vector3.UP * 0.7).normalized())
+			st.add_vertex(k[0])
+	st.set_material(_stuff())
+	return st.commit()
 
 func _ant() -> Mesh:
 	var st := SurfaceTool.new()
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.09, 0.035, 0.015)
-	m.roughness = 0.35
+	m.albedo_color = Color(0.36, 0.17, 0.09)
+	m.roughness = 0.45
 	for p: Array in [[-0.36, 0.17], [-0.02, 0.12], [0.36, 0.24]]:
 		var s := SphereMesh.new()
 		s.radius = p[1]
@@ -131,47 +221,73 @@ func step(dt: float) -> void:
 	if not on: return
 	if _role != p.role:
 		_role = p.role
-		_cell = 0.065 if _role == "frog" else 0.36
+		_cell = 0.040 if _role == "frog" else 0.30
 		_way.clear()
 		_at = Vector2i(1 << 30, 0)
+		_fresh = true
+		_rugs = [[Carpet.new(_leaves.multimesh, SIDE, _cell), _lay_leaf, 60]]
+		if _role == "frog": _rugs.append_array([[Carpet.new(_crumbs.multimesh, 33, GRIT), _lay_crumb, 60], [Carpet.new(_moss.multimesh, 26, MOSS), _lay_moss, 60]])
 	_specks.visible = p.is_fish()
 	_weeds.visible = p.is_fish()
 	_ants.visible = not p.is_fish()
+	_crumbs.visible = not p.is_fish()
+	_moss.visible = not p.is_fish()
 	var w := game.world
-	var here := Vector2i(floori(w.gx(p.pos.x) / _cell / 4.0), floori(w.gz(p.pos.z) / _cell / 4.0))
-	if here != _at or _origin != Vector2(w.origin):
-		if _origin != Vector2(w.origin): _way.clear()
-		_at = here
+	if _origin != Vector2(w.origin):
 		_origin = Vector2(w.origin)
-		_scatter(here * 4)
-		if p.is_fish(): _grow_weeds(here * 4)
+		_fresh = true
+		_way.clear()
+	if _fresh: for rug: Array in _rugs: rug[0].forget()
+	var at := Vector2(w.gx(p.pos.x), w.gz(p.pos.z))
+	for rug: Array in _rugs: rug[0].follow(at, rug[1], 1 << 30 if _fresh else rug[2])
+	_fresh = false
+	var here := Vector2i((at / 1.2).floor())
+	if here != _at:
+		_at = here
+		if p.is_fish(): _grow_weeds(Vector2i((at / _cell).floor()))
 	if _ants.visible: _march(dt)
 
-func _scatter(mid: Vector2i) -> void:
-	var w := game.world
+func _spot(c: Vector2i, cell: float, dice: RandomNumberGenerator) -> Vector3:
+	var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * cell
+	var at := Vector3(g.x - _origin.x * World.SHIFT, 0, g.y - _origin.y * World.SHIFT)
+	at.y = game.world.ground(at)
+	return at
+
+func _lay_leaf(i: int, c: Vector2i) -> void:
 	var dice := RandomNumberGenerator.new()
-	var stick := 0
-	var n := 0
-	for i in SIDE: for j in SIDE:
-		var c := mid + Vector2i(i - SIDE / 2 + 2, j - SIDE / 2 + 2)
-		dice.seed = hash([c.x, c.y, _role])
-		var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * _cell
-		var at := Vector3(g.x - w.origin.x * World.SHIFT, 0, g.y - w.origin.y * World.SHIFT)
-		at.y = w.ground(at)
-		var up := w.slope(at, 0.05)
-		var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
-		var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
-		var under := at.y < 0.0
-		if _role == "piranha" and not under: long = 0.0001
-		var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.50, 0.80), dice.randf_range(0.10, 0.34)).srgb_to_linear()
-		if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.6, 0.3).srgb_to_linear()
-		if (i * SIDE + j) % 6 == 0 and stick < _twigs.multimesh.instance_count:
-			_twigs.multimesh.set_instance_transform(stick, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * long * 2.6), at + up * 0.003))
-			_twigs.multimesh.set_instance_color(stick, tint.darkened(0.35))
-			stick += 1
-		_leaves.multimesh.set_instance_transform(n, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.3, 1.5), 1.0) * long), at - up * long * 0.02))
-		_leaves.multimesh.set_instance_color(n, tint)
-		n += 1
+	dice.seed = hash([c.x, c.y, _role])
+	var at := _spot(c, _cell, dice)
+	var up := game.world.slope(at, 0.05)
+	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
+	var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
+	if _role == "piranha" and at.y >= 0.0: long = 0.0001
+	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
+	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.5).srgb_to_linear()
+	if i % 6 == 0:
+		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * long * 2.6), at + up * 0.003))
+		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
+	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.3, 1.5), 1.0) * long), at - up * long * 0.02))
+	_leaves.multimesh.set_instance_color(i, tint)
+
+func _lay_crumb(i: int, c: Vector2i) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([c.x, c.y, "grit"])
+	var at := _spot(c, GRIT, dice)
+	var big := 0.0010 + 0.008 * pow(dice.randf(), 6.0)
+	var tint := Color(0.19, 0.13, 0.08) if dice.randf() > 0.18 else Color(0.30, 0.27, 0.23)
+	_crumbs.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf(), dice.randf() * TAU, dice.randf())).scaled_local(Vector3(1.2, 0.75, 1.0) * big), at + Vector3(0, big * 0.12, 0)))
+	_crumbs.multimesh.set_instance_color(i, tint * dice.randf_range(0.6, 1.5))
+
+## Moss grows in patches.
+func _lay_moss(i: int, c: Vector2i) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([c.x, c.y, "moss"])
+	if game.world._patch.get_noise_2d(c.x * 0.8, c.y * 0.8 + 900.0) < 0.12 or dice.randf() > 0.75:
+		_moss.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		return
+	var at := _spot(c, MOSS, dice)
+	_moss.multimesh.set_instance_transform(i, Transform3D((Basis(Quaternion(Vector3.UP, game.world.slope(at, 0.05))) * Basis(Vector3.UP, dice.randf() * TAU)).scaled_local(Vector3.ONE * dice.randf_range(0.014, 0.040)), at))
+	_moss.multimesh.set_instance_color(i, Color.from_hsv(dice.randf_range(0.21, 0.29), 0.66, dice.randf_range(0.30, 0.48)).srgb_to_linear())
 
 ## Weeds stand in beds, as thick as the noise of the land allows, never higher than the water.
 func _grow_weeds(mid: Vector2i) -> void:
@@ -191,7 +307,7 @@ func _grow_weeds(mid: Vector2i) -> void:
 			if at.y > -0.35: continue
 			var tall := minf(dice.randf_range(0.25, 1.1), -at.y * 0.85)
 			_weeds.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(0.6 + tall * 0.6, tall, 1.0)), at))
-			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.5, 0.8), dice.randf_range(0.14, 0.32)))
+			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.45, 0.7), dice.randf_range(0.35, 0.6)))
 			n += 1
 	_weeds.multimesh.visible_instance_count = n
 

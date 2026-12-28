@@ -322,7 +322,9 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	v = move_toward(v, want * (0.35 + 0.65 * maxf(0.0, cos(diff))), dt * (n.fast * 2.2 if want > v else n.fast * 3.5))
 	var fwd := Vector3(-sin(n.yaw), 0, -cos(n.yaw))
 	n.vel = fwd * v
-	n.pos = world.push_out(n.pos + n.vel * dt, n.body.length * 0.14)
+	var to := n.pos + n.vel * dt
+	n.pos = world.walk(n.pos, to, n.body.length * 0.14, maxf(n.body._height * n.body.size * 0.6, 0.05))
+	if v > 0.1 and Vector2(n.pos.x - to.x, n.pos.z - to.z).length() > v * dt * 0.7: n.brain._dir = n.brain._dir.rotated(1.1 if n.id % 2 == 0 else -1.1)   # go round it
 	var h := world.ground(n.pos)
 	var swim := h < -0.12
 	n.pos.y = maxf(h, -n.body._height * n.body.size * 0.55 if swim else h)
