@@ -2,19 +2,20 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS, CHECK, RESULT }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS, CHECK, RESULT, SETTINGS }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
 var mode := Mode.LOADING
 var settings := Settings.new()
 var game: Game
-var climb := Progress.new()       ## your real life; practice never touches it
+var session: Session              ## your real life, kept apart from practice
 var hud := Hud.new()
 var web_view := WebView.new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
 var close := CloseLife.new()
+var life_path := "user://life.sav"
 var seed_value := 7
 var _font := SystemFont.new()
 var _ui := CanvasLayer.new()
@@ -35,7 +36,10 @@ var _status_title: Label
 var _rise: VBoxContainer
 var _begin: Button
 var _next_life: Button
-var _back := Mode.TITLE
+var _from := {}                   ## screen -> the screen it was opened from
+var _only_practice: Array = []
+var _only_life: Array = []
+var _notice: Label
 var _lessons: Array = []
 var _since_save := 0.0
 var _speed: SpeedCheck
@@ -46,6 +50,9 @@ var _marks: Array = []
 var _death: Label
 var _death_text: Label
 var _held := false                ## the mouse belongs to the game now
+var _tries := 0                   ## clicks that did not catch the mouse
+var _page_calls: Array = []
+var _check_was := [1, true]
 
 ## The first minutes as each animal explain it. After that the forest gives no more help.
 func _lessons_for(r: String) -> Array:
@@ -101,14 +108,12 @@ func load_world() -> void:
 	game = Game.new()
 	add_child(game)
 	game.setup(seed_value, settings.quality)
-	game.journal = settings.journal
-	climb.load_dict(settings.progress)
-	game.progress = climb if climb.role != "" and not climb.fallen else game.practise("ocelot")
 	game.atmosphere = Atmosphere.new()
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
 	game.atmosphere.fog_on = settings.fog
-	game.begin()
+	session = Session.new(game, settings, life_path)
+	session.open()
 	game.add_child(life)
 	life.setup(game)
 	game.add_child(close)
@@ -116,12 +121,14 @@ func load_world() -> void:
 	game.add_child(sounds)
 	sounds.setup(game)
 	game.died.connect(_on_died)
-	game.met.connect(func(_k: String, first: bool) -> void: if first: _save())
+	game.met.connect(func(_k: String, first: bool) -> void: if first: _soon())
+	game.news.connect(func(_t: String) -> void: _soon())
+	game.player.wounded.connect(_soon)
+	_watch_page()
 	hud.setup(game, _font)
 	_root.add_child(hud)
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
-	web_view.journal = game.journal
 	_root.add_child(web_view)
 	_volume()
 	game.step(0.001)
@@ -179,19 +186,31 @@ func _build_screens() -> void:
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
 	_button(b, "Try any animal", func() -> void: _choose(true))
-	_button(b, "Settings", func() -> void: _go(Mode.PAUSE))
+	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
+	_space(b, 10)
+	_notice = _label(b, "", 16, Color("e3a94f"))
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
+	_only_practice.append(_label(b, "Practice mode. Your own animal waits for you unchanged.", 17, Color("6db7e0")))
 	_space(b, 8)
 	_button(b, "Return to the forest", _play)
-	_button(b, "Status and quests", func() -> void: _go(Mode.STATUS))
-	_button(b, "Food web", func() -> void: _go(Mode.WEB))
-	_button(b, "Field guide", func() -> void: _go(Mode.GUIDE))
-	_button(b, "Start screen", func() -> void:
-		_save()
-		_go(Mode.TITLE))
+	_button(b, "Status and quests", func() -> void: _open(Mode.STATUS))
+	_button(b, "Food web", func() -> void: _open(Mode.WEB))
+	_button(b, "Field guide", func() -> void: _open(Mode.GUIDE))
+	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	_space(b, 14)
+	_only_practice.append(_button(b, "Return to normal game", leave_practice))
+	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
+	_only_practice.append(_button(b, "Restart practice", func() -> void: try_out(game.player.role)))
+	_only_practice.append(_choice(b, "Hour", ["Dawn", "Noon", "Dusk", "Night"], func() -> int: return -1, func(i: int) -> void:
+		game.skip_to([6.4, 12.0, 17.6, 21.5][i])
+		_sky()))
+	_only_life.append(_button(b, "Save and go to the start screen", to_title))
+	if not Plain.page(): _button(b, "Save and quit", _quit)
+	b = _screen(Mode.SETTINGS, 0.86)
+	_label(b, "Settings", 38)
+	_space(b, 8)
 	_choice(b, "Picture", ["Low", "Medium", "High"], func() -> int: return settings.quality, func(i: int) -> void:
 		settings.quality = i
 		game.set_quality(i)
@@ -200,16 +219,13 @@ func _build_screens() -> void:
 		settings.fog = i == 1
 		game.atmosphere.fog_on = settings.fog
 		_sky())
-	_choice(b, "Go to", ["Dawn", "Noon", "Dusk", "Night"], func() -> int: return -1, func(i: int) -> void:
-		game.skip_to([6.4, 12.0, 17.6, 21.5][i])
-		_sky())
 	_slider(b, "Mouse speed", 0.2, 3.0, settings.mouse, func(v: float) -> void: settings.mouse = v)
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v
 		_volume())
 	_button(b, "Check speed again", check_speed)
 	_space(b, 14)
-	if not Plain.page(): _button(b, "Quit", _quit)
+	_button(b, "Back", _return)
 	b = _screen(Mode.DEAD, 0.74)
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
@@ -217,7 +233,10 @@ func _build_screens() -> void:
 	_next_life = _button(b, "Choose your next life", func() -> void:
 		if game.progress.practice: try_out(game.progress.role)
 		else: _choose(false))
-	_button(b, "Food web", func() -> void: _go(Mode.WEB))
+	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
+	_only_practice.append(_button(b, "Return to normal game", leave_practice))
+	_button(b, "Food web", func() -> void: _open(Mode.WEB))
+	_only_life.append(_button(b, "Return to the start screen", to_title))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.CHOOSE, 0.84)
 	b.offset_right = 640
@@ -228,7 +247,7 @@ func _build_screens() -> void:
 	_cards.add_theme_constant_override("separation", 6)
 	b.add_child(_cards)
 	_space(b, 14)
-	_button(b, "Back", func() -> void: _go(_back))
+	_button(b, "Back", _return)
 	var side := VBoxContainer.new()
 	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	side.anchor_left = 0.0
@@ -253,7 +272,7 @@ func _build_screens() -> void:
 	b.add_child(_status)
 	_rise = VBoxContainer.new()
 	b.add_child(_rise)
-	_button(b, "Return to the forest", _play)
+	_button(b, "Back", _return)
 	b = _screen(Mode.CHECK, 0.0)
 	b.alignment = BoxContainer.ALIGNMENT_END
 	b.offset_bottom = -70
@@ -265,6 +284,8 @@ func _build_screens() -> void:
 	_check_bar.custom_minimum_size = Vector2(300, 5)
 	_check_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_child(_check_bar)
+	_space(b, 6)
+	_button(b, "Skip this", skip_check)
 	b = _screen(Mode.RESULT, 0.84)
 	_label(b, "Ready", 38)
 	_result = _label(b, "", 16, DIM)
@@ -275,7 +296,7 @@ func _build_screens() -> void:
 			["E", "eat or drink"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
-	_button(b, "Go to the start screen", func() -> void: _go(Mode.TITLE))
+	_button(b, "Go to the start screen", to_title)
 	b = _screen(Mode.GUIDE, 0.90)
 	b.offset_right = 1000
 	b.offset_top = 60
@@ -297,7 +318,7 @@ func _row(box: Container, name_: String) -> HBoxContainer:
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return h
 
-func _choice(box: Container, name_: String, names: Array, now: Callable, pick: Callable) -> void:
+func _choice(box: Container, name_: String, names: Array, now: Callable, pick: Callable) -> Control:
 	var h := _row(box, name_)
 	var all := []
 	var mark := func() -> void:
@@ -313,6 +334,7 @@ func _choice(box: Container, name_: String, names: Array, now: Callable, pick: C
 			settings.save())
 	mark.call()
 	_marks.append(mark)
+	return h
 
 func _slider(box: Container, name_: String, low: float, high: float, at: float, set_: Callable) -> void:
 	var h := _row(box, name_)
@@ -334,33 +356,85 @@ func _go(m: Mode) -> void:
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
 	web_view.visible = m == Mode.WEB
+	if session != null:
+		for c: Control in _only_practice: c.visible = session.away()
+		for c: Control in _only_life: c.visible = not session.away()
 	if m == Mode.WEB:
+		web_view.journal = game.journal
 		web_view.eco = game.eco()
 		web_view.you = game.player.role
 	if m == Mode.STATUS: _write_status()
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
+		var climb := session.climb
 		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
+		_notice.text = {"old": "Your newest save was damaged, so the one before it was used.", "broken": "Your save could not be read. Your rank and quests are safe, but this life begins in a new place.",
+			"full": "This computer does not let the game save. Your life will be lost when you close it."}.get(session.trouble, "")
 	if m == Mode.GUIDE: _write_guide()
 	_held = false
+	_tries = 0
+	if m != Mode.PLAY and game != null: game.player.input = {}
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m == Mode.PLAY else Input.MOUSE_MODE_VISIBLE
 
 func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
 	else: _go(Mode.PLAY)
 
+## Opens a screen that knows where to go back to.
+func _open(m: Mode) -> void:
+	_from[m] = mode
+	_go(m)
+
+func _return() -> void:
+	var to: Mode = _from.get(mode, Mode.TITLE)
+	if to == Mode.PLAY: _play()
+	else: _go(to)
+
+func to_title() -> void:
+	session.home()
+	life._home = Vector3.INF
+	hud.reset()
+	_save()
+	_go(Mode.TITLE)
+
+## Straight back into your own life, or to the start screen if none waits.
+func leave_practice() -> void:
+	session.home()
+	life._home = Vector3.INF
+	if session.has_life(): _enter()
+	else: to_title()
+
+## A web page can be closed or hidden at any moment. This is the last chance to save.
+func _watch_page() -> void:
+	if not Plain.page() or not OS.has_feature("web"): return
+	var gone := JavaScriptBridge.create_callback(func(_a: Array) -> void:
+		if JavaScriptBridge.eval("document.visibilityState") == "hidden":
+			if mode == Mode.PLAY: _go(Mode.PAUSE)
+			_save())
+	var bye := JavaScriptBridge.create_callback(func(_a: Array) -> void: _save())
+	_page_calls = [gone, bye]
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", gone)
+	JavaScriptBridge.get_interface("window").addEventListener("pagehide", bye)
+
 # ------------------------------------------------------------------ speed check
 
 ## Walks through the real forest with each picture setting until one is smooth.
 func check_speed() -> void:
 	_save()
-	game.progress = game.practise("ocelot")   # your own animal is not touched
-	game.live_again()
+	_check_was = [settings.quality, settings.fog]
+	session.practise("ocelot")   # your own animal is not touched
 	life._home = Vector3.INF
 	_lessons = []
 	_speed = SpeedCheck.new(1 if Plain.page() else 0)
 	_picture(_speed.quality, _speed.mist)
 	_go(Mode.CHECK)
+
+## Leave the check. The picture stays as it was, or becomes a safe one if none was ever chosen.
+func skip_check() -> void:
+	var first := settings.checked == ""
+	_picture(0 if first and Plain.page() else _check_was[0], _check_was[1])
+	if first: settings.checked = "skipped"
+	to_title()
 
 func _picture(q: int, mist: bool) -> void:
 	settings.quality = q
@@ -379,6 +453,8 @@ func check_step(dt: float) -> void:
 		var mem := roundi(float(OS.get_memory_info().get("physical", 0)) / 1073741824.0)
 		settings.checked = _speed.report("%s, %s" % [OS.get_processor_name(), RenderingServer.get_video_adapter_name()], mem, "%s %s" % [OS.get_name(), OS.get_version()], get_window().size)
 		_result.text = settings.checked
+		session.home()
+		life._home = Vector3.INF
 		_save()
 		_go(Mode.RESULT)
 		return
@@ -392,25 +468,27 @@ func check_step(dt: float) -> void:
 # ------------------------------------------------------------------ lives
 
 func _save() -> void:
-	settings.progress = climb.to_dict()
-	settings.save()
+	_since_save = 0.0
+	if session == null: return
+	var was := session.trouble
+	if not session.save() and was != "full" and mode == Mode.PLAY: hud.say("This computer does not let the game save.", 6.0)
+
+## Something important happened: save within a second, but not ten times in one fight.
+func _soon() -> void: _since_save = maxf(_since_save, 29.0)
 
 ## Back to your real climb, or its beginning.
 func go_climb() -> void:
-	if climb.role == "" or climb.fallen: _choose(false)
-	elif game.progress == climb and game.alive: _enter()
-	else:
-		game.progress = climb
-		game.live_again()
-		_enter()
+	session.home()
+	if session.has_life(): _enter()
+	else: _choose(false)
 
 ## Practice with any animal, fully grown. Nothing is won or lost.
 func try_out(r: String) -> void:
-	game.progress = game.practise(r)
-	game.live_again()
+	session.practise(r)
 	_enter()
 
 func _enter() -> void:
+	_crouch = false
 	life._home = Vector3.INF
 	hud.reset()
 	var r := game.player.role
@@ -423,7 +501,7 @@ func _enter() -> void:
 	_play()
 
 func _choose(practice: bool) -> void:
-	_back = mode if mode in [Mode.TITLE, Mode.DEAD, Mode.STATUS] else Mode.TITLE
+	var climb := session.climb
 	var list: Array = Roles.ALL.keys() if practice else climb.choices()
 	_choose_title.text = "Try any animal" if practice else ("You are a legend" if climb.stage() == "legend" else "Choose your animal")
 	_choose_text.text = "Fully grown, for practice. Your own climb waits for you unchanged." if practice else "Rank %d of 4. You begin young, and must eat to grow." % Roles.ALL[list[0]].rank
@@ -440,13 +518,11 @@ func _choose(practice: bool) -> void:
 		b.mouse_entered.connect(_describe.bind(r))
 		b.focus_entered.connect(_describe.bind(r))
 	_describe(list[0])
-	_go(Mode.CHOOSE)
+	if mode == Mode.CHOOSE: _go(Mode.CHOOSE)
+	else: _open(Mode.CHOOSE)
 
 func _live_as(r: String) -> void:
-	if climb.stage() in ["ready", "legend"] and not climb.fallen: climb.rise(r)
-	elif r in climb.choices(): climb.begin(r)
-	game.progress = climb
-	game.live_again()
+	session.live_as(r)
 	_enter()
 
 func _describe(r: String) -> void:
@@ -465,7 +541,7 @@ func _write_status() -> void:
 		var here := k == p.rank()
 		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
 		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
-	if climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % climb.legends
+	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
 	t += "\n"
 	if p.growth < 1.0:
 		t += "[b]Growth %d%%[/b]\n[color=#b5c2ad]Eat different foods. The same food again and again helps less.\nWhen you are fully grown, your quests open.[/color]\n" % int(p.growth * 100.0)
@@ -486,7 +562,9 @@ func _quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.PLAY: _go(Mode.PAUSE)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.PLAY:
+		_go(Mode.PAUSE)
+		_save()
 
 func _write_guide() -> void:
 	var n := game.journal.size()
@@ -508,7 +586,7 @@ func _write_guide() -> void:
 
 func _on_died(why: String) -> void:
 	if mode == Mode.CHECK:
-		game.live_again()
+		session.practise("ocelot")
 		return
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
@@ -540,21 +618,21 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_ESCAPE:
 				if mode == Mode.PLAY: _go(Mode.PAUSE)
-				elif mode == Mode.CHOOSE: _go(_back)
-				elif mode == Mode.RESULT: _go(Mode.TITLE)
-				elif mode not in [Mode.TITLE, Mode.DEAD]: _play()
+				elif mode == Mode.PAUSE: _play()
+				elif mode == Mode.RESULT: to_title()
+				elif mode not in [Mode.TITLE, Mode.DEAD]: _return()
 			KEY_TAB:
-				if mode == Mode.WEB: _play()
-				elif mode == Mode.PLAY: _go(Mode.WEB)
+				if mode == Mode.WEB: _return()
+				elif mode == Mode.PLAY: _open(Mode.WEB)
 			KEY_G:
-				if mode == Mode.GUIDE: _play()
-				elif mode == Mode.PLAY: _go(Mode.GUIDE)
-			KEY_C: _crouch = not _crouch
+				if mode == Mode.GUIDE: _return()
+				elif mode == Mode.PLAY: _open(Mode.GUIDE)
+			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
 			KEY_E: if mode == Mode.PLAY: game.player.eat()
 			KEY_Q: if mode == Mode.PLAY: game.player.special()
 			KEY_J:
-				if mode == Mode.STATUS: _play()
-				elif mode == Mode.PLAY: _go(Mode.STATUS)
+				if mode == Mode.STATUS: _return()
+				elif mode == Mode.PLAY: _open(Mode.STATUS)
 		if e.physical_keycode in [KEY_TAB, KEY_ESCAPE]: get_viewport().set_input_as_handled()
 	if mode != Mode.PLAY: return
 	if e is InputEventMouseMotion:
@@ -562,8 +640,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		p.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		p.pitch = clampf(p.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not Plain.page(): game.player.attack()
-		else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not Plain.page() or _tries > 2: game.player.attack()
+		else:                # this click only takes the mouse back
+			_tries += 1
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
@@ -577,6 +657,8 @@ func _process(dt: float) -> void:
 		_go(Mode.PAUSE)
 		return
 	_held = held
+	hud.waiting = Plain.page() and not held and _tries <= 2
+	if hud.waiting: return     # the forest waits until you hold the mouse again
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch}
 	advance(dt)

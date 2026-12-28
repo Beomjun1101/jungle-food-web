@@ -6,6 +6,7 @@ extends Control
 const INK := Color("eef3e6")
 var game: Game
 var font: Font
+var waiting := false              ## the page has let go of the mouse
 var _text := ""
 var _left := 0.0
 var _news: Array = []             ## growth and quest news, one after another
@@ -83,6 +84,12 @@ func _draw() -> void:
 		draw_polygon([Vector2(size.x, 0), Vector2(size.x - m.x, m.y), size - m, size], [dark, none, none, dark])
 	_draw_senses()
 	_draw_status()
+	if game.progress.practice:
+		var w := font.get_string_size("Practice mode", HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_words(Vector2((size.x - w) * 0.5, 38), "Practice mode", 17, Color("6db7e0"))
+	if waiting:
+		var w := font.get_string_size("Click to go on", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
 	var y := size.y - 34.0
 	for i in [2, 3, 1, 0]:
 		var a: float = _shown[i]

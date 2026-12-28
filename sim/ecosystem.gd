@@ -90,6 +90,42 @@ func _pick_kind(group: String) -> String:
 		if r <= 0.0: break
 	return last
 
+const KEPT := ["energy", "health", "age", "size", "quick", "boldness", "coat"]
+
+func to_dict() -> Dictionary:
+	var all := []
+	for a: Dictionary in animals.values():
+		if not a.player: all.append([a.id, a.species, a.kind, a.female, a.energy, a.health, a.age, a.size, a.quick, a.boldness, a.coat])
+	return {"hour": hour, "carry": _carry, "soil": soil, "pools": pools.duplicate(), "flows": _flows.duplicate(), "animals": all, "luck": rng.state, "kinds": _kind_rng.state,
+		"births": births, "arrivals": arrivals, "deaths": deaths.duplicate()}
+
+## taken: numbers of animals already read from this save, so nobody comes back twice.
+func load_dict(d: Dictionary, taken: Dictionary) -> void:
+	hour = LifeState.num(d, "hour", hour, 0.0, 1e9)
+	_carry = LifeState.num(d, "carry", 0.0, 0.0, 100.0)
+	soil = LifeState.num(d, "soil", 1.0, 0.3, 1.6)
+	births = int(LifeState.num(d, "births", 0, 0))
+	arrivals = int(LifeState.num(d, "arrivals", 0, 0))
+	if d.get("luck") is int: rng.state = d.luck
+	if d.get("kinds") is int: _kind_rng.state = d.kinds
+	var food := LifeState.part(d, "pools")
+	for id: String in _pool_ids: pools[id] = LifeState.num(food, id, pools[id], 0.0, maxf(capacity[id] * 4.0, 5000.0 if id == "carrion" else 0.0))
+	var f := LifeState.part(d, "flows")
+	for k: Variant in f: if k is String: _flows[k] = LifeState.num(f, k, 0.0, 0.0)
+	var why := LifeState.part(d, "deaths")
+	for k: Variant in why: if k is String: deaths[k] = int(LifeState.num(why, k, 0, 0))
+	if not d.get("animals") is Array: return
+	animals.clear()
+	for sp: String in _by_species: _by_species[sp].clear()
+	for x: Variant in d.animals:
+		if not (x is Array and x.size() == 11 and x[0] is int and x[0] > 0 and _by_species.has(x[1]) and web.kinds.has(x[2]) and x[3] is bool) or taken.has(x[0]): continue
+		if not x.slice(4).all(func(v: Variant) -> bool: return (v is float or v is int) and is_finite(float(v))): continue
+		taken[x[0]] = true
+		var a := {"id": x[0], "species": x[1], "kind": x[2], "player": false, "held": false, "female": x[3]}
+		for i in KEPT.size(): a[KEPT[i]] = float(x[4 + i])
+		put_in(a)
+		_next_id = maxi(_next_id, a.id + 1)
+
 func kind_of(a: Dictionary) -> Dictionary:
 	return web.kinds.get(a.kind, {})
 
@@ -188,7 +224,10 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 	var kg := _swallow(eater, prey.species, mass(prey) * 0.75)
 	var toxic := is_toxic(prey) and not web.has_trait(eater.species, "toxin_resistant")
 	_remove(prey, eater.species, mass(prey) - kg)
-	if toxic: hurt(eater_id, rng.randf_range(0.3, 0.55), "poison")
+	if toxic:
+		var dose := rng.randf_range(0.3, 0.55)
+		if eater.player: eater["dose"] = dose * 0.6      # for you the rest burns slowly: see Player
+		hurt(eater_id, dose * (0.4 if eater.player else 1.0), "poison")
 	return true
 
 ## most: largest meal, as a part of what the animal needs in a day.

@@ -437,11 +437,25 @@ func _fall(n: Actor, by: String) -> void:
 	var g := world.ground(n.pos)
 	n.pos.y = maxf(g, 0.0) + n.body.length * 0.05
 	n.body.position = n.pos
-	carcasses.append({"pos": n.pos, "species": n.a.species, "kind": n.a.kind, "kg": n.eco.mass(n.a) * (0.45 if by != "" else 0.9), "body": n.body, "age": 0.0, "eco": n.eco})
+	carcasses.append({"pos": n.pos, "species": n.a.species, "kind": n.a.kind, "kg": n.eco.mass(n.a) * (0.45 if by != "" else 0.9), "body": n.body, "age": 0.0, "eco": n.eco, "coat": n.a.coat, "own": false})
 	actors.erase(n)
 
 ## The player's bite or pounce.
 func struck(n: Actor) -> void: _fall(n, player.species)
+
+## Remains that were already lying here.
+func lay_dead(d: Dictionary, at: Vector3, eco: Ecosystem) -> void:
+	var body := AnimalBody.make(d.kind, {"coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "size": 1.0, "female": false, "id": 1})
+	add_child(body)
+	body.dead = 0.05
+	body.animate(3.0)
+	body.position = at
+	body.rotation.y = LifeState.num(d, "yaw", 0.0)
+	carcasses.append({"pos": at, "species": d.species, "kind": d.kind, "kg": LifeState.num(d, "kg", 0.0, 0.0, web.kinds[d.kind].kg * 1.4), "body": body, "age": LifeState.num(d, "age", 0.0, 0.0), "eco": eco, "coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "own": d.get("own") is bool and d.own})
+
+func forget_dead() -> void:
+	for c: Dictionary in carcasses: c.body.queue_free()
+	carcasses.clear()
 
 func _place(n: Actor, dt: float) -> void:
 	var b := n.body

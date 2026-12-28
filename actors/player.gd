@@ -5,6 +5,7 @@ extends Node3D
 
 signal said(text: String, seconds: float)
 signal caught(n: Wildlife.Actor)
+signal wounded
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const BITE := 0.15                ## a crab or a few insects, as part of a day's food
@@ -25,6 +26,8 @@ var cool := 0.0
 var rest_special := 0.0           ## seconds until skill 2 is ready again
 var frenzy := 0.0
 var frozen := false
+var bleeding := 0.0               ## health you will still lose from open wounds
+var poison := 0.0                 ## and from poison in your body
 var sensed: Array = []            ## what your special sense shows: {pos, power, kind}
 var body: AnimalBody
 var camera := Camera3D.new()
@@ -90,7 +93,15 @@ func dress(a: Dictionary) -> void:
 	cool = 0.0
 	rest_special = 0.0
 	frenzy = 0.0
+	bleeding = 0.0
+	poison = 0.0
+	crouched = 0.0
+	vel = Vector3.ZERO
 	_feed = 0.0
+	_roll = 0.0
+	_roar = 0.0
+	_hurt = 0.0
+	_still = 0.0
 	_leap = -1.0
 	_grown = -1.0
 	_grow(a)
@@ -209,6 +220,8 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 			caught.emit(n)
 			_killed(n, unseen)
 			_meal(n.a.species, n.a.kind, had)
+			poison += float(animal().get("dose", 0.0))
+			animal().erase("dose")
 			if animal().health < before - 0.05:
 				hurt()
 				said.emit("Poison! The %s carries toxins in its skin." % n.kind.name.to_lower(), 5.0)
@@ -334,7 +347,9 @@ func _eat_carcass(c: Dictionary) -> void:
 	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0})
 	said.emit("You eat from the %s." % game.web.kinds[c.kind].name.to_lower(), 3.0)
 
-func hurt() -> void: _hurt = 1.0
+func hurt() -> void:
+	_hurt = 1.0
+	wounded.emit()
 
 # ------------------------------------------------------------------ living, moment by moment
 
@@ -404,6 +419,15 @@ func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
 			else: water = clampf(water - day * (4.0 * sun - 0.8 * game.cycle.darkness()), 0.0, 1.0)
 		_: water = maxf(0.0, water - day * (2.4 if sprint else 0.9))
 	var e := game.eco_of(id)
+	# wounds close, and poison is used up, but not at once
+	if bleeding > 0.0:
+		var x := minf(bleeding, dt * (0.010 if sprint else 0.006))
+		bleeding = maxf(0.0, bleeding - x)
+		e.hurt(id, x, "blood loss")
+	if poison > 0.0 and e.animals.has(id):
+		var x := minf(poison, dt * 0.012)
+		poison = maxf(0.0, poison - x)
+		e.hurt(id, x, "poison")
 	if a.energy <= 0.0: e.hurt(id, day * 24.0 * 0.15, "hunger")
 	if water <= 0.0: e.hurt(id, day * 24.0 * 0.4, "thirst")
 

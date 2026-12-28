@@ -32,6 +32,13 @@ const LEAVES := {
 const TEX := "res://assets/textures/%s.jpg"
 const SHADE := Vector3(1.0, 0.9, 0.3)   ## likes: forest, flooded forest, clearing
 
+static var _ready_made: Dictionary = {}
+## The same forest needs its plants only once, however often a world is built.
+static func of(web: FoodWeb, world_seed: int) -> PlantLibrary:
+	if not _ready_made.has(world_seed): _ready_made = {world_seed: PlantLibrary.new(web, world_seed)}
+	return _ready_made[world_seed]
+static func forget() -> void: _ready_made = {}
+
 func _init(web: FoodWeb, world_seed: int) -> void:
 	_f = TreeFactory.new(world_seed)
 	var n := FastNoiseLite.new()

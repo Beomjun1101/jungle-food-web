@@ -12,6 +12,9 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false      # the loop runs again only for the pictures
 	root.size = Vector2i(int(a.w), int(a.h))
 	var m: Main = load("res://main.tscn").instantiate()
+	SaveFile.remove("user://look_tool.cfg")
+	SaveFile.remove("user://look_tool.sav")
+	m.life_path = "user://look_tool.sav"
 	m.settings = Settings.new("user://look_tool.cfg")
 	m.settings.quality = int(a.q)
 	m.settings.checked = "done"
@@ -31,10 +34,11 @@ func _run() -> void:
 		var role := who[row].trim_suffix("-").trim_suffix(".c")
 		var low := who[row].ends_with(".c")
 		g.rng.seed = 5
-		m.climb = Progress.new(3)
-		m.climb.begin(role)
-		m.climb.growth = 0.0 if who[row].ends_with("-") else 1.0
-		m.go_climb()
+		var climb := Progress.new(3)
+		climb.begin(role)
+		climb.growth = 0.0 if who[row].ends_with("-") else 1.0
+		m.session.start(climb)
+		m._enter()
 		m._lessons = []
 		g.skip_to(a.hour)
 		g.forest.weather.rain = a.rain

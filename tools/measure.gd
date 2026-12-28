@@ -14,6 +14,9 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	var t0 := Time.get_ticks_msec()
 	var m: Main = load("res://main.tscn").instantiate()
+	SaveFile.remove("user://measure_tool.cfg")
+	SaveFile.remove("user://measure_tool.sav")
+	m.life_path = "user://measure_tool.sav"
 	m.settings = Settings.new("user://measure_tool.cfg")
 	m.settings.quality = int(a.q)
 	m.settings.fog = a.mist > 0.0
@@ -27,9 +30,10 @@ func _run() -> void:
 	m.set_process(false)
 	var g := m.game
 	g.rng.seed = 11
-	m.climb = Progress.new(3)
-	m.climb.begin(a.role)
-	m.go_climb()
+	var climb := Progress.new(3)
+	climb.begin(a.role)
+	m.session.start(climb)
+	m._enter()
 	g.skip_to(a.hour)
 	for i in 40: g.world.focus(g.player.pos, true)
 	# the cost of thinking: the same straight walk for everybody

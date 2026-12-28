@@ -28,16 +28,16 @@ func press(box: Node, words: String) -> void:
 
 ## From frog to tapeti and back again, through the real screens.
 func climbing() -> void:
-	m.climb.growth = 1.0
-	m.climb.open_quests()
+	m.session.climb.growth = 1.0
+	m.session.climb.open_quests()
 	m._go(Main.Mode.STATUS)
 	check(m._rise.get_child_count() == 0, "no rising yet")
-	for q: Dictionary in m.climb.quests: q.done = true
+	for q: Dictionary in m.session.climb.quests: q.done = true
 	m._go(Main.Mode.STATUS)
 	press(m._rise, "Rise: choose your next animal")
 	check(m.mode == Main.Mode.CHOOSE and m._cards.get_child_count() == 1, "the next rank has one animal")
 	press(m._cards, "Tapeti")
-	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.climb.rank() == 2, "you live as a tapeti")
+	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.session.climb.rank() == 2, "you live as a tapeti")
 	var saved := Settings.new("user://soak.cfg")
 	check(saved.progress.get("role") == "tapeti", "rising is saved at once")
 	m.game._end("puma")
@@ -46,18 +46,18 @@ func climbing() -> void:
 	press(m._screens[Main.Mode.DEAD], "Choose your next life")
 	check(m._cards.get_child_count() == 2, "back to rank 1")
 	press(m._cards, "Red-bellied piranha")
-	check(m.climb.role == "piranha" and m.game.alive, "you live as a piranha")
+	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
 	m.try_out("jaguar")
-	check(m.game.player.role == "jaguar" and m.climb.role == "piranha", "trying the jaguar leaves your climb alone")
+	check(m.game.player.role == "jaguar" and m.session.climb.role == "piranha", "trying the jaguar leaves your climb alone")
 	m.go_climb()
 	check(m.game.player.role == "piranha", "and you can go back to it")
 	m.try_out("frog")
 	m.go_climb()
 	m.hud.reset()
-	m.climb.news.emit("Quest done: a test.")
+	m.session.climb.news.emit("Quest done: a test.")
 	m.game.said.emit("You eat: ants", 2.5)
 	check(m.hud._news == ["Quest done: a test."] and m.hud._text == "You eat: ants", "quest news is shown once and not hidden by other words (%s)" % str(m.hud.get("_news")))
-	m.climb.growth = 0.4
+	m.session.climb.growth = 0.4
 	m._save()
 	check(is_equal_approx(Settings.new("user://soak.cfg").progress.growth, 0.4), "growth is saved")
 
@@ -66,6 +66,9 @@ func _run() -> void:
 	var steps := int(args[0]) if not args.is_empty() else 3000
 	m = load("res://main.tscn").instantiate()
 	DirAccess.remove_absolute("user://soak.cfg")
+	SaveFile.remove("user://soak.cfg")
+	SaveFile.remove("user://soak.sav")
+	m.life_path = "user://soak.sav"
 	m.settings = Settings.new("user://soak.cfg")
 	root.add_child(m)
 	for i in 200:
@@ -77,7 +80,7 @@ func _run() -> void:
 		if m.mode != Main.Mode.CHECK: break
 		m.check_step(1.0 / (60.0 if m._speed.quality == 1 else 20.0))
 	check(m.mode == Main.Mode.RESULT and m.settings.quality == 1 and "Medium" in m._result.text, "it picks the picture this computer can draw")
-	check(m.climb.role == "" and Settings.new("user://soak.cfg").checked != "", "it leaves your climb alone and runs only once")
+	check(m.session.climb.role == "" and Settings.new("user://soak.cfg").checked != "", "it leaves your climb alone and runs only once")
 	press(m._screens[Main.Mode.RESULT], "Go to the start screen")
 	check(m.mode == Main.Mode.TITLE, "the start screen appears")
 	if bad > 0: quit(1); return
@@ -89,13 +92,13 @@ func _run() -> void:
 	check(m.mode == Main.Mode.CHOOSE, "a newcomer chooses an animal first")
 	check(m._cards.get_child_count() == 2, "two animals of rank 1 to choose from")
 	press(m._cards, "Poison dart frog")
-	check(m.mode == Main.Mode.PLAY and m.game.player.role == "frog" and m.climb.role == "frog", "you begin as the frog you chose")
+	check(m.mode == Main.Mode.PLAY and m.game.player.role == "frog" and m.session.climb.role == "frog", "you begin as the frog you chose")
 	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
 		key(t[0])
 		await process_frame
 		check(m.mode == t[1], "%s leads to %s" % [OS.get_keycode_string(t[0]), Main.Mode.keys()[t[1]]])
 	for b: Button in m._screens[Main.Mode.PAUSE].find_children("*", "Button", true, false):
-		if b.text not in ["Quit", "Check speed again"]: b.pressed.emit()
+		if not b.text.to_lower().contains("quit"): b.pressed.emit()
 	await climbing()
 	m._play()
 	var yaw := m.game.player.yaw

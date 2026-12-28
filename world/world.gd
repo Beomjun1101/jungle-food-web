@@ -36,7 +36,7 @@ func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
 	quality = q
 	_patch.seed = l.seed_value + 77
 	_patch.frequency = 0.045
-	library = PlantLibrary.new(w, l.seed_value)
+	library = PlantLibrary.of(w, l.seed_value)
 	_ground.shader = preload("res://world/ground.gdshader")
 	for p: Array in [["a", "forest_leaves_03_diff"], ["an", "forest_leaves_03_nor"], ["b", "brown_mud_leaves_01_diff"], ["bn", "brown_mud_leaves_01_nor"], ["c", "forest_leaves_02_diff"]]:
 		_ground.set_shader_parameter(p[0], load("res://assets/textures/%s.jpg" % p[1]))

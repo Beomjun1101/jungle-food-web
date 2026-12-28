@@ -1,19 +1,36 @@
 #!/bin/sh
-# Usage: tests/all.sh <path to godot>     Everything runs side by side; a script error counts as a failure.
+# Usage: tests/all.sh <path to godot>     Four jobs at a time; a script error counts as a failure.
 cd "$(dirname "$0")/.." || exit 1
-G="$1"; T=$(mktemp -d); bad=0; ps=""
-run() { n=$1; shift; timeout 100 "$G" --headless --path . "$@" > "$T/$n" 2>&1 & ps="$ps $!"; }
+G="$1"
+if [ "$2" = job ]; then    # one line of the list, called from below
+	T=$3; n=$(echo "$4" | tr -c 'a-z0-9\n' _); s=$(date +%s)
+	timeout 110 "$G" --headless --path . -s $4 > "$T/out$n" 2>&1 || echo "$4: failed or ran out of time" >> "$T/bad"
+	grep -qE "passed|problems|closing with" "$T/out$n" || echo "$4: ended without a result" >> "$T/bad"
+	echo "$(($(date +%s) - s)) s  $4" >> "$T/times"; exit 0
+fi
+T=$(mktemp -d); bad=0
 timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || { grep -A1 -E "ERROR|BROKEN" "$T/0" | head -20; exit 1; }
-timeout 60 "$G" --headless --path . -s tests/run_tests.gd -- forest > "$T/f" 2>&1 || bad=1   # measures speed, so it runs alone
-run a -s tests/run_tests.gd -- food_web species ecosystem rules progress bodies world
-run b -s tests/run_tests.gd -- play roles settings speed browser
-run k -s tests/run_tests.gd -- camera
-run l -s tests/run_tests.gd -- placement
-run e -s tests/run_tests.gd -- experiments
-run m -s tests/soak.gd -- 2000
-run q -s tests/quit_check.gd
-for s in 1 5 9; do run c$s -s tests/balance.gd -- $s 4; done
-for p in $ps; do wait $p || { bad=1; echo "a job failed or ran out of time"; }; done
-grep -hE "FAIL|soak:|passed|problems|ERROR|!!|ms per" $T/*
-grep -q "SCRIPT ERROR" $T/* && bad=1
-rm -r $T; [ $bad = 0 ] && echo ALL GOOD || echo SOMETHING FAILED; exit $bad
+sh "$0" "$G" job "$T" "tests/run_tests.gd -- forest"      # measures speed, so it runs alone
+xargs -P 4 -d '\n' -I{} sh "$0" "$G" job "$T" "{}" <<L
+tests/soak.gd -- 2000
+tests/run_tests.gd -- camera
+tests/run_tests.gd -- placement
+tests/run_tests.gd -- roles
+tests/run_tests.gd -- session
+tests/run_tests.gd -- saves
+tests/run_tests.gd -- practice
+tests/balance.gd -- 1 4
+tests/balance.gd -- 5 4
+tests/balance.gd -- 9 4
+tests/run_tests.gd -- experiments
+tests/run_tests.gd -- play
+tests/menus.gd
+tests/run_tests.gd -- food_web species ecosystem rules progress bodies
+tests/run_tests.gd -- world settings speed browser
+tests/quit_check.gd
+L
+grep -hE "FAIL|soak:|passed|problems|ERROR|!!|ms per" $T/out* | grep -vE "resources still in use|Pages in use|RID allocations"
+sort -rn "$T/times" | head -6
+[ -f "$T/bad" ] && { cat "$T/bad"; bad=1; }
+grep -q "SCRIPT ERROR" $T/out* && bad=1
+rm -r "$T"; [ $bad = 0 ] && echo ALL GOOD || echo SOMETHING FAILED; exit $bad

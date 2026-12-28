@@ -1,0 +1,95 @@
+class_name Session
+extends RefCounted
+## Your one real life, on disk and in memory, and the visits to practice beside it.
+
+var game: Game
+var settings: Settings
+var climb := Progress.new()       ## your real life; practice never touches it
+var trouble := ""                 ## "" | "old": the newest save was damaged | "broken": no save could be read | "full": saving fails
+var _path: String
+var _kept: Dictionary = {}        ## your real life and its forest, while you are in practice
+
+func _init(g: Game, s: Settings, path := "user://life.sav") -> void:
+	game = g
+	settings = s
+	_path = path
+
+func away() -> bool: return not _kept.is_empty()
+func has_life() -> bool: return climb.role != "" and not climb.fallen and (away() or (game.alive and game.progress == climb))
+
+## Goes on with the saved life. Without one, an ocelot stands in the forest behind the start screen.
+func open() -> void:
+	climb.load_dict(settings.progress)
+	var r := SaveFile.read(_path)
+	if r.state in ["old", "broken"]: trouble = r.state
+	if climb.fallen: game.leave_behind(r.data)
+	elif not r.data.is_empty() and game.resume(r.data):
+		_own_again()
+		return
+	game.journal = settings.journal
+	if climb.role != "" and not climb.fallen:      # from a version that did not save lives
+		game.progress = climb
+		game.begin()
+		save()
+	else:
+		game.progress = game.practise("ocelot")
+		game.begin()
+		game.alive = true
+
+func _own_again() -> void:
+	climb = game.progress
+	for k: String in game.journal: if not settings.journal.has(k) or settings.journal[k].eaten < game.journal[k].eaten: settings.journal[k] = game.journal[k]
+	game.journal = settings.journal
+
+func save() -> bool:
+	settings.progress = climb.to_dict()
+	var ok := settings.save()
+	if away(): ok = SaveFile.write(_path, whole()) and ok
+	elif climb.fallen:
+		SaveFile.remove(_path)          # no earlier self to go back to
+		ok = SaveFile.write(_path, game.state()) and ok
+	elif has_life(): ok = SaveFile.write(_path, game.state()) and ok
+	if not ok: trouble = "full"
+	elif trouble == "full": trouble = ""
+	return ok
+
+## The life that waits, as it goes on disk.
+func whole() -> Dictionary:
+	var d: Dictionary = _kept.life.duplicate()
+	d["forest"] = _kept.forest_itself.to_dict()
+	return d
+
+## Any animal, fully grown, in a forest of its own.
+func practise(r: String) -> void:
+	if not away(): _kept = game.park()
+	game.fresh()
+	game.journal = settings.journal.duplicate(true)
+	game.progress = game.practise(r)
+	game.begin()
+
+func home() -> void:
+	if not away(): return
+	var k := _kept
+	_kept = {}
+	if climb.role != "" and not climb.fallen and game.resume(k): _own_again()
+	else:
+		game.come_back(k)
+		game.journal = settings.journal
+		game.progress = climb if climb.role != "" else game.practise("ocelot")
+
+## A new life, after choosing.
+func live_as(r: String) -> void:
+	home()
+	if climb.stage() in ["ready", "legend"] and not climb.fallen: climb.rise(r)
+	elif r in climb.choices(): climb.begin(r)
+	game.journal = settings.journal
+	game.progress = climb
+	game.live_again()
+	save()
+
+## Lives as p from now on (for the tools that take pictures and measure).
+func start(p: Progress) -> void:
+	home()
+	climb = p
+	game.progress = p
+	game.live_again()

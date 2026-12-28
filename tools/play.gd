@@ -10,6 +10,9 @@ func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(int(a.w), int(a.h))
 	var m: Main = load("res://main.tscn").instantiate()
+	SaveFile.remove("user://play_tool.cfg")
+	SaveFile.remove("user://play_tool.sav")
+	m.life_path = "user://play_tool.sav"
 	m.settings = Settings.new("user://play_tool.cfg")
 	m.settings.quality = int(a.q)
 	m.settings.checked = "done"      # the speed check would measure this tool, not a computer
@@ -26,11 +29,12 @@ func _run() -> void:
 	root.scaling_3d_scale = 1.0
 	var g := m.game
 	if a.screen != "title":
-		m.climb = Progress.new(3)
-		m.climb.begin(a.role)
-		m.climb.growth = a.grown
-		if a.grown >= 1.0: m.climb.open_quests()
-		m.go_climb()
+		var climb := Progress.new(3)
+		climb.begin(a.role)
+		climb.growth = a.grown
+		if a.grown >= 1.0: climb.open_quests()
+		m.session.start(climb)
+		m._enter()
 		g.skip_to(a.hour)
 		g.world.focus(g.player.pos, true)
 		for i in int(a.steps):
@@ -66,7 +70,7 @@ func _run() -> void:
 		"choose":
 			if a.grown < 0.5: m._choose(true)
 			else:
-				for q: Dictionary in m.climb.quests: q.done = true
+				for q: Dictionary in m.session.climb.quests: q.done = true
 				m._choose(false)
 		"check":
 			m.check_speed()
@@ -75,6 +79,7 @@ func _run() -> void:
 				for i in 2000: if m.mode == Main.Mode.CHECK: m.check_step(1.0 / 60.0)
 		"guide": m._go(Main.Mode.GUIDE)
 		"pause": m._go(Main.Mode.PAUSE)
+		"settings": m._open(Main.Mode.SETTINGS)
 		"dead": g._end("jaguar")
 	await process_frame
 	var full := root.get_visible_rect().size

@@ -11,7 +11,7 @@ func check(ok: bool, what: String) -> void:
 
 func _init() -> void:
 	var suites := OS.get_cmdline_user_args()
-	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "settings", "speed", "browser", "camera", "placement", "experiments"]
+	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "settings", "speed", "browser", "camera", "placement", "saves", "practice", "session", "experiments"]
 	for suite in suites:
 		var path := "res://tests/test_%s.gd" % suite
 		if not FileAccess.file_exists(path): continue
@@ -21,4 +21,5 @@ func _init() -> void:
 			continue
 		s.new().run(self)
 	print("%d passed, %d failed" % [passed, failed])
+	PlantLibrary.forget()
 	quit(1 if failed > 0 else 0)

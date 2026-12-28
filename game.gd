@@ -86,6 +86,15 @@ func _suits(r: Dictionary, x: float, z: float) -> float:
 ## Finds a fitting place and starts a life there.
 func begin() -> void:
 	var role: Dictionary = Roles.ALL[progress.role]
+	_find_home(role)
+	player.yaw = rng.randf() * TAU
+	var a := eco().add_animal(progress.role, true)
+	a.kind = role.kind
+	a.energy = 0.62
+	player.dress(a)
+	_start(role)
+
+func _find_home(role: Dictionary) -> void:
 	var spot := Vector2.ZERO
 	var best := -INF
 	for i in 1200:
@@ -102,12 +111,10 @@ func begin() -> void:
 	world.focus(player.pos, true)
 	if role.moves != "fish": player.pos = world.push_out(player.pos, 0.4)
 	player.pos.y = world.ground(player.pos) * (0.5 if role.moves == "fish" else 1.0)
-	player.yaw = rng.randf() * TAU
+
+func _start(role: Dictionary) -> void:
 	player.vel = Vector3.ZERO
-	var a := forest.region_at(world.global_xz(player.pos)).add_animal(progress.role, true)
-	a.kind = role.kind
-	a.energy = 0.62
-	player.dress(a)
+	player.input = {}
 	wildlife.appear = Vector2(role.near, role.far)
 	wildlife.invite = web.eaten_by(progress.role).map(func(l: Dictionary) -> String: return l.eater) + web.eats(progress.role).map(func(l: Dictionary) -> String: return l.food).filter(func(f: String) -> bool: return not eco().pools.has(f))
 	_chasers = {}
@@ -119,11 +126,50 @@ func begin() -> void:
 	lived = 0.0
 	meals = []
 
-func live_again() -> void:
-	var e := eco_of(player.id)
-	if e.animals.has(player.id): e.take_out(player.id)
+## Takes you and every body out of the picture. The forest itself stays as it is.
+func _clear() -> void:
+	var e := forest.home_of(player.id)
+	if e != null and e.animals[player.id].player: e.take_out(player.id)
 	wildlife.leave_all()
+	wildlife.forget_dead()
+	_drop_errand()
+	alive = false
+
+func live_again() -> void:
+	_clear()
 	begin()
+
+# ------------------------------------------------------------------ a life put away and taken up again
+
+func state() -> Dictionary: return LifeState.take(self)
+func resume(d: Dictionary) -> bool: return LifeState.give(self, d.get("life", d), d.get("forest_itself"))
+
+## Puts your whole life away, with its forest, while you do something else.
+func park() -> Dictionary:
+	var kept := {"life": LifeState.take(self, false), "forest_itself": forest}
+	_clear()
+	return kept
+
+## Another forest of the same land, for practice. What happens there stays there.
+func fresh() -> void:
+	_clear()
+	cycle.hour = 7.0
+	journal = {}
+	use_forest(Forest.new(web, land, land.seed_value))
+
+## The forest as it was before practice, when no life waits there.
+func come_back(kept: Dictionary) -> void:
+	_clear()
+	cycle.hour = LifeState.num(LifeState.part(kept.life, "world"), "hour", 6.5)
+	use_forest(kept.forest_itself)
+
+## Your last life is over, but its forest goes on, and your next life begins near there.
+func leave_behind(d: Dictionary) -> void: LifeState.after_death(self, d)
+
+func use_forest(f: Forest) -> void:
+	forest = f
+	world.forest = f
+	wildlife.forest = f
 
 ## Rise to an animal of the next rank, if your quests are done.
 func become(r: String) -> bool:
@@ -186,7 +232,9 @@ func _on_wild(what: String, d: Dictionary) -> void:
 		said.emit(words, 3.0)
 		var health: float = e.animals[player.id].health
 		if health - force <= 0.0: e.kill(player.id, n.a.species)
-		else: e.hurt(player.id, force, n.a.species)
+		else:      # a quarter of the harm comes later, as blood
+			e.hurt(player.id, force * 0.75, n.a.species)
+			player.bleeding += force * 0.25
 		if not e.animals.has(player.id): _end(n.a.species)
 
 func _end(why: String) -> void:
@@ -212,6 +260,7 @@ func step(dt: float) -> void:
 	if move != Vector3.ZERO:
 		player.pos += move
 		player.camera.position += move
+		player.body.position += move
 		wildlife.shift(move)
 		if not errand.is_empty(): errand.pos += move; errand.node.position += move
 	world.focus(player.pos)
@@ -276,6 +325,10 @@ func _errand(stage: int, near: float, far: float) -> void:
 	for i in 60:
 		at = player.pos + Vector3(rng.randf_range(near, far), 0, 0).rotated(Vector3.UP, rng.randf() * TAU)
 		if world.ground(at) > 0.1 and world.push_out(at, 0.3) == at: break
+	_errand_at(stage, at)
+
+func _errand_at(stage: int, at: Vector3) -> void:
+	_drop_errand()
 	at.y = world.ground(at)
 	var node := MeshInstance3D.new()
 	var m := StandardMaterial3D.new()

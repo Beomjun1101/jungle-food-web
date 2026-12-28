@@ -17,6 +17,7 @@ var _rng := RandomNumberGenerator.new()
 var _day := -1
 var _carry := 0.0
 var _todo: Array = []
+var _written: Dictionary = {}
 
 func _init(w: FoodWeb, l: Land, world_seed: int) -> void:
 	web = w
@@ -67,6 +68,7 @@ func _wake(k: Vector2i) -> Ecosystem:
 	if regions.has(k): return regions[k]
 	var r: Ecosystem = _asleep.get(k)
 	_asleep.erase(k)
+	_written.erase(k)
 	if r == null:
 		r = Ecosystem.new(web, hash([land.seed_value, k.x, k.y]), land.habitat(Vector2(k) * REGION, REGION))
 		r.shared_weather = true
@@ -78,6 +80,48 @@ func _wake(k: Vector2i) -> Ecosystem:
 		r.hour = hour - minf(missed, CATCH_UP_HOURS)
 		r.step_hours(minf(missed, CATCH_UP_HOURS))
 	return r
+
+func home_of(id: int) -> Ecosystem:
+	for r: Ecosystem in regions.values(): if r.animals.has(id): return r
+	return null
+
+func has_animal(id: int) -> bool:
+	if home_of(id) != null: return true
+	for r: Ecosystem in _asleep.values(): if r.animals.has(id): return true
+	return false
+
+## The living state of the forest around you. The land itself, and which species live where, follow from the seed.
+func to_dict() -> Dictionary:
+	var out := {"hour": hour, "carry": _carry, "luck": _rng.state, "weather": weather.duplicate(), "todo": _todo.duplicate(), "regions": {}, "asleep": {}, "moved": migrations}
+	for k: Vector2i in regions: out.regions[k] = regions[k].to_dict()
+	var far := _asleep.keys()
+	for k: Vector2i in far.slice(-12): 
+		if not _written.has(k): _written[k] = _asleep[k].to_dict()      # nothing changes in a sleeping place
+		out.asleep[k] = _written[k]
+
+	return out
+
+func load_dict(d: Dictionary) -> void:
+	hour = LifeState.num(d, "hour", hour, 0.0, 1e9)
+	_carry = LifeState.num(d, "carry", 0.0, 0.0, 24.0)
+	migrations = int(LifeState.num(d, "moved", 0, 0))
+	if d.get("luck") is int: _rng.state = d.luck
+	_day = int(hour / 24.0)
+	var w := LifeState.part(d, "weather")
+	for k: String in ["rain", "warmth", "mist"]: weather[k] = LifeState.num(w, k, weather[k], 0.0, 1.0)
+	if w.get("wind") is Vector2 and w.wind.is_finite(): weather.wind = w.wind.limit_length(2.0)
+	var taken := {}
+	for group: String in ["regions", "asleep"]:
+		var all := LifeState.part(d, group)
+		for k: Variant in all:
+			if not (k is Vector2i and all[k] is Dictionary) or regions.has(k) or _asleep.has(k): continue
+			var r := Ecosystem.new(web, hash([land.seed_value, k.x, k.y]), land.habitat(Vector2(k) * REGION, REGION))
+			r.shared_weather = true
+			r.load_dict(all[k], taken)
+			r.weather = weather
+			if group == "regions": regions[k] = r
+			else: _asleep[k] = r
+	_todo = LifeState.list(d, "todo").filter(func(k: Variant) -> bool: return k is Vector2i and regions.has(k))
 
 func _new_day() -> void:
 	_day = int(hour / 24.0)
