@@ -23,14 +23,14 @@ p{margin:0 0 8px;max-width:58ch;color:#cfdac6}
 <div id="cover">
 <h1>Jungle Food Web</h1>
 <p>Begin small in the Amazon. Eat, do not be eaten, and rise.</p>
-<p>You need a computer with a keyboard and a mouse. The first visit loads about 66 MB.</p>
+<p>You need a computer with a keyboard and a mouse. The first visit loads about 45 MB.</p>
 <div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
 <p id="say" role="status">Loading the forest</p>
 </div>
 <script src="index.js"></script>
 <script>
 {
-const PARTS = [["forest-1.bin", 16777216], ["forest-2.bin", 16777216], ["forest-3.bin", 701492]], WASM = 32012415, all = PARTS.reduce((s, p) => s + p[1], WASM);
+const PARTS = [["forest-1.bin", 16777216], ["forest-2.bin", 16777216], ["forest-3.bin", 701988]], WASM = 32012415, all = PARTS.reduce((s, p) => s + p[1], WASM);
 const say = t => { document.getElementById('say').textContent = t; };
 const got = {};
 const show = () => {
