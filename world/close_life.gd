@@ -12,6 +12,7 @@ var _leaves := MultiMeshInstance3D.new()
 var _twigs := MultiMeshInstance3D.new()
 var _specks := MultiMeshInstance3D.new()
 var _weeds := MultiMeshInstance3D.new()
+var _shafts := MultiMeshInstance3D.new()   ## daylight standing in the river
 var _crumbs := MultiMeshInstance3D.new()   ## soil, grit and small stones
 var _moss := MultiMeshInstance3D.new()
 var _at := Vector2i(1 << 30, 0)
@@ -67,11 +68,23 @@ func setup(g: Game) -> void:
 	dot.size = Vector2(0.011, 0.011)
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://world/specks.gdshader")
+	sm.render_priority = 1
 	dot.material = sm
 	_specks.multimesh = _many(dot, 260, false)
 	for i in 260: _specks.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), randf(), randf()) * 4.0))
 	_specks.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
-	for n: MultiMeshInstance3D in [_leaves, _twigs, _specks, _weeds, _crumbs, _moss]:
+	var ray := QuadMesh.new()
+	ray.size = Vector2.ONE
+	ray.center_offset = Vector3(0, -0.5, 0)
+	ray.subdivide_depth = 3
+	var rm := ShaderMaterial.new()
+	rm.shader = preload("res://world/shafts.gdshader")
+	rm.render_priority = 1          # after the surface, which would paint over it
+	ray.material = rm
+	_shafts.multimesh = _many(ray, 34, false)
+	for i in 34: _shafts.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), 0, randf()) * 9.0))
+	_shafts.custom_aabb = _specks.custom_aabb
+	for n: MultiMeshInstance3D in [_leaves, _twigs, _specks, _shafts, _weeds, _crumbs, _moss]:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] and g.world.quality > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 
@@ -203,6 +216,7 @@ func step(dt: float) -> void:
 		_rugs = [[Carpet.new(_leaves.multimesh, SIDE, _cell), _lay_leaf, 60]]
 		if _role == "frog": _rugs.append_array([[Carpet.new(_crumbs.multimesh, 33, GRIT), _lay_crumb, 60], [Carpet.new(_moss.multimesh, 26, MOSS), _lay_moss, 60]])
 	_specks.visible = p.is_fish()
+	_shafts.visible = p.is_fish() and game.world.quality > 0
 	_weeds.visible = p.is_fish()
 	_crumbs.visible = not p.is_fish()
 	_moss.visible = not p.is_fish()
@@ -237,7 +251,9 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
 	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.5).srgb_to_linear()
 	if i % 6 == 0:
-		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * long * 2.6), at + up * 0.003))
+		var stick := long * 2.6
+		if _role == "piranha" and dice.randf() < 0.05 and at.y < -0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
+		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (0.003 + stick * 0.006)))
 		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
 	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.3, 1.5), 1.0) * long), at - up * long * 0.02))
 	_leaves.multimesh.set_instance_color(i, tint)

@@ -33,7 +33,7 @@ func _init(path := "user://settings.cfg") -> void:
 	var j: Variant = c.get_value("play", "journal", {})
 	if j is Dictionary:
 		for k: Variant in j:
-			if k is String and j[k] is Dictionary and j[k].get("eaten") is int: journal[k] = {"eaten": maxi(0, j[k].eaten)}
+			if k is String and j[k] is Dictionary and j[k].get("eaten") is int: journal[k] = LifeState._note(j[k])
 
 func _more(c: ConfigFile) -> void:
 	var p: Variant = c.get_value("play", "progress", {})

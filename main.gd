@@ -12,6 +12,7 @@ var game: Game
 var session: Session              ## your real life, kept apart from practice
 var hud := Hud.new()
 var web_view := WebView.new()
+var guide := Guide.new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
 var rain := Rainfall.new()
@@ -25,8 +26,6 @@ var _screens: Dictionary = {}
 var _crouch := false
 var _taught := 0.0
 var _lesson := 0
-var _guide: RichTextLabel
-var _guide_title: Label
 var _cards: VBoxContainer
 var _choose_title: Label
 var _choose_text: Label
@@ -155,6 +154,11 @@ func load_world() -> void:
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
 	_root.add_child(web_view)
+	guide.setup(game.web)
+	guide.show_in_web.connect(func(id: String) -> void:
+		web_view.choose(id)
+		_open(Mode.WEB)
+		web_view.center_on(id))
 	_volume()
 	game.step(0.001)
 	var measure := OS.has_feature("web") and "measure" in str(JavaScriptBridge.eval("location.hash"))
@@ -340,17 +344,12 @@ func _build_screens() -> void:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
 	_button(b, "Go to the start screen", to_title)
-	b = _screen(Mode.GUIDE, 0.90)
-	b.offset_right = 1000
-	b.offset_top = 60
-	b.offset_bottom = -40
-	b.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_guide_title = _label(b, "", 32)
-	_label(b, "Every species you have seen clearly or eaten. G closes this.", 16, DIM)
-	_guide = RichTextLabel.new()
-	_guide.bbcode_enabled = true
-	_guide.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	b.add_child(_guide)
+	var back := ColorRect.new()
+	back.color = Color(0.025, 0.045, 0.035, 0.95)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(back)
+	back.add_child(guide)
+	_screens[Mode.GUIDE] = back
 
 func _row(box: Container, name_: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -413,7 +412,7 @@ func _go(m: Mode) -> void:
 		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 		_notice.text = {"old": "Your newest save was damaged, so the one before it was used.", "broken": "Your save could not be read. Your rank and quests are safe, but this life begins in a new place.",
 			"full": "This computer does not let the game save. Your life will be lost when you close it."}.get(session.trouble, "")
-	if m == Mode.GUIDE: _write_guide()
+	if m == Mode.GUIDE: guide.open(game.journal)
 	_held = false
 	_tries = 0
 	if m != Mode.PLAY and game != null: game.player.input = {}
@@ -622,24 +621,6 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.PLAY:
 		_go(Mode.PAUSE)
 		_save()
-
-func _write_guide() -> void:
-	var n := game.journal.size()
-	_guide_title.text = "Field guide: %d of %d species" % [n, game.web.kinds.size()]
-	var by := {}
-	for id: String in game.journal:
-		if not game.web.kinds.has(id): continue
-		var k: Dictionary = game.web.kinds[id]
-		by.get_or_add(game.web.species[k.group].group, []).append(k)
-	var t := ""
-	for g: String in WebView.NAMES:
-		if not by.has(g): continue
-		by[g].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.name < b.name)
-		t += "\n[font_size=21]%s[/font_size]\n" % WebView.NAMES[g]
-		for k: Dictionary in by[g]:
-			var e: int = game.journal[k.id].eaten
-			t += "[color=#%s]%s[/color]  [color=#8fa088]%s[/color]%s\n[color=#b5c2ad]%s[/color]\n" % [WebView.COLORS[g].to_html(false), k.name, k.sci, "  eaten %d" % e if e > 0 else "", k.difference]
-	_guide.text = t if t != "" else "\nNothing yet. Look closely at an animal to learn its name."
 
 func _on_died(why: String) -> void:
 	if mode == Mode.CHECK:

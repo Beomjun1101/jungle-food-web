@@ -130,14 +130,17 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 
 	# under water the river itself is the fog: brown like tea, and dark below
 	if under:
-		env.fog_light_color = Color(0.35, 0.33, 0.17)
-		env.fog_light_energy = lerpf(0.10, 0.80, day)
-		env.fog_density = 0.20
+		var stain := Color(0.385, 0.38, 0.215)
+		env.fog_light_color = stain
+		env.fog_light_energy = lerpf(0.10, 0.80, day) * lerpf(1.0, 0.72, cloud)
+		env.fog_density = 0.15
 		sun.light_energy *= 0.85
 		env.ambient_light_energy *= 1.35
 		env.volumetric_fog_density = 0.02
 		env.ambient_light_color = Color(0.58, 0.66, 0.50)
-	env.fog_sky_affect = 1.0 if under else 0.0
+	env.fog_sky_affect = 0.0
+	_sky.set_shader_parameter("under", 1.0 if under else 0.0)
+	if under: _sky.set_shader_parameter("river", Color(env.fog_light_color * env.fog_light_energy, 1.0))
 
 	# a cat's eyes: far more light, less colour
 	var eyes := night_eyes * dark

@@ -8,6 +8,7 @@ uniform sampler2D bn : hint_normal, repeat_enable, filter_linear_mipmap_anisotro
 uniform sampler2D c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform float wetness;
+global uniform vec4 canopy_light;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec2 turn(vec2 u, float k) {
@@ -34,13 +35,16 @@ void fragment() {
 	col = mix(col, cb * vec3(0.72, 0.66, 0.55), wet);
 	vec3 green = vec3(0.10, 0.15, 0.045);
 	col = mix(col, green * (0.4 + 3.0 * dot(col, vec3(0.33))), smoothstep(0.60, 0.74, texture(grain, wp.xz * 0.125 + 0.7).r) * 0.45 * (1.0 - wet));
+	// the bed of the river: pale mud and sand, not red earth
+	float sunk = smoothstep(0.0, -0.06, wp.y);
+	col = mix(col, dot(col, vec3(0.36, 0.48, 0.16)) * vec3(1.42, 1.30, 0.92), sunk * 0.75);
 	// for eyes near the ground: crumbs of soil and leaf, finer the closer you are
 	float close = 1.0 - smoothstep(0.15, 1.6, length(VERTEX));
 	if (close > 0.0) {
 		// each finer layer is measured against its own mean, so it adds shape and no haze
 		float f1 = dot(textureGrad(b, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
 		float f2 = dot(textureGrad(b, turn(u * 29.0, 5.0), dx * 29.0, dy * 29.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
-		vec3 soil = vec3(0.17, 0.115, 0.065) * (0.6 + 0.4 * dot(col, vec3(3.0)));
+		vec3 soil = mix(vec3(0.17, 0.115, 0.065), vec3(0.17, 0.155, 0.105), sunk) * (0.6 + 0.4 * dot(col, vec3(3.0)));
 		col = mix(col, mix(col, soil, 0.55) * clamp(f1, 0.25, 2.2) * clamp(0.35 + 0.65 * f2, 0.3, 2.0), close * 0.9);
 	}
 	ALBEDO = col * mix(0.62, mix(0.34, 0.60, smoothstep(0.0, -0.3, wp.y)), wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
@@ -48,7 +52,12 @@ void fragment() {
 	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(bn, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, close * 0.8);
 	NORMAL_MAP_DEPTH = 1.3;
 	// wet soil shines in air; under water nothing does
-	float sunk = smoothstep(0.0, -0.04, wp.y);
 	ROUGHNESS = mix(mix(mix(0.9, 0.62, wetness), 0.28, wet), 0.9, sunk);
 	SPECULAR = mix(0.5, 0.02, sunk);
+	if (sunk > 0.0) {      // light bent by the waves dances over the river bed
+		float g1 = texture(grain, wp.xz * 0.16 + vec2(TIME * 0.011, TIME * 0.007)).r;
+		float g2 = texture(grain, wp.zx * 0.19 - vec2(TIME * 0.009, -TIME * 0.012)).r;
+		float web = pow(1.0 - clamp(abs(g1 - g2) * 6.5, 0.0, 1.0), 2.6);
+		ALBEDO *= 1.0 + web * 1.5 * smoothstep(0.10, 0.45, canopy_light.g) * sunk * exp(wp.y * 0.40);
+	}
 }

@@ -61,7 +61,7 @@ void fragment() {
 		// from below: a bright round window to the sky, and a brown mirror around it
 		float up = clamp(abs(dot(normalize(VIEW), NORMAL)) + (n.x + n.y - 1.0) * 0.25, 0.0, 1.0);
 		float window = smoothstep(0.60, 0.74, up);
-		EMISSION = mix(vec3(0.15, 0.115, 0.045) * (0.25 + 1.2 * canopy_light.g), mix(textureLod(screen, suv, 0.0).rgb, canopy_light.rgb * (0.7 + 1.1 * gaps), 0.75) * vec3(1.0, 0.88, 0.52), window);
+		EMISSION = mix(vec3(0.285, 0.28, 0.135) * (0.10 + 1.25 * canopy_light.g) * (0.75 + 0.7 * gaps), mix(textureLod(screen, suv, 0.0).rgb, canopy_light.rgb * (0.7 + 1.1 * gaps), 0.75) * vec3(1.0, 0.97, 0.68), window);
 		ALPHA = 1.0;
 	}
 }

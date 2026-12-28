@@ -33,11 +33,13 @@ func _init() -> void:
 		_view.add_child(d)
 		d.look_at_from_position(-l[0], Vector3.ZERO)
 
-func show_role(r: String) -> void:
-	if r == _role: return
-	_role = r
+func show_role(r: String) -> void: show_kind(Roles.ALL[r].kind)
+
+func show_kind(kind: String) -> void:
+	if kind == _role: return
+	_role = kind
 	if _body != null: _body.queue_free()
-	_body = AnimalBody.make(Roles.ALL[r].kind, {"coat": 0.4, "size": 1.0})
+	_body = AnimalBody.make(kind, {"coat": 0.4, "size": 1.0})
 	_stage.add_child(_body)
 	_body.set_detail(0.5)
 	var L := _body.length

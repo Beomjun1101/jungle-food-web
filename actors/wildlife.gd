@@ -39,6 +39,7 @@ class Actor extends RefCounted:
 	var deed := ""                  ## what it is going for: drink or fruit
 	var spot := Vector3.INF         ## and where that is
 	var asleep := false              ## resting in its quiet hours: it moves little and notices less
+	var noted := false         ## you have looked at this one closely
 	var nap := 0.0                  ## seconds until it thinks about resting again
 	var idle := 0.0                 ## seconds until it thinks of something to do
 

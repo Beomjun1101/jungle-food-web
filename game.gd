@@ -197,6 +197,7 @@ func meet(kind: String, eaten := false) -> void:
 	if kind == "": return
 	var first := not journal.has(kind)
 	if first: journal[kind] = {"eaten": 0}
+	if first or not eaten: journal[kind]["seen"] = int(journal[kind].get("seen", 0 if first else 1)) + 1
 	if eaten:
 		journal[kind].eaten += 1
 		meals.append(kind)
@@ -402,6 +403,8 @@ func _notice(dt: float) -> void:
 	_look = 0.4
 	var eye := player.camera.position
 	for n: Wildlife.Actor in wildlife.actors:
-		if journal.has(n.a.kind): continue
+		if n.noted: continue
 		var d := n.pos - eye
-		if d.length() < 5.0 + n.body.length * 16.0 and d.normalized().dot(player.fwd()) > 0.75 and world.clear_view(eye, n.pos + Vector3(0, 0.2, 0)): meet(n.a.kind)
+		if d.length() < 5.0 + n.body.length * 16.0 and d.normalized().dot(player.fwd()) > 0.75 and world.clear_view(eye, n.pos + Vector3(0, 0.2, 0)):
+			n.noted = true
+			meet(n.a.kind)

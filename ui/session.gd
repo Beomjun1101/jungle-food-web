@@ -38,7 +38,7 @@ func open() -> void:
 
 func _own_again() -> void:
 	climb = game.progress
-	for k: String in game.journal: if not settings.journal.has(k) or settings.journal[k].eaten < game.journal[k].eaten: settings.journal[k] = game.journal[k]
+	for k: String in game.journal: if not settings.journal.has(k) or settings.journal[k].eaten < game.journal[k].eaten or settings.journal[k].get("seen", 0) < game.journal[k].get("seen", 0): settings.journal[k] = game.journal[k]
 	game.journal = settings.journal
 
 func save() -> bool:

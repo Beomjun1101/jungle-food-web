@@ -19,6 +19,8 @@ const MANY := {"piranha": "Piranhas", "tambaqui": "Fruit-eating fish", "catfish"
 const INK := Color("eef3e6")
 const DIM := Color("a9b8a2")
 const PANEL := 370.0
+const FOOD := Color("a4dc6e")       ## lines to what the chosen one eats
+const DANGER := Color("ff7a55")     ## lines to what eats it
 
 var web: FoodWeb
 var eco: Ecosystem
@@ -32,6 +34,21 @@ var show_kinds := false          ## right panel: food links, or the real species
 var journal: Dictionary = {}
 var _tabs := [Rect2(), Rect2()]
 var _scroll := 0.0
+var zoom := 1.0
+var pan := Vector2.ZERO
+var close_up := false            ## only the chosen one, its food and its hunters
+var switched_off: Dictionary = {}      ## groups switched off in the legend
+var query := ""
+var _now: Dictionary = {}        ## where each dot is on its way to its place
+var _seen_part: Dictionary = {}  ## how visible each dot is, 0..1
+var _press := Vector2.INF
+var _drag := false
+var _rows: Array = []            ## [rect, id] in the side panel
+var _marks: Array = []           ## [rect, group] in the legend
+var _search := LineEdit.new()
+var _bar := HBoxContainer.new()
+var _close_button := Button.new()
+var _hits: Array = []            ## [rect, group, words] found by the search
 
 func setup(w: FoodWeb, e: Ecosystem, player_species: String) -> void:
 	web = w
@@ -41,10 +58,100 @@ func setup(w: FoodWeb, e: Ecosystem, player_species: String) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_font = load(Hud.FONT)
 	_layout()
+	_now = _pos.duplicate()
+	_bar.add_theme_constant_override("separation", 6)
+	add_child(_bar)
+	_search.placeholder_text = "Search an animal or plant"
+	_search.custom_minimum_size.x = 270
+	_search.text_changed.connect(func(t: String) -> void: query = t.strip_edges().to_lower())
+	_search.text_submitted.connect(func(_t: String) -> void:
+		var all := find(query)
+		if not all.is_empty(): choose(all[0][0]))
+	_bar.add_child(_search)
+	_tool(_close_button, "Close-up", func() -> void: set_close(not close_up))
+	_tool(Button.new(), "My animal", func() -> void:
+		choose(you)
+		center_on(you))
+	_tool(Button.new(), "Reset view", reset)
+
+func _tool(b: Button, t: String, f: Callable) -> void:
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(f)
+	_bar.add_child(b)
+
+func set_close(on: bool) -> void:
+	close_up = on
+	_close_button.text = "Whole web" if on else "Close-up"
+	zoom = 1.0
+	pan = Vector2.ZERO
+
+func reset() -> void:
+	set_close(false)
+	switched_off.clear()
+	query = ""
+	_search.text = ""
+	selected = you
+	_scroll = 0.0
+
+func choose(id: String) -> void:
+	selected = id
+	_scroll = 0.0
+	query = ""
+	_search.text = ""
+	_search.release_focus()
+
+func center_on(id: String) -> void:
+	if close_up: return
+	zoom = maxf(zoom, 1.8)
+	pan = Vector2.ZERO
+	pan = _middle() - _at(id, _pos)
+
+func typing() -> bool: return _search.has_focus()
+
+## Groups whose own name, or the name of one of their species, holds these words: [group, words].
+func find(words: String) -> Array:
+	var out := []
+	if words == "": return out
+	for id: String in web.species:
+		if MANY.get(id, web.species[id].name).to_lower().contains(words): out.append([id, MANY.get(id, web.species[id].name)])
+	for k: Dictionary in web.kinds.values():
+		if (k.name.to_lower().contains(words) or k.sci.to_lower().contains(words)) and not out.any(func(o: Array) -> bool: return o[1] == k.name): out.append([k.group, k.name])
+	return out
+
+## Everything tied to one group: {id: "food" / "hunter" / "both"}.
+func ties(id: String) -> Dictionary:
+	var out := {}
+	for l: Dictionary in web.eats(id): out[l.food] = "food"
+	for l: Dictionary in web.eaten_by(id): out[l.eater] = "both" if out.has(l.eater) else "hunter"
+	out.erase(id)
+	return out
+
+## Places for the close-up: hunters above, the chosen one in the middle, food below.
+func near_places(id: String) -> Dictionary:
+	var out := {id: Vector2(0.5, 0.5)}
+	var up := []
+	var down := []
+	var t := ties(id)
+	for k: String in t: (down if t[k] == "food" else up).append(k)
+	for side: Array in [[up, 0.36, -1.0], [down, 0.64, 1.0]]:
+		var all: Array = side[0]
+		all.sort_custom(func(a: String, b: String) -> bool: return web.trophic_level(a) < web.trophic_level(b) if web.trophic_level(a) != web.trophic_level(b) else a < b)
+		var rows := maxi(1, ceili(all.size() / 6.0))
+		var per := ceili(all.size() / float(rows))
+		for i in all.size():
+			var row := i / per
+			var many := mini(per, all.size() - row * per)
+			out[all[i]] = Vector2(0.5 + (i % per - (many - 1) * 0.5) * 0.158, side[1] + side[2] * row * (0.34 / maxf(1.0, rows - 1.0) if rows > 1 else 0.0) + side[2] * (0.14 if rows == 1 else 0.0) + (0.025 if i % 2 == 1 else 0.0))
+	return out
 
 ## Each species sits at the height of its food level; sideways it drifts toward what it is
 ## linked to, so land, canopy and river life gather by themselves.
 func _layout() -> void:
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/web_layout.json")) if FileAccess.file_exists("res://data/web_layout.json") else null
+	if kept is Dictionary and kept.size() == web.species.size() and web.species.keys().all(func(id: String) -> bool: return kept.has(id)):
+		for id: String in kept: _pos[id] = Vector2(kept[id][0], kept[id][1])
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var home := {"water": 0.12, "flooded": 0.33, "forest": 0.55, "clearing": 0.72, "canopy": 0.9}
@@ -78,17 +185,26 @@ func _layout() -> void:
 			_pos[a] = _pos[a].clamp(Vector2(0.045, 0.0), Vector2(0.955, 1.0 if anchor[a].y > 0.99 else 0.9))
 			if anchor[a].y > 0.99: _pos[a].y = 1.0
 
-func _at(id: String) -> Vector2:
-	var area := Rect2(24, 92, size.x - PANEL - 60, size.y - 178)
-	return area.position + _pos[id] * area.size
+func _area() -> Rect2: return Rect2(24, 104, size.x - PANEL - 60, size.y - 198)
+func _middle() -> Vector2: return _area().get_center()
+
+func _at(id: String, places := _now) -> Vector2:
+	var area := _area()
+	return (area.position + places[id] * area.size - _middle()) * zoom + _middle() + pan
 
 func _radius(id: String) -> float:
-	return 4.0 + 9.0 * sqrt(clampf(eco.biomass(id), 0.0, 1.0))
+	return (4.0 + 9.0 * sqrt(clampf(eco.biomass(id), 0.0, 1.0))) * (1.35 if close_up else lerpf(1.0, 1.35, clampf((zoom - 1.0) / 2.0, 0.0, 1.0)))
 
 func _process(delta: float) -> void:
-	if visible:
-		_time += delta
-		queue_redraw()
+	if not visible: return
+	_time += delta
+	_bar.position = Vector2(28, 78 - 4)
+	var goal := near_places(selected) if close_up else _pos
+	for id: String in _pos:
+		var there: bool = goal.has(id) and not (switched_off.has(web.species[id].group) and id != selected)
+		_seen_part[id] = move_toward(_seen_part.get(id, 1.0), 1.0 if there else 0.0, delta * 5.0)
+		if goal.has(id): _now[id] = _now[id].lerp(goal[id], minf(1.0, delta * 9.0))
+	queue_redraw()
 
 ## Real species of a group: those living here first, the most common on top.
 func kinds_here(group: String) -> Array:
@@ -99,49 +215,96 @@ func kinds_here(group: String) -> Array:
 	return rows
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _scroll += 60.0
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: _scroll = maxf(0.0, _scroll - 60.0)
-		for i in 2:
-			if _tabs[i].has_point(event.position):
-				show_kinds = i == 1
-				_scroll = 0.0
+	if not event is InputEventMouse: return
+	var side: bool = event.position.x > size.x - PANEL - 18
+	if event is InputEventMouseButton:
+		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+			var up: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP
+			if side: _scroll = maxf(0.0, _scroll + (-60.0 if up else 60.0))
+			else: zoom_at(event.position, 1.15 if up else 1.0 / 1.15)
+			return
+		if event.pressed:
+			_search.release_focus()
+			for h: Array in _hits:
+				if h[0].has_point(event.position):
+					choose(h[1])
+					if not close_up: center_on(h[1])
+					return
+			if side:
+				_click_side(event.position)
 				return
-		if event.button_index != MOUSE_BUTTON_LEFT: return
-	if event is InputEventMouse and event.position.x > size.x - PANEL - 18: return
-	if event is InputEventMouse:
-		_hover = ""
-		var best := 26.0
-		for id: String in _pos:
-			var d: float = _at(id).distance_to(event.position)
-			if d < best:
-				best = d
-				_hover = id
-		if event is InputEventMouseButton and event.pressed and _hover != "":
-			selected = _hover
+			for m: Array in _marks:
+				if m[0].has_point(event.position):
+					if switched_off.has(m[1]): switched_off.erase(m[1])
+					else: switched_off[m[1]] = true
+					return
+			_press = event.position
+			_drag = false
+		elif _press != Vector2.INF:
+			_press = Vector2.INF
+			if not _drag and event.button_index == MOUSE_BUTTON_LEFT and _hover != "": choose(_hover)
+			_drag = false
+		return
+	if _press != Vector2.INF:
+		if _drag or event.position.distance_to(_press) > 5.0:
+			_drag = true
+			pan += event.relative
+			_keep()
+		return
+	_hover = ""
+	if side: return
+	var best := 26.0
+	for id: String in _pos:
+		if _seen_part.get(id, 1.0) < 0.5: continue
+		var d: float = _at(id).distance_to(event.position)
+		if d < best:
+			best = d
+			_hover = id
+
+func _click_side(at: Vector2) -> void:
+	for i in 2:
+		if _tabs[i].has_point(at):
+			show_kinds = i == 1
 			_scroll = 0.0
+			return
+	for r: Array in _rows:
+		if r[0].has_point(at):
+			choose(r[1])
+			return
+
+## The place under the pointer stays under the pointer.
+func zoom_at(p: Vector2, by: float) -> void:
+	var was := zoom
+	zoom = clampf(zoom * by, 1.0, 5.0)
+	pan = (pan + _middle() - p) * (zoom / was) + p - _middle()
+	_keep()
+
+## You cannot lose the web out of the window.
+func _keep() -> void:
+	var far := _area().size * 0.5 * zoom
+	pan = pan.clamp(-far, far)
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.055, 0.045, 0.94))
-	_text(Vector2(28, 40), "The food web around you", 24, INK)
-	_text(Vector2(28, 64), "Each line runs from food to the animal that eats it. Moving sparks show meals from the last day. Click one to follow it. Tab closes this.", 14, DIM)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.055, 0.045, 0.96))
 	var focus := selected
-	var near := {focus: true}
+	var tied := ties(focus)
 	var links := []
 	for eater: String in web.species:
 		for l: Dictionary in web.eats(eater):
-			var on: bool = eater == focus or l.food == focus
-			if on:
-				near[eater] = true
-				near[l.food] = true
-			links.append([l.food, eater, on])
-	for l: Array in links:
-		if not l[2]: _link(l[0], l[1], false)
-	for l: Array in links:
-		if l[2]: _link(l[0], l[1], true)
-	for id: String in _pos: _node(id, near.has(id))
+			if minf(_seen_part.get(eater, 1.0), _seen_part.get(l.food, 1.0)) < 0.3: continue
+			links.append([l.food, eater, 1 if eater == focus else (2 if l.food == focus else 0)])
+	for l: Array in links: if l[2] == 0 and not close_up: _link(l[0], l[1], 0)
+	for l: Array in links: if l[2] > 0: _link(l[0], l[1], l[2])
+	for id: String in _pos: _node(id, id == focus or tied.has(id))
+	_names(focus, tied)
+	draw_rect(Rect2(0, 0, size.x - PANEL - 18, 68), Color(0.035, 0.055, 0.045, 0.92))
+	draw_rect(Rect2(0, size.y - 66, size.x - PANEL - 18, 66), Color(0.035, 0.055, 0.045, 0.92))
+	_text(Vector2(28, 38), "The food web around you", 24, INK)
+	_text(Vector2(28, 60), "Lines run from food to the animal that eats it. Sparks are real meals of the last day. Wheel: zoom. Drag: move. Tab: close.", 13, DIM)
 	_legend()
 	_panel(focus)
+	_found()
+	if _hover != "" and not _drag: _tip(_hover)
 
 func _curve(food: String, eater: String) -> PackedVector2Array:
 	var a := _at(food)
@@ -153,45 +316,124 @@ func _curve(food: String, eater: String) -> PackedVector2Array:
 		pts.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
 	return pts
 
-func _link(food: String, eater: String, on: bool) -> void:
-	if eco.biomass(food) <= 0.0 or eco.biomass(eater) <= 0.0:
-		if not on: return
+## tie: 0 none of the chosen one's, 1 its food, 2 its hunter.
+func _link(food: String, eater: String, tie: int) -> void:
+	if tie == 0 and (eco.biomass(food) <= 0.0 or eco.biomass(eater) <= 0.0): return
 	var kg := eco.flow(eater, food)
-	var c: Color = COLORS[web.species[food].group]
+	var c: Color = [COLORS[web.species[food].group], FOOD, DANGER][tie]
 	var pts := _curve(food, eater)
-	var w := 1.0
-	if on: w = 1.4 + minf(4.5, log(1.0 + kg * 6.0) * 1.1)
-	c.a = (0.85 if kg > 0.0 else 0.35) if on else (0.17 if kg > 0.0 else 0.06)
-	draw_polyline(pts, c, w, true)
+	if tie == 0:
+		c.a = (0.13 if kg > 0.0 else 0.04)
+		draw_polyline(pts, c, 1.0)
+		return
+	c.a = 0.9 if kg > 0.0 else 0.45
+	draw_polyline(pts, c, 1.4 + minf(3.5, log(1.0 + kg * 6.0) * 0.9), true)
+	# the arrow shows who eats
+	var tip := pts[16]
+	var way := (pts[16] - pts[14]).normalized()
+	tip -= way * (_radius(eater) + 5.0)
+	draw_colored_polygon(PackedVector2Array([tip, tip - way * 11.0 + way.orthogonal() * 5.0, tip - way * 11.0 - way.orthogonal() * 5.0]), Color(c, 1.0))
 	if kg > 0.0:
-		var n := 3 if on else 1
-		for k in n:
-			var t := fposmod(_time * (0.22 if on else 0.10) + float(k) / n + float(hash(food + eater) % 100) / 100.0, 1.0)
-			var f := t * 16.0
+		for k in 3:
+			var f := fposmod(_time * 0.22 + k / 3.0 + float(hash(food + eater) % 100) / 100.0, 1.0) * 16.0
 			var i := mini(int(f), 15)
-			var s := Color(1.0, 0.96, 0.78, 0.95 if on else 0.35)
-			draw_circle(pts[i].lerp(pts[i + 1], f - i), 2.6 if on else 1.2, s)
+			draw_circle(pts[i].lerp(pts[i + 1], f - i), 2.6, Color(1.0, 0.96, 0.78, 0.95))
+
+## How many species of a group you have met: [met, all].
+func met(id: String) -> Array:
+	var n := 0
+	var all := web.kinds_of(id)
+	for k: Dictionary in all: if journal.has(k.id): n += 1
+	return [n, all.size()]
 
 func _node(id: String, on: bool) -> void:
-	var s: Dictionary = web.species[id]
+	var part: float = _seen_part.get(id, 1.0)
+	if part <= 0.02: return
 	var p := _at(id)
-	var c: Color = COLORS[s.group]
-	var alive := eco.biomass(id) > 0.0
-	var a := 1.0 if on else 0.42
+	var c: Color = COLORS[web.species[id].group]
+	var a := (1.0 if on or id == _hover else 0.38) * part
+	if query != "": a = part * (1.0 if _match(id) else 0.15)
 	var r := _radius(id)
 	if id == you:
 		draw_circle(p, r + 7.0 + sin(_time * 2.5) * 1.5, Color(1, 1, 1, 0.16))
-		draw_arc(p, r + 5.0, 0, TAU, 40, Color.WHITE, 2.0, true)
-	elif id == selected: draw_arc(p, r + 4.0, 0, TAU, 40, INK, 1.5, true)
-	draw_circle(p, r + 1.5, Color(0.035, 0.055, 0.045))
-	if alive: draw_circle(p, r, Color(c, a))
+		draw_arc(p, r + 6.0, 0, TAU, 40, Color.WHITE, 2.0, true)
+	if id == selected: draw_arc(p, r + 9.0, 0, TAU, 40, Color("ffe08a"), 2.0, true)
+	draw_circle(p, r + 1.5, Color(0.035, 0.055, 0.045, part))
+	if eco.biomass(id) > 0.0: draw_circle(p, r, Color(c, a))
 	else: draw_arc(p, 5.0, 0, TAU, 24, Color(c, a * 0.7), 1.2, true)
-	var label := "You (%s)" % Roles.ALL[you].name if id == you else _short(id)
-	var fs := 13 if on else 11
-	var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tp := p + Vector2(-tw * 0.5, r + fs + 2.0)
-	draw_string_outline(_font, tp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.035, 0.055, 0.045, 0.9))
-	draw_string(_font, tp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 1.0 if on else (0.75 if id == _hover else 0.5)))
+	var m := met(id)
+	if m[0] > 0: draw_arc(p, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * m[0] / maxf(1.0, m[1]), 32, Color(1, 1, 1, 0.75 * a), 1.6, true)
+
+func _match(id: String) -> bool:
+	if MANY.get(id, web.species[id].name).to_lower().contains(query): return true
+	return web.kinds_of(id).any(func(k: Dictionary) -> bool: return k.name.to_lower().contains(query) or k.sci.to_lower().contains(query))
+
+## Names never lie on top of each other: the ones that matter most are written first, and the
+## others appear when you zoom in.
+func _names(focus: String, tied: Dictionary) -> void:
+	var order := _pos.keys()
+	var weight := {}
+	for id: String in order: weight[id] = (100.0 if id == you else 0.0) + (90.0 if id in [focus, _hover] else 0.0) + (50.0 if tied.has(id) else 0.0) + (60.0 if query != "" and _match(id) else 0.0) + web.trophic_level(id)
+	order.sort_custom(func(a: String, b: String) -> bool: return weight[a] > weight[b])
+	var taken: Array[Rect2] = []
+	names_shown = 0
+	for id: String in order:
+		if _seen_part.get(id, 1.0) < 0.5: continue
+		var on: bool = id in [you, focus, _hover] or tied.has(id)
+		var label := "You (%s)" % Roles.ALL[you].name if id == you else _short(id)
+		var fs := 13 if on else 11
+		var w := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p := _at(id)
+		var r := _radius(id) + (9.0 if id == focus else (5.0 if id == you else 0.0))
+		for below: bool in [true, false]:
+			var q := p + Vector2(-w * 0.5, r + fs + 3.0 if below else -r - 7.0)
+			var box := Rect2(q.x - 2, q.y - fs, w + 4, fs + 4)
+			if taken.any(func(o: Rect2) -> bool: return o.intersects(box)): continue
+			taken.append(box)
+			names_shown += 1
+			draw_string_outline(_font, q, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.035, 0.055, 0.045, 0.9))
+			var a := 1.0 if on else 0.55
+			if query != "" and not _match(id): a = 0.2
+			draw_string(_font, q, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(FOOD.lerp(INK, 0.6) if tied.get(id, "") == "food" else (DANGER.lerp(INK, 0.55) if tied.has(id) else INK), a))
+			break
+
+var names_shown := 0
+
+func _tip(id: String) -> void:
+	var lines := [MANY.get(id, web.species[id].name)]
+	if web.species[id].kind == "animal": lines.append("%d living in this area" % eco.population(id) if eco.population(id) > 0 else "None in this area now")
+	else: lines.append("%d%% of what this area can hold" % roundi(eco.biomass(id) * 100.0))
+	var m := met(id)
+	lines.append("You have met %d of its %d species" % m)
+	if id != you:
+		if not web.link(you, id).is_empty(): lines.append("You can eat it")
+		if not web.link(id, you).is_empty(): lines.append("It hunts you")
+	var w := 0.0
+	for t: String in lines: w = maxf(w, _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	var at := _at(id) + Vector2(18, 18)
+	at.x = minf(at.x, size.x - PANEL - 40 - w)
+	at.y = minf(at.y, size.y - 90 - lines.size() * 18)
+	draw_rect(Rect2(at, Vector2(w + 20, lines.size() * 18 + 12)), Color(0.02, 0.03, 0.025, 0.95))
+	draw_rect(Rect2(at, Vector2(3, lines.size() * 18 + 12)), COLORS[web.species[id].group])
+	for i in lines.size(): _text(at + Vector2(11, 20 + i * 18), lines[i], 13, INK if i == 0 else (DANGER if lines[i] == "It hunts you" else (FOOD if lines[i] == "You can eat it" else DIM)))
+
+## What the search found, under the search field.
+func _found() -> void:
+	_hits.clear()
+	if query == "": return
+	var all := find(query)
+	var x := 28.0
+	var y := _bar.position.y + 38.0
+	if all.is_empty():
+		draw_rect(Rect2(x, y, 260, 28), Color(0.02, 0.03, 0.025, 0.97))
+		_text(Vector2(x + 10, y + 19), "Nothing has this name", 13, DIM)
+		return
+	for i in mini(9, all.size()):
+		var box := Rect2(x, y + i * 26, 330, 26)
+		draw_rect(box, Color(0.09, 0.13, 0.11, 0.98) if box.has_point(get_local_mouse_position()) else Color(0.02, 0.03, 0.025, 0.97))
+		draw_circle(box.position + Vector2(14, 13), 4, COLORS[web.species[all[i][0]].group])
+		_text(box.position + Vector2(26, 18), all[i][1], 13, INK)
+		_hits.append([box, all[i][0], all[i][1]])
 
 func _short(id: String) -> String:
 	if MANY.has(id): return MANY[id]
@@ -209,11 +451,27 @@ func _para(p: Vector2, t: String, w: float, fs: int, c: Color) -> float:
 	return _font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
 
 func _legend() -> void:
+	_marks.clear()
 	var x := 28.0
+	var y := size.y - 40.0
 	for g: String in NAMES:
-		draw_circle(Vector2(x + 5, size.y - 28), 5, COLORS[g])
-		_text(Vector2(x + 16, size.y - 23), NAMES[g], 13, DIM)
-		x += 34 + _font.get_string_size(NAMES[g], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var w := _font.get_string_size(NAMES[g], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		if x + w + 24 > size.x - PANEL - 30:
+			x = 28.0
+			y += 0.0
+			break
+		var off := switched_off.has(g)
+		if off: draw_arc(Vector2(x + 5, y), 4.5, 0, TAU, 20, COLORS[g], 1.2, true)
+		else: draw_circle(Vector2(x + 5, y), 5, COLORS[g])
+		_text(Vector2(x + 14, y + 5), NAMES[g], 12, Color(DIM, 0.45 if off else 1.0))
+		_marks.append([Rect2(x - 4, y - 12, w + 24, 24), g])
+		x += 26 + w
+	var line := 28.0
+	for l: Array in [[FOOD, "what it eats"], [DANGER, "what eats it"], [Color.WHITE, "white ring: species you have met"], [Color("8b9a86"), "empty: not living here now"]]:
+		draw_line(Vector2(line, size.y - 16), Vector2(line + 18, size.y - 16), l[0], 2.0)
+		_text(Vector2(line + 24, size.y - 11), l[1], 12, DIM)
+		line += 46 + _font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	if line + 230 < size.x - PANEL: _text(Vector2(line, size.y - 11), "Click a colour to hide or show it", 12, Color(DIM, 0.7))
 
 func _panel(id: String) -> void:
 	var s: Dictionary = web.species[id]
@@ -246,8 +504,19 @@ func _panel(id: String) -> void:
 		if show_kinds:
 			_kinds(x, y, w, all, s.kind == "animal")
 			return
-	y = _list(x, y, w, "Eats", web.eats(id).map(func(l: Dictionary) -> Array: return [l.food, l.pref, l.note, eco.flow(id, l.food)]))
-	_list(x, y, w, "Eaten by", web.eaten_by(id).map(func(l: Dictionary) -> Array: return [l.eater, l.pref, l.note, eco.flow(l.eater, id)]))
+	_rows.clear()
+	var top := y - 18.0
+	_scroll = clampf(_scroll, 0.0, maxf(0.0, _tall - (size.y - top - 20.0)))
+	var from := y
+	y -= _scroll
+	y = _list(x, y, w, top, "Eats", web.eats(id).map(func(l: Dictionary) -> Array: return [l.food, l.pref, l.note, eco.flow(id, l.food)]))
+	y = _list(x, y, w, top, "Eaten by", web.eaten_by(id).map(func(l: Dictionary) -> Array: return [l.eater, l.pref, l.note, eco.flow(l.eater, id)]))
+	_tall = y + _scroll - from
+	if _tall > size.y - top - 20.0 and _scroll < _tall - (size.y - top - 20.0) - 4.0:
+		draw_rect(Rect2(x - 18, size.y - 26, PANEL + 18, 26), Color(0.06, 0.09, 0.075, 0.96))
+		_text(Vector2(x, size.y - 9), "Scroll for more", 12, DIM)
+
+var _tall := 0.0
 
 func _kinds(x: float, y: float, w: float, rows: Array, counted: bool) -> void:
 	var top := y
@@ -269,27 +538,24 @@ func _kinds(x: float, y: float, w: float, rows: Array, counted: bool) -> void:
 			draw_multiline_string(_font, Vector2(x + 16, y + 16), k.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, -1, DIM)
 		y += h
 
-func _list(x: float, y: float, w: float, title: String, rows: Array) -> float:
-	_text(Vector2(x, y), title, 16, INK)
+func _list(x: float, y: float, w: float, top: float, title: String, rows: Array) -> float:
+	var show := func(at: float) -> bool: return at > top + 12.0 and at < size.y - 6.0
+	if show.call(y): _text(Vector2(x, y), title, 16, FOOD if title == "Eats" else DANGER)
 	y += 22.0
 	if rows.is_empty():
 		var nothing := "Sunlight, water and soil" if title == "Eats" and web.species[selected].kind == "producer" else ("Falls from the living forest" if title == "Eats" else "Nothing hunts it. Hunger, age and wounds do.")
-		_text(Vector2(x, y), nothing, 14, DIM)
+		if show.call(y): _text(Vector2(x, y), nothing, 14, DIM)
 		return y + 28.0
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
-	var shown := 0
 	for r: Array in rows:
-		if shown >= 9 or y > size.y - 60.0:
-			_text(Vector2(x + 16, y), "and %d more" % (rows.size() - shown), 13, DIM)
-			y += 20.0
-			break
-		draw_circle(Vector2(x + 5, y - 5), 4, COLORS[web.species[r[0]].group])
-		_text(Vector2(x + 16, y), _short(r[0]), 14, INK)
-		draw_rect(Rect2(x + w - 74, y - 8, 74, 5), Color(1, 1, 1, 0.09))
-		draw_rect(Rect2(x + w - 74, y - 8, 74 * r[1], 5), Color(COLORS[web.species[r[0]].group], 0.9))
+		if show.call(y):
+			draw_circle(Vector2(x + 5, y - 5), 4, COLORS[web.species[r[0]].group])
+			_text(Vector2(x + 16, y), _short(r[0]), 14, INK)
+			draw_rect(Rect2(x + w - 74, y - 8, 74, 5), Color(1, 1, 1, 0.09))
+			draw_rect(Rect2(x + w - 74, y - 8, 74 * r[1], 5), Color(COLORS[web.species[r[0]].group], 0.9))
+			_rows.append([Rect2(x - 6, y - 16, w + 12, 22), r[0]])
 		if r[2] != "":
 			y += 16.0
-			draw_string(_font, Vector2(x + 16, y), r[2], HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, DIM)
+			if show.call(y): draw_string(_font, Vector2(x + 16, y), r[2], HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, DIM)
 		y += 20.0
-		shown += 1
 	return y + 14.0
