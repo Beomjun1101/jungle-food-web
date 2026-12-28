@@ -43,8 +43,10 @@ func setup(g: Game, f: Font) -> void:
 	g.met.connect(func(k: String, first: bool) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
 
+var lessons: Lessons
 var _look_wait := 0.0
 var _prey: Wildlife.Actor
+var _trail: Dictionary = {}       ## the smell at a jaguar's feet
 
 func say(t: String, secs: float) -> void:
 	_text = t
@@ -137,6 +139,8 @@ func _process(dt: float) -> void:
 		_look_wait = 0.15
 		var n := _watched()
 		_prey = null if n == null else n
+		_trail = {}
+		if game.player.role == "jaguar" and game.alive and not game.player.swimming: _trail = game.trails.near(game.player.pos + game.player.fwd() * 0.8, 2.4)
 	for i in 4: _shown[i] = move_toward(_shown[i], 1.0 if v[i] < [0.95, 0.75, 0.97, 0.7][i] else 0.0, dt * 1.2)
 	queue_redraw()
 
@@ -166,6 +170,7 @@ func _draw() -> void:
 		var w := font.get_string_size("Click to go on", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
 	_draw_middle()
+	_draw_lesson()
 	_draw_needs(v)
 	_draw_skills()
 	if _left > 0.0:
@@ -205,6 +210,17 @@ func _draw_middle() -> void:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		Icons.draw(self, "seen" if knows else "hidden", Vector2(mid.x - w * 0.5 - 14.0, mid.y + 56.0), 8.0, c)
 		_words(Vector2(mid.x - w * 0.5, mid.y + 61.0), text, 13, c)
+	elif not _trail.is_empty():
+		var text := game.trails.words(_trail)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var c := Color(RED if _trail.blood else GOLD, 0.75 + 0.25 * game.trails.strength(_trail))
+		_words(Vector2(mid.x - w * 0.5, mid.y + 61.0), text, 13, c)
+		# a small arrow: the way it went, seen from where you look
+		var turn := angle_difference(game.player.yaw, _trail.yaw)
+		var at := Vector2(mid.x - w * 0.5 - 16.0, mid.y + 56.0)
+		var way := Vector2.UP.rotated(-turn)
+		draw_line(at - way * 6.0, at + way * 6.0, c, 2.0, true)
+		for k: float in [-1.0, 1.0]: draw_line(at + way * 6.0, at + way * 1.0 + way.orthogonal() * 4.0 * k, c, 2.0, true)
 
 ## Lower left: thin lines for what you need, and above them what is wrong with you.
 func _draw_needs(v: Array) -> void:
@@ -228,6 +244,31 @@ func _draw_needs(v: Array) -> void:
 		if e.part >= 0.0: draw_arc(Vector2(41, y), 14.5, -PI * 0.5, -PI * 0.5 + TAU * e.part, 32, Color(e.color, a), 2.0, true)
 		_words(Vector2(63, y + 5), e.text, 15, Color(e.color.lerp(INK, 0.35), a))
 		y -= 32.0
+
+## One lesson at a time, high in the middle, on a dark plate so it can be read before bright leaves.
+func _draw_lesson() -> void:
+	if lessons == null or lessons.over or lessons.quiet or waiting: return
+	var s := lessons.current()
+	if s.is_empty(): return
+	var lines: Array = [s.text]
+	var w := font.get_string_size(s.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var key := 0.0
+	if s.key != "": key = font.get_string_size(s.key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0
+	var more := font.get_string_size(s.more, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var wide := maxf(w + key, more) + 44.0
+	var tall := 92.0 if s.more != "" else 68.0
+	var at := Vector2((size.x - wide) * 0.5, 58.0)
+	draw_rect(Rect2(at, Vector2(wide, tall)), Color(0.035, 0.055, 0.045, 0.82))
+	draw_rect(Rect2(at + Vector2(0, tall - 3), Vector2(wide * (1.0 if lessons.ticked() else lessons.part), 3)), GREEN)
+	var x := at.x + (wide - w - key) * 0.5
+	if key > 0.0:
+		draw_rect(Rect2(x, at.y + 12, key - 14.0, 26), Color(INK, 0.16))
+		_plain(Vector2(x + 10, at.y + 30), s.key, 15, INK)
+	if lessons.ticked(): Icons.draw(self, "done", at + Vector2(wide - 16, 14), 7.0, GREEN)
+	_plain(Vector2(x + key, at.y + 32), s.text, 20, GREEN if lessons.ticked() else INK)
+	if s.more != "": _plain(Vector2(at.x + (wide - more) * 0.5, at.y + 57), s.more, 15, Color(INK, 0.75))
+	var hint := "X skips the lessons"
+	_plain(Vector2((size.x - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) * 0.5, at.y + tall - 11), hint, 12, Color(INK, 0.5))
 
 ## Something dark behind a sign, so it can be read in front of bright leaves.
 func _dim(at: Vector2, r: float, a: float) -> void: draw_circle(at, r + 1.0, Color(0.02, 0.035, 0.03, 0.5 * a), true, -1.0, true)

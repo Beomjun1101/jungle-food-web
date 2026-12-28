@@ -114,7 +114,7 @@ void fragment() {
 	a *= 1.0 - hole;
 	if (a < 0.42) discard;
 	float d = length(VERTEX);
-	if (smoothstep(clear_near * 0.5, clear_near * 1.1, d) < blend) discard;
+	if (smoothstep(clear_near * 0.80, clear_near * 1.04, d) < blend) discard;
 	vec3 through = vec3(0.80, 0.98, 0.32);
 #endif
 	if (!FRONT_FACING) col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.18, 0.72), 0.35) * 1.18;   // the underside of a leaf is paler and dull

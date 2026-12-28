@@ -191,7 +191,10 @@ func attack() -> void:
 		refused.emit(1)
 		return
 	_let_go()
-	if swimming and r.attack in ["pounce", "zigzag"] and r.swim < 1.5: return   # jaguars do hunt in water
+	if swimming and r.attack in ["pounce", "zigzag"] and r.swim < 1.5:
+		said.emit("You cannot jump while you swim.", 1.5)
+		refused.emit(1)
+		return   # jaguars do hunt in water
 	if not stamina.spend(r.leap_cost):
 		refused.emit(1)
 		said.emit("Too tired. Rest a moment.", 2.0)

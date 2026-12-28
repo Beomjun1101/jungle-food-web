@@ -4,7 +4,7 @@ extends SceneTree
 func _init() -> void: _run.call_deferred()
 
 func _run() -> void:
-	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0, "ill": 0.0, "sky": 0.0, "yaw": 99.0}
+	var a := {"out": "moves.png", "role": "frog", "do": "eat", "times": "0.0,0.05,0.09,0.12,0.15,0.2,0.26,0.4", "prey": "", "far": 1.5, "hour": 10.0, "q": 1.0, "pitch": 99.0, "w": 480.0, "h": 270.0, "cols": 4.0, "grown": 1.0, "group": "ants", "energy": 0.4, "mouth": 0.0, "ill": 0.0, "sky": 0.0, "yaw": 99.0, "trail": 0.0, "lesson": 0.0}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -29,7 +29,7 @@ func _run() -> void:
 	climb.growth = a.grown
 	m.session.start(climb)
 	await m._enter()
-	m._lessons = []
+	m.lessons.skip()
 	g.skip_to(a.hour)
 	g.forest.sky.settle({0.0: "some cloud", 1.0: "light rain", 2.0: "heavy rain", 3.0: "storm", 4.0: "clear", 5.0: "overcast", 6.0: "after rain"}[a.get("sky", 0.0)])
 	g.wildlife.leave_all()
@@ -50,6 +50,18 @@ func _run() -> void:
 		if n != null and not p.is_fish(): n.pos = Vector3(at.x, g.world.ground(at), at.z)
 	if a.pitch < 90.0: p.pitch = a.pitch
 	p.show_mouth = a.mouth
+	if a.lesson > 0.0:
+		m.lessons = Lessons.new()
+		m.lessons.begin(g, [])
+		m.lessons._at = int(a.lesson) - 1
+		m.hud.lessons = m.lessons
+	if a.trail > 0.0:         # an animal has just walked by
+		var at := p.pos + p.fwd() * 1.2
+		for i in 24:
+			var yaw := p.yaw + 0.5 * sin(i * 0.3)
+			at += Vector3(-sin(yaw), 0, -cos(yaw)) * 0.8
+			g.trails.leave("tapir", at, yaw, a.trail > 1.5 and i > 12, maxf(0.0, 90.0 - i * 4.0), "Lowland tapir", 200.0)
+		g.trails.show_for(p)
 	for i in 4: g.step(0.0001 if a.mouth == 0.0 else 0.05)
 	if a.ill > 0.0:           # everything wrong at once, to see the warnings
 		m.hud.dot = true

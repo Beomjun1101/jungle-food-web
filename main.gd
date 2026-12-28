@@ -24,8 +24,6 @@ var _ui := CanvasLayer.new()
 var _root := Control.new()
 var _screens: Dictionary = {}
 var _crouch := false
-var _taught := 0.0
-var _lesson := 0
 var _cards: VBoxContainer
 var _choose_title: Label
 var _choose_text: Label
@@ -40,7 +38,7 @@ var _from := {}                   ## screen -> the screen it was opened from
 var _only_practice: Array = []
 var _only_life: Array = []
 var _notice: Label
-var _lessons: Array = []
+var lessons := Lessons.new()
 var _since_save := 0.0
 var _speed: SpeedCheck
 var _check_bar: ProgressBar
@@ -55,19 +53,6 @@ var _held := false                ## the mouse belongs to the game now
 var _tries := 0                   ## clicks that did not catch the mouse
 var _page_calls: Array = []
 var _check_was := [1, true]
-
-## The first minutes as each animal explain it. After that the forest gives no more help.
-func _lessons_for(r: String) -> Array:
-	var d: Dictionary = Roles.ALL[r]
-	var out := ["W swims where you look. Move the mouse to look." if d.moves == "fish" else "W A S D to walk. Move the mouse to look.",
-		"Shift is fast and tires you. C is slow and hard to notice.",
-		"%s. %s" % d.skill1, "%s. %s" % d.skill2,
-		{"frog": "E catches ants, mites and other tiny animals near you.", "piranha": "E finds food in the water around you.", "tapeti": "E grazes. You need plants and water."}.get(r, "E eats remains and small food near you, and drinks at the water."),
-		"%s. %s" % d.sense, "Eat different foods: variety makes you grow faster.", "J shows your growth and quests. Tab opens the food web, G your field guide."]
-	if r == "frog": out.append("Keep your skin wet. Shade, rain and water help.")
-	var hunters := game.web.eaten_by(r).map(func(l: Dictionary) -> String: return WebView.MANY.get(l.eater, game.web.species[l.eater].name).to_lower())
-	out.append("These hunt you: %s." % ", ".join(hunters.slice(0, 6)) if not hunters.is_empty() else "Nothing hunts you. Hunger and wounds can still kill you.")
-	return out
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -276,6 +261,14 @@ func _build_screens() -> void:
 		settings.volume = v
 		_volume())
 	_button(b, "Check speed again", check_speed)
+	_button(b, "Show the first lessons again", func() -> void:
+		settings.taught = []
+		settings.save()
+		if _from.get(Mode.SETTINGS, Mode.TITLE) == Mode.PAUSE:
+			lessons.begin(game, [])
+			hud.lessons = lessons
+			_play()
+		else: _notice.text = "The lessons begin with your next life.")
 	_space(b, 14)
 	_button(b, "Back", _return)
 	b = _screen(Mode.DEAD, 0.74)
@@ -405,6 +398,7 @@ func _go(m: Mode) -> void:
 		web_view.journal = game.journal
 		web_view.eco = game.eco()
 		web_view.you = game.player.role
+		lessons.opened_web = true
 	if m == Mode.STATUS: _write_status()
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
@@ -466,7 +460,7 @@ func check_speed() -> void:
 	_check_was = [settings.quality, settings.fog]
 	session.practise("ocelot")   # your own animal is not touched
 	life._home = Vector3.INF
-	_lessons = []
+	lessons.skip()
 	_speed = SpeedCheck.new(1 if Plain.page() else 0)
 	_picture(_speed.quality, _speed.mist)
 	await _plant("Planting the forest around you", 0.6)
@@ -550,9 +544,9 @@ func _enter() -> void:
 	var r := game.player.role
 	web_view.you = r
 	web_view.selected = r
-	_taught = 0.0
-	_lesson = 0
-	_lessons = [] if r in settings.taught else _lessons_for(r)
+	lessons = Lessons.new()
+	lessons.begin(game, settings.taught)
+	hud.lessons = lessons
 	_save()
 	_play()
 
@@ -666,6 +660,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				if mode == Mode.GUIDE: _return()
 				elif mode == Mode.PLAY: _open(Mode.GUIDE)
 			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
+			KEY_X:
+				if mode == Mode.PLAY and not lessons.over:
+					lessons.skip()
+					_learned()
 			KEY_E: if mode == Mode.PLAY: game.player.eat()
 			KEY_Q: if mode == Mode.PLAY: game.player.special()
 			KEY_J:
@@ -701,6 +699,10 @@ func _process(dt: float) -> void:
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch}
 	advance(dt)
 
+func _learned() -> void:
+	if game.player.role not in settings.taught: settings.taught.append(game.player.role)
+	settings.save()
+
 func advance(dt: float) -> void:
 	var before := game.world.origin
 	game.step(dt)
@@ -709,11 +711,9 @@ func advance(dt: float) -> void:
 	rain.step(dt)
 	close.step(minf(dt, 0.25))
 	sounds.step(dt)
-	_taught += dt
-	if _lesson < _lessons.size() and _taught > 2.0 + _lesson * 10.0:
-		hud.say(_lessons[_lesson], 7.0)
-		_lesson += 1
-		if _lesson == _lessons.size(): settings.taught.append(game.player.role)
+	if not lessons.over:
+		lessons.step(dt)
+		if lessons.over: _learned()
 	_since_save += dt
 	if _since_save > 30.0:      # a crash should never cost you more than half a minute
 		_since_save = 0.0

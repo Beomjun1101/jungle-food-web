@@ -17,6 +17,7 @@ var bugs: Bugs
 var atmosphere: Atmosphere
 var player: Player
 var cycle := DayCycle.new(7.0)
+var trails := Trails.new()
 var journal: Dictionary = {}      ## species you have met: id -> {"eaten": n}
 var rng := RandomNumberGenerator.new()
 var quality := 1
@@ -59,6 +60,8 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	player = Player.new()
 	player.game = self
 	add_child(player)
+	trails.setup(self)
+	add_child(trails)
 	player.said.connect(func(t: String, s: float) -> void: said.emit(t, s))
 
 func headless_setup(world_seed: int) -> void:
@@ -125,6 +128,7 @@ func _start(role: Dictionary) -> void:
 	_unseen = 0.0
 	_home = Vector2.INF
 	_drop_errand()
+	trails.forget()
 	alive = true
 	lived = 0.0
 	meals = []
@@ -282,6 +286,7 @@ func step(dt: float) -> void:
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
 	bugs.step(dt)
+	trails.step(dt)
 	if alive: _deeds(dt, hours)
 	_notice(dt)
 	if atmosphere != null: atmosphere.flash = _flash

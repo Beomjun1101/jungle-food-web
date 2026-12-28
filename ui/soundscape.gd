@@ -43,7 +43,7 @@ func setup(g: Game) -> void:
 		add_child(p)
 		p.play(_rng.randf() * 10.0)
 		_beds[n] = p
-	for i in 10:
+	for i in 14:
 		var p := AudioStreamPlayer3D.new()
 		p.max_distance = 140
 		p.attenuation_filter_cutoff_hz = 6000   # leaves swallow high notes
@@ -80,6 +80,29 @@ func own(n: String, db := -6.0, pitch := 1.0) -> void:
 	_own.volume_db = db
 	_own.pitch_scale = pitch * _rng.randf_range(0.92, 1.08)
 	_own.play()
+
+## How loud the feet of an animal near you are, in dB. Heavy and fast is loud; a stalking cat is not.
+static func step_level(n: Wildlife.Actor, p: Player) -> float:
+	var d := n.pos.distance_to(p.pos)
+	var ears := 30.0 if p.role == "tapeti" else 18.0
+	var v := Vector2(n.vel.x, n.vel.z).length()
+	if d > ears or v < 0.08 or n.life != Wildlife.Life.GROUND: return -80.0
+	return clampf(-27.0 + 3.2 * log(maxf(n.kind.kg, 0.05)) / log(2.718) + 11.0 * minf(v / 4.0, 1.2) + (7.0 if p.role == "tapeti" else 0.0), -46.0, -2.0)
+
+## Feet and leaves around you, each from its own place.
+func _feet(dt: float) -> void:
+	for n: Wildlife.Actor in game.wildlife.actors:
+		if n.life != Wildlife.Life.GROUND: continue
+		var v := Vector2(n.vel.x, n.vel.z).length()
+		if v < 0.08: continue
+		var gone: float = _steps.get(n.id, 0.0) + v * dt
+		if gone > (0.5 if v < 3.0 else 1.6) * clampf(n.body.length, 0.15, 1.5):
+			gone = 0.0
+			var db := step_level(n, game.player)
+			if db > -60.0: voice("step%d" % _rng.randi_range(0, 4), n.pos, clampf(1.5 - 0.12 * log(maxf(n.kind.kg, 0.1)), 0.7, 1.8), db, 6.0)
+		_steps[n.id] = gone
+	if _steps.size() > 300: _steps.clear()
+var _steps: Dictionary = {}
 
 ## How loud each layer is, from the hour, the weather, the nearness of water and who listens.
 static func mix(hour: float, weather: Dictionary, water: float, fish: bool) -> Dictionary:
@@ -139,6 +162,7 @@ func step(dt: float) -> void:
 		for f: Array in FAR: if hour >= f[0] and hour < f[1]: list = f[2]
 		var a := _rng.randf() * TAU
 		voice(list[_rng.randi() % list.size()], p.pos + Vector3(cos(a), 0.15, sin(a)) * _rng.randf_range(55.0, 110.0), 1.0, 2.0, 14.0)
+	if not p.is_fish(): _feet(dt)
 	# your own feet: quiet when you stalk
 	var v := Vector2(p.vel.x, p.vel.z).length()
 	var up := p._leap >= 0.0

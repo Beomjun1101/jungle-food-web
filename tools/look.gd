@@ -39,7 +39,7 @@ func _run() -> void:
 		climb.growth = 0.0 if who[row].ends_with("-") else 1.0
 		m.session.start(climb)
 		await m._enter()
-		m._lessons = []
+		m.lessons.skip()
 		g.skip_to(a.hour)
 		g.forest.sky.settle("heavy rain" if a.rain > 0.6 else ("light rain" if a.rain > 0.3 else "some cloud"))
 		var p := g.player

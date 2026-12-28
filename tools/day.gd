@@ -27,7 +27,7 @@ func _run() -> void:
 	climb.growth = 1.0
 	m.session.start(climb)
 	await m._enter()
-	m._lessons = []
+	m.lessons.skip()
 	var p := g.player
 	if a.place == "bank":
 		for i in 9000:
