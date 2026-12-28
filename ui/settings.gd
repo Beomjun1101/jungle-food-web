@@ -7,6 +7,8 @@ var mouse := 1.0
 var volume := 0.8
 var fog := true
 var journal: Dictionary = {}
+var progress: Dictionary = {}     ## the climb: see Progress
+var taught: Array = []            ## animals whose first lessons you have had
 var _path: String
 
 func _init(path := "user://settings.cfg") -> void:
@@ -18,10 +20,17 @@ func _init(path := "user://settings.cfg") -> void:
 	volume = _number(c, "volume", 0.8, 0.0, 1.0)
 	var f: Variant = c.get_value("play", "fog", true)
 	fog = f if f is bool else true
+	_more(c)
 	var j: Variant = c.get_value("play", "journal", {})
 	if j is Dictionary:
 		for k: Variant in j:
 			if k is String and j[k] is Dictionary and j[k].get("eaten") is int: journal[k] = {"eaten": maxi(0, j[k].eaten)}
+
+func _more(c: ConfigFile) -> void:
+	var p: Variant = c.get_value("play", "progress", {})
+	if p is Dictionary: progress = p
+	var t: Variant = c.get_value("play", "taught", [])
+	if t is Array: taught = t.filter(func(x: Variant) -> bool: return x is String and Roles.ALL.has(x))
 
 func _number(c: ConfigFile, key: String, normal: float, low: float, high: float) -> float:
 	var v: Variant = c.get_value("play", key, normal)
@@ -30,5 +39,5 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k: String in ["quality", "mouse", "volume", "fog", "journal"]: c.set_value("play", k, get(k))
+	for k: String in ["quality", "mouse", "volume", "fog", "journal", "progress", "taught"]: c.set_value("play", k, get(k))
 	c.save(_path)

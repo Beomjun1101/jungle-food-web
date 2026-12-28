@@ -29,7 +29,7 @@ func step(dt: float, signal_in: float, toward: Vector2, dist := 1e9) -> Dictiona
 	alarm = clampf(alarm + (notice * 1.6 - 0.12 if notice > 0.2 else -0.09) * dt, 0.0, 1.0)
 	if notice > 0.9: alarm = 1.0
 	_breath = clampf(_breath + (-0.11 if state in [FLEE, CHARGE] else 0.07) * dt, 0.0, 1.0)
-	if body.hunter and hunger > 0.35: return _hunt(dt, signal_in, toward, dist)
+	if body.hunter and hunger > 0.15: return _hunt(dt, signal_in, toward, dist)
 	return _stay_alive(dt, toward)
 
 func _stay_alive(dt: float, toward: Vector2) -> Dictionary:

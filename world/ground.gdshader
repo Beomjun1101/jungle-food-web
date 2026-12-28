@@ -34,8 +34,16 @@ void fragment() {
 	col = mix(col, cb * vec3(0.72, 0.66, 0.55), wet);
 	vec3 green = vec3(0.10, 0.15, 0.045);
 	col = mix(col, green, smoothstep(0.60, 0.74, texture(grain, wp.xz * 0.125 + 0.7).r) * 0.45 * (1.0 - wet));
+	// for eyes near the ground: crumbs of soil and leaf, finer the closer you are
+	float close = 1.0 - smoothstep(0.15, 1.6, length(VERTEX));
+	if (close > 0.0) {
+		vec3 f1 = textureGrad(a, turn(u * 9.0, 2.0), dx * 9.0, dy * 9.0).rgb;
+		vec3 f2 = textureGrad(b, turn(u * 31.0, 5.0), dx * 31.0, dy * 31.0).rgb;
+		col = mix(col, col * (0.45 + 1.6 * dot(f1, vec3(0.4)) + 1.2 * dot(f2, vec3(0.4))) + f1 * 0.45, close * 0.85);
+	}
 	ALBEDO = col * mix(0.62, 0.34, wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
 	NORMAL_MAP = mix(textureGrad(an, turn(u, floor(cell * 8.0)), dx, dy).rgb, texture(bn, u * 0.75).rgb, max(k, wet));
+	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(an, turn(u * 9.0, 2.0), dx * 9.0, dy * 9.0).rgb, close * 0.8);
 	NORMAL_MAP_DEPTH = 1.3;
 	ROUGHNESS = mix(mix(0.9, 0.62, wetness), 0.28, wet);
 }

@@ -48,6 +48,7 @@ func setup(g: Game) -> void:
 	_heart.stream = _clip("heart")
 	add_child(_own)
 	add_child(_heart)
+	g.made_sound.connect(func(n: String) -> void: own(n, -1.0))
 
 func _clip(n: String) -> AudioStream:
 	if not _sounds.has(n): _sounds[n] = load("res://assets/sounds/%s.ogg" % n)
@@ -84,7 +85,8 @@ func step(dt: float) -> void:
 		for r: float in [3.0, 8.0, 15.0]: for k in 6:
 			if game.world.ground(p.pos + Vector3(cos(k * 1.047), 0, sin(k * 1.047)) * r) < -0.1: _water = maxf(_water, 1.0 - r / 19.0)
 	# animals fall silent when a hunter is running through
-	var hush := 0.45 if p.vel.length() > 5.0 else 1.0
+	var hush := (0.45 if p.vel.length() > 5.0 else 1.0) * (0.25 if p.is_fish() else 1.0)   # water shuts the forest out
+	var soft := minf(0.0, linear_to_db(clampf(p.body.length, 0.04, 1.0))) * 0.8          # small feet make small sounds
 	_bed("bed_day", (1.0 - dark) * 0.55 * hush, dt)
 	_bed("bed_night", dark * 0.6 * hush, dt)
 	_bed("rain", clampf((game.forest.weather.rain - 0.55) * 1.6, 0.0, 0.7), dt)
@@ -105,17 +107,17 @@ func step(dt: float) -> void:
 	# your own feet: quiet when you stalk
 	var v := Vector2(p.vel.x, p.vel.z).length()
 	var up := p._leap >= 0.0
-	if up and not _was_air: own("leap", -14.0)
-	if _was_air and not up: own("land", -9.0)
+	if up and not _was_air: own("splash" if p.is_fish() else "leap", -14.0 + soft)
+	if _was_air and not up: own("land", -9.0 + soft)
 	_was_air = up
-	if p.swimming and not _was_wet: own("splash", -8.0)
+	if p.swimming and not p.is_fish() and not _was_wet: own("splash", -8.0)
 	_was_wet = p.swimming
 	if not up:
 		_stride += v * dt
-		if _stride > (0.42 if v < 3.0 else 1.5):
+		if _stride > (0.42 if v < 3.0 else 1.5) * clampf(p.body.length, 0.08, 1.5) and not p.is_fish():
 			_stride = 0.0
-			if p.swimming: own("splash", -24.0, 1.4)
-			else: own("step%d" % _rng.randi_range(0, 4), lerpf(-34.0, -13.0, clampf(v / 7.0, 0.0, 1.0)) - p.crouched * 5.0)
+			if p.swimming: own("splash", -24.0 + soft, 1.4)
+			else: own("step%d" % _rng.randi_range(0, 4), lerpf(-34.0, -13.0, clampf(v / 7.0, 0.0, 1.0)) - p.crouched * 5.0 + soft)
 	# your heart, when it matters
 	var need := maxf(1.0 - p.stamina.value * 1.7, 0.6 - float(p.animal().health))
 	for n: Wildlife.Actor in game.wildlife.actors:

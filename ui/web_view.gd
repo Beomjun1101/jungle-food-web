@@ -188,7 +188,7 @@ func _node(id: String, on: bool) -> void:
 	draw_circle(p, r + 1.5, Color(0.035, 0.055, 0.045))
 	if alive: draw_circle(p, r, Color(c, a))
 	else: draw_arc(p, 5.0, 0, TAU, 24, Color(c, a * 0.7), 1.2, true)
-	var label := "You (Ocelot)" if id == you else _short(id)
+	var label := "You (%s)" % Roles.ALL[you].name if id == you else _short(id)
 	var fs := 13 if on else 11
 	var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var tp := p + Vector2(-tw * 0.5, r + fs + 2.0)

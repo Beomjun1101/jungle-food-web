@@ -6,7 +6,6 @@ extends RefCounted
 signal news(text: String)
 
 const DRAWN := 3
-const RATE := [0.0, 0.62, 0.62, 0.34, 0.26]   ## growth for a day's food, by rank
 const NIGHT_HOURS := 10.0
 
 var role := ""
@@ -15,6 +14,7 @@ var quests: Array = []          ## {id, count, seen, done}
 var foods: Array = []           ## groups eaten lately, newest last
 var best := 0
 var legends := 0
+var fallen := false             ## this animal is dead: choose where to live next
 var practice := false           ## trying an animal: nothing is won or lost
 var _dark := 0.0
 var _hours := 0.0
@@ -28,7 +28,8 @@ func rank() -> int: return Roles.ALL[role].rank if role != "" else 0
 
 func begin(r: String) -> void:
 	role = r
-	growth = 0.0
+	fallen = false
+	growth = 1.0 if practice else 0.0
 	quests = []
 	foods = []
 	_dark = 0.0
@@ -37,6 +38,7 @@ func begin(r: String) -> void:
 
 ## growing -> quests -> ready to rise (or a legend)
 func stage() -> String:
+	if role == "": return "new"
 	if growth < 1.0: return "growing"
 	for q: Dictionary in quests: if not q.done: return "quests"
 	if quests.is_empty(): return "quests"
@@ -44,6 +46,7 @@ func stage() -> String:
 
 ## Animals you may become now.
 func options() -> Array:
+	if practice or fallen or role == "": return []
 	match stage():
 		"ready": return Roles.of_rank(rank() + 1)
 		"legend": return Roles.of_rank(1)
@@ -55,14 +58,22 @@ func rise(r: String) -> void:
 	begin(r)
 
 ## You lose one rank. Returns the animals you may live as next.
-func died() -> Array: return Roles.of_rank(maxi(1, rank() - 1))
+func died() -> Array:
+	if not practice: fallen = true
+	return choices()
+
+## Animals you may begin as: rank 1 for a newcomer, one rank down after death.
+func choices() -> Array:
+	if practice: return Roles.ALL.keys()
+	if role == "": return Roles.of_rank(1)
+	return Roles.of_rank(maxi(1, rank() - 1)) if fallen else options()
 
 ## data: group, kind, class, pref, share (part of a day's food) and what made this meal special.
 func ate(data: Dictionary) -> void:
 	if role == "": return
 	if growth < 1.0 and not practice:
 		var again := foods.count(data.group)
-		growth = minf(1.0, growth + minf(data.share, 0.6) * RATE[rank()] * lerpf(0.55, 1.0, clampf(data.pref, 0.0, 1.0)) / (1.0 + 0.45 * again))
+		growth = minf(1.0, growth + minf(data.share, 0.6) * float(Roles.ALL[role].grow) * lerpf(0.55, 1.0, clampf(data.pref, 0.0, 1.0)) / (1.0 + 0.45 * again))
 		foods.append(data.group)
 		if foods.size() > 6: foods.pop_front()
 		if growth >= 1.0: open_quests()
@@ -129,7 +140,7 @@ func tick(hours: float, dark: bool) -> void:
 		note("day", {})
 
 func to_dict() -> Dictionary:
-	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "foods": foods.duplicate(), "best": best, "legends": legends, "dark": _dark, "hours": _hours}
+	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
 
 static func _num(v: Variant, high: float) -> float:
 	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
@@ -142,6 +153,7 @@ func load_dict(d: Dictionary) -> void:
 	if not (r is String and Roles.ALL.has(r)): return
 	role = r
 	best = maxi(best, rank())
+	fallen = d.get("fallen") is bool and d.fallen
 	growth = _num(d.get("growth"), 1.0)
 	_dark = _num(d.get("dark"), 24.0)
 	_hours = _num(d.get("hours"), 24.0)

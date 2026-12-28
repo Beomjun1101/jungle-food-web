@@ -48,7 +48,7 @@ func set_quality(q: int) -> void:
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
 
 ## night_eyes: 0 = human eyes, 1 = a cat's.
-func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float) -> void:
+func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := false) -> void:
 	var up := cycle.sun_elevation()
 	var dark := cycle.darkness()
 	var day := smoothstep(-0.02, 0.25, up)
@@ -82,6 +82,16 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float) -> void:
 	env.fog_density = mist * 0.75
 	env.volumetric_fog_density = mist
 	env.volumetric_fog_albedo = Color(0.88, 0.95, 0.88)
+
+	# under water the river itself is the fog: brown like tea, and dark below
+	if under:
+		env.fog_light_color = Color(0.25, 0.20, 0.085)
+		env.fog_light_energy = lerpf(0.10, 0.75, day)
+		env.fog_density = 0.34
+		sun.light_energy *= 0.45
+		env.volumetric_fog_density = 0.02
+		env.ambient_light_color = Color(0.62, 0.58, 0.34)
+	env.fog_sky_affect = 1.0 if under else 0.0
 
 	# a cat's eyes: far more light, less colour
 	var eyes := night_eyes * dark

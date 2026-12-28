@@ -4,6 +4,7 @@ extends Node3D
 
 signal died(why: String)
 signal said(text: String, seconds: float)
+signal made_sound(name: String)
 signal met(kind: String, first: bool)
 
 var web: FoodWeb
@@ -17,9 +18,18 @@ var cycle := DayCycle.new(7.0)
 var journal: Dictionary = {}      ## species you have met: id -> {"eaten": n}
 var rng := RandomNumberGenerator.new()
 var quality := 1
+var progress: Progress:
+	set(p):
+		progress = p
+		p.news.connect(func(t: String) -> void: said.emit(t, 5.0))
+var errand: Dictionary = {}       ## something to carry: {stage, pos, node}
 var alive := false
 var lived := 0.0                  ## game hours of this life
 var meals: Array = []
+var _chasers: Dictionary = {}     ## hunters that run after you now
+var _escapes: Dictionary = {}     ## hunters you got away from, and when
+var _unseen := 0.0
+var _home := Vector2.INF          ## middle of the water you hold
 var last_attacker := {"group": "", "name": ""}
 
 ## luck: leave it out for a different life each time; tests give a number to repeat one.
@@ -47,19 +57,38 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 
 func headless_setup(world_seed: int) -> void:
 	setup(world_seed, 0, 1)
+	progress = practise("ocelot")
 	begin()
 
-## Finds dry ground inside closed forest, close to water, and starts a life there.
+## A grown animal to try out. Nothing is won or lost.
+func practise(r: String) -> Progress:
+	var p := Progress.new()
+	p.practice = true
+	p.begin(r)
+	p.open_quests()
+	return p
+
+## How good a place is to begin a life, for each way of living.
+func _suits(r: Dictionary, x: float, z: float) -> float:
+	var h := land.height(x, z)
+	var open := land.clearing(x, z)
+	match r.moves:
+		"fish": return -INF if h > -0.9 else -absf(h + 1.6) * 0.3
+		"both": return -INF if h < -0.1 or h > 0.35 else 1.0 - open * 0.3
+	if h < 0.5: return -INF
+	var near_water := 0.0
+	for k in 8: if land.height(x + cos(k * 0.785) * 28.0, z + sin(k * 0.785) * 28.0) < 0.0: near_water = 1.0
+	return near_water + (open * 0.6 if r.kind == "sylvilagus_brasiliensis" else -open) - absf(h - 1.4) * 0.3
+
+## Finds a fitting place and starts a life there.
 func begin() -> void:
+	var role: Dictionary = Roles.ALL[progress.role]
 	var spot := Vector2.ZERO
 	var best := -INF
-	for i in 260:
-		var p := Vector2(rng.randf_range(-220, 220), rng.randf_range(-220, 220)) + world.global_xz(player.pos)
-		var h := land.height(p.x, p.y)
-		if h < 0.5: continue
-		var near_water := 0.0
-		for k in 8: if land.height(p.x + cos(k * 0.785) * 28.0, p.y + sin(k * 0.785) * 28.0) < 0.0: near_water = 1.0
-		var v := near_water - land.clearing(p.x, p.y) - absf(h - 1.4) * 0.3 + rng.randf() * 0.3
+	for i in 1200:
+		if i > 260 and best > -INF: break
+		var p := Vector2(rng.randf_range(-220, 220), rng.randf_range(-220, 220)) * (1.0 + i / 260) + world.global_xz(player.pos)
+		var v := _suits(role, p.x, p.y) + rng.randf() * 0.3
 		if v > best:
 			best = v
 			spot = p
@@ -68,20 +97,37 @@ func begin() -> void:
 	player.pos += move
 	wildlife.shift(move)
 	world.focus(player.pos, true)
-	player.pos = world.push_out(player.pos, 0.4)
-	player.pos.y = world.ground(player.pos)
+	if role.moves != "fish": player.pos = world.push_out(player.pos, 0.4)
+	player.pos.y = world.ground(player.pos) * (0.5 if role.moves == "fish" else 1.0)
 	player.yaw = rng.randf() * TAU
 	player.vel = Vector3.ZERO
-	var a := forest.region_at(world.global_xz(player.pos)).add_animal("ocelot", true)
+	var a := forest.region_at(world.global_xz(player.pos)).add_animal(progress.role, true)
+	a.kind = role.kind
 	a.energy = 0.62
 	player.dress(a)
+	wildlife.appear = Vector2(role.near, role.far)
+	wildlife.invite = web.eaten_by(progress.role).map(func(l: Dictionary) -> String: return l.eater) + web.eats(progress.role).map(func(l: Dictionary) -> String: return l.food).filter(func(f: String) -> bool: return not eco().pools.has(f))
+	_chasers = {}
+	_escapes = {}
+	_unseen = 0.0
+	_home = Vector2.INF
+	_drop_errand()
 	alive = true
 	lived = 0.0
 	meals = []
 
 func live_again() -> void:
+	var e := eco_of(player.id)
+	if e.animals.has(player.id): e.take_out(player.id)
 	wildlife.leave_all()
 	begin()
+
+## Rise to an animal of the next rank, if your quests are done.
+func become(r: String) -> bool:
+	if r not in progress.options(): return false
+	progress.rise(r)
+	live_again()
+	return true
 
 func eco() -> Ecosystem: return forest.region_at(world.global_xz(player.pos))
 
@@ -124,15 +170,27 @@ func _on_wild(what: String, d: Dictionary) -> void:
 		player.hurt()
 		last_attacker = {"group": n.a.species, "name": n.kind.name}
 		meet(n.a.kind)
-		said.emit("A %s attacks you! Run or fight." % n.kind.name.to_lower(), 3.0)
+		progress.note("bitten", {})
+		var force: float = d.force
+		var words := "A %s attacks you! Get away!" % n.kind.name.to_lower()
+		if player.role == "frog" and not web.has_trait(n.a.species, "toxin_resistant"):
+			# one bite is a lesson: the poison burns, and the hunter lets go
+			force *= lerpf(0.7, 0.3, progress.growth)
+			n.eco.hurt(n.id, lerpf(0.2, 0.45, progress.growth), "poison")
+			player._shake_off(n)
+			words = "Your poison burns the %s. It lets go." % n.kind.name.to_lower()
+			if e.animals[player.id].health > force: progress.note("poisoned", {})
+		said.emit(words, 3.0)
 		var health: float = e.animals[player.id].health
-		if health - d.force <= 0.0: e.kill(player.id, n.a.species)
-		else: e.hurt(player.id, d.force, n.a.species)
+		if health - force <= 0.0: e.kill(player.id, n.a.species)
+		else: e.hurt(player.id, force, n.a.species)
 		if not e.animals.has(player.id): _end(n.a.species)
 
 func _end(why: String) -> void:
 	if not alive: return
 	alive = false
+	progress.died()
+	_drop_errand()
 	player.input = {}
 	died.emit(why)
 
@@ -142,7 +200,7 @@ func step(dt: float) -> void:
 		var e := eco()
 		var why := "hunger"
 		for i in range(e.events.size() - 1, -1, -1):
-			if e.events[i].kind == "death" and e.events[i].a == "ocelot":
+			if e.events[i].kind == "death" and e.events[i].a == player.role:
 				why = e.events[i].b
 				break
 		_end(why)
@@ -152,16 +210,109 @@ func step(dt: float) -> void:
 		player.pos += move
 		player.camera.position += move
 		wildlife.shift(move)
+		if not errand.is_empty(): errand.pos += move; errand.node.position += move
 	world.focus(player.pos)
 	cycle.step(dt)
 	var hours := dt * 24.0 / DayCycle.DAY_SECONDS
 	lived += hours if alive else 0.0
 	forest.work(world.global_xz(player.pos), hours)
 	wildlife.light = 1.0 - cycle.darkness() * 0.9
-	wildlife.player = {"on": alive, "id": player.id, "species": "ocelot", "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "size": 1.0}
+	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "length": player.body.length, "loud": player.loudness(),
+		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
+	if alive: _deeds(dt, hours)
 	_notice(dt)
-	if atmosphere != null: atmosphere.apply(cycle, forest.weather, 1.0)
+	if atmosphere != null: atmosphere.apply(cycle, forest.weather, player.r.night, player.is_fish())
+
+## Watches for the deeds that quests ask for and that no single action shows.
+func _deeds(dt: float, hours: float) -> void:
+	progress.tick(hours, cycle.darkness() > 0.02)
+	if player.role == "frog": progress.note("moved", {"amount": player.vel.length() * dt})
+	var now := {}
+	var passing := false
+	for n: Wildlife.Actor in wildlife.actors:
+		if n.hunting and n.other is String and n.brain.state == AnimalBrain.CHARGE: now[n.id] = n.kind.name
+		elif n.pos.distance_to(player.pos) < 12.0 and not web.link(n.a.species, player.role).is_empty() and n.life == Wildlife.Life.GROUND and not (n.hunting and n.other is String): passing = true
+	for id: int in _chasers:
+		if now.has(id) or lived - _escapes.get(id, -99.0) < 0.6: continue
+		_escapes[id] = lived
+		said.emit("You got away from the %s." % _chasers[id].to_lower(), 3.0)
+		progress.note("escaped", {})
+	_chasers = now
+	_unseen = _unseen + dt if passing and player.frozen else 0.0
+	if _unseen > 3.0:
+		_unseen = -20.0
+		progress.note("unnoticed", {})
+	if player.role == "caiman":
+		var here := world.global_xz(player.pos)
+		if _home == Vector2.INF: _home = here
+		if here.distance_to(_home) > 60.0:
+			_home = here
+			progress.note("left", {})
+		progress.note("held", {"amount": hours})
+	_carry()
+
+# Father poison frogs really carry their tadpoles, one by one, on their backs to tiny pools
+# in fallen leaves and hollow wood, where no fish can eat them.
+func _carry() -> void:
+	if not progress.active("tadpole"): return
+	if errand.is_empty():
+		_errand(0, 1.5, 4.0)
+		return
+	if Vector2(errand.pos.x - player.pos.x, errand.pos.z - player.pos.z).length() > (0.12 if errand.stage == 0 else 0.22): return
+	if errand.stage == 0:
+		said.emit("The tadpole climbs on your back. Find the small pool.", 5.0)
+		_errand(1, 8.0, 22.0)
+	else:
+		_drop_errand()
+		progress.note("delivered", {})
+
+func _errand(stage: int, near: float, far: float) -> void:
+	_drop_errand()
+	var at := player.pos
+	for i in 60:
+		at = player.pos + Vector3(rng.randf_range(near, far), 0, 0).rotated(Vector3.UP, rng.randf() * TAU)
+		if world.ground(at) > 0.1 and world.push_out(at, 0.3) == at: break
+	at.y = world.ground(at)
+	var node := MeshInstance3D.new()
+	var m := StandardMaterial3D.new()
+	if stage == 0:
+		var drop := SphereMesh.new()
+		drop.radius = 0.006
+		drop.height = 0.009
+		m.albedo_color = Color(0.03, 0.025, 0.02)
+		drop.material = m
+		node.mesh = drop
+	else:
+		var pool := CylinderMesh.new()
+		pool.top_radius = 0.17
+		pool.bottom_radius = 0.13
+		pool.height = 0.03
+		m.albedo_color = Color(0.035, 0.028, 0.015)
+		m.metallic_specular = 0.9
+		pool.material = m
+		node.mesh = pool
+		var rim := MeshInstance3D.new()     # the dry leaf base that holds the water
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.165
+		ring.outer_radius = 0.20
+		var leaf := StandardMaterial3D.new()
+		leaf.albedo_color = Color(0.23, 0.14, 0.07)
+		leaf.roughness = 0.9
+		ring.material = leaf
+		rim.mesh = ring
+		rim.position.y = 0.012
+		rim.scale = Vector3(1.0, 0.8, 1.0)
+		node.add_child(rim)
+		node.scale = Vector3(1.5, 1.0, 0.85)
+	m.roughness = 0.06
+	node.position = at + Vector3(0, 0.008, 0)
+	add_child(node)
+	errand = {"stage": stage, "pos": at, "node": node}
+
+func _drop_errand() -> void:
+	if errand.has("node"): errand.node.queue_free()
+	errand = {}
 
 var _look := 0.0
 ## Seeing an animal clearly adds it to your field guide.
@@ -169,7 +320,7 @@ func _notice(dt: float) -> void:
 	_look -= dt
 	if _look > 0.0 or not alive: return
 	_look = 0.4
-	var eye := player.pos + Vector3(0, 0.4, 0)
+	var eye := player.camera.position
 	for n: Wildlife.Actor in wildlife.actors:
 		if journal.has(n.a.kind): continue
 		var d := n.pos - eye

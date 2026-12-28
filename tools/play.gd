@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays the real game by itself. -- out=<png> steps=<n> screen=play|web|guide|title|pause|dead hour= put=<group> d= yaw= pitch= kinds=1 q=
 func _init() -> void: _run.call_deferred()
 func _run() -> void:
-	var a := {"out": "", "steps": 60.0, "screen": "play", "hour": 9.0, "put": "", "d": 3.0, "pitch": -0.05, "kinds": 0.0, "q": 1.0, "w": 960.0, "h": 540.0, "speed": 0.0, "seed": 7.0, "air": 0.0}
+	var a := {"out": "", "steps": 60.0, "screen": "play", "role": "ocelot", "grown": 1.0, "hour": 9.0, "put": "", "d": 3.0, "pitch": -0.05, "kinds": 0.0, "q": 1.0, "w": 960.0, "h": 540.0, "speed": 0.0, "seed": 7.0, "air": 0.0}
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=")
 		a[kv[0]] = kv[1] if a[kv[0]] is String else float(kv[1])
@@ -25,7 +25,11 @@ func _run() -> void:
 	root.scaling_3d_scale = 1.0
 	var g := m.game
 	if a.screen != "title":
-		m._play()
+		m.climb = Progress.new(3)
+		m.climb.begin(a.role)
+		m.climb.growth = a.grown
+		if a.grown >= 1.0: m.climb.open_quests()
+		m.go_climb()
 		g.skip_to(a.hour)
 		g.world.focus(g.player.pos, true)
 		for i in int(a.steps):
@@ -57,6 +61,12 @@ func _run() -> void:
 			m._go(Main.Mode.WEB)
 			m.web_view.show_kinds = a.kinds > 0.0
 			if a.put != "": m.web_view.selected = a.put
+		"status": m._go(Main.Mode.STATUS)
+		"choose":
+			if a.grown < 0.5: m._choose(true)
+			else:
+				for q: Dictionary in m.climb.quests: q.done = true
+				m._choose(false)
 		"guide": m._go(Main.Mode.GUIDE)
 		"pause": m._go(Main.Mode.PAUSE)
 		"dead": g._end("jaguar")

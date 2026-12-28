@@ -16,10 +16,47 @@ func key(k: Key) -> void:
 		e.pressed = down
 		root.push_input(e)
 
+func press(box: Node, words: String) -> void:
+	for b: Button in box.find_children("*", "Button", true, false):
+		if b.text == words:
+			b.pressed.emit()
+			return
+	check(false, "there is a button '%s'" % words)
+
+## From frog to tapeti and back again, through the real screens.
+func climbing() -> void:
+	m.climb.growth = 1.0
+	m.climb.open_quests()
+	m._go(Main.Mode.STATUS)
+	check(m._rise.get_child_count() == 0, "no rising yet")
+	for q: Dictionary in m.climb.quests: q.done = true
+	m._go(Main.Mode.STATUS)
+	press(m._rise, "Rise: choose your next animal")
+	check(m.mode == Main.Mode.CHOOSE and m._cards.get_child_count() == 1, "the next rank has one animal")
+	press(m._cards, "Tapeti")
+	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.climb.rank() == 2, "you live as a tapeti")
+	var saved := Settings.new("user://soak.cfg")
+	check(saved.progress.get("role") == "tapeti", "rising is saved at once")
+	m.game._end("puma")
+	await process_frame
+	check(m.mode == Main.Mode.DEAD and Settings.new("user://soak.cfg").progress.get("fallen") == true, "death is saved at once")
+	press(m._screens[Main.Mode.DEAD], "Choose your next life")
+	check(m._cards.get_child_count() == 2, "back to rank 1")
+	press(m._cards, "Red-bellied piranha")
+	check(m.climb.role == "piranha" and m.game.alive, "you live as a piranha")
+	m.try_out("jaguar")
+	check(m.game.player.role == "jaguar" and m.climb.role == "piranha", "trying the jaguar leaves your climb alone")
+	m.go_climb()
+	check(m.game.player.role == "piranha", "and you can go back to it")
+	m.climb.growth = 0.4
+	m._save()
+	check(is_equal_approx(Settings.new("user://soak.cfg").progress.growth, 0.4), "growth is saved")
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var steps := int(args[0]) if not args.is_empty() else 3000
 	m = load("res://main.tscn").instantiate()
+	DirAccess.remove_absolute("user://soak.cfg")
 	m.settings = Settings.new("user://soak.cfg")
 	root.add_child(m)
 	for i in 200:
@@ -32,13 +69,17 @@ func _run() -> void:
 	start.grab_focus()
 	key(KEY_ENTER)
 	await process_frame
-	check(m.mode == Main.Mode.PLAY, "Enter on the first button starts the game")
-	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
+	check(m.mode == Main.Mode.CHOOSE, "a newcomer chooses an animal first")
+	check(m._cards.get_child_count() == 2, "two animals of rank 1 to choose from")
+	press(m._cards, "Poison dart frog")
+	check(m.mode == Main.Mode.PLAY and m.game.player.role == "frog" and m.climb.role == "frog", "you begin as the frog you chose")
+	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
 		key(t[0])
 		await process_frame
 		check(m.mode == t[1], "%s leads to %s" % [OS.get_keycode_string(t[0]), Main.Mode.keys()[t[1]]])
 	for b: Button in m._screens[Main.Mode.PAUSE].find_children("*", "Button", true, false):
 		if b.text not in ["Quit"]: b.pressed.emit()
+	await climbing()
 	m._play()
 	var yaw := m.game.player.yaw
 	var mm := InputEventMouseMotion.new()
@@ -49,12 +90,14 @@ func _run() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	root.push_input(click)
-	check(m.game.player._leap >= 0.0, "a click pounces")
+	check(m.game.player._leap >= 0.0, "a click uses your first skill")
+	key(KEY_Q)
 	# a long restless life
 	var g := m.game
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var lives := 1
+	var roles := {}
 	var way := 0.0
 	var early := 0
 	var worst := 0
@@ -64,14 +107,16 @@ func _run() -> void:
 		var p := g.player
 		if m.mode == Main.Mode.DEAD:
 			lives += 1
-			var again: Button = m._screens[Main.Mode.DEAD].find_children("*", "Button", true, false)[0]
-			again.pressed.emit()
+			roles[g.player.role] = true
+			m.try_out(Roles.ALL.keys()[lives % 6])
 			check(m.mode == Main.Mode.PLAY and g.alive, "you live again after death")
+		elif i % 500 == 499: m.try_out(Roles.ALL.keys()[(i / 500 + 1) % 6])
 		if i % 60 == 0: goal = rng.randf() * TAU
 		p.yaw = lerp_angle(p.yaw, goal, 0.1)
 		p.input = {"forward": 1.0, "side": rng.randf_range(-0.3, 0.3), "sprint": i % 200 > 60, "crouch": i % 200 < 20}
-		if i % 37 == 0: p.pounce()
-		if i % 53 == 0: p.bite_or_eat()
+		if i % 37 == 0: p.attack()
+		if i % 53 == 0: p.eat()
+		if i % 71 == 0: p.special()
 		var from := p.pos
 		var t := Time.get_ticks_usec()
 		m.advance(0.05)

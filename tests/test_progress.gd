@@ -70,6 +70,10 @@ func run(t) -> void:
 	t.check(p.role == "tapeti" and p.growth == 0.0 and p.stage() == "growing" and p.best == 2, "you are a young tapeti")
 	p.growth = 0.7
 	t.check(p.died() == ["frog", "piranha"], "death drops you one rank")
+	var f := Progress.new(1)
+	t.check(f.choices() == ["frog", "piranha"], "a newcomer begins at rank 1")
+	f.load_dict(p.to_dict())
+	t.check(f.fallen and f.choices() == ["frog", "piranha"] and f.options().is_empty(), "closing the game does not undo a death")
 	p.begin("piranha")
 	t.check(p.died() == ["frog", "piranha"], "at rank 1 you start again there")
 	# legend
@@ -79,6 +83,11 @@ func run(t) -> void:
 	t.check(j.stage() == "legend" and j.options() == ["frog", "piranha"], "a legend may start again")
 	j.rise("frog")
 	t.check(j.legends == 1 and j.role == "frog", "the legend stays on your record")
+
+	# practice wins and loses nothing
+	var x := Progress.new(1); x.practice = true; x.begin("jaguar"); x.open_quests()
+	for q: Dictionary in x.quests: q.done = true
+	t.check(x.growth == 1.0 and x.options().is_empty() and x.legends == 0 and x.best == 0 and x.choices().size() == 6, "practice is only practice")
 
 	# draws differ
 	var draws := {}

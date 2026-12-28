@@ -7,7 +7,7 @@ func run(t) -> void:
 	var w := g.world
 	t.check(w.ground(p.pos) > 0.1, "you start on dry land")
 	g.step(0.03)
-	var eye := Vector3(0, Player.EYE, -0.36) / p.body.size
+	var eye := p.eye_in_body() / p.body.size
 	var close := INF
 	for v: Vector3 in p.body.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: close = minf(close, v.distance_to(eye) * p.body.size)
 	t.check(close > 0.11, "your own head does not block your eyes (%.2f m)" % close)
@@ -31,7 +31,7 @@ func run(t) -> void:
 	var rabbit := _put(g, "tapeti", 2.6)
 	p.stamina.value = 1.0
 	p.animal().energy = 0.4
-	p.pounce()
+	p.attack()
 	for i in 40: g.step(0.03)
 	t.check(not eco.animals.has(rabbit.id), "the rabbit is caught")
 	t.check(p.animal().energy > 0.45, "eating it feeds you (%.2f)" % p.animal().energy)
@@ -47,7 +47,7 @@ func run(t) -> void:
 	g.wildlife.leave_all()
 	p.stamina.value = 1.0
 	p.cool = 0.0
-	p.pounce()
+	p.attack()
 	for i in 30: g.step(0.03)
 	t.check(p.stamina.value < 0.85, "a missed pounce costs strength (%.2f)" % p.stamina.value)
 	# poison
@@ -57,7 +57,7 @@ func run(t) -> void:
 	p.cool = 0.0
 	p.animal().health = 1.0
 	if frog != null and not g.web.link("ocelot", "frog").is_empty():
-		p.pounce()
+		p.attack()
 		for i in 40: g.step(0.03)
 		t.check(p.animal().health < 0.9, "a poison frog hurts you")
 	# hunger is a real clock: a full stomach lasts about one day in the forest, less if you run
@@ -95,16 +95,16 @@ func run(t) -> void:
 	g.step(0.03)
 	g.eco().pools["crabs"] = g.eco().capacity["crabs"]
 	p.animal().energy = 0.5
-	p.bite_or_eat()
+	p.eat()
 	var once: float = p.animal().energy
 	t.check(once > 0.5 and once < 0.56, "a crab is a small meal (%.3f)" % once)
 	p._feed = 0.0
-	p.bite_or_eat()
+	p.eat()
 	t.check(p.animal().energy <= once, "a searched place has nothing more for now")
 	p.animal().energy = 1.0
 	p._places.clear()
 	p._feed = 0.0
-	p.bite_or_eat()
+	p.eat()
 	t.check(p._feed == 0.0, "a full cat does not eat")
 	# trees, water, long frames, far travel
 	var trees := w.trees_near(p.pos, 30.0).filter(func(x: Dictionary) -> bool: return x.r > 0.2)

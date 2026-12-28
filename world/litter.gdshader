@@ -1,0 +1,22 @@
+shader_type spatial;
+render_mode cull_disabled;
+// one dead leaf: rib, side veins, blotches of rot; every leaf has its own pattern
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+global uniform float wetness;
+varying vec3 tint;
+varying float own;
+void vertex() { tint = COLOR.rgb; own = float(INSTANCE_ID) * 0.137; }
+void fragment() {
+	float side = abs(UV.x);
+	float rib = 1.0 - smoothstep(0.02, 0.07, side);
+	float vein = smoothstep(0.80, 1.0, sin((UV.y * 11.0 - side * 1.6) * 6.283)) * (1.0 - side) * (1.0 - rib);
+	float rot = texture(grain, UV * vec2(0.13, 0.4) + own).r;
+	float fine = texture(grain, UV * vec2(0.9, 2.6) + own * 2.0).r;
+	vec3 col = tint * mix(0.45, 1.35, smoothstep(0.32, 0.68, rot)) * (0.7 + 0.6 * fine);
+	col = mix(col, tint * 1.7, rib * 0.7 + vein * 0.35);
+	if (rot < 0.27 && side < 0.8) discard;
+	ALBEDO = col * mix(1.0, 0.7, wetness);
+	ROUGHNESS = mix(0.8, 0.35, wetness);
+	NORMAL_MAP = vec3(0.5 + (fine - 0.5) * 0.5, 0.5 + vein * 0.25 - rib * 0.2, 1.0);
+	BACKLIGHT = tint * 0.25;
+}

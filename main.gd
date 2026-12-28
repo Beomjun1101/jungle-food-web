@@ -2,17 +2,19 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
 var mode := Mode.LOADING
 var settings := Settings.new()
 var game: Game
+var climb := Progress.new()       ## your real life; practice never touches it
 var hud := Hud.new()
 var web_view := WebView.new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
+var close := CloseLife.new()
 var seed_value := 7
 var _font := SystemFont.new()
 var _ui := CanvasLayer.new()
@@ -23,12 +25,34 @@ var _taught := 0.0
 var _lesson := 0
 var _guide: RichTextLabel
 var _guide_title: Label
+var _cards: VBoxContainer
+var _choose_title: Label
+var _choose_text: Label
+var _about: RichTextLabel
+var _portrait := Portrait.new()
+var _status: RichTextLabel
+var _status_title: Label
+var _rise: VBoxContainer
+var _begin: Button
+var _next_life: Button
+var _back := Mode.TITLE
+var _lessons: Array = []
+var _since_save := 0.0
 var _death: Label
 var _death_text: Label
 
-const LESSONS := [[2.0, "W A S D to walk. Move the mouse to look."], [11.0, "Shift runs. C stalks: slow, low and hard to notice."],
-	[21.0, "Creep close, then click to pounce. A miss costs strength."], [31.0, "E eats remains, or crabs and insects near you."],
-	[41.0, "Tab opens the food web. G opens your field guide."], [51.0, "Jaguars, pumas and big snakes hunt you too. Listen."]]
+## The first minutes as each animal explain it. After that the forest gives no more help.
+func _lessons_for(r: String) -> Array:
+	var d: Dictionary = Roles.ALL[r]
+	var out := ["W swims where you look. Move the mouse to look." if d.moves == "fish" else "W A S D to walk. Move the mouse to look.",
+		"Shift is fast and tires you. C is slow and hard to notice.",
+		"%s. %s" % d.skill1, "%s. %s" % d.skill2,
+		{"frog": "E catches ants, mites and other tiny animals near you.", "piranha": "E finds food in the water around you.", "tapeti": "E grazes. You need plants and water."}.get(r, "E eats remains and small food near you, and drinks at the water."),
+		"%s. %s" % d.sense, "Eat different foods: variety makes you grow faster.", "J shows your growth and quests. Tab opens the food web, G your field guide."]
+	if r == "frog": out.append("Keep your skin wet. Shade, rain and water help.")
+	var hunters := game.web.eaten_by(r).map(func(l: Dictionary) -> String: return WebView.MANY.get(l.eater, game.web.species[l.eater].name).to_lower())
+	out.append("These hunt you: %s." % ", ".join(hunters.slice(0, 6)) if not hunters.is_empty() else "Nothing hunts you. Hunger and wounds can still kill you.")
+	return out
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -72,6 +96,8 @@ func load_world() -> void:
 	add_child(game)
 	game.setup(seed_value, settings.quality)
 	game.journal = settings.journal
+	climb.load_dict(settings.progress)
+	game.progress = climb if climb.role != "" and not climb.fallen else game.practise("ocelot")
 	game.atmosphere = Atmosphere.new()
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
@@ -79,14 +105,16 @@ func load_world() -> void:
 	game.begin()
 	game.add_child(life)
 	life.setup(game)
+	game.add_child(close)
+	close.setup(game)
 	game.add_child(sounds)
 	sounds.setup(game)
 	game.died.connect(_on_died)
-	game.met.connect(func(_k: String, first: bool) -> void: if first: settings.save())
+	game.met.connect(func(_k: String, first: bool) -> void: if first: _save())
 	hud.setup(game, _font)
 	_root.add_child(hud)
 	_root.move_child(hud, 0)
-	web_view.setup(game.web, game.eco(), "ocelot")
+	web_view.setup(game.web, game.eco(), game.player.role)
 	web_view.journal = game.journal
 	_root.add_child(web_view)
 	_volume()
@@ -140,17 +168,22 @@ func _build_screens() -> void:
 	_label(b, "391 species are finding their places. This takes a few seconds.", 18, DIM)
 	b = _screen(Mode.TITLE, 0.45)
 	_label(b, "Jungle Food Web", 54)
-	_label(b, "You are an ocelot in the Amazon. Eat, and do not be eaten.", 20, DIM)
+	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
-	_button(b, "Enter the forest", _play)
+	_begin = _button(b, "Begin", go_climb)
+	_button(b, "Try any animal", func() -> void: _choose(true))
 	_button(b, "Settings", func() -> void: _go(Mode.PAUSE))
 	_button(b, "Quit", _quit)
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
 	_space(b, 8)
 	_button(b, "Return to the forest", _play)
+	_button(b, "Status and quests", func() -> void: _go(Mode.STATUS))
 	_button(b, "Food web", func() -> void: _go(Mode.WEB))
 	_button(b, "Field guide", func() -> void: _go(Mode.GUIDE))
+	_button(b, "Start screen", func() -> void:
+		_save()
+		_go(Mode.TITLE))
 	_space(b, 14)
 	_choice(b, "Picture", ["Low", "Medium", "High"], func() -> int: return settings.quality, func(i: int) -> void:
 		settings.quality = i
@@ -173,13 +206,46 @@ func _build_screens() -> void:
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
 	_space(b, 18)
-	_button(b, "Live again", func() -> void:
-		game.live_again()
-		life._home = Vector3.INF
-		hud.reset()
-		_play())
+	_next_life = _button(b, "Choose your next life", func() -> void:
+		if game.progress.practice: try_out(game.progress.role)
+		else: _choose(false))
 	_button(b, "Food web", func() -> void: _go(Mode.WEB))
 	_button(b, "Quit", _quit)
+	b = _screen(Mode.CHOOSE, 0.84)
+	b.offset_right = 640
+	_choose_title = _label(b, "", 36)
+	_choose_text = _label(b, "", 17, DIM)
+	_space(b, 10)
+	_cards = VBoxContainer.new()
+	_cards.add_theme_constant_override("separation", 6)
+	b.add_child(_cards)
+	_space(b, 14)
+	_button(b, "Back", func() -> void: _go(_back))
+	var side := VBoxContainer.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side.anchor_left = 0.0
+	side.offset_left = 700
+	side.offset_right = -60
+	side.offset_top = 40
+	side.offset_bottom = -30
+	_screens[Mode.CHOOSE].add_child(side)
+	_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portrait.size_flags_stretch_ratio = 1.3
+	side.add_child(_portrait)
+	_about = RichTextLabel.new()
+	_about.bbcode_enabled = true
+	_about.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(_about)
+	b = _screen(Mode.STATUS, 0.88)
+	b.offset_right = 900
+	_status_title = _label(b, "", 36)
+	_status = RichTextLabel.new()
+	_status.bbcode_enabled = true
+	_status.fit_content = true
+	b.add_child(_status)
+	_rise = VBoxContainer.new()
+	b.add_child(_rise)
+	_button(b, "Return to the forest", _play)
 	b = _screen(Mode.GUIDE, 0.90)
 	b.offset_right = 1000
 	b.offset_top = 60
@@ -230,14 +296,19 @@ func _slider(box: Container, name_: String, low: float, high: float, at: float, 
 	h.add_child(s)
 
 func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, settings.volume)))
-func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, 1.0)
+func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish())
 
 func _go(m: Mode) -> void:
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
 	web_view.visible = m == Mode.WEB
-	if m == Mode.WEB: web_view.eco = game.eco()
+	if m == Mode.WEB:
+		web_view.eco = game.eco()
+		web_view.you = game.player.role
+	if m == Mode.STATUS: _write_status()
+	if m == Mode.TITLE:
+		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 	if m == Mode.GUIDE: _write_guide()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m == Mode.PLAY else Input.MOUSE_MODE_VISIBLE
 
@@ -245,8 +316,100 @@ func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
 	else: _go(Mode.PLAY)
 
-func _quit() -> void:
+# ------------------------------------------------------------------ lives
+
+func _save() -> void:
+	settings.progress = climb.to_dict()
 	settings.save()
+
+## Back to your real climb, or its beginning.
+func go_climb() -> void:
+	if climb.role == "" or climb.fallen: _choose(false)
+	elif game.progress == climb and game.alive: _enter()
+	else:
+		game.progress = climb
+		game.live_again()
+		_enter()
+
+## Practice with any animal, fully grown. Nothing is won or lost.
+func try_out(r: String) -> void:
+	game.progress = game.practise(r)
+	game.live_again()
+	_enter()
+
+func _enter() -> void:
+	life._home = Vector3.INF
+	hud.reset()
+	var r := game.player.role
+	web_view.you = r
+	web_view.selected = r
+	_taught = 0.0
+	_lesson = 0
+	_lessons = [] if r in settings.taught else _lessons_for(r)
+	_save()
+	_play()
+
+func _choose(practice: bool) -> void:
+	_back = mode if mode in [Mode.TITLE, Mode.DEAD, Mode.STATUS] else Mode.TITLE
+	var list: Array = Roles.ALL.keys() if practice else climb.choices()
+	_choose_title.text = "Try any animal" if practice else ("You are a legend" if climb.stage() == "legend" else "Choose your animal")
+	_choose_text.text = "Fully grown, for practice. Your own climb waits for you unchanged." if practice else "Rank %d of 4. You begin young, and must eat to grow." % Roles.ALL[list[0]].rank
+	for c: Node in _cards.get_children():
+		_cards.remove_child(c)
+		c.queue_free()
+	for r: String in list:
+		var box := VBoxContainer.new()
+		_cards.add_child(box)
+		var b := _button(box, Roles.ALL[r].name, func() -> void:
+			if practice: try_out(r)
+			else: _live_as(r))
+		b.add_theme_font_size_override("font_size", 22)
+		b.mouse_entered.connect(_describe.bind(r))
+		b.focus_entered.connect(_describe.bind(r))
+		if list.size() < 4: _label(box, Roles.ALL[r].text, 16, DIM)
+	_describe(list[0])
+	_go(Mode.CHOOSE)
+
+func _live_as(r: String) -> void:
+	if climb.stage() in ["ready", "legend"] and not climb.fallen: climb.rise(r)
+	elif r in climb.choices(): climb.begin(r)
+	game.progress = climb
+	game.live_again()
+	_enter()
+
+func _describe(r: String) -> void:
+	var d: Dictionary = Roles.ALL[r]
+	_portrait.show_role(r)
+	var t := "[font_size=26]%s[/font_size]  [color=#8fa088]%s[/color]\n[color=#b5c2ad]%s[/color]\n" % [d.name, game.web.kinds[d.kind].sci, d.text]
+	for s: Array in [d.skill1, d.skill2, d.sense]: t += "\n[b]%s[/b]  [color=#b5c2ad]%s[/color]" % s
+	_about.text = t
+
+func _write_status() -> void:
+	var p := game.progress
+	var d: Dictionary = Roles.ALL[p.role]
+	_status_title.text = ("Practice: %s" if p.practice else ("Young %s" if p.growth < 1.0 else "%s")) % (d.name.to_lower() if p.growth < 1.0 and not p.practice else d.name)
+	var t := ""
+	for k in range(4, 0, -1):
+		var here := k == p.rank()
+		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
+		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
+	if climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % climb.legends
+	t += "\n"
+	if p.growth < 1.0:
+		t += "[b]Growth %d%%[/b]\n[color=#b5c2ad]Eat different foods. The same food again and again helps less.\nWhen you are fully grown, your quests open.[/color]\n" % int(p.growth * 100.0)
+	else:
+		t += "[b]Quests[/b]\n"
+		for q: Dictionary in p.quests: t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
+	t += "\n"
+	for s: Array in [d.skill1, d.skill2, d.sense]: t += "[b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
+	_status.text = t
+	for c: Node in _rise.get_children():
+		_rise.remove_child(c)
+		c.queue_free()
+	if not p.options().is_empty(): _button(_rise, "Rise: choose your next animal" if p.rank() < 4 else "Begin a new life, as a legend", func() -> void: _choose(false))
+
+func _quit() -> void:
+	_save()
 	get_tree().quit()
 
 func _notification(what: int) -> void:
@@ -274,13 +437,14 @@ func _write_guide() -> void:
 func _on_died(why: String) -> void:
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
-	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "a rival": "You were killed by a rival.", "old age": "You died of old age."}.get(why, "You died: %s." % why)
+	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "thirst": "You dried out." if game.player.role == "frog" else "You died of thirst.", "blood loss": "You bled to death.", "a rival": "You were killed by a rival.", "old age": "You died of old age."}.get(why, "You died: %s." % why)
 	_death.text = by
 	var names := {}
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1
 	var ate := ", ".join(names.keys().map(func(x: String) -> String: return x if names[x] == 1 else "%s ×%d" % [x, names[x]]))
 	_death_text.text = "You lived %s.\n%s\n\nNothing is wasted here. Your body now feeds vultures, beetles and fungi, and they feed the trees." % [_span(game.lived), "You ate: " + ate + "." if ate != "" else "You ate nothing."]
-	settings.save()
+	_next_life.text = "Live again" if game.progress.practice else "Choose your next life"
+	_save()
 	_go(Mode.DEAD)
 
 func _a(n: String) -> String: return ("an " if n[0].to_lower() in "aeiou" else "a ") + n.to_lower()
@@ -301,7 +465,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_ESCAPE:
 				if mode == Mode.PLAY: _go(Mode.PAUSE)
-				elif mode != Mode.TITLE: _play()
+				elif mode == Mode.CHOOSE: _go(_back)
+				elif mode not in [Mode.TITLE, Mode.DEAD]: _play()
 			KEY_TAB:
 				if mode == Mode.WEB: _play()
 				elif mode == Mode.PLAY: _go(Mode.WEB)
@@ -309,14 +474,18 @@ func _unhandled_input(e: InputEvent) -> void:
 				if mode == Mode.GUIDE: _play()
 				elif mode == Mode.PLAY: _go(Mode.GUIDE)
 			KEY_C: _crouch = not _crouch
-			KEY_E: if mode == Mode.PLAY: game.player.bite_or_eat()
+			KEY_E: if mode == Mode.PLAY: game.player.eat()
+			KEY_Q: if mode == Mode.PLAY: game.player.special()
+			KEY_J:
+				if mode == Mode.STATUS: _play()
+				elif mode == Mode.PLAY: _go(Mode.STATUS)
 		if e.physical_keycode in [KEY_TAB, KEY_ESCAPE]: get_viewport().set_input_as_handled()
 	if mode != Mode.PLAY: return
 	if e is InputEventMouseMotion:
 		var p := game.player
 		p.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		p.pitch = clampf(p.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: game.player.pounce()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: game.player.attack()
 
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
@@ -331,8 +500,14 @@ func advance(dt: float) -> void:
 	game.step(dt)
 	if game.world.origin != before: life.shift(Vector3(before.x - game.world.origin.x, 0, before.y - game.world.origin.y) * World.SHIFT)
 	life.step(minf(dt, 0.25))
+	close.step(minf(dt, 0.25))
 	sounds.step(dt)
 	_taught += dt
-	if _lesson < LESSONS.size() and _taught > LESSONS[_lesson][0]:
-		hud.say(LESSONS[_lesson][1], 7.0)
+	if _lesson < _lessons.size() and _taught > 2.0 + _lesson * 10.0:
+		hud.say(_lessons[_lesson], 7.0)
 		_lesson += 1
+		if _lesson == _lessons.size(): settings.taught.append(game.player.role)
+	_since_save += dt
+	if _since_save > 30.0:      # a crash should never cost you more than half a minute
+		_since_save = 0.0
+		_save()

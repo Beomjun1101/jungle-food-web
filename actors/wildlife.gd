@@ -5,7 +5,6 @@ extends Node3D
 
 signal happened(what: String, data: Dictionary)
 
-const APPEAR := Vector2(20.0, 58.0)
 const LEAVE := 78.0
 enum Life { GROUND, PERCH, SOAR, SWIM }
 
@@ -35,6 +34,7 @@ class Actor extends RefCounted:
 	var slow := 0.6
 	var up := Vector3.UP
 	var tick := 0
+	var bleed := 0.0
 
 var world: World
 var forest: Forest
@@ -42,10 +42,12 @@ var web: FoodWeb
 var actors: Array = []
 var carcasses: Array = []          ## {pos, species, kind, kg, body, age}
 var limit := 30
+var appear := Vector2(20.0, 58.0)  ## how far away animals come into the picture
+var invite: Array = []             ## groups that matter to you: your hunters and your prey
 var light := 1.0                   ## 0 deep night, 1 day
 var night := 0.0
 # the player, as the animals sense them
-var player := {"on": false, "id": 0, "species": "ocelot", "pos": Vector3.ZERO, "speed": 0.0, "crouch": 0.0, "cover": 0.0, "size": 1.0}
+var player := {"on": false, "id": 0, "species": "ocelot", "pos": Vector3.ZERO, "speed": 0.0, "crouch": 0.0, "cover": 0.0, "length": 1.0, "mass": 1.0, "loud": 1.0}
 var player_eco: Ecosystem
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
@@ -105,7 +107,7 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 		if n.pos.distance_to(eye) > LEAVE * (2.0 if n.life == Life.SOAR else 1.0): _leave(n)
 	if actors.size() >= limit: return
 	var a := _rng.randf() * TAU
-	var r := _rng.randf_range(APPEAR.x, APPEAR.y)
+	var r := _rng.randf_range(appear.x, appear.y)
 	var p := eye + Vector3(cos(a), 0, sin(a)) * r
 	# never appear in plain view close by
 	if r < 40.0 and Vector2(facing.x, facing.z).normalized().dot(Vector2(cos(a), sin(a))) > 0.45: return
@@ -117,6 +119,13 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 		var c: Dictionary = eco.animals[ids[_rng.randi() % ids.size()]]
 		if c.held or c.player: continue
 		if best.is_empty() or eco.population(c.species) < eco.population(best.species): best = c
+	# a third of the places is kept for your own part of the web: your hunters and your prey
+	if not invite.is_empty() and (actors.size() > limit * 0.65 or _rng.randf() < 0.45):
+		best = {}
+		var near: Array = eco._by_species.get(invite[_rng.randi() % invite.size()], [])
+		for i in mini(3, near.size()):   # the hungry ones are the ones that walk about
+			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
+			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
 	if best.is_empty(): return
 	if not eco.is_awake(best, eco.hour) and _rng.randf() < 0.75: return
 	add(eco, best, p)
@@ -157,6 +166,12 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
 			p.y = maxf(h, 0.0)
 	eco.hold(a.id)
 	var n := Actor.new()
+	enter(n, eco, a, p, life)
+	return n
+
+## Gives a held animal its body at p.
+func enter(n: Actor, eco: Ecosystem, a: Dictionary, p: Vector3, life: Life) -> void:
+	var kind := eco.kind_of(a)
 	n.id = a.id
 	n.eco = eco
 	n.a = a
@@ -184,7 +199,6 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
 	n.rest = _rng.randf_range(2.0, 14.0)
 	actors.append(n)
 	_place(n, 0.0)
-	return n
 
 func _leave(n: Actor) -> void:
 	n.eco.release(n.id)
@@ -212,6 +226,10 @@ func _perch(p: Vector3, r: float, sp: String) -> Vector3:
 
 func _live(n: Actor, dt: float) -> void:
 	n.cool = maxf(0.0, n.cool - dt)
+	if n.bleed > 0.0:
+		n.bleed -= dt
+		n.eco.hurt(n.id, dt * 0.006, "blood loss")
+		if not n.eco.animals.has(n.id): return
 	n.think -= dt
 	if n.think <= 0.0:
 		n.think = _rng.randf_range(0.28, 0.45)
@@ -268,18 +286,18 @@ func _sense(n: Actor) -> void:
 			if fear: fear = not n.eco.animals.has(o.id) or n.eco.can_eat(o.id, n.id)
 			if want: want = n.eco.can_eat(n.id, o.id)
 		var v: float = player.speed if me else o.vel.length()
-		var big: float = 1.0 if me else clampf(o.body.length, 0.15, 2.5)
+		var big: float = clampf(player.length if me else o.body.length, 0.05, 2.5)
 		var cover: float = player.cover if me else 0.15
 		var sees := world.clear_view(n.pos + Vector3(0, n.body.length * 0.3 + 0.1, 0), p + Vector3(0, 0.25, 0))
 		var lit := light
 		if n.s.active == "night": lit = maxf(light, 0.75)
 		var got := Detection.sight(d / sqrt(big), lit, 0.18 + v * 0.45, cover, sees)
-		got = maxf(got, Detection.sound(d, 1.5 + v * v * 0.42 * (0.35 if me and player.crouch > 0.5 else 1.0)))
+		got = maxf(got, Detection.sound(d, 1.5 + v * v * 0.42 * (player.loud if me else 1.0)))
 		var wind: Vector2 = forest.weather.wind
 		got = maxf(got, Detection.scent(d, wind.normalized().dot(Vector2(n.pos.x - p.x, n.pos.z - p.z).normalized())))
 		if fear and got > danger: danger = got; foe = o
 		if want and got * web.link(n.a.species, sp).pref > food: food = got; meal = o
-	n.hunting = meal != null and danger < 0.25 and n.a.energy < 0.72
+	n.hunting = meal != null and danger < 0.25 and n.a.energy < 0.85
 	n.other = meal if n.hunting else foe
 	n.sig = food if n.hunting else danger
 
@@ -322,6 +340,14 @@ func _in_trees(n: Actor, dt: float) -> void:
 	if n.goal == Vector3.INF:
 		n.vel = Vector3.ZERO
 		if n.brain.state == AnimalBrain.FLEE and n.a.species != "sloth": n.rest = 0.0
+		# a hunting owl or cat drops from its branch onto prey on the ground
+		var at: Variant = _where(n.other) if n.hunting and n.cool <= 0.0 and n.brain.state in [AnimalBrain.STALK, AnimalBrain.CHARGE] else null
+		if at != null and at.distance_to(n.pos) < (20.0 if flies else 6.0) and at.y > -0.1:
+			n.goal = at + Vector3(0, n.body.length * 0.2, 0)
+			n.from = n.pos
+			n.trip = 0.0
+			n.rest = 3.0
+			return
 		if n.rest <= 0.0:
 			var reach := (26.0 if flies else 7.0) if n.a.species != "sloth" else 0.0
 			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species) if reach > 0.0 else Vector3.INF
@@ -385,13 +411,13 @@ func _graze(n: Actor, _dt: float) -> void:
 
 func _try_catch(n: Actor, dist: float) -> void:
 	var o: Variant = n.other
-	var prey_long: float = 0.8 if o is String else (o.body.length if o is Actor else 0.0)
+	var prey_long: float = player.length if o is String else (o.body.length if o is Actor else 0.0)
 	n.body.reach = 1.0 if dist < n.body.length + 1.2 else 0.0
 	if dist > 0.35 + n.body.length * 0.42 + prey_long * 0.35: return
 	n.cool = _rng.randf_range(1.2, 2.4)
 	n.body.reach = 0.0
 	if o is String:
-		happened.emit("attacked", {"by": n, "force": clampf(0.22 + 0.10 * log(maxf(1.0, n.eco.mass(n.a))) , 0.1, 0.75)})
+		happened.emit("attacked", {"by": n, "force": clampf(0.3 * pow(n.eco.mass(n.a) / player.mass, 0.3) * _rng.randf_range(0.8, 1.2), 0.06, 0.95)})
 		return
 	var prey: Actor = o
 	if _rng.randf() < n.eco.attack_risk(n.a.species, prey.a.species) * 0.5:

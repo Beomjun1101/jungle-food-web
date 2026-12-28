@@ -43,6 +43,7 @@ var _tail: Array = []
 var _shell_mat: ShaderMaterial
 var _bird := false
 var _height := 0.3
+var _full := 1.0
 
 static func coats() -> Dictionary:
 	if _coats.is_empty():
@@ -64,6 +65,7 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	var c: Dictionary = coats()[kind_id]
 	shape = c.shape
 	size = c.scale * float(indiv.get("size", 1.0)) * grown
+	_full = size
 	length = _shapes[shape].length * size
 	var scene: Node3D = (load("res://assets/animals/%s.glb" % shape) as PackedScene).instantiate()
 	add_child(scene)
@@ -134,6 +136,13 @@ func _from_parent(bone: int) -> Vector3:
 	var p := skeleton.get_bone_parent(bone)
 	if p < 0: return _rest[bone]
 	return skeleton.get_bone_global_pose(p) * (_rest[bone] - _rest[p])
+
+## Changes the size of a living body: 1 is its own full size.
+func grow(part: float) -> void:
+	size = _full * part
+	length = _shapes[shape].length * size
+	(get_child(0) as Node3D).scale = Vector3.ONE * size
+	if _bird: stand = -_rest[_i.hr4].y * size
 
 ## For the body you wear yourself: your head and neck would block your eyes, so they are cut out
 ## of what is drawn. The whole body still casts the shadow.

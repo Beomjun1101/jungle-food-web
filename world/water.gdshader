@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_schlick_ggx, depth_draw_always;
+render_mode specular_schlick_ggx, depth_draw_always, cull_disabled;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -26,4 +26,11 @@ void fragment() {
 	ROUGHNESS = 0.05;
 	SPECULAR = 0.5;
 	ALPHA = clamp(deep * 14.0, 0.0, 1.0);
+	if (!FRONT_FACING) {
+		// from below: a bright round window to the sky, and a brown mirror around it
+		float up = clamp(abs(dot(normalize(VIEW), NORMAL)) + (n.x + n.y - 1.0) * 0.25, 0.0, 1.0);
+		float window = smoothstep(0.60, 0.74, up);
+		EMISSION = mix(vec3(0.10, 0.065, 0.025) * (0.4 + canopy_light.g), textureLod(screen, suv, 0.0).rgb * vec3(0.9, 0.72, 0.42), window);
+		ALPHA = 1.0;
+	}
 }

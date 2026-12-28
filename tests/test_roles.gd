@@ -1,0 +1,295 @@
+extends RefCounted
+## Living as each of the six animals.
+var t: Variant
+var g: Game
+
+func run(tt) -> void:
+	t = tt
+	g = Game.new()
+	g.headless_setup(7)
+	for r: String in Roles.ALL:
+		_be(r)
+		var p := g.player
+		t.check(p.role == r and g.eco_of(p.id).animals[p.id].species == r, r + ": you are one of its kind in the web")
+		var h := g.world.ground(p.pos)
+		if r == "piranha": t.check(h < -0.6 and p.pos.y < 0.0 and p.pos.y > h, "a piranha begins under water")
+		else: t.check(h > -0.4, r + " begins on land or at the shore")
+		t.check(p.camera.position.distance_to(p.pos) < p.body.length + 0.1 and p.camera.position.y >= h, r + ": your eyes are in your head")
+		var nearest := INF
+		var eye := p.eye_in_body()
+		for v: Vector3 in p.body.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: nearest = minf(nearest, v.distance_to(eye / p.body.size) * p.body.size)
+		t.check(nearest > p.camera.near, "%s: nothing of you blocks your eyes (%.3f)" % [r, nearest])
+		var a := _pace(false)
+		p.stamina.value = 1.0
+		var b := _pace(true)
+		t.check(a > 0.0 and b > a * 1.4, "%s runs faster than it walks (%.2f, %.2f m/s)" % [r, a, b])
+		var s: float = p.stamina.value
+		p.cool = 0.0
+		p.attack()
+		for i in 30: g.step(0.03)
+		t.check(p.stamina.value < 1.0 and p.pos.is_finite(), r + ": its skill costs strength")
+		if r == "piranha":
+			for i in 200:
+				p.yaw += 0.05
+				p.pitch = sin(i * 0.1)
+				p.input = {"forward": 1.0, "sprint": true}
+				g.step(0.05)
+				if g.world.ground(p.pos) > -0.25 or p.pos.y > 0.0 or p.pos.y < g.world.ground(p.pos): t.check(false, "a piranha never leaves the water"); break
+			p.input = {}
+	_growth()
+	_poison()
+	_zigzag()
+	_freeze()
+	_jaguar()
+	_caiman()
+	_nip()
+	_water()
+	_tadpole()
+	_owl()
+	_escape()
+	_rise()
+	g.free()
+
+func _be(r: String) -> void:
+	g.progress = Progress.new(4)
+	g.progress.begin(r)
+	g.live_again()
+	g.wildlife.leave_all()
+
+func _full(quest: String) -> void:
+	g.progress.growth = 1.0
+	g.progress.quests = [{"id": quest, "count": 0.0, "seen": [], "done": false}]
+
+func _pace(run_: bool) -> float:
+	var p := g.player
+	p.input = {"forward": 1.0, "sprint": run_}
+	p.pitch = 0.0
+	var best := 0.0
+	for k in 6:
+		p.yaw = k * 1.05
+		for i in 12: g.step(0.03)
+		var from := p.pos
+		for i in 8: g.step(0.03)
+		best = maxf(best, Vector2(p.pos.x - from.x, p.pos.z - from.z).length() / 0.24)
+	p.input = {}
+	return best
+
+func _put(sp: String, d: float) -> Wildlife.Actor:
+	var a := g.eco().add_animal(sp)
+	a.age = g.web.species[sp].lifespan_days * 0.4
+	var p := g.player
+	var n := Wildlife.Actor.new()
+	var at := p.pos
+	for i in 24:
+		p.yaw = i * TAU / 24
+		at = p.pos + p.fwd() * d
+		if (g.world.ground(at) > 0.1) == (p.role != "piranha") and g.world.push_out(at, 0.35) == at: break
+	g.eco().hold(a.id)
+	g.wildlife.enter(n, g.eco(), a, Vector3(at.x, p.pos.y if p.role == "piranha" else g.world.ground(at), at.z), Wildlife.Life.SWIM if p.role == "piranha" else Wildlife.Life.GROUND)
+	return n
+
+func _growth() -> void:
+	_be("tapeti")
+	var p := g.player
+	p.animal().energy = 0.4
+	var small := p.body.size
+	for i in 12:
+		p._places.clear()
+		p._feed = 0.0
+		p.pos += Vector3(2.1, 0, 0)
+		p.pos.y = g.world.ground(p.pos)
+		p.eat()
+	t.check(g.progress.growth > 0.05, "grazing makes a tapeti grow (%.2f)" % g.progress.growth)
+	g.progress.growth = 1.0
+	g.step(0.03)
+	t.check(p.body.size > small * 1.2, "growing makes your body larger")
+
+func _poison() -> void:
+	_be("frog")
+	_full("poison")
+	var owl := _put("owl", 0.6)
+	var before: float = owl.a.health
+	g._on_wild("attacked", {"by": owl, "force": 0.95})
+	t.check(g.alive and g.player.animal().health > 0.1, "a grown frog survives a bite")
+	t.check(owl.a.health < before - 0.2, "and the biter is poisoned")
+	t.check(g.progress.quests[0].done, "which finishes the quest")
+	var snake := _put("groundsnake", 0.6)
+	before = snake.a.health
+	g._on_wild("attacked", {"by": snake, "force": 0.4})
+	t.check(is_equal_approx(snake.a.health, before), "ground snakes resist the poison")
+
+func _chase(sp: String, d: float) -> Wildlife.Actor:
+	var n := _put(sp, d)
+	n.a.energy = 0.1
+	n.other = "player"
+	n.hunting = true
+	n.sig = 1.0
+	n.think = 9.0
+	n.brain.state = AnimalBrain.CHARGE
+	return n
+
+func _zigzag() -> void:
+	_be("tapeti")
+	g.progress.growth = 1.0
+	var lost := 0
+	for i in 12:
+		g.wildlife.leave_all()
+		g.player.stamina.value = 1.0
+		g.player.cool = 0.0
+		g.player._leap = -1.0
+		var cat := _chase("puma", 3.0)
+		g.player.attack()
+		if cat.brain.state != AnimalBrain.CHARGE: lost += 1
+	t.check(lost >= 5 and lost <= 12, "a zigzag often shakes off a hunter (%d of 12)" % lost)
+
+func _freeze() -> void:
+	_be("tapeti")
+	_full("frozen")
+	var p := g.player
+	p.input = {"crouch": true}
+	for i in 100: g.step(0.03)
+	t.check(p.cover() > 0.9, "a frozen tapeti is almost invisible (%.2f)" % p.cover())
+	var cat := _put("puma", 7.0)
+	cat.think = 99.0
+	for i in 200:
+		cat.hunting = false
+		cat.pos = p.pos + p.fwd() * 7.0
+		g.step(0.03)
+	t.check(g.progress.quests[0].done, "a hunter that passes a frozen tapeti finishes the quest")
+	p.input = {}
+
+func _jaguar() -> void:
+	_be("jaguar")
+	g.progress.growth = 1.0
+	var deer := _put("deer", 12.0)
+	g.player.special()
+	t.check(deer.brain.alarm > 0.9 and g.player.sensed.size() > 0, "a roar scares prey and shows it")
+	g.wildlife.leave_all()
+	var tries := 0
+	var e := g.eco()
+	var got := false
+	while tries < 8 and not got:
+		tries += 1
+		g.wildlife.leave_all()
+		g.player.stamina.value = 1.0
+		g.player.cool = 0.0
+		g.player._feed = 0.0
+		g.player.animal().energy = 0.4
+		g.player.animal().health = 1.0
+		var x := _put("capybara", 2.8)
+		g.player.attack()
+		for i in 40: g.step(0.03)
+		got = not e.animals.has(x.id)
+	t.check(got, "a jaguar can bring down a capybara (try %d)" % tries)
+
+func _caiman() -> void:
+	_be("caiman")
+	g.progress.growth = 1.0
+	var p := g.player
+	p.animal().energy = 0.4
+	var cap := _put("capybara", 1.2)
+	var h: float = cap.a.health
+	p.stamina.value = 1.0
+	p.special()
+	t.check(cap.a.health < h - 0.2 or not g.eco().animals.has(cap.id), "a death roll tears large prey")
+
+func _nip() -> void:
+	_be("piranha")
+	_full("larger")
+	var p := g.player
+	p.animal().energy = 0.5
+	var big := _put("arapaima", 0.5)
+	var h: float = big.a.health
+	p.stamina.value = 1.0
+	p.attack()
+	for i in 12: g.step(0.03)
+	t.check(big.a.health < h and p.animal().energy > 0.5, "a piranha cuts food from a giant fish")
+	t.check(g.progress.quests[0].done, "and feeds on an animal larger than itself")
+	p.special()
+	t.check(p.frenzy > 0.0, "blood allows a frenzy")
+	g.wildlife.leave_all()
+	g.wildlife.carcasses.clear()
+	p.frenzy = 0.0
+	p.rest_special = 0.0
+	p.special()
+	t.check(p.frenzy == 0.0, "no blood, no frenzy")
+
+func _water() -> void:
+	_be("ocelot")
+	var p := g.player
+	p.water = 0.5
+	for i in 100: p.step(0.05)
+	t.check(p.water < 0.5, "you get thirsty")
+	var shore := Vector3.INF
+	for r in range(4, 900, 3): for k in 24:
+		var q := Vector3(cos(k * TAU / 24) * r, 0, sin(k * TAU / 24) * r)
+		if shore == Vector3.INF and g.world.ground(q) > 0.05 and g.world.ground(q) < 0.15: shore = q
+	p.pos = shore
+	g.step(0.03)
+	p.water = 0.3
+	p.eat()
+	t.check(p.water > 0.4, "at the water you drink")
+	p.water = 0.0
+	p.animal().health = 1.0
+	for i in 200: p.step(0.05)
+	t.check(p.animal().health < 0.99, "thirst costs health")
+
+func _tadpole() -> void:
+	_be("frog")
+	_full("tadpole")
+	for i in 5: g.step(0.03)
+	t.check(not g.errand.is_empty() and g.errand.stage == 0, "your tadpole waits somewhere")
+	g.player.pos = g.errand.pos
+	g.step(0.03)
+	t.check(g.errand.stage == 1 and g.errand.pos.distance_to(g.player.pos) > 5.0 and g.world.ground(g.errand.pos) > 0.0, "you carry it to a pool on land, where no fish live")
+	g.player.pos = g.errand.pos
+	g.step(0.03)
+	t.check(g.progress.quests[0].done, "in the pool it is safe")
+
+func _owl() -> void:
+	_be("frog")
+	var p := g.player
+	var a := g.eco().add_animal("owl")
+	a.age = 30.0
+	a.energy = 0.2
+	g.eco().hold(a.id)
+	var n := Wildlife.Actor.new()
+	g.wildlife.enter(n, g.eco(), a, p.pos + Vector3(5, 4, 0), Wildlife.Life.PERCH)
+	n.other = "player"
+	n.hunting = true
+	n.sig = 1.0
+	n.think = 99.0
+	var bites := [0]
+	g.wildlife.happened.connect(func(w: String, _d: Dictionary) -> void: if w == "attacked": bites[0] += 1)
+	for i in 160: g.step(0.03)
+	t.check(bites[0] > 0, "a hungry owl dives from its branch at a frog")
+	g.wildlife.leave_all()
+
+func _escape() -> void:
+	_be("tapeti")
+	_full("chases")
+	var cat := _chase("puma", 9.0)
+	g.step(0.03)
+	cat.hunting = false
+	cat.other = null
+	cat.brain.state = AnimalBrain.ALERT
+	g.step(0.03)
+	t.check(g.progress.quests[0].count == 1.0, "a hunter that gives up is one escape")
+	g._on_wild("attacked", {"by": cat, "force": 0.1})
+	t.check(g.progress.quests[0].count == 0.0, "a bite breaks the run")
+
+func _rise() -> void:
+	_be("frog")
+	_full("night")
+	var old := g.player.id
+	t.check(g.become("tapeti") == false, "no rising before the quests are done")
+	g.progress.quests[0].done = true
+	t.check(g.become("tapeti") and g.player.role == "tapeti" and g.alive, "the frog becomes a tapeti")
+	var still := false
+	for e: Ecosystem in g.forest.regions.values(): still = still or e.animals.has(old)
+	t.check(not still, "the old body is gone from the web")
+	var ended := [""]
+	g.died.connect(func(w: String) -> void: ended[0] = w)
+	g.eco_of(g.player.id).kill(g.player.id, "puma")
+	g.step(0.03)
+	t.check(ended[0] == "puma" and g.progress.died() == ["frog", "piranha"], "a dead tapeti falls to rank 1")
