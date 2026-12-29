@@ -29,6 +29,7 @@ var _flows: Dictionary = {}
 var _by_species: Dictionary = {}
 var _pool_ids: Array = []
 var _ease_to_find: Dictionary = {}  ## for this hour, so it is not worked out again for every animal
+var _menus: Dictionary = {}       ## weights by kind, valid only for the current hour in this region
 var _animal_species: Array = []
 var _carry := 0.0
 var _kind_rng := RandomNumberGenerator.new()
@@ -381,6 +382,7 @@ func _tick() -> void:
 		var x := biomass(id)
 		# rare food is hard to find, so hunters switch to what is common: this keeps a web steady
 		_ease_to_find[id] = x * x / (x * x + 0.09)
+	_menus.clear()
 	for id: int in animals.keys():
 		if animals.has(id): _live(animals[id])
 	_arrive_and_breed()
@@ -465,18 +467,28 @@ func _defend(a: Dictionary) -> void:
 		if rival.id != a.id and not rival.held:
 			hurt(rival.id, rng.randf_range(0.2, 0.6) * a.size / rival.size, "a rival")
 
-func _forage(a: Dictionary, s: Dictionary) -> void:
-	var hunger: float = 1.0 - a.energy
-	if hunger < 0.12: return
+## Availability is sampled once each hour. Relatives can have different diets,
+## so only animals of the same kind share weights. Each still draws for itself.
+func _menu(kind: String, s: Dictionary) -> Dictionary:
 	var total := 0.0
 	var options := []
 	for l: Dictionary in s.eats:
-		if not web.takes(a.kind, l): continue
+		if not web.takes(kind, l): continue
 		var w: float = l.pref * _ease_to_find[l.food]
 		if w > 0.0:
 			total += w
 			options.append([w, l])
+	var menu := {"total": total, "options": options}
+	_menus[kind] = menu
+	return menu
+
+func _forage(a: Dictionary, s: Dictionary) -> void:
+	var hunger: float = 1.0 - a.energy
+	if hunger < 0.12: return
+	var menu: Dictionary = _menus[a.kind] if _menus.has(a.kind) else _menu(a.kind, s)
+	var total: float = menu.total
 	if total <= 0.0 or rng.randf() > minf(0.95, hunger * 3.0 * minf(1.0, total)): return
+	var options: Array = menu.options
 	var pick := rng.randf() * total
 	var l: Dictionary = options[-1][1]
 	for o: Array in options:

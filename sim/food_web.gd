@@ -7,6 +7,7 @@ var kinds: Dictionary = {}  ## the real species inside those groups
 var _by_group: Dictionary = {}
 var _levels: Dictionary = {}
 var _eaten_by: Dictionary = {}
+var _links: Dictionary = {}
 
 static func load_file(path: String) -> FoodWeb:
 	var web := FoodWeb.new()
@@ -43,9 +44,13 @@ func eaten_by(id: String) -> Array:
 	return _eaten_by.get(id, [])
 
 func link(eater: String, food: String) -> Dictionary:
-	for l: Dictionary in eats(eater):
-		if l.food == food: return l
-	return {}
+	if not _links.has(eater):
+		var by_food := {}
+		for l: Dictionary in eats(eater):
+			if not by_food.has(l.food): by_food[l.food] = l
+		_links[eater] = by_food
+	var links: Dictionary = _links[eater]
+	return links[food] if links.has(food) else {}
 
 ## Some food is taken by a few species of a group only: a bulldog bat fishes, a fruit bat does not.
 func takes(kind: String, l: Dictionary) -> bool:
