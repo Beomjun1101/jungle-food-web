@@ -22,7 +22,7 @@ func drawn(w: World, p: Vector3) -> float:
 		if b.x >= -0.001 and b.y >= -0.001 and b.z >= -0.001: return b.x * tri[0].y + b.y * tri[1].y + b.z * tri[2].y + c.node.position.y
 	return NAN
 
-func run(t) -> void:
+func run(t, part := 0, parts := 1) -> void:
 	var g := Game.new()
 	g.headless_setup(7)
 	g.forest.sky.settle("clear")
@@ -35,7 +35,9 @@ func run(t) -> void:
 		if not is_nan(d): gap = maxf(gap, absf(d - g.world.soil(q)))
 	t.check(gap < 0.002, "animals walk on the ground that is drawn (%.3f m apart)" % gap)
 	_falls(t, g)
-	for role: String in Roles.ALL: for young: bool in [true, false]: _live(t, g, role, young, rng)
+	var roles := Roles.ALL.keys()
+	for i in range(part, roles.size(), parts):
+		for young: bool in [true, false]: _live(t, g, roles[i], young, rng)
 	g.free()
 
 ## Stepping off a log is a fall, not a jump in the picture.

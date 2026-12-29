@@ -13,7 +13,9 @@ timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || {
 sh "$0" "$G" job "$T" "tests/run_tests.gd -- forest"      # measures speed, so it runs alone
 xargs -P 4 -d '\n' -I{} sh "$0" "$G" job "$T" "{}" <<L
 tests/soak.gd -- 2000
-tests/run_tests.gd -- camera
+tests/run_tests.gd -- camera/0/3
+tests/run_tests.gd -- camera/1/3
+tests/run_tests.gd -- camera/2/3
 tests/run_tests.gd -- placement
 tests/run_tests.gd -- roles
 tests/run_tests.gd -- session
