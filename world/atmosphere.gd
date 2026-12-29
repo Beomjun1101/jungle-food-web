@@ -14,9 +14,14 @@ var _plain := Plain.light()      ## no light shafts here: thicker simple fog and
 var _shafts := not _plain and _can_draw_shafts()
 
 ## Light shafts need a graphics chip that can count inside a picture. Older ones cannot, and the game would close.
+## The browser version does not even know the words RenderingDevice and get_rendering_device: written plainly here,
+## they stop this whole script there, and the forest goes dark. So they are only asked for by name.
 static func _can_draw_shafts() -> bool:
-	var d := RenderingServer.get_rendering_device()
-	return d != null and d.texture_is_format_supported_for_usage(RenderingDevice.DATA_FORMAT_R32_UINT, RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_ATOMIC_BIT)
+	var server := Engine.get_singleton("RenderingServer")
+	if not server.has_method("get_rendering_device") or not ClassDB.class_exists("RenderingDevice"): return false
+	var d: Object = server.call("get_rendering_device")
+	var word := func(n: String) -> int: return ClassDB.class_get_integer_constant("RenderingDevice", n)
+	return d != null and d.call("texture_is_format_supported_for_usage", word.call("DATA_FORMAT_R32_UINT"), word.call("TEXTURE_USAGE_STORAGE_BIT") | word.call("TEXTURE_USAGE_STORAGE_ATOMIC_BIT"))
 
 func setup(quality: int) -> void:
 	_sky.shader = preload("res://world/sky.gdshader")

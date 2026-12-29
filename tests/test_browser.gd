@@ -1,6 +1,15 @@
 extends RefCounted
 ## What is different when the game runs inside a web page.
 func run(t) -> void:
+	# what only the desktop engine knows stops a whole script in the browser
+	var strange := []
+	for dir: String in ["", "sim", "world", "ui", "actors"]:
+		for f: String in DirAccess.get_files_at("res://" + dir):
+			if not f.ends_with(".gd"): continue
+			for line: String in FileAccess.get_file_as_string("res://" + dir.path_join(f)).split("\n"):
+				line = line.get_slice("#", 0)
+				if "RenderingDevice." in line or ": RenderingDevice" in line or "RenderingServer.get_rendering_device" in line: strange.append(f)
+	t.check(strange.is_empty(), "no script uses words the browser version lacks %s" % [strange])
 	var web := FoodWeb.load_file("res://data/food_web.json")
 	var land := Land.new(7)
 	var w := World.new()
