@@ -95,17 +95,18 @@ def snake(L=1.2, r=.017, head=.020, hw=1.0, neck=.62, tail=.12, n=26, eyer=.0030
         else: hi = m
     eye(b, side + V(lo - eyer * .45, 0, 0), eyer); return b, detail
 
-def fish(L=.20, d=.050, w=.022, head=.32, snout=.35, jaw=0., tail=.05, th=.07, fork=.4, dorsal=(.35, .70, .035), anal=(.55, .78, .025), pect=.035, eyer=.0060, ped=.30, barb=0, adipose=0, fluke=False, detail=120, beak=0., eyeh=.25, belly=.5):
+def fish(L=.20, d=.050, w=.022, head=.32, snout=.35, jaw=0., tail=.05, th=.07, fork=.4, dorsal=(.35, .70, .035), anal=(.55, .78, .025), pect=.035, eyer=.0060, ped=.30, barb=0, adipose=0, fluke=False, detail=120, beak=0., eyeh=.25, belly=.5, full=1.15, pelv=0., lips=0.):
     b = Body(); z = lambda t: -L / 2 + L * t
     names = ["head", "hips", "tail0", "tail1", "tail2"]; b.bone("hips", None, V(0, 0, z(.38))); b.bone("chest", "hips", V(0, 0, z(.30))); b.bone("head", "chest", V(0, 0, z(.22))); b.bone("jaw", "head", V(0, -d * .2, z(.10)))
     for i, t in enumerate((.52, .68, .84)): b.bone("tail%d" % i, "hips" if i == 0 else "tail%d" % (i - 1), V(0, 0, z(t)))
-    H = lambda t: d * .5 * (np.sin(np.pi * min(1, (t / head)) * .5) ** (.35 + snout) if t < head else lerp(1, ped, ((t - head) / (1 - head)) ** 1.15))
+    H = lambda t: d * .5 * (np.sin(np.pi * min(1, (t / head)) * .5) ** (.35 + snout) if t < head else lerp(1, ped, ((t - head) / (1 - head)) ** full))
     N = 16; seg = ["head"] * 4 + ["hips"] * 4 + ["tail0"] * 3 + ["tail1"] * 3 + ["tail2"] * 2
     for i in range(N):
         t0, t1 = i / N, (i + 1) / N; h0, h1 = max(H(t0), d * .05), H(t1); y = lambda t: (belly - .5) * -d * .3 * np.sin(np.pi * t)
         b.cone((seg[i], seg[min(N - 1, i + 1)]), V(0, y(t0), z(t0)), V(0, y(t1), z(t1)), h0, h1, k=d * .10, fur=0, flat=w / d)
     if jaw: b.ball("jaw", V(0, -d * .18, z(.07)), (w * .42, d * .16, L * .09), k=d * .05, fur=0)
     if beak: b.cone("head", V(0, -d * .05, z(.05)), V(0, -d * .12, z(0) - beak), d * .13, d * .06, k=d * .08, fur=0); b.cone("jaw", V(0, -d * .17, z(.06)), V(0, -d * .20, z(0) - beak * .95), d * .10, d * .05, k=d * .02, fur=0); b.ball("head", V(0, d * .20, z(.13)), (w * .42, d * .30, L * .07), k=d * .2, fur=0)
+    if lips: b.ball("head", V(0, -d * .07, z(.012)), (w * .30, max(d * .022, L * .009), L * lips), k=d * .02, skin=1, fur=0)   # a dark line where the mouth closes
     side = V(0, d * .5 * eyeh, z(head * .42)); lo, hi = 0., w * 2
     for _ in range(24):
         m = (lo + hi) / 2
@@ -118,6 +119,8 @@ def fish(L=.20, d=.050, w=.022, head=.32, snout=.35, jaw=0., tail=.05, th=.07, f
         sheet(b, g, [bn(t) for t in ts], thick=w * .01)
     if dorsal: fin(*dorsal, 1)
     if anal: fin(*anal, -1)
+    if pelv:   # the pair of fins under the belly
+        for s in (1, -1): sheet(b, [[V(s * (w * .14 + pelv * u * .28), -H(.42 + x * .07) * .90 - (belly - .5) * d * .3 - pelv * u * .72, z(.42 + x * .07) + pelv * u * (.62 + .25 * (1 - x))) for x in (0, .33, .67, 1)] for u in np.linspace(0, 1, 5)], ["hips"] * 4, thick=w * .01)
     if adipose: fin(.80, .88, adipose, 1)
     g = []
     for u in np.linspace(0, 1, 6):
@@ -310,7 +313,7 @@ SHAPES.update({
     "toucan": lambda: bird(L=.21, r=.054, neck=.060, nr=.036, na=.75, head=.036, beak=.165, b0=.030, b1=.010, hook=.16, half=.33, chord=.15, tail=.16, tw=.040, leg=.085, lr=.007, toe=.032, eyer=.0052, beakflat=.55),
     "aracari": lambda: bird(L=.16, r=.036, neck=.045, nr=.025, na=.75, head=.026, beak=.095, b0=.0175, b1=.0055, hook=.16, half=.24, chord=.11, tail=.150, tw=.026, forkd=-.6, leg=.060, lr=.005, toe=.024, eyer=.0042, beakflat=.60),
     "hoatzin": lambda: bird(L=.22, r=.060, neck=.150, nr=.026, na=1.0, head=.026, beak=.024, b0=.012, b1=.004, half=.38, chord=.21, tail=.29, tw=.080, leg=.110, lr=.008, toe=.045, eyer=.0050, crest=2.2),
-    "curassow": lambda: bird(L=.33, r=.105, neck=.190, nr=.040, na=1.05, head=.036, beak=.030, b0=.016, b1=.004, hook=.4, half=.48, chord=.28, tail=.30, tw=.085, leg=.260, lr=.010, toe=.060, eyer=.0060, casque=.024),
+    "curassow": lambda: bird(L=.36, r=.092, neck=.190, nr=.036, na=1.05, head=.035, beak=.040, b0=.018, b1=.005, hook=.35, half=.48, chord=.28, tail=.33, tw=.095, leg=.250, lr=.0095, toe=.060, eyer=.0060, casque=.030),
     "guan": lambda: bird(L=.27, r=.075, neck=.160, nr=.026, na=1.0, head=.026, beak=.024, b0=.010, b1=.003, half=.40, chord=.22, tail=.32, tw=.075, leg=.190, lr=.008, toe=.050, eyer=.0052),
     "trumpeter": lambda: bird(L=.24, r=.078, neck=.200, nr=.028, na=1.1, head=.028, beak=.030, b0=.010, b1=.003, half=.38, chord=.22, tail=.05, tw=.040, leg=.330, lr=.008, toe=.045, eyer=.0060),
     "tinamou": lambda: bird(L=.24, r=.082, neck=.110, nr=.024, na=1.0, head=.022, beak=.024, b0=.006, b1=.002, half=.34, chord=.18, tail=.045, tw=.040, leg=.160, lr=.007, toe=.032, eyer=.0055),
@@ -324,11 +327,11 @@ SHAPES.update({
     "bat": lambda: small_bat(), "bat_large": lambda: bat(L=.11, r=.022, head=.0165, snout=.017, ear=(.011, .026), leaf=.010, half=.42, chord=.16, eyer=.0022), "bat_nectar": lambda: bat(L=.055, r=.012, head=.0090, snout=.012, ear=(.005, .009), leaf=.004, half=.125, chord=.055, eyer=.0013),
     "snake": lambda: snake(), "viper": lambda: snake(L=1.1, r=.024, head=.029, hw=1.12, neck=.45, tail=.09, eyer=.0030), "boa": lambda: snake(L=2.4, r=.046, head=.040, hw=.95, neck=.60, tail=.10, eyer=.0042, detail=440),
     "treeboa": lambda: snake(L=1.6, r=.021, head=.027, hw=1.05, neck=.45, tail=.14, eyer=.0042, flat=.75), "anaconda": lambda: snake(L=4.6, r=.105, head=.070, hw=.95, neck=.62, tail=.11, eyer=.0066, eyeh=.36, detail=400),
-    "coral": lambda: snake(L=.9, r=.0105, head=.0105, hw=.95, neck=.95, tail=.07, eyer=.0012, detail=480), "swampeel": lambda: snake(L=.9, r=.018, head=.0165, hw=.85, neck=1.0, tail=.22, eyer=.0013),
+    "coral": lambda: snake(L=.9, r=.0125, head=.0135, hw=1.05, neck=.88, tail=.07, eyer=.0011, detail=480), "swampeel": lambda: snake(L=.9, r=.018, head=.0165, hw=.85, neck=1.0, tail=.22, eyer=.0013),
     "tetra": lambda: fish(L=.030, d=.0085, w=.0045, eyer=.0016, dorsal=(.42, .58, .007), anal=(.55, .82, .005), pect=.006, tail=.008, th=.011), "hatchet": lambda: fish(L=.045, d=.030, w=.0070, belly=1.4, eyer=.0026, dorsal=(.62, .76, .006), anal=(.55, .88, .006), pect=.026, tail=.010, th=.016, snout=.2),
     "angelfish": lambda: angel(), "discus": lambda: fish(L=.140, d=.130, w=.025, eyer=.0065, dorsal=(.25, .95, .018), anal=(.40, .95, .018), pect=.026, tail=.026, th=.044, fork=.05, head=.45),
-    "cichlid": lambda: fish(L=.240, d=.115, w=.052, eyer=.0085, dorsal=(.28, .92, .030), anal=(.60, .92, .030), pect=.045, tail=.050, th=.080, fork=-.1, head=.38, ped=.42), "pencil": lambda: fish(L=.045, d=.0065, w=.0045, eyer=.0015, dorsal=(.52, .64, .007), anal=(.74, .84, .005), pect=.006, tail=.008, th=.011),
-    "knife": lambda: fish(L=.220, d=.028, w=.011, eyer=.0016, dorsal=None, anal=(.22, .96, .010), pect=.014, tail=.006, th=.004, ped=.05, head=.22), "curimata": lambda: fish(L=.330, d=.105, w=.055, eyer=.0085, dorsal=(.40, .56, .060), anal=(.76, .86, .030), pect=.050, tail=.070, th=.105, fork=.55, adipose=.012),
+    "cichlid": lambda: fish(L=.240, d=.115, w=.050, eyer=.0085, dorsal=(.26, .93, .034), anal=(.58, .93, .036), pect=.045, tail=.068, th=.086, fork=-.22, head=.38, ped=.38, full=2.1, pelv=.050, lips=.055), "pencil": lambda: fish(L=.045, d=.0065, w=.0045, eyer=.0015, dorsal=(.52, .64, .007), anal=(.74, .84, .005), pect=.006, tail=.008, th=.011),
+    "knife": lambda: fish(L=.220, d=.028, w=.011, eyer=.0016, dorsal=None, anal=(.22, .96, .010), pect=.014, tail=.006, th=.004, ped=.05, head=.22), "curimata": lambda: fish(L=.330, d=.105, w=.055, eyer=.0085, dorsal=(.40, .56, .060), anal=(.76, .86, .030), pect=.050, tail=.088, th=.120, fork=.55, adipose=.012, ped=.27, full=1.5, pelv=.045, lips=.022),
     "piranha": lambda: fish(L=.230, d=.135, w=.045, eyer=.0085, dorsal=(.45, .68, .038), anal=(.62, .92, .026), pect=.036, tail=.046, th=.100, fork=.35, jaw=1, snout=.12, head=.36, adipose=.014), "tambaqui": lambda: fish(L=.620, d=.330, w=.120, eyer=.0160, dorsal=(.48, .68, .080), anal=(.70, .90, .060), pect=.090, tail=.110, th=.220, fork=.4, snout=.15, head=.36, adipose=.030),
     "matrincha": lambda: fish(L=.460, d=.125, w=.062, eyer=.0110, dorsal=(.48, .60, .050), anal=(.66, .90, .032), pect=.060, tail=.090, th=.130, fork=.55, jaw=1, adipose=.014), "catfish": lambda: fish(L=.950, d=.170, w=.190, eyer=.0085, dorsal=(.33, .45, .110), anal=(.70, .82, .060), pect=.150, tail=.150, th=.220, fork=.45, barb=3, snout=.02, head=.26, ped=.26, adipose=.040, eyeh=.75),
     "pleco": lambda: fish(L=.300, d=.055, w=.075, eyer=.0050, dorsal=(.30, .58, .090), anal=(.74, .82, .026), pect=.080, tail=.085, th=.110, fork=.3, snout=.1, head=.30, ped=.22, adipose=.012, eyeh=.8), "candiru": lambda: fish(L=.045, d=.0040, w=.0036, eyer=.0005, dorsal=(.70, .80, .003), anal=(.72, .82, .003), pect=.004, tail=.005, th=.005, fork=0, ped=.6),

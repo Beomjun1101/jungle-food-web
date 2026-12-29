@@ -190,7 +190,7 @@ def write(name, b, detail):
 # ------------------------------------------------------------------------------ four-legged bodies
 def quad(L=.5, sh=.4, hh=.42, cr=.085, br=.08, deep=1.25, neck=.13, np_=.55, nr=.055, skull=.058, wide=1., snout=.06, s0=.036, s1=.022, drop=.25, ear=(.028, .045, .5), ear_out=.55,
          tail=.4, t0=.022, t1=.010, tcurl=.0, tlift=-.5, leg=.030, arm=.027, paw=.024, pawl=.05, hock=.26, sprawl=0., eyer=.0095, eyef=.52, eyeh=.25, fur=1., fpaw=1., bulk=1., hump=0., rump=1.1, claws=.0,
-         digits=4, shell=None, whisk=0, tipdark=1., footdark=.5, nose=.011, trunk=0., tailflat=1., crest=0., tusk=0., neckfur=1., detail=118, jowl=.8, earfold=0., face=0.):
+         digits=4, shell=None, whisk=0, tipdark=1., footdark=.5, nose=.011, trunk=0., tailflat=1., crest=0., tusk=0., neckfur=1., detail=118, jowl=.8, earfold=0., face=0., muzzledark=0., antler=0.):
     b = Body(); u = L
     ch, hp = V(0, sh, -L / 2), V(0, hh, L / 2)
     top = lambda t: ch * (1 - t) + hp * t + V(0, hump * np.sin(np.pi * t), 0)
@@ -209,7 +209,7 @@ def quad(L=.5, sh=.4, hh=.42, cr=.085, br=.08, deep=1.25, neck=.13, np_=.55, nr=
     b.ball("head", hd + f * skull * .35, (skull * .92 * wide, skull * .9, skull * 1.15), k=skull * .5, fur=.45 * fur)
     for s in (1, -1): b.ball("head", hd + f * skull * .75 + V(s * skull * .48 * wide, -skull * .22, 0), skull * .52 * jowl, k=skull * .4, fur=.4 * fur)
     sb = hd + f * skull * .95 - up * skull * .22; st = sb + f * snout
-    b.cone("head", sb, st, s0, s1, k=skull * .45, fur=.2 * fur, flat=1.12)
+    b.cone("head", sb, st, s0, s1, k=skull * .45, fur=.2 * fur, flat=1.12, dark=muzzledark)
     b.cone("jaw", sb - up * s0 * .75 - f * skull * .3, st - up * s1 * .95 - f * s1 * .9, s0 * .62, s1 * .55, k=s1 * .5, fur=.25 * fur, flat=1.1)
     if trunk: b.cone("head", st, st + f * trunk * .6 - V(0, trunk * .8, 0), s1 * .95, s1 * .7, k=s1, fur=.1); st = st + f * trunk * .6 - V(0, trunk * .8, 0)
     if face: b.ball("head", hd + f * skull * .92 - up * skull * .05, (skull * .62 * wide, skull * .66, skull * .50), k=skull * .2, skin=1, fur=0)
@@ -271,6 +271,8 @@ def quad(L=.5, sh=.4, hh=.42, cr=.085, br=.08, deep=1.25, neck=.13, np_=.55, nr=
         for i in range(16): spike(b, ["neck", "chest", "spine", "hips"][i // 4], top(-.15 + i * .075) + V(0, (cr * deep * .80 if i > 2 else nr * 1.1) - crest * .1, 0), V(0, crest, crest * .7), crest * .22, dark=.6)
     if tusk: 
         for s in (1, -1): spike(b, "jaw", sb + f * snout * .55 + V(s * s0 * .8, -s0 * .5, 0), V(s * tusk * .3, -tusk, 0), tusk * .22, dark=0)
+    if antler:   # single spikes without branches, leaning back, as brocket deer wear them
+        for s in (1, -1): spike(b, "head", hd + up * skull * .66 + V(s * skull * .36, 0, 0), up * antler + V(s * skull * .25, 0, antler * .5), .0115, dark=0, n=8)
     if whisk:
         for s in (1, -1):
             for i in range(6): spike(b, "head", st - f * s1 * .5 + V(s * s1 * .95, (i % 3 - 1) * s1 * .3, 0), V(s * whisk, (i % 3 - 1.2) * whisk * .3, whisk * (.1 + .12 * (i // 3))), whisk * .006, dark=0, n=3)
@@ -337,7 +339,7 @@ SHAPES = {
     "tayra": lambda: cat(L=.46, sh=.24, hh=.27, cr=.060, br=.058, neck=.14, nr=.050, skull=.043, snout=.045, s0=.029, s1=.018, ear=(.017, .016, .5), ear_out=1.1, tail=.38, t0=.027, t1=.020, eyer=.0065, claws=.012, digits=5, footdark=.7, nose=.009),
     "dog": lambda: cat(L=.44, sh=.30, hh=.31, cr=.080, br=.074, skull=.047, snout=.085, s0=.033, s1=.020, ear=(.018, .022, .5), tail=.34, t0=.034, t1=.026, leg=.026, arm=.024, paw=.022, eyer=.0072, claws=.010, footdark=.6, nose=.011),
     "raccoon": lambda: cat(L=.38, sh=.27, hh=.31, cr=.080, br=.088, skull=.050, snout=.055, s0=.030, s1=.015, ear=(.018, .024, .5), tail=.30, t0=.032, t1=.024, eyer=.0085, digits=5, claws=.010, footdark=.5, nose=.009, hock=.14, pawl=.055),
-    "coati": lambda: cat(L=.40, sh=.25, hh=.30, cr=.074, br=.078, neck=.10, skull=.042, snout=.110, s0=.027, s1=.012, drop=.05, ear=(.012, .013, .5), tail=.52, t0=.024, t1=.014, tlift=1.1, tcurl=.06, eyer=.0068, digits=5, claws=.020, footdark=.8, nose=.012, hock=.14, pawl=.055),
+    "coati": lambda: cat(L=.40, sh=.25, hh=.30, cr=.074, br=.078, neck=.10, skull=.044, snout=.105, s0=.028, s1=.013, drop=.10, ear=(.015, .017, .5), ear_out=1.0, tail=.56, t0=.027, t1=.015, tlift=1.28, tcurl=.03, muzzledark=.55, eyer=.0068, digits=5, claws=.020, footdark=.8, nose=.012, hock=.14, pawl=.055),
     "otter": lambda: cat(L=.56, sh=.16, hh=.17, cr=.072, br=.074, deep=.98, neck=.13, np_=.35, nr=.066, skull=.050, wide=1.08, snout=.022, s0=.034, s1=.027, ear=(.010, .010, .5), ear_out=1.5, tail=.40, t0=.040, t1=.012, tlift=-.25, tcurl=.04, tailflat=1.5, leg=.026, arm=.024, paw=.030, pawl=.05, eyer=.0065, eyeh=.45, digits=5, footdark=.4, nose=.011, whisk=.06),
     "opossum": lambda: rod(L=.28, sh=.15, hh=.17, cr=.058, br=.064, snout=.080, s0=.030, s1=.011, skull=.040, ear=(.020, .024, .5), ear_out=1.0, tail=.36, t0=.013, t1=.005, tlift=-.3, tcurl=.08, eyer=.0080, digits=5, footdark=.7, nose=.008, whisk=.05),
     "mouse_opossum": lambda: rod(L=.24, sh=.12, hh=.14, cr=.046, br=.050, snout=.050, s0=.026, s1=.009, skull=.040, ear=(.026, .032, .5), ear_out=1.2, tail=.50, t0=.009, t1=.003, tlift=-.2, tcurl=.15, eyer=.0125, digits=5, footdark=.1, nose=.006, whisk=.06),
@@ -359,7 +361,8 @@ SHAPES = {
     "uakari": lambda: monk(cr=.072, br=.064, nr=.050, skull=.046, tail=.13, t0=.022, t1=.018, tcurl=0, fur=1.8, ear=(.016, .022, .5)),
     "howler": lambda: monk(L=.34, sh=.33, hh=.33, cr=.092, br=.076, nr=.064, skull=.056, snout=.028, s0=.034, s1=.025, tail=.54, t0=.020, t1=.014, jowl=1.25, leg=.030, arm=.030, eyer=.0072, fur=1.3),
     "spider_monkey": lambda: monk(L=.32, sh=.42, hh=.40, cr=.072, br=.060, skull=.046, snout=.020, tail=.70, t0=.019, t1=.012, tcurl=.36, leg=.022, arm=.021, pawl=.075, eyer=.0072),
-    "deer": lambda: hoof(), "peccary": lambda: hoof(L=.50, sh=.42, hh=.42, cr=.130, br=.120, deep=1.35, neck=.11, np_=.10, nr=.105, skull=.082, wide=.82, snout=.180, s0=.060, s1=.034, drop=.42, ear=(.026, .042, .5), ear_out=.8, tail=.03, leg=.034, arm=.032, paw=.019, hock=.30, eyer=.0085, nose=.026, tusk=.025, fur=1.6, neckfur=1.5),
+    "kinkajou": lambda: cat(L=.35, sh=.165, hh=.185, cr=.066, br=.070, deep=1.15, neck=.055, np_=.40, nr=.052, skull=.050, wide=1.10, snout=.024, s0=.031, s1=.019, drop=.18, ear=(.020, .026, .5), ear_out=1.3, tail=.54, t0=.024, t1=.015, tlift=-.15, tcurl=.24, tipdark=.25, leg=.029, arm=.027, paw=.023, pawl=.042, hock=.14, eyer=.0140, eyef=.60, eyeh=.18, digits=5, claws=.012, footdark=.25, nose=.013, whisk=.05),
+    "deer": lambda: hoof(L=.60, sh=.60, hh=.67, cr=.125, br=.132, deep=1.28, hump=.025, neck=.22, np_=.72, nr=.068, skull=.066, snout=.125, s0=.044, s1=.025, drop=.50, ear=(.034, .088, .5), leg=.034, arm=.028, bulk=.62, paw=.022, pawl=.026, rump=1.15, tail=.12, t0=.022, tipdark=0, nose=.021, antler=.095), "peccary": lambda: hoof(L=.50, sh=.42, hh=.42, cr=.130, br=.120, deep=1.35, neck=.11, np_=.10, nr=.105, skull=.082, wide=.82, snout=.180, s0=.060, s1=.034, drop=.42, ear=(.026, .042, .5), ear_out=.8, tail=.03, leg=.034, arm=.032, paw=.019, hock=.30, eyer=.0085, nose=.026, tusk=.025, fur=1.6, neckfur=1.5),
     "tapir": lambda: hoof(L=.90, sh=.78, hh=.84, cr=.235, br=.245, deep=1.2, neck=.28, np_=.55, nr=.170, skull=.115, wide=.78, snout=.200, s0=.085, s1=.045, drop=.38, trunk=.095, ear=(.040, .062, .5), ear_out=.6, tail=.07, t0=.022, t1=.015, leg=.078, arm=.070, paw=.050, pawl=.05, hock=.30, eyer=.0130, digits=3, nose=0, fur=.35),
     "lizard": lambda: liz(), "gecko": lambda: liz(tail=.20, t0=.018, t1=.005, skull=.021, snout=.018, s0=.017, s1=.011, eyer=.0060, paw=.0085, pawl=.016, claws=0), "anole": lambda: anole(cr=.0175, br=.0170, leg=.0075, arm=.0066, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1),
     "tegu": lambda: liz(cr=.034, br=.036, neck=.045, nr=.027, skull=.021, snout=.036, s0=.019, s1=.010, tail=.34, t0=.025, t1=.003, sh=.07, hh=.07, leg=.013, arm=.011),
