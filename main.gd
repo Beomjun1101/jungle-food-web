@@ -564,12 +564,18 @@ func _write_status() -> void:
 		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
 		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
 	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
-	t += "\n[color=#8fa088]%s: %s[/color]\n[color=#8fa088]%s[/color]\n\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
+	t += "\n[color=#a9bba0]%s: %s[/color]  [color=#a9bba0]%s[/color]\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
+	var heat := game.player.heat_state()
+	t += "[color=#%s]%s[/color]\n\n" % ["b5c2ad" if heat == "Comfortable" else "e3a94f", {
+		"Comfortable": "Body temperature is comfortable.",
+		"Cold": "Cold. Warm up in sunlight to heal faster.",
+		"Hot": "Hot. Rest in shade to heal faster.",
+	}[heat]]
 	if p.growth < 1.0:
 		t += "[b]Growth %d%%[/b]  [color=#a9d17e]%s[/color]\n" % [int(p.growth * 100.0), Hud.food_line(p)]
 		t += "[color=#b5c2ad]The amount left accounts for diet. Varied, preferred food helps you grow faster.\nWhen you are fully grown, your quests open.[/color]\n\n"
 	if not p.goals().is_empty():
-		t += "[b]Quests[/b]  [color=#e3a94f]%s[/color]\n" % ("Next rank is drawn at random" if p.rank() < 4 else "Legend")
+		t += "[b]Quests[/b]  [color=#e3a94f]%s[/color]\n" % ("Next animal is drawn at random" if p.rank() < 4 else "Legend")
 		for q: Dictionary in p.goals():
 			t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
 	t += "\n"
