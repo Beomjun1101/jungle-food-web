@@ -212,20 +212,38 @@ func _bear(k: Dictionary, crown: Array, rings: Dictionary, twigs: Array, level: 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var was := rng.state
+	var id: String = fruit[4] if fruit.size() > 4 else ""
+	var uv := Vector2(1808.0 / 2048.0, 1888.0 / 2048.0)
+	var length: float = {"theobroma_cacao": 1.96, "theobroma_grandiflorum": 1.61, "spondias_mombin": 1.29, "annona_montana": 1.03, "pouteria_caimito": 1.17}.get(id, 1.0)
 	for i in int(fruit[2]) / (level * 2 + 1):
-		var at: Vector3
+		var at: Vector3; var root: Vector3
 		var size: float = float(fruit[1]) * (1.0 + 0.5 * level)
 		if fruit[3] == "trunk":
 			var j := 1
-			var y := 0.5 + 0.23 * i
+			var y := 0.52 + (0.23 if level == 0 else 0.68) * i
 			while j < rings.y.size() - 2 and rings.y[j + 1] < y: j += 1
 			var turn := (i * 7) % int(rings.n)
-			var a := TAU * turn / float(rings.n)
-			at = Vector3(cos(a), 0, sin(a)) * (float(rings.r[j * int(rings.n) + turn]) + size * 0.8) + Vector3(0, y, 0)
+			var d := _around(TAU * turn / float(rings.n), 0)
+			var t := inverse_lerp(float(rings.y[j]), float(rings.y[j + 1]), y)
+			var radius := lerpf(rings.r[j * rings.n + turn], rings.r[(j + 1) * rings.n + turn], t)
+			root = d * radius * 0.77 + Vector3.UP * y
+			at = d * (radius + size * 0.88) + Vector3.UP * (y - size * length)
 		else:
-			var b: Array = twigs[(i * 5) % twigs.size()]
-			at = _along(b[0], rng.randf_range(0.45, 1.0)) + _around(rng.randf() * TAU, 0) * 0.12 - Vector3(0, size * 1.2 + rng.randf() * 0.12, 0)
-		_berry(st, at, size, (fruit[0] as Color) * rng.randf_range(0.85, 1.15), Vector2(1808.0 / 2048.0, 1888.0 / 2048.0), 1.7 if fruit[3] == "trunk" else 1.1)
+			var bunch := 5 if id == "pourouma_cecropiifolia" else 3 if id == "spondias_mombin" else 1
+			var b: Array = twigs[((i / bunch) * 7 + i / (bunch * 3)) % twigs.size()]
+			root = _along(b[0], 0.53 + 0.407 * fposmod(float(i / bunch) * 0.612, 1.0))
+			var d := _around(TAU * i / bunch + i / bunch, 0) if bunch > 1 else _around(i * 2.4, 0)
+			at = root + d * size * (1.62 if bunch > 1 else 0.57) - Vector3.UP * size * (length + 1.12 + 0.8 * (i % bunch))
+		# A slim stalk joins every fruit to its own branch or patch of bark.
+		var top := at + Vector3.UP * (size * length * 0.91)
+		var side := (top - root).cross(Vector3(0.2, 0.1, 0.87)).normalized()
+		for cross: Vector3 in [side, side.cross((top - root).normalized())]:
+			var w := cross * maxf(0.003, size * 0.086)
+			for v: Vector3 in [root - w, root + w, top + w, root - w, top + w, top - w]:
+				_dot(st, v, side, Color(0.12, 0.082, 0.017), uv)
+		var hue := (fruit[0] as Color) * rng.randf_range(0.85, 1.15)
+		if id == "theobroma_cacao" and i % 3 == 1: hue = Color(0.51, 0.063, 0.018)
+		_berry(st, at, size, hue, uv, length, id)
 	rng.state = was
 	st.index()
 	var add := st.commit_to_arrays()
@@ -445,8 +463,12 @@ func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
 	return a
 
 ## Palms such as acai: thin ringed trunk and long feather leaves.
-func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 0.2, 0.04), fruit := []) -> Dictionary:
+func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 0.2, 0.04), fruit := [], species := "") -> Dictionary:
 	var out := {"levels": [], "rings": {}, "radius": r, "height": H}
+	var acai := species == "euterpe_precatoria"
+	var peach := species == "bactris_gasipaes"
+	var murumuru := species == "astrocaryum_murumuru"
+	var ungurahui := species == "oenocarpus_bataua"
 	var fronds := rng.randi_range(9, 13)
 	var from := rng.state
 	for level in 3:
@@ -457,51 +479,101 @@ func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 
 		var pts := []; var rad := []
 		var R: int = [22, 9, 5][level]
 		for j in R:
-			var y := H * j / (R - 1.0)
+			var y := lerpf(1.51 if stilt and level < 2 else 0.0, H, j / (R - 1.0))
 			pts.append(Vector3(sin(y * 0.3) * 0.12, y - 0.4, cos(y * 0.23) * 0.12))
 			rad.append(r * (1.25 - 0.4 * j / (R - 1.0)) * (1.0 + 0.07 * (j % 2 if level == 0 else 0)))
 		var count := _tube(st, 0, pts, rad, [10, 7, 5][level])
 		for i in (11 if stilt else 0):  # a walking palm stands on a cone of roots
 			var d := _around(i * TAU / 11 + rng.randf_range(-0.2, 0.2), 0)
-			var y := rng.randf_range(0.7, 1.7)
-			if level < 2: count = _tube(st, count, [Vector3(0, y, 0), d * 0.25 + Vector3(0, y * 0.6, 0), d * 0.5 + Vector3(0, -0.45, 0)], [0.04, 0.03, 0.022], 6 if level == 0 else 3)
+			var y := rng.randf_range(1.32, 2.28)
+			var root := Vector3(sin((y + 0.4) * 0.3) * 0.12, y, cos((y + 0.4) * 0.23) * 0.12)
+			if level < 2: count = _tube(st, count, [root, root + d * 0.36 - Vector3.UP * 0.46, d * (0.76 + 0.11 * sin(i)) + Vector3(0, -0.45, 0)], [0.067, 0.048, 0.032], 6 if level == 0 else 3)
 		st.generate_normals()
 		var lf := SurfaceTool.new()
 		lf.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if acai:
+			_stem(lf, pts[-1] - Vector3.UP * 1.37, pts[-1] + Vector3.UP * 0.05, r * 1.44, green * 1.36)
+		if (peach or murumuru) and level < 2:
+			_palm_thorns(lf, pts, r, H, level, murumuru)
 		for f in fronds:
 			var a := TAU * f / fronds + rng.randf_range(-0.25, 0.25)
 			var L := rng.randf_range(1.8, 3.0) * clampf(H / 7.0, 0.45, 1.3)
 			var lift := rng.randf_range(-0.2, 1.4) if fan else rng.randf_range(0.2, 1.15)
 			var next := rng.randi()
-			if fan: _fan(lf, pts[-1], a, L, lift, green)
-			else: frond(lf, pts[-1], a, L, lift, green)
+			# Old fronds droop below younger uprights. Length and colour
+			# vary without consuming any more of the world's random numbers.
+			var age := float(f % 4) / 3
+			var blade := green * lerpf(1.36, 0.79, age)
+			if fan:
+				_fan(lf, pts[-1], a, L * 1.39, lift + 0.64 - age * 0.42, blade)
+			else:
+				if ungurahui: L *= 1.72; lift += 0.38
+				if murumuru: L *= 1.22
+				if peach: lift += 0.25
+				if acai: lift -= 0.16
+				frond(lf, pts[-1], a, L, lift + 0.52 - age * 0.67, blade, true)
 			rng.seed = next
 		for f in (0 if fruit.is_empty() else 3):       # ripe bunches hang under the crown
-			var a := f * 2.1 + 0.5
-			var hang: Vector3 = pts[-1] + Vector3(cos(a), 0, sin(a)) * (r * 1.1 + 0.05)
-			for i in [84, 26, 7][level]:
-				var t := rng.randf()
-				var out_ := _around(rng.randf() * TAU, 0) * (0.03 + 0.12 * sin(pow(t, 0.7) * PI))       # strings of berries, full in the middle
-				_berry(lf, hang + out_ + Vector3(cos(a), 0, sin(a)) * 0.14 * sin(t * 2.0) - Vector3(0, 0.05 + t * 0.62, 0), float(fruit[1]) * [1.0, 1.6, 3.0][level], (fruit[0] as Color) * rng.randf_range(0.8, 1.2), Vector2(0.25, 0.25))
+			var d := _around(f * 2.1 + 0.5, 0)
+			var root: Vector3 = pts[-1] - Vector3.UP * (1.22 if acai else 0.23)
+			var hang := root + d * (r + 0.285) + Vector3.UP * 0.106
+			var stalk := Color(0.236, 0.169, 0.063) if not acai else Color(0.197, 0.068, 0.052)
+			_stem(lf, root, hang, 0.033, stalk)
+			var count_f: int = [84, 26, 7][level]
+			var strands: int = [7, 5, 3][level]
+			var length := 1.22 if ungurahui else 0.9 if fan else 0.61 if acai else 0.537
+			for i in count_f:
+				var strand := i % strands
+				var start := hang + _around(TAU * strand / strands, 0) * 0.046
+				var tip := hang + _around(TAU * strand / strands, 0) * (0.107 if peach else 0.157) - Vector3.UP * length * (0.86 + 0.14 * sin(strand * 2.4))
+				if strand == i:
+					_stem(lf, hang, start, 0.01, stalk)
+					_stem(lf, start, tip, 0.007, stalk)
+				var t := (i / strands + rng.randf_range(0.52, 0.89)) / float(1 + (count_f - 1 - strand) / strands)
+				var radius: float = float(fruit[1]) * [1.0, 1.6, 3.0][level]
+				var at := start.lerp(tip, t) + _around(rng.randf() * TAU, 0) * (radius * 0.47)
+				_berry(lf, at, radius, (fruit[0] as Color) * rng.randf_range(0.8, 1.2), Vector2(0.25, 0.25), 1.41 if ungurahui or murumuru else 1.12, "palm")
 		lf.index()
 		out.levels.append({"trunk": st.commit_to_arrays(), "crown": lf.commit_to_arrays()})
 		out["perches"] = [pts[-1] + Vector3(0, 0.1, 0)]
 	detail = 1.0
 	return out
 
+func _palm_thorns(lf: SurfaceTool, pts: Array, r: float, H: float, level: int, murumuru: bool) -> void:
+	var rings := int(H * (4.0 if murumuru else 2.1))
+	var ink := Color(0.028, 0.015, 0.008)
+	for i in range(1, rings, 1 if level == 0 else 2):
+		var t := (i + 0.13 * sin(i)) / rings
+		var mid := _along(pts, t)
+		var width := r * (1.25 - 0.40 * t)
+		var n := 11 if level == 0 else 6
+		for j in n:
+			var d := _around(i * 2.4 + TAU * j / n, 0)
+			var side := d.cross(Vector3.UP)
+			var base := mid + d * width * 0.89
+			var tip := mid + d * (width + 0.061 + 0.033 * sin(1.64 * i + j)) + Vector3.UP * 0.026
+			for v: Vector3 in [base + side * 0.03, base - side * 0.03, tip, base + Vector3.UP * 0.018, base - Vector3.UP * 0.018, tip]:
+				_dot(lf, v, d, ink)
+
 ## One fruit. Those larger than a berry are round, or long with ribs like a cacao pod.
-func _berry(st: SurfaceTool, at: Vector3, r: float, c: Color, uv: Vector2, long := 1.15) -> void:
+func _berry(st: SurfaceTool, at: Vector3, r: float, c: Color, uv: Vector2, long := 1.15, id := "") -> void:
 	c.a = 1.0
-	var R := 5 if r > 0.019 and detail >= 1.0 else 2
-	var N := 9 if R > 2 else 6
+	var pod := id == "theobroma_cacao"
+	var thorny := id == "annona_montana"
+	var R := 4 if r > 0.019 and detail >= 1.0 else 2
+	var N := 10 if pod or thorny else 8 if R > 2 else 6
 	var p := func(i: int, j: int) -> Vector3:
 		var h := PI * i / R; var a := TAU * j / N
-		var w := sin(h) * (0.62 + 0.08 * (j % 2) if long > 1.5 else 1.0)
+		var w := sin(h)
+		if pod: w *= 0.73 + 0.21 * (j % 2)
+		if thorny: w *= 0.87 + 0.25 * ((i + j) % 2)
+		if id == "pouteria_caimito": w *= 1.0 + 0.24 * cos(h)
+		if id == "theobroma_grandiflorum": w = pow(maxf(w, 0.0), 0.62)
 		return Vector3(cos(a) * w, cos(h) * long, sin(a) * w)
 	for i in R: for j in N:
 		var q := [p.call(i, j), p.call(i, j + 1), p.call(i + 1, j), p.call(i + 1, j + 1)]
 		for k: int in ([0, 3, 1, 0, 2, 3] if i > 0 and i < R - 1 else [0, 2, 3] if i == 0 else [0, 2, 1]):
-			st.set_color(c * (0.9 if j % 2 == 0 else 1.0)); st.set_uv(uv); st.set_normal((q[k] + Vector3(0, 0.15, 0)).normalized()); st.add_vertex(at + q[k] * r)
+			st.set_color(c.darkened(0.1 if j % 2 == 0 else 0.0)); st.set_uv(uv); st.set_normal((q[k] + Vector3(0, 0.15, 0)).normalized()); st.add_vertex(at + q[k] * r)
 
 ## A tree fern: rough dark stem and a wheel of fronds.
 func tree_fern(H: float, green: Color) -> ArrayMesh:
@@ -518,10 +590,15 @@ func tree_fern(H: float, green: Color) -> ArrayMesh:
 		rng.seed = next
 	return _commit(st, false)
 
-func frond(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, green: Color) -> void:
+func frond(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, green: Color, palm_leaf := false) -> void:
 	var out := Vector3(cos(a), 0, sin(a))
 	var side := Vector3(-sin(a), 0, cos(a))
 	var spine := func(t: float) -> Vector3: return base + out * L * (t - 0.12 * t * t) + Vector3.UP * L * (lift * t - (0.55 + lift * 0.55) * t * t)
+	if palm_leaf:
+		var steps := 9 if detail >= 1.0 else 5
+		for j in steps:
+			var f := float(j) / steps
+			_stem(lf, spine.call(f), spine.call(float(j + 1) / steps), L * lerpf(0.008, 0.003, f), green * 1.42)
 	var m0 := maxi(8, int(26 * detail))
 	for i in m0:
 		var shade := rng.randf_range(0.8, 1.2)
@@ -532,7 +609,7 @@ func frond(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, gree
 		var len := L * 0.30 * sin(clampf(t * 1.08, 0.0, 1.0) * PI * 0.86 + 0.32) * rng.randf_range(0.88, 1.08)
 		for s: float in [-1.0, 1.0]:
 			var dir := (side * s * 0.85 + fwd * 0.5 - up * 0.22 + Vector3.DOWN * rng.randf_range(0.0, 0.25)).normalized()
-			var wide := fwd * L * 0.016 * 26.0 / m0
+			var wide := fwd * L * (0.021 if palm_leaf else 0.016) * 26.0 / m0
 			var tip := p + dir * len + Vector3.DOWN * len * 0.22
 			var m := p + dir * len * 0.5 + up * len * 0.05
 			var n := (up + Vector3.UP * 0.4).normalized()
@@ -630,8 +707,109 @@ func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droo
 func _around(a: float, lift: float) -> Vector3:
 	return Vector3(cos(a), lift, sin(a))
 
+## A bract or petal, oriented in the plane of the bloom. Curve along its
+## length, fold across its width, blend from the throat to the margin.
+func _petal(st: SurfaceTool, at: Vector3, span: Vector3, width: Vector3, curve: Vector3, c: Color, edge: Color, striped := false) -> void:
+	var side := width.normalized()
+	var normal := span.cross(side).normalized()
+	var last := []
+	var count := (9 if striped else 5) if detail >= 1.0 else 2
+	for i in count + 1:
+		var t := float(i) / count
+		var mid := at + span * t + curve * t * t
+		var w := sin(PI * (0.067 + t * 0.924))
+		var row := []
+		var n := (span + 2 * t * curve).cross(side).normalized()
+		if n.dot(normal) < 0: n = -n
+		var paint := c.lerp(edge, smoothstep(0.59, 0.91, t))
+		if striped and i % 2: paint = paint.lerp(Color(0.025, 0.007, 0.006), 0.91)
+		for s: float in [-1.0, 0.0, 1.0]:
+			var p := mid + width * (0.5 * s * pow(w, 0.70)) + normal * absf(s) * w * width.length() * 0.144
+			row.append([p, (n - side * 0.26 * s).normalized(), paint * (1.13 if s == 0 else 0.85)])
+		if i:
+			for j in 2:
+				for q: Array in [last[j], last[j + 1], row[j], row[j], last[j + 1], row[j + 1]]: _dot(st, q[0], q[1], q[2])
+		last = row
+
+## Curved tube used for a hanging trumpet, pelican flower, or an orchid's lip.
+func _bloom_cup(st: SurfaceTool, at: Vector3, axis: Vector3, r: float, c: Color, lip: Color, kind: String) -> void:
+	var dir := axis.normalized()
+	var x := dir.cross(Vector3(0.4, 0.73, 0.22)).normalized()
+	var y := dir.cross(x)
+	var n := (27 if kind == "pipe" else 15) if detail >= 1.0 else 8
+	var last := []
+	var profile := [0.078, 0.197, 0.295, 0.524, 1.0]
+	if kind == "bucket": profile = [0.13, 0.81, 1.0, 0.93, 0.72]
+	if kind == "pipe": profile = [0.32, 0.19, 0.24, 0.72, 1.0]
+	for i in profile.size():
+		var t := i / 4.0
+		var ring := []
+		for j in n:
+			var a := TAU * j / n
+			var d := x * cos(a) + y * sin(a)
+			var flare := 0.29 * pow(maxf(cos(a * 5.0), 0), 4) if i == 4 and kind == "trumpet" else 0.0
+			var p := at + axis * t + d * float(profile[i]) * r + (d + dir) * r * flare
+			var col := c.lerp(lip, smoothstep(0.3, 0.9, t))
+			if kind == "pipe":
+				p.y += r * t * (0.49 * d.y - 0.42)
+				if i >= 3 and (j + i * 2) % 3 == 0: col = Color(0.39, 0.164, 0.094)
+			if kind == "bucket" and i == 3 and j % 2: col = Color(0.202, 0.046, 0.012)
+			ring.append([p, (d - dir * t).normalized(), col])
+		if i:
+			for j in n:
+				var k := (j + 1) % n
+				for q: Array in [last[j], ring[j], last[k], last[k], ring[j], ring[k]]: _dot(st, q[0], q[1], q[2])
+		last = ring
+
+func _orchid(st: SurfaceTool, id: String, h: float, green: Color) -> void:
+	var vanilla := id == "vanilla_pompona"
+	var bucket := id == "coryanthes_speciosa"
+	var scale := 0.113 if vanilla else 0.128 if bucket else 0.157
+	var petal := Color("e9d991" if vanilla else "d49941" if bucket else "bf63c8").srgb_to_linear()
+	var throat := Color("f5992b" if vanilla else "873b23" if bucket else "721d75").srgb_to_linear()
+	var cream := Color("ffe6b2").srgb_to_linear()
+	if not vanilla:
+		for i in 8:
+			var base := _around(i * 2.4, 0) * h * 0.091
+			var tip := base + _around(i * 2.4, 1.38) * h * 0.13
+			_stem(st, Vector3.ZERO, tip, 0.018, green * 1.25)
+			leaf(st, tip, _around(i * 2.4, 1.43), h * (0.853 if bucket else 0.52), h * 0.162, 0.374, green)
+	for s in (1 if vanilla else 2):
+		var d := _around(0.97 + 2.46 * s, 0)
+		var tip := d * h * (0.27 if vanilla else 0.51) + Vector3.UP * h * (1.0 if vanilla else 0.72)
+		if bucket:
+			var bend := d * h * 0.386 + Vector3.UP * h * 0.187
+			tip = d * h * 0.604 + Vector3.UP * h * 0.059
+			_stem(st, Vector3.ZERO, bend, 0.007, green)
+			_stem(st, bend, tip, 0.006, green)
+		else:
+			_stem(st, Vector3.ZERO, tip, 0.007, green)
+		if vanilla:
+			for i in 10:
+				var at := tip * (0.12 + 0.084 * i)
+				leaf(st, at, _around(i * 2.7, 0.36), 0.257, 0.085, 0.38, green)
+				if i in [6, 7, 8]:
+					var end := at + _around(i * 2.6, -3.37) * 0.057
+					_stem(st, at, end, 0.009, green * 1.64)
+		for q in (3 if vanilla else 1 if bucket else 2):
+			var out := d.rotated(Vector3.UP, q * 1.39 + (0.91 if bucket else 0))
+			var root := tip * (1.0 - q * (0.074 if vanilla else 0.243))
+			var at := root + out * scale * 0.393
+			_stem(st, root, at, 0.004, green)
+			for i in 5:
+				var a := TAU * i / 5
+				var rad := Vector3.UP.rotated(out, a)
+				var width := scale * (0.49 if i in [1, 4] and not vanilla else 0.261)
+				_petal(st, at, rad * scale * 0.553, out.cross(rad) * width, out * scale * 0.171, petal, petal.lightened(0.183))
+			if bucket:
+				var bottom := at + out * scale * 0.406 + Vector3.DOWN * scale * 0.485
+				_stem(st, at, bottom, 0.013, throat)
+				_bloom_cup(st, bottom, Vector3.UP * scale * 0.39, scale * 0.25, throat, petal, "bucket")
+			else:
+				_bloom_cup(st, at, (out - Vector3.UP * 0.565) * scale * 0.457, scale * 0.204, cream, throat, "lip")
+
 ## Plants with leaves and flowers of their own. style decides the body plan.
-func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
+func herb(style: String, h: float, green: Color, col: Color, species := "") -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var yellow := Color(0.85, 0.55, 0.06)
@@ -646,61 +824,143 @@ func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
 			if style != "banana":
 				for s in 2:
 					var down := style == "heliconia_down"
-					var a0 := s * 2.7 + 0.6
-					var start := _around(a0, 0) * 0.12 + Vector3(0, h * 0.62, 0)
-					_stem(st, _around(a0, 0) * 0.05, start, 0.011, green)
+					var d := _around(0.793 + s * 2.827, 0)
+					var side := d.cross(Vector3.UP).rotated(Vector3.UP, 1.189 + s * 0.693)
+					var stem := d * h * 0.127 + Vector3.UP * h * (0.851 if down else 0.663)
+					var start := stem + d * (0.237 if down else 0.0)
+					var gap := Vector3.UP * (-0.072 if down else 0.077)
+					_stem(st, d * 0.051, stem, 0.018, green)
+					if down:
+						var arch := stem.lerp(start, 0.66) + Vector3.UP * 0.063
+						_stem(st, stem, arch, 0.014, col)
+						_stem(st, arch, start, 0.014, col)
+					_stem(st, start, start + gap * 8, 0.012, col)
 					for i in 9:
-						var p := start + (_around(a0, 0) * 0.12 + Vector3(0, -i * 0.055, 0) if down else Vector3(0, i * 0.055, 0))
-						var sgn := 1.0 if i % 2 == 0 else -1.0
-						leaf(st, p, _around(a0 + 1.57, 0.4) * Vector3(sgn, 1, sgn), 0.13 - i * 0.007, 0.05, 0.05, col, 0.9)
-						leaf(st, p, _around(a0 + 1.57, 0.55) * Vector3(sgn, 1, sgn), 0.07, 0.022, 0.0, yellow, 0.9)
+						var p := start + gap * i
+						var sign_x := 1.0 if i % 2 == 0 else -1.0
+						var L := (0.234 if down else 0.308) * (1 - 0.059 * i)
+						var span := (side * sign_x + Vector3.UP * (-0.42 if down else 0.24)) * L
+						var curve := Vector3.UP * L * (0.245 if down else 0.36)
+						var edge := yellow if down else Color(0.286, 0.47, 0.024)
+						# Two flanks of a cupped bract meet at the central stalk.
+						for f: float in [-1.0, 1.0]:
+							var wide := (Vector3.UP * 0.459 + d * (f * 0.21)) * L
+							_petal(st, p, span + d * f * L * 0.062, wide, curve, col, edge)
+						_stem(st, p + span * 0.71 + curve * 0.51, p + span * 0.832 + curve + Vector3.UP * L * 0.087, 0.009, yellow)
 		"spire":
+			var spiral := species == "costus_scaber"
 			for s in rng.randi_range(3, 5):
 				var a0 := s * 2.4
 				var top := _around(a0, 0) * h * rng.randf_range(0.1, 0.35) + Vector3(0, h * rng.randf_range(0.7, 1.0), 0)
-				_stem(st, _around(a0, 0) * 0.04, top, 0.008, green * 0.8)
-				for i in 12: leaf(st, (top * (0.25 + i * 0.062)), _around(a0 + i * 1.05, 0.35), h * 0.16, h * 0.055, 0.35, green)
-				for i in range(0, 22, 1 if detail >= 1.0 else 3):
-					var f := i / 22.0
-					leaf(st, top + Vector3(0, f * 0.13, 0), _around(i * 2.4, 1.0 + f * 2.0), 0.05 * (1.15 - f), 0.03, 0.0, col, 0.7)
-		"rosette", "nest":
-			var n := 22 if style == "rosette" else 13
-			for i in n:
-				var ring := float(i) / n
-				leaf(st, Vector3(0, 0.02, 0), _around(i * 2.4, lerpf(0.5, 2.2, ring)), h * lerpf(1.0, 0.75, ring), h * (0.10 if style == "rosette" else 0.26), 0.5, green * lerpf(0.85, 1.15, ring), 0.6, 0.86)
-			if style == "rosette":
-				_stem(st, Vector3.ZERO, Vector3(0, h * 0.8, 0), 0.008, col * 0.7)
-				for i in range(0, 26, 1 if detail >= 1.0 else 3):
-					var f := i / 26.0
-					leaf(st, Vector3(0, h * (0.7 + f * 0.55), 0), _around(i * 2.4, 1.6), h * 0.16 * (1.1 - f), h * 0.05, 0.0, col, 0.7)
+				var root := _around(a0, 0) * 0.04
+				_stem(st, root, top, 0.013, green * 0.8)
+				for i in 12:
+					var pos := 0.215 + (i * 0.062 if spiral else (i / 2) * 0.123)
+					var yaw := i * 1.05 if spiral else (i % 2) * PI + (i / 2) * 1.572
+					leaf(st, root.lerp(top, pos), _around(a0 + yaw, 0.48), h * (0.196 if spiral else 0.165), h * (0.061 if spiral else 0.072), 0.39, green)
+				var axis := Vector3.UP * (0.146 if spiral else 0.206)
+				_stem(st, top, top + axis, 0.014, col if spiral else green)
+				for i in range(0, 20, 1 if detail >= 1.0 else 3):
+					var f := i / 20.0
+					var d := _around(i * 2.4, 0)
+					var p := top + axis * f
+					var length := (0.051 if spiral else 0.031) * (1.1 - 0.623 * f)
+					_petal(st, p, d * length + Vector3.UP * 0.027, d.cross(Vector3.UP) * (0.064 if spiral else 0.039), Vector3.UP * 0.024 - d * 0.019, col if spiral else green, col if spiral else green * 1.3)
+					if spiral and i in [13, 16, 19]:
+						_bloom_cup(st, p, (d + Vector3.UP) * 0.059, 0.018, col, yellow, "tube")
+					elif not spiral and i % 2:
+						var reach := (d + Vector3.UP * 0.635) * 0.108
+						_petal(st, p, reach, d.cross(Vector3.UP) * 0.032, Vector3.DOWN * 0.084, col, col.lightened(0.056))
+						_petal(st, p, reach, Vector3.UP * 0.026, Vector3.DOWN * 0.089, col, col)
+		"rosette":
+			var sword := species == "lutheria_splendens"
+			for i in 22:
+				var f := i / 22.0
+				var d := _around(i * 2.4, 0)
+				var length := h * (1.0 - f * 0.375)
+				var axis := (d * (0.93 - 0.69 * f) + Vector3.UP * (0.81 + 0.38 * f)).normalized()
+				_petal(st, Vector3.ZERO, axis * length, d.cross(Vector3.UP) * h * (0.143 if sword else 0.181), Vector3.DOWN * length * (0.64 - 0.45 * f), green * (0.85 + 0.53 * f), green * 1.648, sword)
+			var top := Vector3.UP * h * 1.255
+			var red := Color("c62422").srgb_to_linear()
+			_stem(st, Vector3.ZERO, top, 0.009, red if sword else green)
+			if sword:
+				for i in 14:
+					var d := _around(0.601 + PI * (i % 2), 0)
+					var p := top * (0.611 + 0.027 * i)
+					_petal(st, p, d * 0.041 + Vector3.UP * 0.099, d * 0.052, -d * 0.025, red, Color(0.87, 0.086, 0.004))
+			else:
+				for i in 8:
+					var d := _around(i * 2.4, 0)
+					_petal(st, top * (0.537 + i * 0.04), (d + Vector3.UP * 1.45) * 0.077, d.cross(Vector3.UP) * 0.038, Vector3.DOWN * 0.046, red, Color(0.65, 0.092, 0.123))
+				for i in range(0, 36, 1 if detail >= 1.0 else 3):
+					var d := _around(i * 2.4, 0)
+					var p := top * (0.823 + 0.0051 * i)
+					_petal(st, p, d * 0.031, d.cross(Vector3.UP) * 0.038, Vector3.UP * 0.036, yellow, Color(0.036, 0.011, 0.010) if i < 18 else yellow.lightened(0.092))
+		"nest":
+			for i in 13:
+				var ring := i / 13.0
+				leaf(st, Vector3(0, 0.02, 0), _around(i * 2.4, lerpf(0.5, 2.2, ring)), h * lerpf(1.0, 0.75, ring), h * 0.26, 0.5, green * lerpf(0.85, 1.15, ring), 0.6, 0.86)
 		"orchid":
-			for i in 6: leaf(st, Vector3.ZERO, _around(i * 2.4, 1.1), h * 0.55, h * 0.11, 0.6, green, 0.5)
-			for s in 2:
-				var tip := _around(s * 2.8 + 0.5, 0) * h * 0.55 + Vector3(0, h * 0.75, 0)
-				_stem(st, Vector3.ZERO, tip, 0.004, green)
-				for q in 3:
-					var p := tip * (0.72 + q * 0.16)
-					for i in 5: leaf(st, p, Vector3(cos(i * TAU / 5), sin(i * TAU / 5), 0.35).rotated(Vector3.UP, s * 2.8), h * 0.14, h * 0.085, 0.0, col, 0.1)
-					leaf(st, p, Vector3(0, -0.4, 1).rotated(Vector3.UP, s * 2.8), h * 0.11, h * 0.09, 0.2, col.lerp(yellow, 0.6), 0.7)
+			_orchid(st, species, h, green)
 		_:  # a leafy bush carrying flowers of the given kind
 			for s in rng.randi_range(6, 9):
 				var a0 := s * 2.4 + rng.randf()
 				var top := _around(a0, 0) * h * rng.randf_range(0.15, 0.55) + Vector3(0, h * rng.randf_range(0.5, 1.0), 0)
-				_stem(st, _around(a0, 0) * 0.03, top, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04))
-				for i in 11: leaf(st, top * (0.3 + 0.07 * i), _around(a0 + i * 1.9, 0.3), h * rng.randf_range(0.10, 0.17), h * 0.07, 0.4, green * rng.randf_range(0.8, 1.2))
+				var base := _around(a0, 0) * 0.03
+				var d := _around(a0, 0)
+				var side := d.cross(Vector3.UP)
+				var vine := style in ["pipe", "star", "brush"]
+				var shoulder := top * 0.554 + (side * h * 0.099 if vine else Vector3.ZERO)
+				if style == "candles":
+					_stem(st, base, top, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04))
+				else:
+					_stem(st, base, shoulder, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04))
+					_stem(st, shoulder, top, 0.004 + 0.002 * h, Color(0.12, 0.08, 0.04))
+				for i in 11:
+					var t := 0.30 + 0.07 * i
+					var at := base.lerp(shoulder, t / 0.554) if t <= 0.554 else shoulder.lerp(top, (t - 0.554) / 0.446)
+					var yaw := a0 + i * 1.9
+					if style == "candles": at = top * t
+					elif style == "lips" or style == "brush": yaw = a0 + PI * (i % 2) + 1.57 * (i / 2)
+					leaf(st, at, _around(yaw, 0.3), h * rng.randf_range(0.10, 0.17), h * (0.113 if style == "pipe" else 0.07), 0.4, green * rng.randf_range(0.8, 1.2))
 				match style:
 					"star":
-						for i in 10: leaf(st, top, _around(i * TAU / 10, 0.5), 0.07, 0.022, 0.1, col, 0.1)
-						for i in 8: leaf(st, top, _around(i * TAU / 8, 1.8), 0.025, 0.006, 0.0, Color(0.7, 0.6, 0.75), 0.1)
+						var flower := top + d * 0.107 + Vector3.UP * 0.042
+						_stem(st, top, flower, 0.004, green)
+						var face := (d + Vector3.UP * 0.48).normalized()
+						for i in 10:
+							var ray := side.rotated(face, TAU * i / 10)
+							_petal(st, flower, ray * 0.084, ray.cross(face) * 0.031, face * 0.015, Color(0.43, 0.012, 0.017), col)
+						for i in range(0, 23, 1 if detail >= 1.0 else 3):
+							var ray := side.rotated(face, TAU * i / 23)
+							_stem(st, flower, flower + face * 0.033 + ray * 0.035, 0.0024, Color(0.69, 0.56, 0.57))
+						_stem(st, flower, flower + face * 0.049, 0.006, yellow)
 					"trumpet":
-						for i in 6: leaf(st, top - Vector3(0, 0.03, 0), _around(i * TAU / 6, -2.8), 0.24, 0.10, -0.25, col, 0.6, 0.62)
+						var tip := top + d * 0.178
+						_stem(st, top, tip, 0.008, green)
+						_bloom_cup(st, tip, d * 0.083 + Vector3.DOWN * 0.288, 0.103, Color(0.31, 0.391, 0.098), Color(0.902, 0.738, 0.542), "trumpet")
 					"brush":
-						for i in range(0, 40, 1 if detail >= 1.0 else 4): leaf(st, top + Vector3(i % 9 * 0.012, 0, 0), _around(i * 2.4, 0.4 + 2.1 * fposmod(i * 0.618, 1.0)), 0.055, 0.004, 0.0, col, 0.0)
+						var branch := d * 0.216 + Vector3.UP * 0.101
+						_stem(st, top, top + branch, 0.009, col)
+						for i in range(0, 56, 1 if detail >= 1.0 else 4):
+							var f := i / 56.0
+							var root := top + branch * f
+							var strand := side.rotated(branch.normalized(), i * 2.4)
+							var end := root + strand * (0.074 - f * 0.017) + branch * 0.202
+							_stem(st, root, end, 0.0047, Color(0.63, 0.047, 0.004).lerp(yellow, f * f))
+							_stem(st, end, end + strand * 0.009, 0.0048, yellow)
 					"lips":
-						for q: float in [-1.0, 1.0]: leaf(st, top, _around(a0, 0.25 * q), 0.07, 0.075, 0.15 * q, col, 0.3)
+						var at := top + d * 0.108
+						_stem(st, top, at, 0.004, green)
+						for sign_y: float in [-1.0, 1.0]:
+							var bend := Vector3.UP * sign_y * 0.032
+							for sign_x: float in [-1.0, 1.0]:
+								_petal(st, at, side * sign_x * 0.075 + bend + d * 0.065, Vector3.UP * 0.054, -bend * 0.8, Color(0.34, 0.005, 0.006), col)
+						for j in 3: _stem(st, at, at + d * 0.068 + side * 0.009 * (j - 1), 0.004, Color(0.77, 0.71, 0.593))
 					"pipe":
-						for i in 6: leaf(st, top - Vector3(0, 0.05, 0), _around(i * TAU / 6, -0.3), 0.10, 0.10, 0.3, col, 0.1, 0.7)
-						leaf(st, top, _around(a0, -0.4), 0.06, 0.05, 0.0, yellow * 0.7, 0.9)
+						var neck := top + d * 0.092 + Vector3.DOWN * 0.051
+						_stem(st, top, neck, 0.021, green)
+						_bloom_cup(st, neck, (d + Vector3.DOWN * 0.261) * 0.148, 0.123, Color(0.659, 0.474, 0.15), Color(0.206, 0.013, 0.034), "pipe")
 					"candles":
 						for i in 3: _stem(st, top, top + _around(a0 + i, 1.2) * 0.07, 0.004, col)
 	return _commit(st, false)
@@ -972,6 +1232,85 @@ func dead_leaf() -> ArrayMesh:
 			for i in 6:
 				var c := base * (1.25 if i in [0, 3, 5] else 0.72 + 0.18 * ((k + i) % 3)); c.a = 1.0
 				_dot(st, v[i], Vector3(-s * 0.25, 1.0, 0.0).normalized(), c)
+	return _commit(st, false)
+
+## A cross section of a fallen fruit, in millimetres. The final column
+## selects the seed scar, stem or aril. All rings share the same seam.
+func fallen_fruit(id: String, size: float, variant: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile: Array
+	var skin: Color
+	var scar: Color
+	var squeeze := 1.0
+	var flutes := 0
+	var depth := 0.0
+	match id:
+		"bertholletia_excelsa_(seed)":
+			profile = [[0, 0], [8, 3], [10, 10], [9, 22], [5, 29], [0, 32]]
+			skin = Color("865433"); scar = Color("bc8051")
+			flutes = 3; depth = 0.21; squeeze = 0.84
+		"ficus_(fruit)":
+			profile = [[0, 0], [13, 4], [19, 15], [18, 24], [10, 32], [3, 36, 1], [2, 42, 1], [0, 42, 1]]
+			skin = Color("ad4940"); scar = Color("62803a")
+		"mauritia_flexuosa_(fruit)":
+			profile = [[0, 0], [10, 3], [16, 11], [19, 21], [18, 33], [14, 40], [7, 45], [0, 48, 1]]
+			skin = Color("994227"); scar = Color("724225")
+		"spondias_mombin_(fruit)":
+			profile = [[0, 0], [11, 4], [16, 17], [15, 31], [8, 38], [3, 39, 1], [0, 38, 1]]
+			skin = Color("d79b28"); scar = Color("82601e"); squeeze = 0.85
+		"astrocaryum_aculeatum":
+			profile = [[0, 0], [9, 3], [17, 14], [21, 27], [18, 38], [11, 43, 1], [0, 42, 1]]
+			skin = Color("b57433"); scar = Color("685432")
+		"hevea_brasiliensis_(seed)":
+			profile = [[0, 0], [12, 3], [17, 9], [16, 18], [10, 24], [4, 25, 1], [0, 24, 1]]
+			skin = Color("b78963"); scar = Color("4a2a19"); squeeze = 0.72
+		"chrysophyllum_cainito":
+			profile = [[0, 0], [15, 4], [24, 17], [25, 30], [19, 44], [7, 48], [3, 46, 1], [0, 48, 1]]
+			skin = Color("6e3263"); scar = Color("758433")
+		_: # Lecythis pisonis, the ribbed seed with a fleshy aril
+			profile = [[0, 0], [7, 3], [11, 13], [10, 27], [7, 34], [9, 36, 1], [7, 41, 1], [0, 42, 1]]
+			skin = Color("805133"); scar = Color("f0ddaa")
+			flutes = 5; depth = 0.093
+	var sides := (12 if flutes == 3 else 10) if detail >= 1.0 else 6
+	var last := []
+	for i in profile.size():
+		var row: Array = profile[i]
+		var ring := []
+		for j in sides:
+			var a := j * TAU / sides + variant * 0.52
+			if id == "mauritia_flexuosa_(fruit)": a += PI * (i % 2) / sides
+			var rib := 1.0 + depth * cos(a * flutes)
+			var r: float = row[0] * rib * (1 + 0.037 * sin(2 * a + i * 0.61 + variant))
+			var v := Vector3(r * cos(a), row[1], r * sin(a) * squeeze)
+			if flutes == 3: v.x += 0.008 * v.y * (v.y - 21)
+			var below: Array = profile[maxi(i - 1, 0)]
+			var above: Array = profile[mini(i + 1, profile.size() - 1)]
+			var slope := Vector2(float(above[0] - below[0]), float(above[1] - below[1])).normalized()
+			var normal := Vector3(cos(a) * slope.y, -slope.x, sin(a) * slope.y / squeeze).normalized()
+			if r == 0: normal = Vector3.DOWN if i == 0 else Vector3.UP
+			ring.append([v * size * 0.001, normal])
+		if i > 0:
+			for j in sides:
+				var k := (j + 1) % sides
+				var col := scar if row.size() == 3 else skin
+				if flutes: col = col.darkened(0.16 * (j % 2))
+				var q := [last[j], last[k], ring[j], ring[k]]
+				var tri := [1, 3, 2] if i == 1 else [0, 1, 2] if i == profile.size() - 1 else [0, 1, 2, 1, 3, 2]
+				for b: int in tri:
+					var paint := col
+					var a: Vector3 = q[b][0]
+					if id == "mauritia_flexuosa_(fruit)" and b < 2: paint = paint.darkened(0.32 if b == i % 2 else 0.07)
+					if id == "hevea_brasiliensis_(seed)":
+						var spot := _noise.get_noise_3dv(a * 512.0 + Vector3.ONE * (variant + 2))
+						paint = skin.lerp(scar, smoothstep(-0.21, 0.112, spot))
+					elif id == "spondias_mombin_(fruit)": paint = paint.lerp(Color("c06b14"), smoothstep(0.014, 0.039, a.y))
+					elif id == "ficus_(fruit)" and i < 5: paint = paint.lerp(Color("803a52"), smoothstep(-0.01, 0.021, a.z))
+					# Unwrap around the circumference to avoid streaks on the sides.
+					var u := float(j + b % 2) / sides
+					var uv := Vector2(u * 2.0 / 2.3, a.y * 11.3)
+					_dot(st, a, q[b][1], paint.srgb_to_linear(), uv)
+		last = ring
 	return _commit(st, false)
 
 ## Turned shape: mushrooms, fruit and termite mounds.

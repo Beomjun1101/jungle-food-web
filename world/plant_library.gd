@@ -25,8 +25,8 @@ const PAINTED := preload("res://world/plant_painted.gdshader")
 ## What the fruit trees bear: colour, radius in metres, how many, where
 const FRUIT := {"euterpe_precatoria": [Color(0.030, 0.010, 0.040), 0.010], "mauritia_flexuosa": [Color(0.22, 0.045, 0.015), 0.026], "bactris_gasipaes": [Color(0.50, 0.13, 0.015), 0.022],
 	"oenocarpus_bataua": [Color(0.045, 0.012, 0.045), 0.017], "astrocaryum_murumuru": [Color(0.20, 0.11, 0.035), 0.024],
-	"pourouma_cecropiifolia": [Color(0.12, 0.04, 0.22), 0.028, 60, "twig"], "theobroma_cacao": [Color(0.95, 0.42, 0.06), 0.050, 12, "trunk"], "theobroma_grandiflorum": [Color(0.42, 0.24, 0.11), 0.070, 14, "twig"],
-	"spondias_mombin": [Color(1.2, 0.72, 0.08), 0.026, 70, "twig"], "ficus_insipida": [Color(0.50, 0.40, 0.10), 0.028, 70, "twig"], "pouteria_caimito": [Color(1.2, 0.85, 0.10), 0.042, 34, "twig"], "annona_montana": [Color(0.30, 0.50, 0.12), 0.075, 14, "twig"]}
+	"pourouma_cecropiifolia": [Color(0.12, 0.04, 0.22), 0.028, 60, "twig"], "theobroma_cacao": [Color(0.81, 0.27, 0.018), 0.050, 12, "trunk"], "theobroma_grandiflorum": [Color(0.32, 0.138, 0.054), 0.070, 14, "twig"],
+	"spondias_mombin": [Color(0.89, 0.48, 0.02), 0.026, 70, "twig"], "ficus_insipida": [Color(0.58, 0.21, 0.065), 0.028, 70, "twig"], "pouteria_caimito": [Color(0.89, 0.55, 0.036), 0.042, 34, "twig"], "annona_montana": [Color(0.30, 0.50, 0.12), 0.075, 14, "twig"]}
 const LEAVES := {
 	"ceiba_pentandra": [2, [0, 2], true, 1.5], "cecropia_sciadophylla": [2, [1, 3], true, 1.7], "ochroma_pyramidale": [2, [3], false, 1.6], "pourouma_cecropiifolia": [2, [1, 3], false, 1.6],
 	"swietenia_macrophylla": [1, [0, 2], false, 1.4], "copaifera_langsdorffii": [1, [1, 3], false, 1.2], "dipteryx_odorata": [1, [2], false, 1.4], "carapa_guianensis": [1, [2, 0], false, 1.6],
@@ -81,10 +81,8 @@ func _first() -> void:
 	surfaces["fronds"] = _stuff("crown_painted")
 
 func _fruit_species(k: Dictionary) -> void:
-	var c := Color.from_hsv(k.hue, 0.78, 0.42).srgb_to_linear()
-	var s: float = k.size
 	var v := []
-	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.lathe([Vector2(0.0, 0.0), Vector2(0.018, 0.006) * s, Vector2(0.025, 0.022) * s, Vector2(0.019, 0.040) * s, Vector2(0.0, 0.048) * s], 12 if _f.detail >= 1.0 else 6, 0.25, c), 0.05))
+	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.fallen_fruit(k.id, k.size, i), 0.05))
 	_look(k.id, v, Vector2(0.75, 1.3), Vector3(1.0, 0.8, 0.2), 0.95, {"tilt": 1.0, "sink": 0.012})
 
 func _look(id: String, variants: Array, sc: Vector2, likes: Vector3, patchy: float, more := {}) -> Dictionary:
@@ -219,22 +217,33 @@ func _tree_species(k: Dictionary) -> void:
 	if not surfaces.has(kind): surfaces[kind] = _stuff("trunk", {"bark": load(TEX % (bark[0] + "_diff")), "bark_n": load(TEX % (bark[0] + "_nor")), "moss": load(TEX % "moss_wood_diff")})
 	var grown := []; var young := []
 	if k.has("palm"):
-		for i in 2: grown.append(_f.palm(h * _f.rng.randf_range(0.9, 1.05), r, k.has("fan"), k.has("stilt"), green(k.hue, 0.40, 0.66), FRUIT.get(k.id, [])))
+		for i in 2: grown.append(_f.palm(h * _f.rng.randf_range(0.9, 1.05), r, k.has("fan"), k.has("stilt"), green(k.hue, 0.40, 0.66), FRUIT.get(k.id, []), k.id))
 	else:
 		var way: Array = LEAVES.get(k.id, [0, [0, 1, 3], false, 1.35])
 		var tone := _tone(k.hue) * _f.rng.randf_range(0.86, 1.14)
 		var flower: String = k.get("flower", "")
 		var how := {"r": r, "H": h, "butt": k.get("butt", 0.0) * 0.9 if k.get("butt", 0.0) > 0.2 else 0.0, "leaf": way[0], "cols": way[1], "flat": way[2], "twig": way[3], "tint": tone,
 			"bloom": {"pink": 0.8, "red": 0.16}.get(flower, 0.0), "bloom_tint": Color(1.0, 0.45, 0.85) if flower == "pink" else Color(1.1, 0.16, 0.10)}
-		if FRUIT.has(k.id): how["fruit"] = FRUIT[k.id]
 		if TreeFactory.CANOPY.has(k.id):
 			how["species"] = k.id
 			how["bark_tint"] = bark[1] * 0.5
+		if FRUIT.has(k.id):
+			how["fruit"] = FRUIT[k.id] + [k.id]
+			how["spray"] = {
+				"pourouma_cecropiifolia": Vector3(1.36, 0.18, 1.31),
+				"theobroma_cacao": Vector3(1.38, 0.24, 1.18),
+				"theobroma_grandiflorum": Vector3(1.38, 0.22, 1.34),
+				"spondias_mombin": Vector3(1.38, 0.16, 1.19),
+				"ficus_insipida": Vector3(1.72, 0.29, 1.42),
+				"pouteria_caimito": Vector3(1.46, 0.21, 1.23),
+				"annona_montana": Vector3(1.54, 0.22, 1.30),
+			}[k.id]
 		for i in 2:
 			how["spread"] = clampf(h * _f.rng.randf_range(0.17, 0.27), 1.6, 8.5)
 			how["clear"] = _f.rng.randf_range(0.48, 0.66)
 			grown.append(_f.tree(how))
 		how.erase("fruit")
+		if FRUIT.has(k.id): how.erase("spray")
 		how.merge({"r": _f.rng.randf_range(0.03, 0.08), "H": _f.rng.randf_range(4, 10), "butt": 0.0, "spread": _f.rng.randf_range(0.9, 1.7), "clear": 0.3, "bloom": 0.0, "twig": 0.62}, true)
 		young.append(_f.tree(how))
 	var l := _look(k.id, [], Vector2(0.72, 1.25), Vector3.ONE, 0.0)
@@ -313,7 +322,7 @@ func _flower_species(k: Dictionary) -> void:
 		"cattleya_violacea": "orchid", "vanilla_pompona": "orchid", "coryanthes_speciosa": "orchid", "aechmea_bromeliifolia": "rosette", "lutheria_splendens": "rosette", "costus_scaber": "spire",
 		"brugmansia_suaveolens": "trumpet", "combretum_rotundifolium": "brush", "pachystachys_coccinea": "spire"}.get(k.id, "star")
 	var v := []
-	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.herb(style, k.h, green(0.29, 0.38), Color.from_hsv(k.hue, 0.90, 0.68).srgb_to_linear()), k.h))
+	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.herb(style, k.h, green(0.29, 0.43), Color.from_hsv(k.hue, 0.90, 0.75).srgb_to_linear(), k.id), k.h))
 	_look(k.id, v, Vector2(0.7, 1.25), Vector3(0.7, 1.0, 1.0), 0.5, {"on_trees": style in ["orchid", "rosette"]})
 
 func _water_species(k: Dictionary) -> void:
