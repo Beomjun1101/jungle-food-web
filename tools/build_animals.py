@@ -88,8 +88,11 @@ def paint(b, v, nm):
             b0, b1 = q["bone"]; d = q["b"] - q["a"]; t = np.clip(((v - q["a"]) @ d) / (d @ d), 0, 1); t = t * t * (3 - 2 * t)
             W[:, b.idx(b0)] += soft[:, i] * (1 - t); W[:, b.idx(b1)] += soft[:, i] * t
         else: W[:, b.idx(q["bone"])] += soft[:, i]
+    if hasattr(b, "tint"):     # sharp edges between feathers and bare skin
+        soft = np.exp(-np.clip(D - D.min(1, keepdims=True), 0, None) / (size * b.tint)); soft /= soft.sum(1, keepdims=True)
     get = lambda key: (soft * np.array([q[key] for q in pr])).sum(1)
     belly = np.clip(.5 - nm[:, 1] * .75, 0, 1)
+    if hasattr(b, "low"): belly = b.low(v, belly)     # flat fish: by height, not by which way the skin faces
     col = np.stack([belly, get("dark"), get("skin") * .25, get("fur")], 1)
     return W, np.clip(col, 0, 1)
 
@@ -316,19 +319,20 @@ def anole(**k):
     g = [[V(0, y0 - .001 * x * 5 - .030 * u * np.sin(np.pi * x) ** .7, z0 + (z1 - z0) * x + .006 * u) for x in np.linspace(0, 1, 13)] for u in np.linspace(0, 1, 5)]
     sheet(b, g, ["head"] * 5 + ["neck"] * 8, thick=.0004); return b, detail
 
-def frog(L=.052, cr=.019, br=.017, skull=.0185, wide=1.15, eyer=.0052, leg=.0072, arm=.0048, pad=.0026, long=1., low=0., web=0., detail=92):
+def frog(L=.052, cr=.019, br=.017, skull=.0185, wide=1.15, eyer=.0052, leg=.0072, arm=.0048, pad=.0026, long=1., low=0., web=0., toes=4, eyex=.78, eyey=.58, snout=0., detail=92):
     b = Body(); hp, ch, hd = V(0, .015 - low * .004, L * .42), V(0, .029 - low * .008, -L * .22), V(0, .036 - low * .010, -L * .52)
     b.bone("hips", None, hp); b.bone("spine", "hips", hp * .6 + ch * .4); b.bone("chest", "spine", ch); b.bone("neck", "chest", hd * .6 + ch * .4); b.bone("head", "neck", hd); b.bone("jaw", "head", hd + V(0, -.006, -.004))
     b.cone(("hips", "chest"), hp, ch, br * .72, cr * .95, k=.012, fur=0); b.ball("spine", hp * .45 + ch * .55 + V(0, -.004, 0), (cr * 1.02, cr * .80, L * .42), k=.012, fur=0)
     b.ball("head", hd + V(0, .001, -.003), (skull * wide, skull * .70, skull * 1.05), k=.010, fur=0); b.ball("jaw", hd + V(0, -.0065, -.004), (skull * wide * .92, skull * .42, skull * .98), k=.004, fur=0)
-    for s in (1, -1): b.ball("head", hd + V(s * skull * .66 * wide, skull * .52, -skull * .22), eyer * 1.22, k=.004, dark=.1, fur=0)
-    eye(b, hd + V(skull * .78 * wide, skull * .58, -skull * .34), eyer * 1.02)
+    for s in (1, -1): b.ball("head", hd + V(s * skull * (eyex - .12) * wide, skull * (eyey - .06), -skull * .22), eyer * 1.22, k=.004, dark=.1, fur=0)
+    if snout: b.cone("head", hd, hd + V(0, -.0008, -snout), skull * .66, skull * .42, k=.006, fur=0, flat=wide * 1.1)
+    eye(b, hd + V(skull * eyex * wide, skull * eyey, -skull * .34), eyer * 1.02)
     for s, sd in ((1, "r"), (-1, "l")):
         A = hp + V(.009 * s, .002, .002); B = hp + V(.026 * s, .010, -.030 * long); C = hp + V(.021 * s, -.004, .010); D = V(.027 * s, .0035, hp[2] - .012); E = V(.036 * s, .0015, hp[2] - .034 * long); n = "h" + sd
         for i, (q, pa) in enumerate(zip((A, B, C, D), ("hips", n + "1", n + "2", n + "3"))): b.bone(n + str(i + 1), pa, q)
         b.cone(n + "1", A, B, leg * 1.25, leg * .82, k=.005, fur=0); b.cone(n + "2", B, C, leg * .80, leg * .55, k=.002, fur=0); b.cone(n + "3", C, D, leg * .5, leg * .42, k=.002, fur=0)
-        for i in range(4):
-            T = E + V((i - 1) * .0065 * s, 0, abs(i - 1.7) * .005); b.cone(n + "4", D, T, leg * .33, leg * .15, k=.0014, fur=0, dark=.12); b.ball(n + "4", T, (pad, pad * .6, pad), k=.001, fur=0)
+        for i in range(toes):
+            T = E + V((i - 1) * .0065 * s * 3 / (toes - 1), 0, abs(i - 1.7) * .005); b.cone(n + "4", D, T, leg * .33, leg * .15, k=.0014, fur=0, dark=.12); b.ball(n + "4", T, (pad, pad * .6, pad), k=.001, fur=0)
         A = ch + V(.013 * s, -.006, .002); B = ch + V(.024 * s, -.013, .008); C = V(.021 * s, .006, ch[2] - .004); D = V(.021 * s, .003, ch[2] - .007); n = "f" + sd
         for i, (q, pa) in enumerate(zip((A, B, C, D), ("chest", n + "1", n + "2", n + "3"))): b.bone(n + str(i + 1), pa, q)
         b.cone(n + "1", A, B, arm * 1.15, arm * .85, k=.005, fur=0); b.cone(n + "2", B, C, arm * .85, arm * .62, k=.002, fur=0); b.cone(n + "3", C, D, arm * .62, arm * .6, k=.002, fur=0)
@@ -356,7 +360,7 @@ SHAPES = {
     "capybara": lambda: rod(L=.62, sh=.40, hh=.45, cr=.170, br=.180, deep=1.15, neck=.12, np_=.45, nr=.120, skull=.088, wide=.92, snout=.130, s0=.075, s1=.062, drop=.22, ear=(.022, .026, .5), leg=.050, arm=.042, paw=.034, pawl=.07, hock=.2, eyer=.0120, eyeh=.55, digits=3, nose=.020, whisk=.05),
     "armadillo": lambda: armoured(L=.32, sh=.132, hh=.155, cr=.064, br=.074, skull=.032, snout=.092, s0=.023, s1=.0095, drop=.42, neck=.055, nr=.032, ear=(.015, .050, .5), ear_out=.28, tail=.44, t0=.026, t1=.003, tlift=-.62, tcurl=.13, tipdark=.35, fpaw=.8, leg=.022, arm=.019, claws=.014, eyer=.0048, eyef=.30),
     "armadillo_broad": lambda: armoured(front=(.146, -.080, .092), rear=(.154, .165, .104), wide=1.20, rim=.092, dig=.075, L=.32, sh=.130, hh=.140, cr=.072, br=.080, skull=.038, snout=.066, s0=.029, s1=.0165, drop=.40, neck=.05, nr=.040, ear=(.016, .021, .5), ear_out=1.0, tail=.33, t0=.026, t1=.004, tlift=-.55, tcurl=.13, tipdark=.35, fpaw=.9, leg=.027, arm=.027, paw=.017, claws=.014, eyer=.0046, eyef=.30),
-    "giant_anteater": lambda: rod(L=.52, sh=.40, hh=.38, cr=.105, br=.110, deep=1.25, neck=.18, np_=.05, nr=.070, skull=.050, wide=.8, snout=.330, s0=.040, s1=.013, drop=.22, ear=(.014, .018, .5), tail=.62, t0=.075, t1=.050, tlift=-.35, tcurl=.02, tailflat=.45, leg=.045, arm=.052, paw=.030, claws=.045, eyer=.0060, digits=3, footdark=.2, whisk=0),
+    "giant_anteater": lambda: anteater(),
     "tamandua": lambda: rod(L=.40, sh=.25, hh=.26, cr=.078, br=.080, neck=.12, np_=.25, nr=.052, skull=.040, wide=.85, snout=.140, s0=.030, s1=.010, drop=.30, ear=(.018, .030, .5), ear_out=.9, tail=.44, t0=.028, t1=.007, tlift=-.35, tcurl=.10, leg=.030, arm=.034, paw=.022, claws=.030, eyer=.0052, digits=3, footdark=.1, whisk=0),
     "sloth": lambda: monk(L=.34, sh=.30, hh=.26, cr=.088, br=.084, neck=.10, nr=.052, skull=.048, snout=.016, s0=.026, s1=.017, ear=(0, 0, 0), tail=.05, t0=.018, t1=.012, tcurl=0, leg=.034, arm=.032, paw=.018, pawl=.04, claws=.060, digits=3, eyer=.0058, footdark=.1, fur=1.5),
     "monkey_small": lambda: monk(L=.20, sh=.17, hh=.20, cr=.046, br=.040, skull=.038, tail=.42, t0=.011, t1=.010, eyer=.0072),
@@ -369,13 +373,13 @@ SHAPES = {
     "kinkajou": lambda: cat(L=.35, sh=.165, hh=.185, cr=.066, br=.070, deep=1.15, neck=.055, np_=.40, nr=.052, skull=.050, wide=1.10, snout=.024, s0=.031, s1=.019, drop=.18, ear=(.020, .026, .5), ear_out=1.3, tail=.54, t0=.024, t1=.015, tlift=-.15, tcurl=.24, tipdark=.25, leg=.029, arm=.027, paw=.023, pawl=.042, hock=.14, eyer=.0140, eyef=.60, eyeh=.18, digits=5, claws=.012, footdark=.25, nose=.013, whisk=.05),
     "deer": lambda: hoof(L=.60, sh=.60, hh=.67, cr=.125, br=.132, deep=1.28, hump=.025, neck=.22, np_=.72, nr=.068, skull=.066, snout=.125, s0=.044, s1=.025, drop=.50, ear=(.034, .088, .5), leg=.034, arm=.028, bulk=.62, paw=.022, pawl=.026, rump=1.15, tail=.12, t0=.022, tipdark=0, nose=.021, antler=.095), "peccary": lambda: hoof(L=.50, sh=.42, hh=.42, cr=.130, br=.120, deep=1.35, neck=.11, np_=.10, nr=.105, skull=.082, wide=.82, snout=.180, s0=.060, s1=.034, drop=.42, ear=(.026, .042, .5), ear_out=.8, tail=.03, leg=.034, arm=.032, paw=.019, hock=.30, eyer=.0085, nose=.026, tusk=.025, fur=1.6, neckfur=1.5),
     "tapir": lambda: hoof(L=.90, sh=.78, hh=.84, cr=.235, br=.245, deep=1.2, neck=.28, np_=.55, nr=.170, skull=.115, wide=.78, snout=.200, s0=.085, s1=.045, drop=.38, trunk=.095, ear=(.040, .062, .5), ear_out=.6, tail=.07, t0=.022, t1=.015, leg=.078, arm=.070, paw=.050, pawl=.05, hock=.30, eyer=.0130, digits=3, nose=0, fur=.35),
-    "lizard": lambda: liz(), "gecko": lambda: liz(tail=.20, t0=.018, t1=.005, skull=.021, snout=.018, s0=.017, s1=.011, eyer=.0060, paw=.0085, pawl=.016, claws=0), "anole": lambda: anole(cr=.0175, br=.0170, leg=.0075, arm=.0066, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1),
+    "lizard": lambda: liz(), "gecko": lambda: gecko(), "anole": lambda: anole(cr=.0175, br=.0170, leg=.0075, arm=.0066, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1), "gecko_broad": lambda: gecko(True),
     "tegu": lambda: liz(cr=.034, br=.036, neck=.045, nr=.027, skull=.021, snout=.036, s0=.019, s1=.010, tail=.34, t0=.025, t1=.003, sh=.07, hh=.07, leg=.013, arm=.011),
     "iguana": lambda: liz(cr=.034, br=.034, deep=1.25, sh=.08, hh=.08, neck=.04, np_=.45, nr=.022, skull=.023, snout=.022, s0=.018, s1=.012, tail=.46, t0=.018, t1=.002, crest=.022, jowl=1.2),
     "caiman": lambda: caiman(),
     "tortoise": lambda: liz(L=.24, sh=.10, hh=.10, cr=.055, br=.055, neck=.085, np_=.25, nr=.022, skull=.026, snout=.012, s0=.018, s1=.011, tail=.03, t0=.010, t1=.004, leg=.026, arm=.024, paw=.020, pawl=.016, sprawl=.35, digits=4, claws=.008, eyer=.0050, shell=("flat", .125, .105, .180, .030)),
     "turtle": lambda: liz(L=.24, sh=.055, hh=.055, cr=.045, br=.045, neck=.070, np_=.20, nr=.020, skull=.024, snout=.018, s0=.016, s1=.008, tail=.03, t0=.008, t1=.003, leg=.018, arm=.018, paw=.016, pawl=.030, sprawl=1.3, digits=4, claws=.007, eyer=.0048, shell=("flat", .135, .058, .185, .022)),
-    "frog": lambda: frog(), "treefrog": lambda: frog(cr=.0150, br=.0125, skull=.0185, wide=1.18, eyer=.0066, leg=.0056, arm=.0040, pad=.0042, long=1.15),
+    "frog": lambda: frog(cr=.0140, br=.0135, skull=.0135, wide=1.08, eyer=.0040, leg=.0058, arm=.0038, pad=.0020, toes=5, eyex=.72, eyey=.50, snout=.0130), "treefrog": lambda: frog(cr=.0150, br=.0125, skull=.0185, wide=1.18, eyer=.0066, leg=.0056, arm=.0040, pad=.0042, long=1.15),
     "toad": lambda: frog(cr=.0250, br=.0235, skull=.0205, wide=1.35, eyer=.0050, leg=.0088, arm=.0068, pad=.0022, long=.8, low=1.),
 }
 exec(open(os.path.join(ROOT, "tools/animal_plans.py")).read()) if os.path.exists(os.path.join(ROOT, "tools/animal_plans.py")) else None
