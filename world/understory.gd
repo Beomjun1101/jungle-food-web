@@ -23,6 +23,34 @@ func _dir(angle: float, rise := 0.0) -> Vector3:
 func _stem(a: Vector3, b: Vector3, r: float, c: Color) -> void:
 	f._stem(st, a, b, r, c)
 
+# The wind shader bends by height squared. Long stems with only end vertices
+# leave their side branches floating on the inside of the bend. Share rings
+# across short sections so the stalk follows the same curve as its leaves.
+func _shoot(a: Vector3, b: Vector3, r: float, c: Color, sections := 4) -> void:
+	if not close:
+		_stem(a, b, r, c)
+		return
+	var axis := (b - a).normalized()
+	var x := axis.cross(Vector3(0.3, 0.1, 0.9)).normalized()
+	var y := axis.cross(x)
+	var ring := [x, y, -x, -y]
+	for i in sections:
+		var t := float(i) / sections
+		var u := float(i + 1) / sections
+		var p := a.lerp(b, t)
+		var q := a.lerp(b, u)
+		var w := r * (1.0 - 0.3 * t)
+		var v := r * (1.0 - 0.3 * u)
+		for j in 4:
+			var d: Vector3 = ring[j]
+			var e: Vector3 = ring[(j + 1) % 4]
+			f._dot(st, p + d * w, d, c)
+			f._dot(st, q + d * v, d, c)
+			f._dot(st, q + e * v, e, c)
+			f._dot(st, p + d * w, d, c)
+			f._dot(st, q + e * v, e, c)
+			f._dot(st, p + e * w, e, c)
+
 # A slender ear, a bud or a fruit. The two ends close at the stalk and the tip.
 func _bud(root: Vector3, axis: Vector3, r: float, colour: Color) -> void:
 	var d := axis.normalized()
@@ -56,7 +84,9 @@ func _blade(root: Vector3, axis: Vector3, width: float, bend: float, colour: Col
 		var side := across.rotated(tangent, 0.64 * t * sin(phase + root.y * 47.5))
 		var up := side.cross(tangent)
 		var w := width * 0.5 * (1.16 if not close else 1.0)
-		w *= pow(maxf(0.0, sin(PI * (0.126 + 0.874 * t))), 0.40 if blunt else 0.72)
+		# Narrow at the petiole, even on the broad paddle leaves.
+		w *= pow(maxf(0.0, sin(PI * t)), 0.50 if blunt else 0.72)
+		if i == 0: w = width * 0.055
 		var row := []
 		for j in (3 if close else 2):
 			var u := float(j - 1) if close else j * 2.0 - 1.0
@@ -114,7 +144,10 @@ func _runners(id: String, h: float, shoots: Array) -> void:
 		var q: Dictionary = shoots[i]
 		var axis := _dir(q.a) * h * (0.62 if water else 0.544) * float(q.lean)
 		axis.y = h * (0.44 if water else 0.26 if carpet else 0.40) * q.length
-		_blade(nodes[i % 5], axis, (0.089 if water else 0.126 if carpet else 0.055) * h * q.w, (0.764 if carpet or water else 0.96) * h, q.c, 4, carpet)
+		# These runners sit right at eye level. Extra rows let the blade bend
+		# around a passing animal without folding into sharp triangles.
+		var steps := 9 if water else 7 if carpet else 6
+		_blade(nodes[i % 5], axis, (0.089 if water else 0.126 if carpet else 0.055) * h * q.w, (0.764 if carpet or water else 0.96) * h, q.c, steps, carpet)
 	var stem: Vector3 = nodes[2]
 	var tip := stem + _dir(phase - 0.73, 0) * h * 0.15 + Vector3.UP * h * (0.647 if water else 0.52 if carpet else 0.594)
 	_stem(stem, tip, h * 0.012, leaf_colour * 1.3)
@@ -129,13 +162,13 @@ func _bamboo_grass(id: String, h: float, shoots: Array) -> void:
 		var a := phase + s * 2.43
 		var top := _dir(a, 0.0) * h * (0.26 if shade else 0.16)
 		top.y = h * (0.509 if shade else 0.861) * (1.0 - 0.22 * s)
-		_stem(Vector3.ZERO, top, h * 0.013, leaf_colour * 0.79)
+		_shoot(Vector3.ZERO, top, h * 0.013, leaf_colour * 0.79)
 		for j in 6:
 			var q: Dictionary = shoots[s * 6 + j]
 			var p := top * (0.29 + j * 0.14)
 			var length: float = h * q.length * (0.482 if shade else 0.321)
 			var dir := _dir(a + j * PI + 0.32 * q.b, 0.26 + 0.24 * q.b)
-			_blade(p, dir * length, length * 0.268 * q.w, length * 1.0, q.c, 3, true)
+			_blade(p, dir * length, length * 0.268 * q.w, length, q.c, 5, true)
 	var start := _dir(phase + 1.2) * h * 0.086 if shade else _dir(phase, 0) * h * 0.16 + Vector3.UP * h * 0.861
 	if shade:
 		_stem(Vector3.ZERO, start + Vector3.UP * h * 0.065, 0.013 * h, leaf_colour)
@@ -148,7 +181,7 @@ func _bamboo_grass(id: String, h: float, shoots: Array) -> void:
 func _thorn_bamboo(h: float, shoots: Array) -> void:
 	var top := _dir(phase) * h * 0.153 + Vector3.UP * h
 	var cane := leaf_colour.lerp(Color(0.28, 0.18, 0.075), 0.42)
-	_stem(Vector3.ZERO, top, h * 0.014, cane)
+	_shoot(Vector3.ZERO, top, h * 0.014, cane)
 	for i in 6:
 		var at := top * (0.18 + i * 0.151)
 		var d := _dir(phase + i * 2.74)
@@ -165,7 +198,7 @@ func _thorn_bamboo(h: float, shoots: Array) -> void:
 func _reeds(id: String, h: float, shoots: Array) -> void:
 	var giant := id == "gynerium_sagittatum"
 	var tip := Vector3.UP * h * (0.997 if giant else 0.994) + _dir(phase) * h * 0.065
-	_stem(Vector3.ZERO, tip, h * (0.013 if giant else 0.007), leaf_colour * 1.23)
+	_shoot(Vector3.ZERO, tip, h * (0.013 if giant else 0.007), leaf_colour * 1.23)
 	for i in (11 if close else 8):
 		var q: Dictionary = shoots[i]
 		var p := tip * (0.23 + i * 0.039 if giant else 0.022 + 0.05 * i)
@@ -214,7 +247,7 @@ func _panic(h: float, shoots: Array) -> void:
 	var bend := _dir(phase) * 0.131 * h + Vector3.UP * h * 0.72
 	var crown := bend + _dir(phase + 0.26, 1.13) * 0.23 * h
 	var tip := crown + _dir(phase + 0.44, -0.52) * 0.195 * h
-	_stem(Vector3.ZERO, bend, h * 0.009, brown)
+	_shoot(Vector3.ZERO, bend, h * 0.009, brown)
 	_stem(bend, crown, h * 0.007, brown)
 	_stem(crown, tip, h * 0.006, brown)
 	for i in 11:
@@ -251,14 +284,19 @@ func _lamina(base: Vector3, axis: Vector3, width: float, arch: float, colour: Co
 			if arrow: w *= 0.66 * (1.0 - t) + 0.44 * exp(-pow((t - 0.17) / 0.18, 2.0)) + 0.104 * sin(PI * t)
 			elif nest: w *= pow(sin(PI * (0.09 + t * 0.91)), 0.69) * (0.48 + 0.93 * t)
 			else: w *= pow(maxf(0, sin(PI * (0.13 + 0.87 * t))), 0.68 if cane else 0.57)
+			# Round off the shoulders instead of cutting straight across the blade.
+			w *= 0.10 + 0.90 * sqrt(clampf(t / (0.13 if cane else 0.09), 0.0, 1.0))
 			if veins and close: w *= 0.95 + 0.05 * (i % 2)
 			var cuts := [0.0, 1.0]
 			if pierced:
 				var opening := 0.0
-				if i > 2 and i < rows - 3:
-					var q := (i - 2) % 5
-					if q > 0: opening = 0.229 * sqrt(1.0 - pow((q - 2.5) / 2.11, 2.0))
-				var centre := 0.469 + 0.056 * sin(0.83 * i + s)
+				# Stagger the windows. Keep a strip of solid leaf between each
+				# pair, rather than letting adjacent holes meet at one point.
+				var start := 2 if s > 0 else 3
+				var q := (i - start) % 6
+				if i > start and i < start + 18 and q >= 1 and q <= 4:
+					opening = (0.225 - 0.081 * t) * sqrt(1.0 - pow((q - 2.5) / 2.1, 2.0))
+				var centre := 0.51 + 0.04 * sin(0.87 * i + s) - 0.036 * q
 				cuts = [0.0, centre - opening, centre + opening, 1.0]
 			elif close and cane: cuts = [0.0, 0.27, 0.52, 0.69, 1.0]
 			elif close and veins: cuts = [0.0, 0.31, 0.425, 1.0]
@@ -268,7 +306,7 @@ func _lamina(base: Vector3, axis: Vector3, width: float, arch: float, colour: Co
 				var u: float = cuts[j]
 				var p := at + (side * (u * s) + up * (0.25 * u - 0.17 * sin(PI * u))) * w
 				if arrow or pierced:
-					p -= axis * (0.363 if arrow else 0.15) * u * exp(-7.0 * t)
+					p -= axis * (0.38 if arrow else 0.18) * u * exp(-7.0 * t) * minf(t * 13.0, 1.0)
 				if nest: p += up * w * u * 0.137 * sin(44 * t + s)
 				var tint := colour * (0.80 + 0.20 * sin(PI * u) + 0.08 * cos(t * 12.2))
 				if j == 0: tint = colour.lerp(Color(0.40, 0.51, 0.123), 0.45)
@@ -307,7 +345,7 @@ func _aroid(id: String, h: float) -> void:
 	var cane := id == "dieffenbachia_seguine"
 	var vine := id == "monstera_adansonii"
 	var top := Vector3.UP * h * (0.666 if cane else 0.491) + _dir(phase) * h * (0.047 if cane else 0.186 if vine else 0.37)
-	_stem(Vector3.ZERO, top, h * (0.029 if cane else 0.015), leaf_colour * 0.90)
+	_shoot(Vector3.ZERO, top, h * (0.029 if cane else 0.015), leaf_colour * 0.90)
 	for i in 8:
 		var u := i / 7.0
 		var angle := phase + i * 2.4
@@ -351,9 +389,14 @@ func _nest(h: float) -> void:
 
 ## At frog height the base of a shrub may occupy the entire view.
 ## Roll the bark around a branching, fluted root collar and bury its lower rim.
-func _woody_base(h: float, wood: Color) -> void:
-	var rings := [Vector2(0.027, -0.018), Vector2(0.018, 0.014), Vector2(0.0154, 0.072), Vector2(0.0108, 0.882)]
-	for j in 3:
+func _woody_base(foot: Vector3, top: Vector3, r: float, wood: Color) -> void:
+	if not close:
+		_stem(foot, top, r, wood)
+		return
+	# Radius in stem widths, height as a fraction of this individual shoot.
+	var rings := [Vector2(1.75, -0.02), Vector2(1.17, 0.016), Vector2(1.0, 0.082),
+		Vector2(0.91, 0.34), Vector2(0.82, 0.60), Vector2(0.75, 0.84), Vector2(0.70, 1.0)]
+	for j in rings.size() - 1:
 		for i in 10:
 			for idx: int in [0, 2, 3, 0, 3, 1]:
 				var band := j + idx / 2
@@ -361,20 +404,19 @@ func _woody_base(h: float, wood: Color) -> void:
 				var a := TAU * k / 10.0
 				var normal := _dir(-a)
 				var ridge := cos(5 * a + phase)
-				var radius: float = rings[band].x * (1.0 + ridge * [0.26, 0.13, 0.04, 0.0][band])
-				var pos: Vector3 = normal * radius + Vector3.UP * rings[band].y
-				var stain: float = [0.38, 0.61, 0.88, 1.0][band] * (1.0 + 0.14 * ridge)
-				f._dot(st, pos * h, normal, wood * stain, Vector2(14.0 + k * 0.1, pos.y * 4.0))
+				var radius: float = r * rings[band].x * (1.0 + ridge * [0.26, 0.13, 0.04, 0.0][mini(band, 3)])
+				var pos := foot.lerp(top, rings[band].y) + normal * radius
+				var stain: float = [0.38, 0.61, 0.88, 1.0][mini(band, 3)] * (1.0 + 0.14 * ridge)
+				f._dot(st, pos, normal, wood * stain, Vector2(14.0 + k * 0.1, rings[band].y * 3.53))
 
 func _glory(h: float) -> void:
 	var wood := Color(0.196, 0.115, 0.049)
 	var top := Vector3.UP * h * 0.882
-	if close: _woody_base(h, wood)
-	else: _stem(Vector3.ZERO, top, h * 0.0154, wood)
+	_woody_base(Vector3.ZERO, top, h * 0.0154, wood)
 	for s in 4:
 		var base := top * (0.26 + s * 0.095)
 		var end := base + _dir(phase + s * 2.4, 1.36) * h * 0.283 if s != 3 else top
-		if s != 3: _stem(base, end, h * 0.009, wood)
+		if s != 3: _shoot(base, end, h * 0.009, wood, 3)
 		for i in 3:
 			var at := base.lerp(end, 0.27 + 0.36 * i)
 			for j in 2:
@@ -433,7 +475,7 @@ func clump(id: String, h: float) -> ArrayMesh:
 			_blade(p, (out + Vector3.UP * (rise * 0.66 - 0.433)) * h * len * 0.71, h * 0.168, h * 0.462, c, 8, true)
 		elif i < 4:
 			var p := root + out * (h * 0.14) + Vector3.UP * h * (y + 0.094)
-			_stem(root, p, h * 0.012, c)
+			_shoot(root, p, h * 0.012, c, 3)
 			for j in 5:
 				var at := root.lerp(p, 0.374 + 0.155 * j)
 				var d := _dir(a + PI * j, 0.063 + rise * 0.087)
@@ -459,14 +501,15 @@ func shrub(id: String, h: float) -> ArrayMesh:
 	var ant := id == "duroia_hirsuta"
 	var wood := Color(0.144, 0.071, 0.031)
 	var trunk := Vector3.UP * h * 0.627
-	if ant: _stem(Vector3.ZERO, trunk, 0.021 * h, wood)
+	if ant: _woody_base(Vector3.ZERO, trunk, 0.021 * h, wood)
 	for i in f.rng.randi_range(6, 9):
 		var a := i * 2.4 + f.rng.randf()
 		var from := trunk * (0.3 + i * 0.075) if ant else _dir(a) * 0.011 * h
 		var top := _dir(a) * h * f.rng.randf_range(0.15, 0.55) + Vector3.UP * h * f.rng.randf_range(0.5, 1.0)
 		var bend := from.lerp(top, 0.55) + Vector3.UP * h * (0.044 if ant else -0.034)
-		_stem(from, bend, h * 0.009, wood)
-		_stem(bend, top, h * 0.0068, wood)
+		if ant: _stem(from, bend, h * 0.009, wood)
+		else: _woody_base(from, bend, h * 0.009, wood)
+		_shoot(bend, top, h * 0.0068, wood, 3)
 		for j in 11:
 			var length := f.rng.randf_range(0.129, 0.195) * h
 			var tint := leaf_colour * f.rng.randf_range(0.8, 1.2)
