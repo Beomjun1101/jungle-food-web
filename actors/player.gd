@@ -65,6 +65,7 @@ var _sink := 0.5
 var _y := 0.0
 var _view_y := INF                ## the ground as your eyes follow it: hills yes, stones and small bumps hardly
 var _view_rate := 0.0
+var _new_here := 0                ## steps since you were put down somewhere: the first ones find the ground
 var _up := Vector3.UP
 var _hurt := 0.0
 var _roll := 0.0
@@ -947,6 +948,10 @@ func step(dt: float) -> void:
 		# up a steep root you climb: the next step waits until your feet are up
 		var behind := clampf((game.world.ground(pos) - _y) / maxf(0.02, eye.y * 0.8), 0.0, 1.0) if _leap < 0.0 and not swimming else 0.0
 		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) * lerpf(1.0, 0.1, behind) + _drifted, body.length * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
+		# and the side of a log is not walked into: you stay before it until your feet are nearly on top
+		if _leap < 0.0 and not swimming and game.world.ground(next) - _y > maxf(0.015, eye.y * 0.7):
+			var slowly := pos.lerp(next, 0.1)
+			next = Vector3(slowly.x, next.y, slowly.z)
 		var way := Vector3(vel.x, 0, vel.z).normalized()
 		var foot := game.world.tread(pos, _y, next, _sink, way, body.length * 0.35 + Vector2(vel.x, vel.z).length() * 0.08, eye.y * 0.72, dt)
 		pos = next
@@ -1068,25 +1073,36 @@ var _dry_word := 0.0
 ## Your neck takes up what your feet feel. The eyes follow a slope without falling behind, but not every bump.
 func _steady(dt: float) -> float:
 	var room_ := eye_in_body().y * 0.45
-	if _view_y == INF or absf(_view_y - _y) > body.length + 0.3 or swimming or dt <= 0.0:
+	if _view_y == INF: _new_here = 3
+	_new_here -= 1
+	if _new_here >= 0 or absf(_view_y - _y) > body.length + 0.3 or swimming or dt <= 0.0:
 		_view_y = _y; _view_rate = 0.0
 		return _y
 	# the lie of the land a little before and behind you: a bump is lost in it, a hill is not
 	var lie := _y
+	var quick := smoothstep(r.run * 0.35, r.run * 0.8, Vector2(vel.x, vel.z).length()) if _leap < 0.0 else 0.0
 	var stride := Vector3(vel.x, 0, vel.z)
 	if stride.length() > 0.05 and _leap < 0.0:
 		var here := game.world.soil(pos)
-		for part: float in [-0.20, -0.10, 0.10, 0.20]: lie += _y + clampf(game.world.soil(pos + stride * part) - here, -room_ * 3.0, room_ * 3.0)
-		lie /= 5.0
-	var w := 3.4 if calm else 4.5
+		var top_ := _y
+		for part: float in [-0.20, -0.10, 0.10, 0.20]:
+			var there := _y + clampf(game.world.soil(pos + stride * part) - here, -room_ * 3.0, room_ * 3.0)
+			lie += there
+			top_ = maxf(top_, there)
+		# whoever runs looks over the bumps, not into each hollow
+		lie = lerpf(lie / 5.0, top_, 0.6 * quick)
+	# never too far from where you stand: the further your eyes are from their place, the harder your neck pulls them
+	# back. There is no fixed limit, because reaching one would be a jolt of its own. A runner may be further above
+	# the ground than below.
 	for i in ceili(dt / 0.02):
 		var h := dt / ceili(dt / 0.02)
+		var gap := _view_y - _y
+		var far := absf(gap) / (room_ * (1.0 + 1.6 * quick) if gap > 0.0 else room_)
+		var w := (3.4 if calm else 4.5) * (1.0 + minf(far * far, 9.0) * 0.8)
 		var off := lie - _view_y
 		_view_rate += off * w * w * h / (1.0 + w * h)
 		_view_y += (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
-	# never too far from where you stand: the limit is soft, or reaching it would be a jolt of its own
-	var gap := _view_y - _y
-	return _y + room_ * tanh(gap / room_)
+	return _view_y
 
 func _draw_body(dt: float, arc: float) -> void:
 	var v := vel.length() if is_fish() else Vector2(vel.x, vel.z).length()

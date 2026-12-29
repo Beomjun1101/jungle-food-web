@@ -101,7 +101,7 @@ func _yourself(t) -> void:
 
 ## Your eyes do not shake with every stone: what is left when smooth movement is taken away, against the height of your eyes.
 func _eyes(t) -> void:
-	for x: Array in [["frog", 0.30], ["tapeti", 0.14], ["ocelot", 0.06], ["jaguar", 0.05]]:
+	for x: Array in [["frog", 0.30], ["tapeti", 0.10], ["ocelot", 0.06], ["jaguar", 0.05]]:
 		_start(x[0])
 		g.wildlife.limit = 0
 		var p := g.player

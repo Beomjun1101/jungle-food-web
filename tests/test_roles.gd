@@ -216,6 +216,12 @@ func _caiman() -> void:
 	var p := g.player
 	p.animal().energy = 0.4
 	var cap := _put("capybara", 1.2)
+	for i in 12:           # the weather and so the river differ from run to run: not over a root or a bank, where nobody could bite
+		if p.target(p.strike_reach()) == cap: break
+		g.wildlife.leave_all()
+		p.pos += Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * 2.0
+		p.pos.y = g.world.ground(p.pos)
+		cap = _put("capybara", 1.2)
 	var h: float = cap.a.health
 	p.stamina.value = 1.0
 	p.special()

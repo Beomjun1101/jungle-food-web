@@ -1,6 +1,17 @@
 """Gives each larger animal species its own body shape, colours and pattern -> data/coats.json
 Line: species id | shape | back belly mark second | pattern size amount | extras
 Patterns: plain rosettes spots lines bands saddles pale net patches speckle. Colours are hex.
+Extras: wet slit rings (0..1), scales fur (sizes), iris skin horn (colours), and
+  zones=a,length,half a,half length,colour,where;...   painted ovals, at most 24, later ones on top. In metres of the model;
+        length runs from the nose (negative) to the tail. where: b body, h beak claws shell, w wings fins tail feathers, a all.
+        Small letter: seen from the side, a is the height. Capital letter: seen from above, a is the distance from the middle
+        (0 = a stripe or a crown along the middle). Use it for hoods, bibs, eye rings, cheeks, beak bands, legs, rumps, stripes.
+  from= to=   the pattern lies only between these places along the body
+  flank=1 pattern only on the sides, -1 only on the back, 2 only below
+  core=1      spots, bands and saddles have a middle in the second colour
+  ocelli=     a boa's or anaconda's round marks, metres from one to the next
+  rows=1      scales in straight rows (caiman), 2 = shifted rows (large fish)
+  vary=       0..1 how far animals of one species differ in ground colour, towards the second colour
 Run: python3 tools/build_coats.py"""
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -222,7 +233,7 @@ for line in T.strip().splitlines():
     d = dict(shape=shape, back=b, belly=y, mark=m, second=s, pattern=P.index(p[0]), size=float(p[1]) if len(p) > 1 else .03, amount=float(p[2]) if len(p) > 2 else 1.)
     for kv in ex.split():
         k, v = kv.split("=")
-        d[k] = v if k in ("iris", "skin", "horn") else float(v)
+        d[k] = v if k in ("iris", "skin", "horn", "zones") else float(v)
     d["scale"] = round((species[sid]["kg"] / shapes[shape]["kg"]) ** (1 / 3) * (1.4 if shape in ("lizard", "gecko", "anole", "tegu", "iguana") else {"bird": 1.22, "mammal": 1.22, "reptile": 1.1}.get(web[species[sid]["group"]]["group"], 1)), 4)
     out[sid] = d
 missing = [s["id"] for s in species.values() if web[s["group"]]["kind"] == "animal" and s["id"] not in out]

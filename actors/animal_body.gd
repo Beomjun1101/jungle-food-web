@@ -123,6 +123,9 @@ static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("wetlook", c.get("wet", 0.0))
 	m.set_shader_parameter("slit", c.get("slit", 0.0))
 	m.set_shader_parameter("rings", c.get("rings", 0.0))
+	for k: String in ["flank", "core", "ocelli", "rows", "vary"]: m.set_shader_parameter(k, c.get(k, 0.0))
+	if c.has("from") or c.has("to"): m.set_shader_parameter("pattern_span", Vector2(c.get("from", -99.0), c.get("to", 99.0)))
+	if c.has("zones"): _paint_zones(m, c.zones)
 	var bird: bool = c.has("horn") and not c.has("scales") or c.shape in ["songbird", "manakin", "antpitta", "hummingbird", "hermit", "topaz", "potoo", "hoatzin", "tinamou", "trumpeter", "guan"]
 	m.set_shader_parameter("feather", 1.0 if bird else 0.0)
 	var fur: float = c.get("fur", 0.0)
@@ -138,6 +141,21 @@ static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
 		m.next_pass = next
 	_materials[kind_id] = m
 	return m
+
+## Places of a species that have their own colour. See the head of tools/build_coats.py.
+static func _paint_zones(m: ShaderMaterial, text: String) -> void:
+	var at := PackedVector4Array()
+	var colours := PackedVector4Array()
+	for one: String in text.split(";"):
+		var z := one.split(",")
+		var c := Color(z[4]).srgb_to_linear()
+		at.append(Vector4(float(z[0]), float(z[1]), float(z[2]), float(z[3])))
+		colours.append(Vector4(c.r, c.g, c.b, "bhwa".find(z[5].to_lower()) + (10.0 if z[5] == z[5].to_upper() else 0.0)))
+	m.set_shader_parameter("zone_count", at.size())
+	at.resize(24)
+	colours.resize(24)
+	m.set_shader_parameter("zone_at", at)
+	m.set_shader_parameter("zone_col", colours)
 
 # ------------------------------------------------------------------ motion
 
