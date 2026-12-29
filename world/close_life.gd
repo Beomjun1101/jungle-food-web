@@ -56,9 +56,15 @@ class Carpet:
 
 var _rugs: Array = []         ## [Carpet, what lays it, how many each picture]
 var _fresh := true
+# The small leaves cover a wider area than the moss. Keep their transforms
+# here so new shoots never need to read a MultiMesh back from the GPU.
+var _fragments: Array[Transform3D] = []
+var _broad: Array[Transform3D] = []
+var _checked_from := Vector2.INF
 
 func setup(g: Game) -> void:
 	game = g
+	_fragments.resize(SIDE * SIDE)
 	_leaves.multimesh = _many(_leaf(), SIDE * SIDE, true)
 	_twigs.multimesh = _many(_twig(), SIDE * SIDE / 6 + 1, true)
 	_crumbs.multimesh = _many(_crumb(), 33 * 33, true)
@@ -202,8 +208,8 @@ func _tuft() -> Mesh:
 		var lean := Vector3(cos(a), 0, sin(a))
 		var tip := foot + lean * (0.23 * r) + Vector3(dice.randfn(0, 0.04), (1.1 - r) * dice.randf_range(0.24, 0.42), dice.randfn(0, 0.04))
 		var across := Vector3(-sin(a), 0, cos(a))
-		var side := across * dice.randf_range(0.025, 0.047)
-		var mid := foot.lerp(tip, 0.58) - lean * 0.024
+		var side := across * dice.randf_range(0.020, 0.035)
+		var mid := foot.lerp(tip, 0.48) - lean * 0.028
 		var points := [foot - side * 0.35, foot + side * 0.35, mid - side, mid + lean * 0.018, mid + side, tip]
 		var tint := Color(dice.randf_range(0.78, 1.22), 1.0, dice.randf_range(0.80, 1.10)) * dice.randf_range(0.73, 1.04)
 		for j: int in [0, 2, 3, 0, 3, 1, 1, 3, 4, 2, 5, 3, 3, 5, 4]:
@@ -241,6 +247,9 @@ func step(dt: float) -> void:
 		_fresh = true
 	if _fresh: for rug: Array in _rugs: rug[0].forget()
 	var at := Vector2(w.gx(p.pos.x), w.gz(p.pos.z))
+	if _role == "frog" and (_fresh or at.distance_squared_to(_checked_from) > 0.16):
+		_checked_from = at
+		_find_broad_leaves(p.pos)
 	for rug: Array in _rugs: rug[0].follow(at, rug[1], 1 << 30 if _fresh else rug[2])
 	_fresh = false
 	var here := Vector2i((at / 1.2).floor())
@@ -271,7 +280,9 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 		if _role == "piranha" and dice.randf() < 0.05 and at.y < game.world.tide - 0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
 		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (stick * 0.006)))
 		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
-	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.36, 0.74), 1.0) * long), at - up * long * 0.005))
+	var leaf := Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.36, 0.74), 1.0) * long), at - up * long * 0.005)
+	_fragments[i] = leaf
+	_leaves.multimesh.set_instance_transform(i, leaf)
 	_leaves.multimesh.set_instance_color(i, tint)
 
 func _lay_crumb(i: int, c: Vector2i) -> void:
@@ -283,6 +294,51 @@ func _lay_crumb(i: int, c: Vector2i) -> void:
 	_crumbs.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf(), dice.randf() * TAU, dice.randf())).scaled_local(Vector3(1.2, 0.75, 1.0) * big), at + Vector3(0, big * 0.12, 0)))
 	_crumbs.multimesh.set_instance_color(i, tint * dice.randf_range(0.6, 1.5))
 
+## The patch extends 0.34 m from the frog. Include the next 0.4 m of
+## travel and the longest leaf on each side. Use the forest's existing cells.
+func _find_broad_leaves(p: Vector3) -> void:
+	_broad.clear()
+	var w := game.world
+	for x in range(floori(w.gx(p.x - 1.0) / World.CHUNK), floori(w.gx(p.x + 1.0) / World.CHUNK) + 1):
+		for z in range(floori(w.gz(p.z - 1.0) / World.CHUNK), floori(w.gz(p.z + 1.0) / World.CHUNK) + 1):
+			var chunk: Variant = w._chunks.get(Vector2i(x, z))
+			if chunk == null or not chunk.near: continue
+			var base: Vector3 = chunk.node.position
+			var q := p - base
+			for i in range(floori((q.x - 1.0) / 4), floori((q.x + 1.0) / 4) + 1):
+				for j in range(floori((q.z - 1.0) / 4), floori((q.z + 1.0) / 4) + 1):
+					for pair: Array in chunk.cells.get(Vector2i(i, j), []):
+						var it: Dictionary = pair[0]
+						if not it.look.flat: continue
+						var leaf: Transform3D = it.xf[pair[1]]
+						leaf.origin += base
+						if absf(leaf.origin.x - p.x) <= 1.0 and absf(leaf.origin.z - p.z) <= 1.0:
+							leaf.origin.y += w.tide
+							leaf.basis = leaf.basis.scaled_local(Vector3(0.13, 0.11, 0.11))
+							_broad.append(leaf)
+
+## Test an oval in each leaf's own tilted plane. A leaf on the soil
+## cannot cover a shoot on top of a log at the same map coordinates.
+static func _covers(leaf: Transform3D, root: Vector3, margin: float) -> bool:
+	var d := root - leaf.origin
+	if d.length_squared() > 0.025: return false
+	var x := leaf.basis.x
+	var z := leaf.basis.z
+	var length_ := z.length()
+	if length_ < 0.001 or absf(d.dot(leaf.basis.y.normalized())) > 0.004 + length_ * 0.08: return false
+	var a := d.dot(x.normalized()) / (0.23 * x.length() + margin)
+	var b := d.dot(z) / (length_ * (0.5 * length_ + margin))
+	return a * a + b * b < 1.0
+
+func _covered(at: Vector3, margin: float) -> bool:
+	for leaf: Transform3D in _broad:
+		if _covers(leaf, at, margin): return true
+	var c := Vector2i((game.world.global_xz(at) / _cell).floor())
+	for i in range(c.x - 1, c.x + 2):
+		for j in range(c.y - 1, c.y + 2):
+			if _covers(_fragments[posmod(j, SIDE) * SIDE + posmod(i, SIDE)], at, margin): return true
+	return false
+
 ## Moss grows in patches.
 func _lay_moss(i: int, c: Vector2i) -> void:
 	var dice := RandomNumberGenerator.new()
@@ -291,7 +347,13 @@ func _lay_moss(i: int, c: Vector2i) -> void:
 		_moss.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 		return
 	var at := _spot(c, MOSS, dice)
-	_moss.multimesh.set_instance_transform(i, Transform3D((Basis(Quaternion(Vector3.UP, game.world.slope(at, 0.05))) * Basis(Vector3.UP, dice.randf() * TAU)).scaled_local(Vector3.ONE * dice.randf_range(0.014, 0.040)), at))
+	var turn := dice.randf() * TAU
+	var width := dice.randf_range(0.014, 0.040)
+	if _covered(at, 0.43 * width):
+		_moss.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		return
+	var b := Basis(Quaternion(Vector3.UP, game.world.slope(at, 0.05))) * Basis(Vector3.UP, turn)
+	_moss.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3.ONE * width), at))
 	var tint := Color.from_hsv(dice.randf_range(0.21, 0.29), 0.66, dice.randf_range(0.30, 0.48))
 	_moss.multimesh.set_instance_color(i, tint if Plain.light() else tint.srgb_to_linear())
 

@@ -41,6 +41,7 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 
 ## Frog camera
 - Reproduced dark, oversized green spikes in the compatibility renderer. Disabling just the moss isolated them. Shoots now have folded blades, use the renderer's colour space and yield under the frog. The ground and camera height are unchanged.
+- Chrome also showed triangular tips poking through fallen leaves. New moss now avoids the tilted footprint of both the large forest leaves and the small near-camera fragments. Check the same path at ground level when adjusting leaf density or the moss patch radius.
 - `tools/look.gd` reads the current plant variants again. For repeatable pictures use `make=1` once, then reuse the spots file. A broad leaf can still fill the upward view from underneath.
 - The old stack of free-floating brown discs was not seen in this check. The current shelf fungi grow on wood. Recheck a reported site from the same coordinates if the stack returns.
 

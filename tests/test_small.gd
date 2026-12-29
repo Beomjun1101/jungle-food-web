@@ -124,4 +124,8 @@ func _moss(t) -> void:
 	var box := tuft.get_aabb()
 	t.check(box.position.y < 0.0 and box.end.y > 0.0, "the shoots start in the soil and rise above it")
 	t.check(tuft.surface_get_array_len(0) <= 64 * 3, "folded shoots stay within the original triangle budget")
+	var leaf := Transform3D(Basis(Vector3.UP, PI * 0.5).scaled_local(Vector3.ONE * 0.04), Vector3(4.0, 0.4, -2.0))
+	t.check(CloseLife._covers(leaf, leaf.origin + Vector3.RIGHT * 0.017, 0.0), "moss is kept out of the blade along its rotated length")
+	t.check(not CloseLife._covers(leaf, leaf.origin + Vector3.BACK * 0.017, 0.0), "moss can grow beside the blade")
+	t.check(not CloseLife._covers(leaf, leaf.origin + Vector3.UP * 0.03, 0.0), "a leaf below a log does not suppress moss on it")
 	close.free()
