@@ -53,6 +53,8 @@ var _check_was := 1
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--self-check="): add_child(load("res://ui/self_check.gd").new(self, x.trim_prefix("--self-check=")))
 	Say.speak(settings.language if settings.language != "" else Say.guess())
 	add_child(_ui)
 	_ui.add_child(_root)
@@ -133,7 +135,6 @@ func load_world() -> void:
 	game.player.wounded.connect(_soon)
 	_watch_page()
 	hud.setup(game, _font)
-	hud.dot = settings.dot
 	hud.map.on = settings.map
 	lines = Outlines.new(game)
 	lines.on = settings.outline
@@ -244,9 +245,6 @@ func _build_screens() -> void:
 		settings.calm = i == 1
 		game.player.calm = settings.calm
 		settings.save())
-	_choice(b, "Aiming dot", ["Off", "On"], func() -> int: return int(settings.dot), func(i: int) -> void:
-		settings.dot = i == 1
-		hud.dot = settings.dot)
 	_choice(b, "Outline food", ["Off", "On"], func() -> int: return int(settings.outline), func(i: int) -> void:
 		settings.outline = i == 1
 		lines.on = settings.outline)

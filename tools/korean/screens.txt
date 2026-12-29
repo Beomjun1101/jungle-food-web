@@ -22,7 +22,6 @@ High=높음
 Camera motion=화면 흔들림
 Full=그대로
 Less=적게
-Aiming dot=조준점
 Off=끔
 On=켬
 Mouse speed=마우스 속도

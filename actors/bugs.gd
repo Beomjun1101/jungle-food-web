@@ -196,7 +196,7 @@ func target(eye: Vector3, look: Vector3, reach: float) -> Dictionary:
 		var d := to.length()
 		if d > reach or d < 0.002: continue
 		var off := look.angle_to(to)
-		if off > 0.62: continue
+		if off > 0.8: continue
 		var cost := off * 1.6 + d / reach * 0.5
 		if cost < least and game.world.clear_way(eye, b.p + Vector3(0, 0.004, 0)):
 			least = cost

@@ -79,6 +79,22 @@ func run(t) -> void:
 	_tree_test = false; _free = true
 	t.check(p.target(3.0) == mid, "the animal in the middle of your view is chosen, not the nearest")
 	side.a.health = 1.0
+	# --- the attack is generous, and the aiming cross tells the truth about it
+	_fresh()
+	t.check(not p.in_reach(), "the cross stays pale while nothing is there")
+	var caught := 0
+	for k in 12:
+		_fresh()
+		var x := _prey("tapeti", 1.3, [0.0, 0.45, -0.45][k % 3])
+		if x == null: continue
+		x.think = 99.0
+		if not p.in_reach(): continue
+		var had := [x.a.health, x.brain.alarm, kills.size()]
+		p.rest_special = 0.0
+		p.attack()
+		for i in 30: g.step(0.03)
+		if kills.size() > had[2] or x.brain.alarm > had[1]: caught += 1
+	t.check(caught >= 10, "a strike a little beside your prey still touches it (%d of 12)" % caught)
 	# --- a bite with no gain is no meal
 	_fresh()
 	p.animal().energy = 1.0

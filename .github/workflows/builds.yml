@@ -1,0 +1,66 @@
+# Builds the game for every system and starts each build on a real computer of that system.
+name: Builds run
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: builds
+  cancel-in-progress: true
+env:
+  GODOT: https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          mkdir -p ~/g ~/.local/share/godot/export_templates/4.8.stable
+          curl -sSfL "${GODOT}_linux.x86_64.zip" -o ~/g/g.zip && unzip -q ~/g/g.zip -d ~/g && rm ~/g/g.zip
+          curl -sSfL "${GODOT}_export_templates.tpz" -o ~/g/t.zip
+          unzip -q -j ~/g/t.zip templates/macos.zip templates/version.txt templates/windows_release_x86_64.exe templates/linux_release.x86_64 -d ~/.local/share/godot/export_templates/4.8.stable && rm ~/g/t.zip
+      - name: Build
+        run: |
+          g=$(ls ~/g/Godot*); mkdir -p build/windows build/linux
+          $g --headless --path . --import > /dev/null 2>&1 || true
+          $g --headless --path . --export-release Windows build/windows/JungleFoodWeb.exe
+          $g --headless --path . --export-release Linux build/linux/JungleFoodWeb.x86_64
+          $g --headless --path . --export-release macOS build/JungleFoodWeb.zip
+          ls -la build build/windows build/linux
+          tar cf windows.tar -C build/windows JungleFoodWeb.exe
+          tar cf linux.tar -C build/linux JungleFoodWeb.x86_64
+          tar cf macos.tar -C build JungleFoodWeb.zip
+      - { uses: actions/upload-artifact@v4, with: { name: windows, path: windows.tar, retention-days: 3 } }
+      - { uses: actions/upload-artifact@v4, with: { name: linux, path: linux.tar, retention-days: 3 } }
+      - { uses: actions/upload-artifact@v4, with: { name: macos, path: macos.tar, retention-days: 3 } }
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: ubuntu-latest, name: linux }
+          - { os: macos-latest, name: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults: { run: { shell: bash } }
+    steps:
+      - { uses: actions/download-artifact@v4, with: { name: "${{ matrix.name }}" } }
+      - name: Start the game
+        run: |
+          tar xf ${{ matrix.name }}.tar; mkdir -p shots; here=$(pwd -W 2>/dev/null || pwd)
+          case ${{ matrix.name }} in
+            windows) ./JungleFoodWeb.exe --audio-driver Dummy --windowed --resolution 1280x720 --log-file "$here/shots/log.txt" -- "--self-check=$here/shots" || code=$? ;;
+            linux) sudo apt-get update -qq; sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
+              xvfb-run -a -s "-screen 0 1280x720x24" ./JungleFoodWeb.x86_64 --audio-driver Dummy --log-file "$here/shots/log.txt" -- "--self-check=$here/shots" || code=$? ;;
+            macos) ditto -x -k JungleFoodWeb.zip app; codesign --verify --deep app/*.app
+              app/*.app/Contents/MacOS/* --audio-driver Dummy --windowed --resolution 1280x720 --log-file "$here/shots/log.txt" -- "--self-check=$here/shots" || code=$? ;;
+          esac
+          echo "exit ${code:-0}"; cat shots/report.txt; tail -n 40 shots/log.txt
+          tail -n 1 shots/report.txt | grep -q GOOD
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: "shots-${{ matrix.name }}", path: shots, retention-days: 14 } }

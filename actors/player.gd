@@ -9,7 +9,8 @@ signal wounded
 signal refused(what: int)           ## you asked for a strike or jump (1) or your skill (2) too soon, or without the strength
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
-const FRONT := 0.95                ## how far from the middle of your view you can still strike, in radians
+const WIDE := 1.35                 ## how much more your attack catches than your body alone would touch
+const FRONT := 1.15                ## how far from the middle of your view you can still strike, in radians
 const TONGUE := [0.06, 0.13, 0.16, 0.28, 0.48]     ## seconds: mouth open, tongue at the insect, stuck, back in the mouth, swallowed
 const PAWS := {"frog": 0.75, "tapeti": 0.35, "ocelot": 0.30, "caiman": 0.45, "jaguar": 0.30}    ## how far, as part of the way from chest to eyes
 const ROAR := 1.5                 ## seconds your mouth stays open for it
@@ -192,10 +193,31 @@ func target(reach: float, filter := Callable()) -> Wildlife.Actor:
 		if off > FRONT or look.dot(to) <= 0.0: continue
 		if filter.is_valid() and not filter.call(n): continue
 		var cost := off * 2.0 + far / reach
-		if cost < least and game.world.clear_way(eye, mid):
+		if cost < least and _open(eye, n):
 			least = cost
 			best = n
 	return best
+
+## Nothing solid between you and any part of it: over a root or a bank you still reach its back.
+func _open(eye: Vector3, n: Wildlife.Actor) -> bool:
+	if game.world.clear_way(eye, n.pos + Vector3(0, n.body.length * 0.15, 0)): return true
+	return game.world.clear_way(eye, n.pos + Vector3(0, n.body._height * n.body.size * 0.85, 0))
+
+## How far your attack reaches from where you stand.
+func strike_reach() -> float:
+	if r.click == "tongue": return reach()
+	if r.click == "kick": return (body.length * 1.7 + 0.5) * WIDE
+	return (r.hit[0] * lerpf(0.8, 1.0, growth()) * r.hit[1] + body.length) * WIDE
+
+## Would a click hit something now? The aiming cross shows it.
+func in_reach() -> bool:
+	if not game.alive: return false
+	var far := strike_reach()
+	if r.click == "tongue": return not game.bugs.target(mouth_eye(), aim(), far).is_empty()
+	if r.click == "kick": return game.wildlife.nearest(pos, far) != null
+	var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
+	if target(far, _can_eat) != null: return true
+	return not game.smalls.within(eye, aim(), body.length * WIDE + 0.08, 0.6).is_empty() or not game.web.link(role, "smallfish").is_empty() and not game.shoals.within(eye, aim(), far).is_empty()
 
 ## The mouse button: always your attack.
 func attack() -> void:
@@ -213,7 +235,7 @@ func attack() -> void:
 			return
 		_kind = "hit"
 		_hit = false
-		_want = target(_go[0] * _go[1] + body.length)
+		_want = target((_go[0] * _go[1] + body.length) * WIDE)
 		return
 	if _leap >= 0.0 or cool > 0.0:
 		refused.emit(1)
@@ -250,10 +272,10 @@ func _spring(kind: String, m: Array, slot: int) -> bool:
 	_leap_dir = aim() if is_fish() else fwd()
 	_want = null
 	if not _hit:
-		_want = target(m[0] * m[1] + body.length)
+		_want = target((m[0] * m[1] + body.length) * WIDE)
 		if _want != null:      # paws find what the eyes hold, but only a little
 			var to := (_want.pos - pos) * (Vector3.ONE if is_fish() else Vector3(1, 0, 1))
-			if to.length() > 0.05: _leap_dir = _leap_dir.slerp(to.normalized(), minf(1.0, 0.2 / maxf(_leap_dir.angle_to(to), 0.001))).normalized() if _leap_dir.angle_to(to) < 3.0 else _leap_dir
+			if to.length() > 0.05: _leap_dir = _leap_dir.slerp(to.normalized(), minf(1.0, 0.35 / maxf(_leap_dir.angle_to(to), 0.001))).normalized() if _leap_dir.angle_to(to) < 3.0 else _leap_dir
 	return true
 
 ## A rabbit kicks backwards and sideways, hard enough to make a hunter think again.
@@ -265,7 +287,7 @@ func _kick() -> void:
 	cool = 0.7
 	_leap = -1.0
 	body.air = 0.6
-	var n := game.wildlife.nearest(pos, body.length * 1.7 + 0.5)
+	var n := game.wildlife.nearest(pos, strike_reach())
 	if n == null:
 		struck.emit("miss", null)
 		return
@@ -338,7 +360,7 @@ func special() -> void:
 			frenzy_full = frenzy
 			said.emit("Frenzy!", 1.5)
 		"roll":
-			var n := target(body.length * 1.05)
+			var n := target(body.length * 1.05 * WIDE)
 			if n == null:
 				said.emit("Nothing close enough to hold.", 2.0)
 				return
@@ -567,7 +589,7 @@ func mouth() -> Vector3:
 	return mouth_eye() + Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(0, -e.y * 0.46, -body.length * 0.05)
 
 ## How far your tongue goes, from your eyes.
-func reach() -> float: return body.length * 1.15
+func reach() -> float: return body.length * 1.15 * WIDE
 
 func _flick() -> void:
 	var bug := game.bugs.target(mouth_eye(), aim(), reach())
@@ -980,21 +1002,21 @@ func _in_leap(dt: float) -> void:
 		var L := body.length
 		var front := pos + _leap_dir * L * 0.45
 		var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
-		var touch := func(n: Wildlife.Actor) -> bool: return (n.pos - pos).dot(_leap_dir) > 0.0 and game.world.clear_way(eye, n.pos + Vector3(0, n.body.length * 0.15, 0))
+		var touch := func(n: Wildlife.Actor) -> bool: return (n.pos - pos).dot(_leap_dir) > 0.0 and _open(eye, n)
 		var held := func(n: Wildlife.Actor) -> bool: return n == _want and touch.call(n)
 		var high := Vector3(front.x, (pos.y if is_fish() else _y) + L * 0.2, front.z)
 		var low := front + Vector3(0, L * 0.2, 0)
 		var n: Wildlife.Actor = null
 		for tries: Array in [[high, held], [low, held], [high, touch], [low, touch]]:
-			if n == null: n = game.wildlife.nearest(tries[0], L * 0.85, tries[1])
+			if n == null: n = game.wildlife.nearest(tries[0], L * 0.85 * WIDE + 0.03, tries[1])
 		if n == null and _kind != "jump" and not game.web.link(role, "smallfish").is_empty():
-			var f := game.shoals.within(eye, _leap_dir, L * 0.75 + 0.05)
+			var f := game.shoals.within(eye, _leap_dir, L * 0.75 * WIDE + 0.08)
 			if not f.is_empty():
 				_hit = true
 				_leap = maxf(_leap, _go[1] * 0.8)
 				_snatch(f)
 		if n == null and not _hit and _kind != "jump":
-			var b := game.smalls.within(eye, _leap_dir, L * 0.75 + 0.05)
+			var b := game.smalls.within(eye, _leap_dir, L * 0.75 * WIDE + 0.08)
 			if not b.is_empty():
 				_hit = true
 				_leap = maxf(_leap, _go[1] * 0.8)

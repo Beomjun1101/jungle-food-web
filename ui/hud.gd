@@ -31,7 +31,9 @@ var shake := 0.0                  ## a skill that is not ready shakes its sign
 var _lit := 0.0
 var _over := {}                   ## the dead body you stand over
 var _ring := 0.0
-var dot := false                  ## the player wants a dot in the middle of the view
+var _near := 0.0                  ## 1 while a click would hit something
+var _aim_wait := 0.0
+var _hits := false
 
 func setup(g: Game, f: Font) -> void:
 	game = g
@@ -145,6 +147,11 @@ func _process(dt: float) -> void:
 	var thirsty: bool = game.alive and c.is_empty() and game.player.water < 0.95 and game.player.can_drink()
 	_cup = move_toward(_cup, 1.0 if thirsty else 0.0, dt * 5.0)
 	_ring = move_toward(_ring, 0.0 if c.is_empty() else 1.0, dt * 5.0)
+	_aim_wait -= dt
+	if _aim_wait <= 0.0:
+		_aim_wait = 0.1
+		_hits = not waiting and game.player.in_reach()
+	_near = move_toward(_near, 1.0 if _hits else 0.0, dt * 8.0)
 	_look_wait -= dt
 	if _look_wait <= 0.0:
 		_look_wait = 0.15
@@ -177,7 +184,7 @@ func _draw() -> void:
 	_draw_status()
 	if waiting:
 		var w := font.get_string_size(Say.t("Click to go on"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
+		_words(Vector2((size.x - w) * 0.5, size.y * 0.5 - 44.0), "Click to go on", 28, INK)
 	_draw_middle()
 	_draw_cup()
 	_draw_lesson()
@@ -203,16 +210,28 @@ func _draw() -> void:
 		_plain(Vector2(x + 18, top + 50), _card.sci.replace(" ", "\u00a0"), 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		draw_multiline_string(font, Vector2(x + 18, top + 72), Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
 
-## Middle of the view: an aiming dot if wanted, what your strike did, and whether your prey knows.
+## The aiming cross, always there: pale with a dark rim, so it shows on leaves, water and night.
+## It turns gold and closes a little when a click would hit.
+func _draw_cross(mid: Vector2) -> void:
+	var c := INK.lerp(GOLD, _near)
+	var gap := 7.0 - 2.0 * _near
+	for pass_ in 2:
+		var ink := Color(0, 0, 0, 0.55) if pass_ == 0 else Color(c, 0.9)
+		var more := 1.5 if pass_ == 0 else 0.0
+		draw_circle(mid, 1.6 + more, ink, true, -1.0, true)
+		for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			draw_line(mid + way * (gap - more), mid + way * (gap + 7.0 + more), ink, 2.0 + more * 2.0, true)
+
+## Middle of the view: the aiming cross, what your strike did, and whether your prey knows.
 func _draw_middle() -> void:
 	var mid := size * 0.5
-	if dot: draw_circle(mid, 2.0, Color(INK, 0.55), true, -1.0, true)
+	_draw_cross(mid)
 	if _mark_left > 0.0:
 		var a := clampf(_mark_left * 4.0, 0.0, 1.0)
-		if mark == "miss": draw_arc(mid, 13.0, PI * 0.15, PI * 0.85, 16, Color(INK, a * 0.5), 1.6, true)
+		if mark == "miss": draw_arc(mid, 18.0, PI * 0.15, PI * 0.85, 16, Color(INK, a * 0.5), 1.6, true)
 		else:
 			var c := Color(RED if mark == "kill" else INK, a * 0.9)
-			var far := 9.0 + (1.0 - a) * 5.0
+			var far := 11.0 + (1.0 - a) * 5.0
 			for k in 4:
 				var way := Vector2.RIGHT.rotated(PI * 0.25 + k * PI * 0.5)
 				draw_line(mid + way * far, mid + way * (far + (11.0 if mark == "kill" else 7.0)), c, 2.4 if mark == "kill" else 1.8, true)

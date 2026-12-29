@@ -6,7 +6,6 @@ var quality := 1
 var mouse := 1.0
 var volume := 0.8
 var calm := false                 ## less motion: no turning, shaking or bobbing of the view
-var dot := false                  ## a small dot in the middle of the view, to aim with
 var outline := true              ## a line round everything you can eat
 var map := true                   ## the small round map
 var journal: Dictionary = {}
@@ -29,8 +28,6 @@ func _init(path := "user://settings.cfg") -> void:
 	volume = _number(c, "volume", 0.8, 0.0, 1.0)
 	var m: Variant = c.get_value("play", "calm", false)
 	calm = m if m is bool else false
-	var d: Variant = c.get_value("play", "dot", false)
-	dot = d if d is bool else false
 	for k: String in ["outline", "map"]:
 		var x: Variant = c.get_value("play", k, true)
 		set(k, x if x is bool else true)
@@ -57,7 +54,7 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 
 func save() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["quality", "mouse", "volume", "calm", "dot", "outline", "map", "language", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
+	for k: String in ["quality", "mouse", "volume", "calm", "outline", "map", "language", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
 	if c.save(_path + ".new") != OK: return false
 	var now := ConfigFile.new()
 	if FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play"): DirAccess.rename_absolute(_path, _path + ".old")
