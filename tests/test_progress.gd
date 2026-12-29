@@ -1,15 +1,25 @@
 extends RefCounted
 ## Grow, complete the promised quests, then draw a new animal at random.
-const RANKS := [[], ["frog", "piranha"], ["agouti", "tapeti"], ["caiman", "ocelot", "otter"], ["blackcaiman", "jaguar", "puma"]]
-const KINDS := {"agouti": "dasyprocta_leporina", "otter": "pteronura_brasiliensis", "puma": "puma_concolor", "blackcaiman": "melanosuchus_niger"}
+const RANKS := [[], ["frog", "piranha", "rat"], ["agouti", "armadillo", "paca", "tapeti"],
+	["catfish", "margay", "tayra", "tegu"], ["caiman", "eel", "ocelot", "otter"],
+	["arapaima", "boa", "dolphin"], ["anaconda", "blackcaiman", "jaguar", "puma"]]
+const KINDS := {
+	"rat": "proechimys_cuvieri", "agouti": "dasyprocta_leporina", "paca": "cuniculus_paca", "armadillo": "dasypus_novemcinctus",
+	"tegu": "tupinambis_teguixin", "tayra": "eira_barbara", "margay": "leopardus_wiedii", "catfish": "phractocephalus_hemioliopterus",
+	"otter": "pteronura_brasiliensis", "eel": "electrophorus_voltai", "boa": "boa_constrictor", "arapaima": "arapaima_gigas",
+	"dolphin": "inia_geoffrensis", "puma": "puma_concolor", "blackcaiman": "melanosuchus_niger", "anaconda": "eunectes_murinus"}
 
 func run(t) -> void:
 	var web := FoodWeb.load_file("res://data/food_web.json")
+	t.check(Roles.MAX_RANK == RANKS.size() - 1 and Roles.ALL.size() == 22, "six ranks hold 22 playable animals")
+	var ranked := web.species.keys().filter(func(r: String) -> bool: return web.species[r].get("rank", 0) > 0)
+	t.check(ranked.size() == Roles.ALL.size() and ranked.all(func(r: String) -> bool: return Roles.ALL.has(r)), "all ranked animals have a playable role")
+	_legacy(t)
 	for r: String in Roles.ALL:
 		var d: Dictionary = Roles.ALL[r]
 		t.check(web.species.has(r) and web.kinds.has(d.kind) and web.kinds[d.kind].group == r, r + " is a real animal of the web")
 		t.check(web.species[r].rank == d.rank, r + " has the rank the web gives it")
-		t.check(not d.quests.is_empty() and (d.quests.size() >= Progress.DRAWN or d.rank == 4), r + " has a complete set of quests")
+		t.check(not d.quests.is_empty() and (d.quests.size() >= Progress.DRAWN or d.rank == Roles.MAX_RANK), r + " has a complete set of quests")
 		var texts := {}
 		for q: Dictionary in d.quests: texts[q.id] = true
 		t.check(texts.size() == d.quests.size(), r + ": no quest twice")
@@ -116,16 +126,16 @@ func run(t) -> void:
 	p.rise("tapeti")
 	t.check(p.role == "tapeti" and p.growth == 0.0 and p.stage() == "growing" and p.best == 2, "you are a young tapeti")
 	p.growth = 0.7
-	t.check(p.died() == ["frog", "piranha"], "death takes you back to the lowest animals")
+	t.check(p.died() == RANKS[1], "death takes you back to the lowest animals")
 	var f := Progress.new(1)
-	t.check(f.choices() == ["frog", "piranha"], "a newcomer begins at rank 1")
+	t.check(f.choices() == RANKS[1], "a newcomer begins at rank 1")
 	f.load_dict(p.to_dict())
-	t.check(f.fallen and f.choices() == ["frog", "piranha"] and f.options().is_empty(), "closing the game does not undo a death")
+	t.check(f.fallen and f.choices() == RANKS[1] and f.options().is_empty(), "closing the game does not undo a death")
 	p.begin("piranha")
-	t.check(p.died() == ["frog", "piranha"], "at rank 1 you start again there")
+	t.check(p.died() == RANKS[1], "at rank 1 you start again there")
 	for role: String in Roles.ALL:
 		_draws(t, role)
-		if Roles.ALL[role].rank == 4: _legend(t, role)
+		if Roles.ALL[role].rank == Roles.MAX_RANK: _legend(t, role)
 
 	# draws differ
 	var draws := {}
@@ -142,14 +152,37 @@ func run(t) -> void:
 	for bad: Variant in [{}, {"role": "dragon"}, {"role": 5}, {"role": "frog", "growth": NAN, "quests": 7}, {"role": "frog", "growth": 1.0, "quests": [{"id": "fly to the moon"}, 3]}, {"role": "tapeti", "growth": "x", "legends": -4, "best": 99}]:
 		var b := Progress.new(1)
 		b.load_dict(bad)
-		t.check((b.role == "" or Roles.ALL.has(b.role)) and b.growth >= 0.0 and b.growth <= 1.0 and b.legends >= 0 and b.best <= 4, "damaged save is harmless: %s" % str(bad))
+		t.check((b.role == "" or Roles.ALL.has(b.role)) and b.growth >= 0.0 and b.growth <= 1.0 and b.legends >= 0 and b.best <= Roles.MAX_RANK, "damaged save is harmless: %s" % str(bad))
 		b.note("ate", {"group": "ants", "class": "invertebrate"})
 		if b.role != "": t.check(b.stage() != "", "and you can go on living")
+
+## The old four-rank game recorded the animal name for a life, but only a number for a past high.
+func _legacy(t) -> void:
+	for pair: Array in [[1, 1], [2, 2], [3, 4], [4, 6]]:
+		var p := Progress.new(7)
+		p.load_dict({"role": "frog", "best": pair[0], "fallen": true, "legends": 2})
+		t.check(p.best == pair[1] and p.fallen and p.legends == 2 and p.choices() == RANKS[1], "the previous best %d moves to %d without reviving the player" % pair)
+		var back := Progress.new(3)
+		back.load_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
+		t.check(back.best == p.best, "the old high rank is converted only once")
+	var hunter := Progress.new(5)
+	hunter.load_dict({"role": "ocelot", "growth": 1.0, "best": 3,
+		"quests": [{"id": "unseen", "count": 3}, {"id": "keep", "count": 1}, {"id": "prey", "count": 3, "seen": ["a", "b", "c"]}]})
+	t.check(hunter.rank() == 4 and hunter.stage() == "quests" and hunter.active("prey"), "the old ocelot keeps its three quests")
+	hunter.note("kill", {"kind": "a"})
+	t.check(hunter.quests[2].count == 3.0, "prey already hunted stays in the record")
+	hunter.note("kill", {"kind": "d"})
+	t.check(hunter.stage() == "ready" and hunter.lot() in RANKS[5], "completing the former third-rank hunt now offers rank five")
+	var top := Progress.new(1)
+	top.load_dict({"role": "jaguar", "growth": 1.0, "best": 4, "hours": 12.0,
+		"quests": [{"id": "species", "count": 5}, {"id": "days", "count": 6}]})
+	top.tick(12.0, false)
+	t.check(top.rank() == Roles.MAX_RANK and top.stage() == "legend", "a former top predator finishes the last half-day as a legend")
 
 ## Every living animal can draw any member of its next rank, including a
 ## fresh start after a legend. Practice never changes the real record.
 func _draws(t, role: String) -> void:
-	var next_rank: int = Roles.ALL[role].rank % 4 + 1
+	var next_rank: int = Roles.ALL[role].rank % Roles.MAX_RANK + 1
 	var drawn := {}
 	for i in 60:
 		var c := Progress.new(i)
@@ -194,7 +227,7 @@ func _legend(t, role: String) -> void:
 	var saved := back.to_dict()
 	var next := back.lot()
 	back.rise(next)
-	t.check(back.legends == 1 and back.role in RANKS[1] and back.growth == 0.0 and back.best == 4, role + " keeps the legend and starts young")
+	t.check(back.legends == 1 and back.role in RANKS[1] and back.growth == 0.0 and back.best == Roles.MAX_RANK, role + " keeps the legend and starts young")
 	saved.quests.pop_back()
 	back.load_dict(saved)
 	t.check(back.stage() == "quests" and back.quests.size() == j.quests.size() and not back.quests[-1].done, role + " must still complete any missing legend goal")

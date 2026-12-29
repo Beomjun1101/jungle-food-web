@@ -6,6 +6,8 @@ extends RefCounted
 signal news(text: String)
 
 const DRAWN := 3
+# Old saves have no rank count. The ocelot tier moved to four and the jaguar tier to six.
+const FOUR_RANK_BEST := [0, 1, 2, 4, 6]
 const SNACK := 0.4             ## worth of snails and crabs to a big hunter, against a real catch
 const NIGHT_HOURS := 10.0
 
@@ -45,7 +47,7 @@ func stage() -> String:
 	if growth < 1.0: return "growing"
 	for q: Dictionary in quests: if not q.done: return "quests"
 	if quests.is_empty(): return "quests"
-	return "legend" if rank() == 4 else "ready"
+	return "legend" if rank() == Roles.MAX_RANK else "ready"
 
 ## Animals you may become now.
 func options() -> Array:
@@ -102,7 +104,7 @@ func _empty_quest(id: String) -> Dictionary:
 
 func _draw_quests() -> Array:
 	var pool: Array = Roles.ALL[role].quests.duplicate()
-	if rank() < 4:
+	if rank() < Roles.MAX_RANK:
 		while pool.size() > DRAWN: pool.remove_at(_rng.randi() % pool.size())
 	return pool.map(func(q: Dictionary) -> Dictionary: return _empty_quest(q.id))
 
@@ -148,7 +150,7 @@ func note(event: String, data: Dictionary) -> void:
 			news.emit("Quest done: %s." % d.text)
 		elif int(q.count) > before and not d.has("unit"): news.emit(line(q))
 	if were == "quests" and stage() != "quests":
-		news.emit("You are a legend of this forest. Press J." if rank() == 4 else "You are ready to rise. Press J.")
+		news.emit("You are a legend of this forest. Press J." if rank() == Roles.MAX_RANK else "You are ready to rise. Press J.")
 
 func line(q: Dictionary) -> String:
 	var d := quest(q.id)
@@ -171,14 +173,17 @@ func tick(hours: float, dark: bool) -> void:
 func skipped() -> void: _dark = 0.0
 
 func to_dict() -> Dictionary:
-	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "upcoming": upcoming.map(func(q: Dictionary) -> String: return q.id), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
+	return {"rank_count": Roles.MAX_RANK, "role": role, "growth": growth, "quests": quests.duplicate(true), "upcoming": upcoming.map(func(q: Dictionary) -> String: return q.id), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
 
 static func _num(v: Variant, high: float) -> float:
 	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
 
 ## Reads a save. Anything damaged is left out.
 func load_dict(d: Dictionary) -> void:
-	best = int(_num(d.get("best"), 4))
+	best = int(_num(d.get("best"), Roles.MAX_RANK))
+	# The current rank follows the animal. The record may belong to a former life.
+	if not d.has("rank_count") and best < FOUR_RANK_BEST.size():
+		best = FOUR_RANK_BEST[best]
 	legends = int(_num(d.get("legends"), 9999))
 	var r: Variant = d.get("role")
 	if not (r is String and Roles.ALL.has(r)): return
@@ -193,7 +198,7 @@ func load_dict(d: Dictionary) -> void:
 	upcoming = []
 	if growth < 1.0:
 		var count := int(Roles.ALL[role].quests.size())
-		if rank() < 4: count = mini(count, DRAWN)
+		if rank() < Roles.MAX_RANK: count = mini(count, DRAWN)
 		var ids: Variant = d.get("upcoming")
 		if ids is Array and ids.size() == count:
 			for id: Variant in ids:
@@ -210,7 +215,7 @@ func load_dict(d: Dictionary) -> void:
 			var c := _num(q.get("count"), t.goal)
 			quests.append({"id": q.id, "count": c, "seen": seen, "done": c >= t.goal})
 	if quests.is_empty(): open_quests()
-	elif rank() == 4:
+	elif rank() == Roles.MAX_RANK:
 		# Every final animal has its own complete legend path. A missing entry in
 		# an old or damaged save must not grant the legend or erase earned progress.
 		for goal: Dictionary in Roles.ALL[role].quests:

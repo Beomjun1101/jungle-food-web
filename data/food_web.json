@@ -1172,7 +1172,7 @@
     }
    ],
    "fact": "It feels its way through dark water with long, sensitive whiskers.",
-   "rank": 0
+   "rank": 3
   },
   {
    "id": "arapaima",
@@ -1236,7 +1236,7 @@
     }
    ],
    "fact": "This giant fish must come up to breathe air.",
-   "rank": 0
+   "rank": 5
   },
   {
    "id": "eel",
@@ -1292,7 +1292,7 @@
     }
    ],
    "fact": "It is a relative of catfish, not a true eel. It stuns prey with electricity.",
-   "rank": 0
+   "rank": 4
   },
   {
    "id": "stingray",
@@ -1695,7 +1695,7 @@
     }
    ],
    "fact": "It tastes the air with a forked tongue, like a snake, and raids nests for eggs.",
-   "rank": 0
+   "rank": 3
   },
   {
    "id": "iguana",
@@ -2133,7 +2133,7 @@
     }
    ],
    "fact": "After a large meal a boa may not eat again for weeks.",
-   "rank": 0
+   "rank": 5
   },
   {
    "id": "anaconda",
@@ -2215,7 +2215,7 @@
     }
    ],
    "fact": "The heaviest snake in the world. Females are much larger than males.",
-   "rank": 4
+   "rank": 6
   },
   {
    "id": "caiman",
@@ -2314,7 +2314,7 @@
     }
    ],
    "fact": "It hunts from the water's edge and can wait for hours without moving.",
-   "rank": 3
+   "rank": 4
   },
   {
    "id": "blackcaiman",
@@ -2425,7 +2425,7 @@
     }
    ],
    "fact": "The largest predator in the Amazon. Hunting once almost wiped it out.",
-   "rank": 4
+   "rank": 6
   },
   {
    "id": "hummingbird",
@@ -2977,7 +2977,7 @@
     }
    ],
    "fact": "Its rear talons can be as long as a grizzly bear's claws.",
-   "rank": 4
+   "rank": 0
   },
   {
    "id": "bat",
@@ -3273,7 +3273,7 @@
     }
    ],
    "fact": "It can lose its tail to escape a predator. The tail does not grow back.",
-   "rank": 0
+   "rank": 1
   },
   {
    "id": "tapeti",
@@ -3405,7 +3405,7 @@
     }
    ],
    "fact": "It dives into water to escape, and rests in a burrow with several exits.",
-   "rank": 0
+   "rank": 2
   },
   {
    "id": "capybara",
@@ -3510,7 +3510,7 @@
     }
    ],
    "fact": "It nearly always gives birth to four identical young.",
-   "rank": 0
+   "rank": 2
   },
   {
    "id": "anteater",
@@ -4138,7 +4138,7 @@
     }
    ],
    "fact": "It hides unripe fruit and returns when it is ready to eat.",
-   "rank": 0
+   "rank": 3
   },
   {
    "id": "margay",
@@ -4223,7 +4223,7 @@
     }
    ],
    "fact": "It can turn its hind feet around and climb down a trunk head first.",
-   "rank": 0
+   "rank": 3
   },
   {
    "id": "ocelot",
@@ -4339,7 +4339,7 @@
     }
    ],
    "fact": "Most of its prey weighs less than one kilogram. Every ocelot's coat pattern is unique.",
-   "rank": 3
+   "rank": 4
   },
   {
    "id": "puma",
@@ -4443,7 +4443,7 @@
     }
    ],
    "fact": "It shares the forest with jaguars by taking smaller prey and avoiding them.",
-   "rank": 4
+   "rank": 6
   },
   {
    "id": "jaguar",
@@ -4592,7 +4592,7 @@
     }
    ],
    "fact": "It has one of the strongest bites of any cat for its size, and it swims very well.",
-   "rank": 4
+   "rank": 6
   },
   {
    "id": "otter",
@@ -4666,7 +4666,7 @@
     }
    ],
    "fact": "Families hunt together, and can drive off caimans. Each otter has its own throat pattern.",
-   "rank": 3
+   "rank": 4
   },
   {
    "id": "dolphin",
@@ -4733,7 +4733,7 @@
     }
    ],
    "fact": "It finds fish by sound in muddy water, and can bend its neck to swim between flooded trees.",
-   "rank": 0
+   "rank": 5
   },
   {
    "id": "manatee",

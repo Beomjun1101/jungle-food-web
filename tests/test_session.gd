@@ -60,14 +60,14 @@ func run(t) -> void:
 	t.check(not s.settings.journal.has("eunectes_murinus") and not _g.journal.has("eunectes_murinus"), "practice writes nothing into your field guide")
 	s.home()
 	t.check(_g.player.role == "frog", "going home twice does no harm")
-	# death is final, and costs a rank
+	# death always sends the next draw back to rank one
 	s.climb.growth = 1.0
 	_g.eco_of(_g.player.id).kill(_g.player.id, "viper")
 	_g.step(0.05)
 	s.save()
 	t.check(s.climb.fallen and not s.has_life(), "you are dead")
 	s = _open(8)
-	t.check(s.climb.fallen and not s.has_life() and s.climb.choices() == ["frog", "piranha"], "a refresh after death does not bring you back")
+	t.check(s.climb.fallen and not s.has_life() and s.climb.choices() == Roles.of_rank(1), "a refresh after death does not bring you back")
 	s.live_as("otter")
 	t.check(s.climb.fallen and not s.has_life(), "a stale draw cannot skip ranks after death")
 	s.live_as("piranha")
@@ -85,14 +85,18 @@ func run(t) -> void:
 	_clean()
 	var old := Settings.new(SET)
 	var p := Progress.new(1)
-	p.begin("tapeti")
+	p.begin("ocelot")
 	p.growth = 0.7
 	old.progress = p.to_dict()
+	old.progress.erase("rank_count")
+	old.progress.best = 3
 	old.journal = {"ara_macao": {"eaten": 0}}
 	old.save()
 	s = _open(10)
-	t.check(s.has_life() and _g.player.role == "tapeti" and is_equal_approx(s.climb.growth, 0.7) and _g.journal.size() == 1, "a save from the older version goes on: same animal, growth and field guide")
+	t.check(s.has_life() and _g.player.role == "ocelot" and s.climb.rank() == 4 and s.climb.best == 4 and s.climb.goals() == p.goals() and is_equal_approx(s.climb.growth, 0.7) and _g.journal.size() == 1, "a save from the older version goes on: same animal, growth and field guide")
 	t.check(SaveFile.read(LIFE).state == "ok", "and is written in the new form at once")
+	s = _open(11)
+	t.check(s.climb.rank() == 4 and s.climb.best == 4 and s.climb.goals() == p.goals(), "loading a second time keeps the same goals and rank")
 	# nowhere to write
 	var bad := Session.new(_g, Settings.new("user://no_folder/x.cfg"), "user://no_folder/x.sav")
 	bad.climb = s.climb

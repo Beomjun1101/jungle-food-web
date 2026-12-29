@@ -34,21 +34,28 @@ func visit(r: String) -> void:
 	m.session.practise(r)
 	m._enter()
 
-## Rise from a frog and restart after death through the real screens.
+## Go through every rank and a legend restart using the actual status button.
 func climbing() -> void:
-	m.session.climb.growth = 1.0
-	m.session.climb.open_quests()
-	m._go(Main.Mode.STATUS)
-	check(m._rise.get_child_count() == 0, "no rising yet")
-	for q: Dictionary in m.session.climb.quests: q.done = true
-	m._go(Main.Mode.STATUS)
-	check(m._rise.get_child_count() == 1, "one button to rise, and no list of animals")
-	press(m._rise, "Rise: chance gives you an animal of the next rank")
-	await planted()
-	var drawn := m.game.player.role
-	check(m.mode == Main.Mode.PLAY and drawn in Roles.of_rank(2) and m.session.climb.role == drawn, "you live as the rank 2 draw (%s, %s)" % [Main.Mode.keys()[m.mode], drawn])
-	var saved := Settings.new("user://soak.cfg")
-	check(saved.progress.get("role") == drawn, "the animal drawn is saved at once")
+	for rank in range(1, Roles.MAX_RANK + 1):
+		var climb := m.session.climb
+		check(climb.rank() == rank, "the next draw follows the completed rank")
+		climb.growth = 1.0
+		climb.open_quests()
+		m._go(Main.Mode.STATUS)
+		check(m._rise.get_child_count() == 0, "no rising yet")
+		for q: Dictionary in climb.quests:
+			q.count = climb.quest(q.id).goal
+			q.done = true
+		m._go(Main.Mode.STATUS)
+		check(m._rise.get_child_count() == 1, "one button to rise, and no list of animals")
+		var at_top := rank == Roles.MAX_RANK
+		press(m._rise, "Begin a new life, as a legend" if at_top else "Rise: chance gives you an animal of the next rank")
+		await planted()
+		var drawn := m.game.player.role
+		var expected := 1 if at_top else rank + 1
+		check(m.mode == Main.Mode.PLAY and drawn in Roles.of_rank(expected) and m.session.climb.role == drawn, "you live as the rank %d draw (%s, %s)" % [expected, Main.Mode.keys()[m.mode], drawn])
+		var saved := Settings.new("user://soak.cfg")
+		check(saved.progress.get("role") == drawn and saved.progress.get("legends") == int(at_top), "the draw and legend count are saved at once")
 	m.game._end("puma")
 	await process_frame
 	check(m.mode == Main.Mode.DEAD and Settings.new("user://soak.cfg").progress.get("fallen") == true, "death is saved at once")

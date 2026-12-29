@@ -47,6 +47,13 @@ func _run() -> void:
 	m._live_as("frog")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and m.game.player.role == "frog", "life begins")
+	key(KEY_J)
+	var stages := m._status.get_parsed_text()
+	check(m.mode == M.STATUS and Say.t("Stage 1 of %d" % Roles.MAX_RANK) in stages, "J shows the current and last stage")
+	for who: String in Roles.ALL:
+		check(Say.t(Roles.ALL[who].name) in stages, "J lists " + who + " on the climb")
+	key(KEY_J)
+	check(m.mode == M.PLAY, "J returns to the same life")
 	for i in 3: m._process(0.03)
 	key(KEY_C)
 	check(m._crouch, "C crouches")
