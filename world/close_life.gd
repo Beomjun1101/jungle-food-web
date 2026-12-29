@@ -193,18 +193,28 @@ func _tuft() -> Mesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 4
-	for i in 64:
+	# Give the short shoots a folded blade with a lighter rib.
+	# Keep the old triangle budget by using fewer, broader shoots.
+	for i in 12:
 		var a := dice.randf() * TAU
 		var r := 0.5 * sqrt(dice.randf())
 		var foot := Vector3(cos(a) * r, -0.05, sin(a) * r)
-		var tip := foot * 1.25 + Vector3(dice.randfn(0, 0.06), 0.5 * (1.1 - r * 1.3) * dice.randf_range(0.7, 1.3), dice.randfn(0, 0.06))
-		var side := Vector3(-sin(a + i), 0, cos(a + i)) * 0.034
-		var own := dice.randf_range(0.8, 1.2)
-		for k: Array in [[foot - side, 0.72 * own], [tip, 1.3 * own], [foot + side, 0.72 * own]]:
-			st.set_color(Color(k[1], k[1], k[1]))
-			st.set_normal((Vector3(cos(a), 0, sin(a)) * r * 0.5 + Vector3.UP).normalized())
-			st.add_vertex(k[0])
-	st.set_material(_stuff())
+		var lean := Vector3(cos(a), 0, sin(a))
+		var tip := foot + lean * (0.23 * r) + Vector3(dice.randfn(0, 0.04), (1.1 - r) * dice.randf_range(0.24, 0.42), dice.randfn(0, 0.04))
+		var across := Vector3(-sin(a), 0, cos(a))
+		var side := across * dice.randf_range(0.025, 0.047)
+		var mid := foot.lerp(tip, 0.58) - lean * 0.024
+		var points := [foot - side * 0.35, foot + side * 0.35, mid - side, mid + lean * 0.018, mid + side, tip]
+		var tint := Color(dice.randf_range(0.78, 1.22), 1.0, dice.randf_range(0.80, 1.10)) * dice.randf_range(0.73, 1.04)
+		for j: int in [0, 2, 3, 0, 3, 1, 1, 3, 4, 2, 5, 3, 3, 5, 4]:
+			var shade := 0.54 if j < 2 else 1.22 if j == 5 else 1.12 if j == 3 else 0.83
+			st.set_color(Color(tint * shade, 1.0))
+			var fold := -0.48 if j == 2 else 0.48 if j == 4 else 0.0
+			st.set_normal((Vector3.UP + lean * 0.36 + across * fold).normalized())
+			st.add_vertex(points[j])
+	var moss := _stuff()
+	moss.set_shader_parameter("moss", true)
+	st.set_material(moss)
 	return st.commit()
 
 func step(dt: float) -> void:
@@ -281,7 +291,8 @@ func _lay_moss(i: int, c: Vector2i) -> void:
 		return
 	var at := _spot(c, MOSS, dice)
 	_moss.multimesh.set_instance_transform(i, Transform3D((Basis(Quaternion(Vector3.UP, game.world.slope(at, 0.05))) * Basis(Vector3.UP, dice.randf() * TAU)).scaled_local(Vector3.ONE * dice.randf_range(0.014, 0.040)), at))
-	_moss.multimesh.set_instance_color(i, Color.from_hsv(dice.randf_range(0.21, 0.29), 0.66, dice.randf_range(0.30, 0.48)).srgb_to_linear())
+	var tint := Color.from_hsv(dice.randf_range(0.21, 0.29), 0.66, dice.randf_range(0.30, 0.48))
+	_moss.multimesh.set_instance_color(i, tint if Plain.light() else tint.srgb_to_linear())
 
 ## Weeds stand in beds, as thick as the noise of the land allows, never higher than the water.
 func _grow_weeds(mid: Vector2i) -> void:

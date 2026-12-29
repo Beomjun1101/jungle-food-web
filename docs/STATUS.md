@@ -24,6 +24,11 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - The guide reuses the current forest library for all 103 plant and fungus entries. Only the selected tree is assembled. Small creatures now fit through a full turn.
 - On an M1 Mac the compatibility renderer showed all 103 plant portraits and all 104 tiny ones without cropping at 1280 × 800. The tiny ones were checked at six angles.
 
+## Frog camera
+- Reproduced dark, oversized green spikes in the compatibility renderer. Disabling just the moss isolated them. Shoots now have folded blades, use the renderer's colour space and yield under the frog. The ground and camera height are unchanged.
+- `tools/look.gd` reads the current plant variants again. For repeatable pictures use `make=1` once, then reuse the spots file. A broad leaf can still fill the upward view from underneath.
+- The old stack of free-floating brown discs was not seen in this check. The current shelf fungi grow on wood. Check the edges of individual caps on sloping logs when revisiting fungi.
+
 ## Suspicions, not proven
 - Vampire bats may stalk the player like big hunters.
 - A full hunter that snaps at a small fish makes it vanish instead of leaving it.

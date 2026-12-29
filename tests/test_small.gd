@@ -8,6 +8,7 @@ func run(t) -> void:
 	_shoals(t)
 	_small(t)
 	_wings(t)
+	_moss(t)
 	g.free()
 
 func _start(role: String) -> void:
@@ -104,3 +105,12 @@ func _wings(t) -> void:
 				break
 		if parts.size() != 3: bad.append(id)
 	t.check(bad.is_empty(), "body and both pairs of wings are distinct, with consistent upper surfaces %s" % [bad])
+
+func _moss(t) -> void:
+	var close := CloseLife.new()
+	close.setup(g)
+	var tuft := close._moss.multimesh.mesh
+	var box := tuft.get_aabb()
+	t.check(box.position.y < 0.0 and box.end.y > 0.0, "the shoots start in the soil and rise above it")
+	t.check(tuft.surface_get_array_len(0) <= 64 * 3, "folded shoots stay within the original triangle budget")
+	close.free()
