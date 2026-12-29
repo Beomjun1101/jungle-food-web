@@ -10,8 +10,10 @@ Extras: wet slit rings (0..1), scales fur (sizes), iris skin horn (colours), and
   flank=1 pattern only on the sides, -1 only on the back, 2 only below
   core=1      spots, bands and saddles have a middle in the second colour
   ocelli=     a boa's or anaconda's round marks, metres from one to the next
-  rows=1      scales in straight rows (caiman), 2 = shifted rows (large fish)
+  rows=1      scales in straight rows (caiman), 2 = round scales one over the other (large fish; a net then lies on their edges)
+  bare=       the head in front of this place has no scales
   vary=       0..1 how far animals of one species differ in ground colour, towards the second colour
+  parts=ear:.7;leaf:0   size of the bones whose names begin so (1 = as built, 0 = left out); only for bones that are never moved in length
 Run: python3 tools/build_coats.py"""
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,8 +46,8 @@ brachyplatystoma_rousseauxii|catfish|b79a5c e4d9b8 6a5a38 c8b070|plain|wet=1
 pterygoplichthys_pardalis|pleco|4c4232 7a6a4c 1e1a13 4c4232|net .014 .8|scales=.010 wet=1
 bunocephalus_coracoideus|pleco|5a4633 86705a 251c14 5a4633|patches .02 .7|wet=1
 vandellia_cirrhosa|candiru|b9b1a4 d8d2c8 6a6258 b9b1a4|plain|wet=1
-arapaima_gigas|arapaima|4a4d42 8c8a78 9a2a1c a03324|net .055 .5|scales=.045 wet=1
-osteoglossum_bicirrhosum|arowana|a7aeae d9dcd9 7a5a4a b8a08a|plain|scales=.026 wet=1
+arapaima_gigas|arapaima|4a5044 9a9682 96301f 3c2622|net .045 .6|scales=.045 rows=2 bare=-.80 from=.12 wet=1 zones=0,-.93,.3,.2,4c4c3a,b;0,.98,.3,.16,5e3026,b
+osteoglossum_bicirrhosum|arowana|8d999a d2d6d4 b08478 98a09c|plain|scales=.026 rows=2 bare=-.34 wet=1 iris=c8b070
 electrophorus_voltai|eel|3b3a30 a86a2e 1c1b16 3b3a30|plain|wet=1
 electrophorus_varii|eel|4a4032 b88a3c 241f17 4a4032|speckle .03 .4|wet=1
 synbranchus_marmoratus|swampeel|6a5636 a08a5c 2c2215 6a5636|speckle .02 .8|wet=1
@@ -154,15 +156,15 @@ harpia_harpyja|eagle|33363a e8e8e4 16181a 6a6e72|plain|horn=1c1c1c
 morphnus_guianensis|eagle|3f4246 e4e4e0 1c1e20 8a8e90|bands .03 .2|horn=1c1c1c
 spizaetus_ornatus|eagle|2a221c f0ece0 16120e a85a28|bands .022 .5|iris=e08a1c horn=24221f
 spizaetus_tyrannus|eagle|171615 1f1d1b e0dcd0 171615|speckle .016 .3|iris=e0a01c horn=1c1c1c
-artibeus_jamaicensis|bat|6a5a4c 9a8c7c e8e0d0 3a302a|plain|
-carollia_perspicillata|bat|4a3a30 6a5a4c 1c1612 2a221e|plain|
+artibeus_jamaicensis|bat|6a5c50 8c8074 b8ac9c 2e2622|plain|fur=.5 iris=24160e skin=4a3a32 zones=.0045,-.052,.0012,.0105,d8cebe,B
+carollia_perspicillata|bat|4c3c32 6e5e52 1c1612 2a221e|plain|fur=.6 iris=1c120c skin=3a2c26 parts=leaf:.8;ear:.95
 uroderma_bilobatum|bat|5a4c40 8a7c6c f0ece0 3a302a|lines .009 .6|
 glossophaga_soricina|bat_nectar|7a5a44 a08a74 2a1c14 3a2a22|plain|
-diclidurus_albus|bat|e4e0d8 ece8e0 a89c90 d8c8bc|plain|
+diclidurus_albus|bat|dedad2 e2ded6 d8c8bc b8a698|plain|fur=.8 iris=1c120c skin=c09a80 parts=leaf:0;ear:.75
 vampyrum_spectrum|bat_large|7a4a2c a07a54 2a1a10 3a2a20|plain|
 noctilio_leporinus|bat_large|c0702c d8a464 5a3018 5a4434|plain|
-desmodus_rotundus|bat|5a4a40 a09488 1c1612 33291f|plain|
-diphylla_ecaudata|bat|6a4a34 98806a 1c1612 3a2a22|plain|
+desmodus_rotundus|bat|5a4a3e a89c90 1c1612 3a302a|plain|fur=.4 iris=1c120c skin=7a5c50 parts=leaf:0;ear:1.05
+diphylla_ecaudata|bat|5e4636 8a7668 1c1612 32271f|plain|fur=.7 iris=2a180e skin=5a443a parts=leaf:0;ear:.7
 didelphis_marsupialis|opossum|4a443e c8bca8 1a1614 7a6e60|speckle .02 .5|fur=1.6
 metachirus_nudicaudatus|opossum|7a5a3a dccdb0 1f1610 e8dcc0|plain|fur=.7
 chironectes_minimus|opossum|a8a49c f0ece4 16140f a8a49c|bands .110 1|fur=.6 wet=.6
@@ -180,9 +182,9 @@ dasyprocta_fuliginosa|agouti|2c2620 5a4c3c 12100d 2c2620|speckle .012 .4|fur=.8
 myoprocta_pratti|agouti|6a6430 c0803a 2a2612 6a6430|speckle .010 .5|fur=.8
 cuniculus_paca|paca|6a3c20 ece4d4 f0e8d8 6a3c20|pale .050 1|fur=.5
 hydrochoerus_hydrochaeris|capybara|8a5c34 a8804c 3a2414 8a5c34|speckle .03 .4|fur=1.1
-dasypus_novemcinctus|armadillo|6a5c4c b8a48c 2f271e 6a5c4c|bands .022 .5|scales=.009 horn=5a5044
-priodontes_maximus|armadillo|3f362c c8b494 1f1a14 3f362c|bands .022 .5|scales=.009 horn=3a332a
-cabassous_unicinctus|armadillo|4a443c b09c84 231f1a 4a443c|bands .020 .5|scales=.009 horn=423d36
+dasypus_novemcinctus|armadillo|5a5046 a8967a 2f271e 5a5046|plain|scales=.0065 horn=6a6054 skin=9a8068 zones=.17,-.32,.1,.115,6c6050,b;.02,0,.072,.4,6c6050,b;.08,.33,.14,.0045,3a3128,b;.08,.357,.14,.0045,3a3128,b;.08,.384,.14,.0045,3a3128,b;.08,.411,.14,.0045,3a3128,b;.08,.438,.14,.0045,3a3128,b;.08,.465,.14,.0045,3a3128,b;.08,.492,.14,.0045,3a3128,b;.08,.519,.14,.0045,3a3128,b;.08,.546,.14,.0045,3a3128,b;.08,.573,.14,.0045,3a3128,b;.08,.6,.14,.0045,3a3128,b;.2,-.012,.115,.0017,2a231c,b;.2,.0045,.115,.0017,2a231c,b;.2,.021,.115,.0017,2a231c,b;.2,.0375,.115,.0017,2a231c,b;.2,.054,.115,.0017,2a231c,b;.2,.0705,.115,.0017,2a231c,b;.2,.087,.115,.0017,2a231c,b;.2,.1035,.115,.0017,2a231c,b;.2,.12,.115,.0017,2a231c,b;.2,.1365,.115,.0017,2a231c,b
+priodontes_maximus|armadillo_broad|3c352d b8a688 1f1a14 3c352d|plain|scales=.0070 horn=8a7c68 skin=a08a74 zones=.17,-.32,.1,.115,665a4c,b;.02,0,.07,.4,6a5c4a,b;.104,.045,.017,.245,b8a684,b;.2,-.045,.115,.0017,1c1713,b;.2,-.0285,.115,.0017,1c1713,b;.2,-.012,.115,.0017,1c1713,b;.2,.0045,.115,.0017,1c1713,b;.2,.021,.115,.0017,1c1713,b;.2,.0375,.115,.0017,1c1713,b;.2,.054,.115,.0017,1c1713,b;.2,.0705,.115,.0017,1c1713,b;.2,.087,.115,.0017,1c1713,b;.2,.1035,.115,.0017,1c1713,b;.2,.12,.115,.0017,1c1713,b;.2,.1365,.115,.0017,1c1713,b;.2,.153,.115,.0017,1c1713,b
+cabassous_unicinctus|armadillo_broad|4c443c a8947c 231f1a 4c443c|plain|scales=.0085 horn=8a7a68 skin=a8887a parts=ear:1.35 zones=.17,-.32,.1,.115,6a5a4c,b;.02,0,.07,.4,74624f,b;.1,.42,.13,.155,8c7466,b;.102,.045,.011,.24,8a7a62,b;.2,-.045,.115,.0017,241d18,b;.2,-.0285,.115,.0017,241d18,b;.2,-.012,.115,.0017,241d18,b;.2,.0045,.115,.0017,241d18,b;.2,.021,.115,.0017,241d18,b;.2,.0375,.115,.0017,241d18,b;.2,.054,.115,.0017,241d18,b;.2,.0705,.115,.0017,241d18,b;.2,.087,.115,.0017,241d18,b;.2,.1035,.115,.0017,241d18,b;.2,.12,.115,.0017,241d18,b;.2,.1365,.115,.0017,241d18,b;.2,.153,.115,.0017,241d18,b
 myrmecophaga_tridactyla|giant_anteater|5a5046 3a332c 141210 d8d0c0|lines .16 .7|fur=2.2
 tamandua_tetradactyla|tamandua|c8a868 141210 141210 d8c08c|patches .11 .9|fur=1
 cyclopes_didactylus|tamandua|c89c50 d8b878 7a5424 d0ac68|plain|fur=1.6
@@ -233,7 +235,7 @@ for line in T.strip().splitlines():
     d = dict(shape=shape, back=b, belly=y, mark=m, second=s, pattern=P.index(p[0]), size=float(p[1]) if len(p) > 1 else .03, amount=float(p[2]) if len(p) > 2 else 1.)
     for kv in ex.split():
         k, v = kv.split("=")
-        d[k] = v if k in ("iris", "skin", "horn", "zones") else float(v)
+        d[k] = v if k in ("iris", "skin", "horn", "zones", "parts") else float(v)
     d["scale"] = round((species[sid]["kg"] / shapes[shape]["kg"]) ** (1 / 3) * (1.4 if shape in ("lizard", "gecko", "anole", "tegu", "iguana") else {"bird": 1.22, "mammal": 1.22, "reptile": 1.1}.get(web[species[sid]["group"]]["group"], 1)), 4)
     out[sid] = d
 missing = [s["id"] for s in species.values() if web[s["group"]]["kind"] == "animal" and s["id"] not in out]

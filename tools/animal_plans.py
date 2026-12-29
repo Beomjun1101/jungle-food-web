@@ -134,6 +134,110 @@ def fish(L=.20, d=.050, w=.022, head=.32, snout=.35, jaw=0., tail=.05, th=.07, f
             p = V(w * .25 * s, -d * .05 * (i + 1), z(.02)); dr = V(s * (.7 - .3 * i), -.35 - .2 * i, .25 + .5 * i); spike(b, "head", p, dr * L * .16, d * .018, mat=.25, dark=.3)
     return b, detail
 
+def outward(b):
+    """Turns the faces of all sheets and tubes the way their normals look, so that light falls on the side that is seen."""
+    for i in range(len(b.extra)):
+        bn, v, n, f, col = b.extra[i]; t = v[f]
+        if (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * n[f].mean(1)).sum() < 0: b.extra[i] = (bn, v, n, f[:, ::-1], col)
+
+def tube(b, bones, pts, radii, mat=.25, n=7):
+    """A thin round limb through some points; bones = one name (or a shared pair) per point."""
+    pts = np.array(pts, float); d = np.gradient(pts, axis=0); vs, ns, bn, fs = [], [], [], []
+    for i, p in enumerate(pts):
+        w = d[i] / np.linalg.norm(d[i]); x = np.cross(w, V(.1, 1, .2)); x /= np.linalg.norm(x); y = np.cross(w, x)
+        for j in range(n): o = x * np.cos(j * 2 * np.pi / n) + y * np.sin(j * 2 * np.pi / n); vs.append(p + o * radii[i]); ns.append(o); bn.append(bones[i])
+    for i in range(len(pts) - 1):
+        for j in range(n): q, r = i * n + j, i * n + (j + 1) % n; fs += [[q, q + n, r], [r, q + n, r + n]]
+    for at, w, turn in ((0, pts[0] - pts[1], 1), (len(pts) - 1, pts[-1] - pts[-2], -1)):      # round both ends off
+        w = w / np.linalg.norm(w); c = len(vs); vs.append(pts[at] + w * radii[at] * .8); ns.append(w); bn.append(bones[at])
+        for j in range(n): fs.append([c, at * n + j, at * n + (j + 1) % n][::turn])
+    b.extra.append((bn, np.array(vs), np.array(ns), np.array(fs), np.tile([.4, 0, mat, 0], (len(vs), 1))))
+
+def small_bat(L=.075, r=.0165, head=.0112, half=.21, chord=.082, eyer=.0016, detail=92):
+    """A bat with a fine body, and wings of skin held by an arm and three fingers. The ears and the leaf on the nose have
+    bones of their own, so that a coat can make them smaller or leave the leaf out (ears=, leaf=)."""
+    b = Body(); hp, ch = V(0, 0, L * .28), V(0, 0, -L * .18); hd = V(0, r * .45, -L * .60)
+    b.bone("hips", None, hp); b.bone("chest", "hips", ch); b.bone("neck", "chest", lerp(ch, hd, .5)); b.bone("head", "neck", hd); b.bone("jaw", "head", hd + V(0, -head * .4, -head * .5))
+    b.cone(("chest", "hips"), ch, hp, r, r * .70, k=r); b.cone(("chest", "neck"), ch, hd, r * .85, head * .85, k=r * .6)
+    b.ball("head", hd, (head * .95, head * .92, head * 1.08), k=head * .4, fur=.7)
+    n0 = hd + V(0, -head * .22, -head * .6); n1 = n0 + V(0, -head * .06, -head * .72)
+    b.cone("head", n0, n1, head * .58, head * .40, k=head * .35, fur=.25)
+    b.cone("jaw", n0 + V(0, -head * .38, 0), n1 + V(0, -head * .34, head * .12), head * .36, head * .22, k=head * .08, fur=.2)
+    nose = n1 + V(0, head * .10, -head * .30); b.ball("head", nose, (head * .30, head * .22, head * .16), k=head * .10, skin=1, fur=0)
+    for s, sd in ((1, "r"), (-1, "l")):
+        base = hd + V(head * .62 * s, head * .55, head * .05); d = V(.42 * s, 1, .05); d /= np.linalg.norm(d); R = rot("z", -.40 * s) @ rot("y", -.45 * s)
+        b.bone("ear_" + sd, "head", base)
+        b.ball("ear_" + sd, base + d * .0052, (.0052, .0085, .0021), k=.0018, fur=0, skin=1, rot=R); b.ball("ear_" + sd, base + d * .0066 + R @ V(0, 0, -.0019), (.0036, .0062, .0017), k=.0008, rot=R, sub=True)
+    # the leaf: a small upright spear of skin
+    b.bone("leaf", "head", nose + V(0, 0, head * .1)); lf = nose + V(0, head * .06, 0)
+    sheet(b, [[lf + V(x * .0024 * (np.sin(np.pi * (.22 + .78 * u)) ** .8 + .02), .0074 * u, .0012 * u - .0006 * (1 - x * x)) for x in np.linspace(-1, 1, 7)] for u in np.linspace(0, 1, 9)], ["leaf"] * 7, mat=.25, thick=.0003)
+    # the eye sits in the skin of the head
+    side = hd + V(0, head * .12, -head * .66); lo, hi = 0., head * 2
+    for _ in range(24):
+        m = (lo + hi) / 2
+        if field((side + V(m, 0, 0))[None], b.prims)[0] < 0: lo = m
+        else: hi = m
+    eye(b, side + V(lo - eyer * .30, 0, 0), eyer)
+    for s, sd in ((1, "r"), (-1, "l")):
+        root = ch + V(r * .62 * s, r * .4, -r * .3); n = "w" + sd
+        P = lambda x, z: root + V(s * x * half, -.05 * z * chord + .10 * chord * np.sin(np.pi * np.clip(z, 0, 1)) * np.sin(np.pi * np.clip(x, 0, 1)), z * chord)      # a place on the skin of the wing
+        J = [P(0, 0), P(.24, .10), P(.54, -.12)]
+        for i in range(3): b.bone(n + str(i + 1), "chest" if i == 0 else n + str(i), J[i])
+        share = lambda x: ("chest", n + "1", np.clip(x / .07, 0, 1)) if x < .12 else (n + "1", n + "2", np.clip((x - .17) / .12, 0, 1)) if x < .40 else (n + "2", n + "3", np.clip((x - .48) / .10, 0, 1))
+        # trailing edge: from the ankle to the tips of the fifth, fourth and third finger, hollow between them
+        tips = [(0., .62), (.60, .98), (.82, .78), (1., .22)]
+        def trail(x):
+            for (x0, z0), (x1, z1) in zip(tips, tips[1:]):
+                if x <= x1 + 1e-9: t = (x - x0) / (x1 - x0); return lerp(z0, z1, t) - .16 * np.sin(np.pi * t) * (1 if x0 else 1.1)
+        lead = lambda x: -.12 * np.sin(np.pi * .5 * min(1, x / .54)) if x < .54 else lerp(-.12, .22, ((x - .54) / .46) ** 1.7)
+        xs = np.unique(np.concatenate([np.linspace(0, .60, 15), np.linspace(.60, .82, 7), np.linspace(.82, 1, 7)]))
+        g = np.array([[P(x, lerp(lead(x), trail(x), u)) for x in xs] for u in np.linspace(0, 1, 8)]); bn = [share(x) for x in xs]
+        xx = np.tile(xs, 8)
+        if s < 0: g = g[:, ::-1]; bn = bn[::-1]; xx = np.tile(xs[::-1], 8)
+        sheet(b, g, bn, thick=chord * .003)
+        for e in b.extra[-2:]: e[4][:, 0] = .72 + .22 * np.clip((xx - .90) / .08, 0, 1)      # one colour all over, only the tips may differ
+        a = r * .20
+        tube(b, [share(x) for x in (0, .12, .24)], [J[0], lerp(J[0], J[1], .5), J[1]], [a * 1.5, a * 1.15, a]); tube(b, [share(x) for x in (.24, .39, .54)], [J[1], lerp(J[1], J[2], .5), J[2]], [a, a * .85, a * .7])
+        for x1, z1 in tips[1:]:
+            pts, bo = [], []
+            for t in np.linspace(0, 1, 7):
+                x = lerp(.54, x1, t); z = lead(x) if x1 == 1. else lerp(-.12, z1, t); pts.append(P(x, z)); bo.append(share(x))
+            tube(b, bo, pts, np.linspace(a * .55, a * .16, 7), n=5)
+        tube(b, [n + "2"] * 3, [J[2], J[2] + V(.002 * s, -.001, -.006), J[2] + V(.003 * s, -.004, -.011)], [a * .5, a * .4, a * .15], n=5)      # the thumb
+        n = "h" + sd; A = hp + V(r * .45 * s, -r * .25, 0); q = [A, A + V(.007 * s, -.004, .006), A + V(.007 * s, -.012, .012), A + V(.007 * s, -.014, .013)]
+        for i in range(4): b.bone(n + str(i + 1), "hips" if i == 0 else n + str(i), q[i])
+        b.cone(n + "1", q[0], q[1], .0036, .0024, k=.004, fur=.6); b.cone(n + "2", q[1], q[2], .0023, .0015, k=.001, fur=.3)
+        for i in range(-1, 2): b.cone(n + "4", q[3], q[3] + V(i * .0022, -.0010, -.0052), .0012, .0008, k=.001, fur=0, skin=1)
+    outward(b); return b, detail
+
+def bonytongue(up=1., eyeat=(.07, .5), mouth=((.012, .0), (.10, -.5)), lip=.03, chin=0., pelv=(.4, .05), **k):
+    """Arapaima and arowana: a fish with a flat back up to the mouth. up = how far the mouth is lifted to the line of the back (0..1);
+    eyeat and mouth = places on the head (part of the length, height from -1 belly to 1 back); chin = length of two barbels."""
+    b, detail = fish(**k); L, d, w, head = k["L"], k["d"], k["w"], k["head"]; z = lambda t: -L / 2 + L * t
+    ring = sorted([(q["a"][2], q["ra"]) for q in b.prims if q["t"] == "c"] + [(z(1), b.prims[15]["rb"])])
+    H = lambda zz: np.interp(zz, [q[0] for q in ring], [q[1] for q in ring])
+    lift = lambda zz: up * (d * .5 - H(zz)) if zz < z(head) else 0.
+    for q in b.prims:
+        for e in ("a", "b", "c"):
+            if e in q: q[e] = q[e] + V(0, lift(q[e][2]), 0)
+    def skin(t, y, out=0.):      # a place on the side of the head
+        p = V(0, lift(z(t)) + y * H(z(t)), z(t)); lo, hi = 0., w * 2
+        for _ in range(24):
+            m = (lo + hi) / 2
+            if field((p + V(m, 0, 0))[None], b.prims)[0] < 0: lo = m
+            else: hi = m
+        return p + V(lo + out, 0, 0)
+    b.extra = b.extra[2:]; eye(b, skin(*eyeat, -k["eyer"] * .55), k["eyer"])
+    (t0, y0), (t1, y1) = mouth
+    for s in (1, -1):
+        rows = [[skin(lerp(t0, t1, u), lerp(y0, y1, u ** .8) + o * lip * (1.2 - u), d * .004) * V(s, 1, 1) for u in (np.linspace(0, 1, 12) if s > 0 else np.linspace(1, 0, 12))] for o in (1, -1)]
+        sheet(b, rows, ["head"] * 12, mat=.25, thick=d * .001)
+        if chin: p = V(w * .10 * s, lift(z(.01)) - H(z(.01)) * .5, z(.012)); tube(b, ["head"] * 6, [p + V(s * .22 * u, .10 * u - .28 * u * u, -u) * chin for u in np.linspace(0, 1, 6)], np.linspace(d * .022, d * .007, 6), n=5)
+        t, h = pelv; y = -H(z(t)) * .86
+        g = [[V(s * (w * .16 + h * u * .30), y - h * u * .42, z(t) + h * (u * .85 + x * .34 * np.sin(np.pi * min(1, .2 + u * .7)))) for x in np.linspace(-.5, .5, 6)] for u in np.linspace(0, 1, 6)]
+        sheet(b, g, ["hips" if t < .52 else "tail0"] * 6, thick=w * .01)
+    outward(b); return b, detail
+
 def ray(L=.40, w=.38, h=.045, tail=.42, detail=130):
     b = Body(); b.bone("hips", None, V(0, 0, 0)); b.bone("chest", "hips", V(0, 0, -L * .15)); b.bone("head", "chest", V(0, h * .3, -L * .2)); b.bone("jaw", "head", V(0, 0, -L * .3))
     for s, sd in ((1, "r"), (-1, "l")): b.bone("w%s1" % sd, "hips", V(w * .20 * s, 0, 0)); b.bone("w%s2" % sd, "w%s1" % sd, V(w * .36 * s, 0, 0))
@@ -198,7 +302,7 @@ SHAPES.update({
     "potoo": lambda: bird(L=.26, r=.062, neck=.015, nr=.056, na=.7, head=.052, beak=.016, b0=.014, b1=.003, hook=1.0, wide=1.15, half=.46, chord=.17, tail=.25, tw=.045, leg=.035, lr=.007, toe=.022, eyer=.0140, beakflat=1.6),
     "vulture": lambda: bird(L=.36, r=.098, neck=.115, nr=.036, na=.8, head=.036, beak=.055, b0=.0155, b1=.005, hook=.55, half=.86, chord=.34, tail=.24, tw=.090, leg=.190, lr=.011, toe=.055, eyer=.0055, bare=.9, slot=.9, tip=.6),
     "eagle": lambda: bird(L=.34, r=.092, neck=.075, nr=.056, na=.85, head=.048, beak=.042, b0=.020, b1=.004, hook=.95, half=.68, chord=.34, tail=.36, tw=.080, leg=.200, lr=.017, toe=.060, eyer=.0082, crest=1.0, talon=.050, slot=.8, tip=.6),
-    "bat": lambda: bat(), "bat_large": lambda: bat(L=.11, r=.022, head=.0165, snout=.017, ear=(.011, .026), leaf=.010, half=.42, chord=.16, eyer=.0022), "bat_nectar": lambda: bat(L=.055, r=.012, head=.0090, snout=.012, ear=(.005, .009), leaf=.004, half=.125, chord=.055, eyer=.0013),
+    "bat": lambda: small_bat(), "bat_large": lambda: bat(L=.11, r=.022, head=.0165, snout=.017, ear=(.011, .026), leaf=.010, half=.42, chord=.16, eyer=.0022), "bat_nectar": lambda: bat(L=.055, r=.012, head=.0090, snout=.012, ear=(.005, .009), leaf=.004, half=.125, chord=.055, eyer=.0013),
     "snake": lambda: snake(), "viper": lambda: snake(L=1.1, r=.024, head=.029, hw=1.12, neck=.45, tail=.09, eyer=.0030), "boa": lambda: snake(L=2.4, r=.046, head=.040, hw=.95, neck=.60, tail=.10, eyer=.0042, detail=440),
     "treeboa": lambda: snake(L=1.6, r=.021, head=.027, hw=1.05, neck=.45, tail=.14, eyer=.0042, flat=.75), "anaconda": lambda: snake(L=4.6, r=.105, head=.070, hw=.95, neck=.62, tail=.11, eyer=.0062, detail=400),
     "coral": lambda: snake(L=.9, r=.0105, head=.0105, hw=.95, neck=.95, tail=.07, eyer=.0012, detail=480), "swampeel": lambda: snake(L=.9, r=.018, head=.0165, hw=.85, neck=1.0, tail=.22, eyer=.0013),
@@ -209,7 +313,8 @@ SHAPES.update({
     "piranha": lambda: fish(L=.230, d=.135, w=.045, eyer=.0085, dorsal=(.45, .68, .038), anal=(.62, .92, .026), pect=.036, tail=.046, th=.100, fork=.35, jaw=1, snout=.12, head=.36, adipose=.014), "tambaqui": lambda: fish(L=.620, d=.330, w=.120, eyer=.0160, dorsal=(.48, .68, .080), anal=(.70, .90, .060), pect=.090, tail=.110, th=.220, fork=.4, snout=.15, head=.36, adipose=.030),
     "matrincha": lambda: fish(L=.460, d=.125, w=.062, eyer=.0110, dorsal=(.48, .60, .050), anal=(.66, .90, .032), pect=.060, tail=.090, th=.130, fork=.55, jaw=1, adipose=.014), "catfish": lambda: fish(L=.950, d=.170, w=.190, eyer=.0085, dorsal=(.33, .45, .110), anal=(.70, .82, .060), pect=.150, tail=.150, th=.220, fork=.45, barb=3, snout=.02, head=.26, ped=.26, adipose=.040, eyeh=.75),
     "pleco": lambda: fish(L=.300, d=.055, w=.075, eyer=.0050, dorsal=(.30, .58, .090), anal=(.74, .82, .026), pect=.080, tail=.085, th=.110, fork=.3, snout=.1, head=.30, ped=.22, adipose=.012, eyeh=.8), "candiru": lambda: fish(L=.045, d=.0040, w=.0036, eyer=.0005, dorsal=(.70, .80, .003), anal=(.72, .82, .003), pect=.004, tail=.005, th=.005, fork=0, ped=.6),
-    "arapaima": lambda: fish(L=2.05, d=.300, w=.230, eyer=.0170, dorsal=(.70, .95, .090), anal=(.72, .95, .080), pect=.150, tail=.120, th=.170, fork=-.3, snout=.25, jaw=1, ped=.48, head=.26), "arowana": lambda: fish(L=.780, d=.120, w=.048, eyer=.0140, dorsal=(.62, .96, .040), anal=(.45, .96, .055), pect=.120, tail=.050, th=.060, fork=-.3, snout=.1, jaw=1, ped=.35, head=.24, barb=1),
+    "arapaima": lambda: bonytongue(up=.62, eyeat=(.075, .42), mouth=((.008, .30), (.072, -.35)), lip=.05, pelv=(.60, .100), L=2.05, d=.335, w=.255, eyer=.0170, dorsal=(.72, .955, .100), anal=(.75, .955, .090), pect=.170, tail=.130, th=.180, fork=-.3, snout=.34, jaw=0, ped=.42, head=.24),
+    "arowana": lambda: bonytongue(up=.92, eyeat=(.066, .42), mouth=((.010, .45), (.095, -.62)), lip=.045, chin=.055, pelv=(.37, .080), L=.780, d=.128, w=.050, eyer=.0125, dorsal=(.58, .97, .040), anal=(.44, .97, .050), pect=.130, tail=.045, th=.058, fork=-.3, snout=.12, jaw=0, ped=.30, head=.24),
     "eel": lambda: fish(L=1.70, d=.150, w=.115, eyer=.0050, dorsal=None, anal=(.16, .99, .070), pect=.050, tail=.02, th=.03, fork=0, ped=.22, head=.10, snout=.15, eyeh=.5, detail=170), "leaffish": lambda: fish(L=.085, d=.045, w=.010, eyer=.0035, dorsal=(.35, .92, .014), anal=(.55, .92, .014), pect=.012, tail=.014, th=.020, fork=-.2, head=.42, snout=.7, barb=1),
     "ray": lambda: ray(), "dolphin": lambda: fish(L=1.75, d=.400, w=.340, eyer=.0110, dorsal=(.50, .74, .060), anal=None, pect=.330, tail=.220, th=.520, fork=.45, fluke=True, beak=.28, snout=.15, head=.34, ped=.20, eyeh=.15), "tucuxi": lambda: fish(L=1.20, d=.280, w=.240, eyer=.0100, dorsal=(.48, .64, .150), anal=None, pect=.180, tail=.160, th=.360, fork=.45, fluke=True, beak=.12, snout=.15, head=.36, ped=.20, eyeh=.15),
 })

@@ -86,6 +86,9 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	for i in skeleton.get_bone_count():
 		_i[skeleton.get_bone_name(i)] = i
 		_rest.append(skeleton.get_bone_global_rest(i).origin)
+	for part: String in String(c.get("parts", "")).split(";", false):      # relatives share a body, but not the size of ears or a nose leaf
+		for n: String in _i:
+			if n.begins_with(part.get_slice(":", 0)): skeleton.set_bone_pose_scale(_i[n], Vector3.ONE * maxf(0.001, float(part.get_slice(":", 1))))
 	mesh.material_override = _material(kind_id, c)
 	_shell_mat = mesh.material_override.next_pass
 	mesh.set_instance_shader_parameter("own", Vector4(indiv.get("coat", 0.5), fposmod(float(indiv.get("coat", 0.5)) * 7.3, 1.0), fposmod(float(indiv.get("coat", 0.5)) * 13.7, 1.0), fposmod(float(indiv.get("boldness", 0.5)) * 5.1, 1.0)))
@@ -125,6 +128,7 @@ static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("rings", c.get("rings", 0.0))
 	for k: String in ["flank", "core", "ocelli", "rows", "vary"]: m.set_shader_parameter(k, c.get(k, 0.0))
 	if c.has("from") or c.has("to"): m.set_shader_parameter("pattern_span", Vector2(c.get("from", -99.0), c.get("to", 99.0)))
+	if c.has("bare"): m.set_shader_parameter("bare", c.bare)
 	if c.has("zones"): _paint_zones(m, c.zones)
 	var bird: bool = c.has("horn") and not c.has("scales") or c.shape in ["songbird", "manakin", "antpitta", "hummingbird", "hermit", "topaz", "potoo", "hoatzin", "tinamou", "trumpeter", "guan"]
 	m.set_shader_parameter("feather", 1.0 if bird else 0.0)
@@ -570,6 +574,9 @@ func _bird_move(delta: float) -> void:
 		var spread := Basis(Vector3.BACK, s * up1)
 		var closed := Basis(Vector3.BACK, -s * 0.62) * Basis(Vector3.UP, -s * 1.47)
 		var w1 := Basis(spread.get_rotation_quaternion().slerp(closed.get_rotation_quaternion(), smoothstep(0.0, 1.0, _fold)))
+		if bat:
+			_bat_wing(n, s, body, [spread, spread * Basis(Vector3.BACK, s * up2 * open), spread * Basis(Vector3.BACK, s * (up2 + up3) * open)])
+			continue
 		_rot(_i[n + "1"], _from_parent(_i[n + "1"]), body * w1 * Basis.from_scale(Vector3(lerpf(1.0, 0.86, _fold), 1, lerpf(1.0, 0.36, _fold))))  # feathers slide over each other
 		skeleton.set_bone_pose_rotation(_i[n + "2"], Quaternion(Vector3.BACK, s * up2 * open) * Quaternion(Vector3.UP, s * _fold * 0.08))
 		skeleton.set_bone_pose_rotation(_i[n + "3"], Quaternion(Vector3.BACK, s * up3 * open) * Quaternion(Vector3.UP, s * _fold * 0.10))
@@ -582,6 +589,19 @@ func _bird_move(delta: float) -> void:
 		foot += Vector3(0, walk.y, walk.x)
 		if open > 0.0: foot = foot.lerp(skeleton.get_bone_global_pose(hips) * Vector3(foot.x * 0.6, -_height * (0.35 + 0.5 * reach), _height * (0.75 - 1.2 * reach)), open)
 		_leg(l, foot, open * 0.8)
+
+## A bat folds its wing like an arm: the elbow back, the wrist forward on the ground, the fingers back along the
+## forearm, and the skin between them drawn together.
+func _bat_wing(n: String, s: float, body: Basis, spread: Array) -> void:
+	var arm: float = _rest[_i[n + "1"]].distance_to(_rest[_i[n + "2"]]); var fore: float = _rest[_i[n + "2"]].distance_to(_rest[_i[n + "3"]])
+	var fall := asin(clampf((_rest[_i[n + "1"]].y + arm * 0.15 - _rest[_i.hr4].y) / fore, 0.0, 0.9))
+	var closed := [Basis(Vector3.UP, -s * 1.30) * Basis(Vector3.BACK, s * 0.15), Basis(Vector3.UP, s * 1.40) * Basis(Vector3.BACK, -s * fall), Basis(Vector3.UP, -s * 1.62) * Basis(Vector3.BACK, s * 0.24)]
+	var part := smoothstep(0.0, 1.0, _fold)
+	for i in 3:
+		var bone: int = _i[n + str(i + 1)]
+		var shut: Basis = closed[i] * Basis(Vector3.RIGHT, 1.25)          # the skin hangs down from the bones
+		var turned := Basis((spread[i] as Basis).get_rotation_quaternion().slerp(shut.get_rotation_quaternion(), part))
+		_rot(bone, _from_parent(bone), body * turned * Basis.from_scale(Vector3(1, 1, lerpf(1.0, 0.16, part))))
 
 func _slither(delta: float) -> void:
 	var v := speed / size

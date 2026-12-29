@@ -28,6 +28,7 @@ uniform float flank = 0.0;       // 1 = the pattern only on the sides, -1 = only
 uniform float core = 0.0;        // 1 = spots, bands and saddles have a middle in the second colour
 uniform float ocelli = 0.0;      // round marks by turns left and right of a snake's spine: metres from one to the next
 uniform float rows = 0.0;        // 1 = scales in straight rows, like the plates of a caiman; 2 = every second row shifted, like a large fish
+uniform float bare = -99.0;      // the head in front of this place has no scales
 uniform float vary = 0.0;        // how far one animal's ground colour lies from another's, towards the second colour
 uniform float layer = 0.0;     // 0 = the body itself, up to 1 = tips of the fur
 instance uniform vec4 own = vec4(0.0);   // seed, shade, warmth, dirt
@@ -110,7 +111,7 @@ void fragment() {
 	else if (pattern == 4) k = smoothstep(0.55, 0.75, sin((p.z + (wob - 0.5) * pattern_size * 0.7) / pattern_size * 6.283 + own.x * 6.0) * 0.5 + 0.5);
 	else if (pattern == 5) { float s = abs(sin((p.z + (wob - 0.5) * pattern_size) / pattern_size * 3.1416 + own.x * 6.0)) - low * 0.75; k = smoothstep(0.1, 0.3, s); heart = smoothstep(0.55, 0.7, s); }
 	else if (pattern == 6) { float row = 1.0 - smoothstep(0.22, 0.32, cells(p / pattern_size * vec3(1.0, 1.0, 0.8) + seed).x); k = row * step(0.12, low) * (1.0 - step(0.72, low)); }
-	else if (pattern == 7) { vec3 c = cells(p / pattern_size + seed); k = 1.0 - smoothstep(0.06, 0.16, c.y - c.x); }
+	else if (pattern == 7 && rows < 1.5) { vec3 c = cells(p / pattern_size + seed); k = 1.0 - smoothstep(0.06, 0.16, c.y - c.x); }
 	else if (pattern == 8) k = smoothstep(0.50, 0.56, noise(p / pattern_size + seed));
 	else if (pattern == 9) k = smoothstep(0.55, 0.8, noise(p / pattern_size * 3.0 + seed)) * 0.7;
 	if (pattern == 4) heart = smoothstep(0.90, 0.96, sin((p.z + (wob - 0.5) * pattern_size * 0.7) / pattern_size * 6.283 + own.x * 6.0) * 0.5 + 0.5);
@@ -145,11 +146,21 @@ void fragment() {
 		vec3 c;
 		if (rows > 0.0) {      // across the back by x, down the sides by y; every second row lies between two others
 			vec2 q = vec2(abs(upward) < 0.6 ? p.y : p.x, p.z) / scales;
-			q.y += 0.5 * mod(floor(q.x), 2.0) * step(1.5, rows);
-			vec2 f = abs(fract(q) - 0.5);
-			c = vec3(0.0, (0.5 - max(f.x, f.y)) * 1.6, h3(vec3(floor(q), 3.0)).x);
+			if (p.z < bare) c = vec3(0.0, 1.0, 0.5);        // the head is smooth
+			else if (rows < 1.5) { vec2 f = abs(fract(q) - 0.5); c = vec3(0.0, (0.5 - max(f.x, f.y)) * 1.6, h3(vec3(floor(q), 3.0)).x); }
+			else {      // round scales, each lying over the one behind it
+				c = vec3(0.0, 0.0, 0.5);
+				float first = floor(q.y * 2.0) - 1.0;
+				for (int i = 0; i < 3; i++) {
+					float row = first + float(i);
+					float across = q.x + 0.5 * mod(row, 2.0);
+					float d = length(vec2(fract(across) - 0.5, (q.y * 2.0 - row) * 0.5));
+					if (d < 0.62) { c = vec3(0.0, (0.62 - d) * 1.1, h3(vec3(floor(across), row, 3.0)).x); break; }
+				}
+			}
 		} else c = cells(p / scales);
 		float e = smoothstep(0.02, 0.20, c.y - c.x);
+		if (rows > 1.5 && pattern == 7) col = mix(col, mark, (1.0 - smoothstep(0.1, 0.34, c.y)) * amount * smoothstep(pattern_span.x - scales * 4.0, pattern_span.x + scales * 6.0, p.z));   // the net lies on the edges of the scales
 		col *= mix(0.45, 1.0 + (c.z - 0.5) * 0.35, e);
 		rough = mix(0.8, 0.42, e);
 	}

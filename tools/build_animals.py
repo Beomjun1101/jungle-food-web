@@ -23,6 +23,7 @@ class Body:
         s.prims.append(dict(t="e", bone=bone, c=np.array(c, float), r=np.array(r, float) * np.ones(3), k=k, dark=dark, skin=skin, fur=fur, rot=rot, sub=sub))
 
 def sdf(p, q):
+    if q.get("rim"): return np.maximum(field(p, q["of"]), q["rim"](p))   # a shell, open below its rim
     if q["t"] == "c":
         a, b = q["a"], q["b"]; d = b - a; L = max(d @ d, 1e-9)
         f = np.array([1 / q["flat"], 1, 1])
@@ -143,6 +144,10 @@ def write(name, b, detail):
     W, col = paint(b, v, nm) if b.prims else (np.zeros((0, len(b.bones))), np.zeros((0, 4)))
     rest = v
     for bn, ev, en, ef, ec in b.extra:
+        # the way round a face must agree with its normals, or light falls on it from the wrong side
+        ef = np.array(ef, int).reshape(-1, 3); ev = np.asarray(ev, float); en = np.asarray(en, float)
+        wrong = (np.cross(ev[ef[:, 1]] - ev[ef[:, 0]], ev[ef[:, 2]] - ev[ef[:, 0]]) * en[ef].sum(1)).sum(1) < 0
+        ef = np.where(wrong[:, None], ef[:, ::-1], ef)
         w = np.zeros((len(ev), len(b.bones)))
         if isinstance(bn, str): w[:, b.idx(bn)] = 1
         else:
@@ -276,6 +281,22 @@ CAT = dict(L=.44, sh=.36, hh=.39, cr=.080, br=.074, deep=1.35, neck=.13, np_=.62
 def cat(**k): d = dict(CAT); d.update(k); return quad(**d)
 RODENT = dict(fpaw=.45, L=.34, sh=.21, hh=.27, cr=.075, br=.092, deep=1.15, neck=.05, np_=.35, nr=.055, skull=.052, wide=.9, snout=.055, s0=.036, s1=.022, drop=.32, ear=(.020, .024, .5), tail=.02, leg=.024, arm=.017, paw=.013, pawl=.05, hock=.16, eyer=.0095, eyef=.35, eyeh=.35, digits=3, rump=1.15, whisk=.05, footdark=.6, claws=.008)
 def rod(**k): d = dict(RODENT); d.update(k); return quad(**d)
+def armoured(front=(.150, -.085, .083), rear=(.166, .165, .098), wide=1.13, rim=.098, dig=.030, **k):
+    """An armadillo: a shell from shoulder to rump that hangs over the flanks. front, rear = height, place, radius of the shell; dig = longest claw.
+    It is painted as body, so that a coat can draw its small plates, bands and pale rim."""
+    b, detail = rod(**{**dict(fur=0, whisk=0, digits=4, footdark=.2, nose=.008), **k})
+    down = V(0, -.034, .0)      # the tail comes out from under the shell
+    b.bones = [(n, pa, q + down if n.startswith("tail") else q) for n, pa, q in b.bones]
+    for q in b.prims:
+        if str(q["bone"]).startswith("tail"): q["a"] = q["a"] + down; q["b"] = q["b"] + down
+    f, r = V(0, front[0], front[1]), V(0, rear[0], rear[1])
+    b.prims.append(dict(t="e", bone=("chest", "hips"), a=f, b=r, c=(f + r) / 2, r=np.ones(3) * ((r - f)[2] / 2 + rear[2]), of=[
+                            dict(t="c", a=f, b=r, ra=front[2], rb=rear[2], flat=wide, k=.01, sub=False), dict(t="e", c=(f + r) / 2 + V(0, .012, 0), r=V(rear[2] * wide * .98, rear[2] * 1.10, .165), k=.05, rot=None, sub=False)],      # the back is arched
+                        rim=lambda p: rim + .55 * (p[:, 2] - .03) ** 2 - p[:, 1], k=.004, dark=0, skin=0, fur=0, rot=None, sub=False))
+    for n in ("fr4", "fl4"):
+        paw = k.get("paw", RODENT["paw"]); E = b.pos(n) + V(0, -paw * .1, -k.get("pawl", RODENT["pawl"]) * k["fpaw"])
+        for x, l in ((0, 1.), (-.6, .62), (.6, .62)): spike(b, n, E + V(x * paw, paw * .25, 0), V(0, -paw * .55, -dig * l), paw * (.34 if x == 0 else .24), dark=.5)
+    return b, detail
 HOOF = dict(L=.62, sh=.62, hh=.68, cr=.125, br=.125, deep=1.2, neck=.27, np_=.75, nr=.062, skull=.062, wide=.88, snout=.13, s0=.040, s1=.025, drop=.45, ear=(.032, .07, .5), ear_out=1.1, tail=.10, t0=.018, t1=.012, tlift=-.8, leg=.036, arm=.030, paw=.020, pawl=.022, hock=.36, eyer=.015, eyef=.35, eyeh=.25, digits=2, footdark=.8, nose=.016)
 def hoof(**k): d = dict(HOOF); d.update(k); return quad(**d)
 MONK = dict(face=1., L=.26, sh=.25, hh=.27, cr=.062, br=.052, deep=1.15, neck=.05, np_=.75, nr=.036, skull=.043, wide=.98, snout=.012, s0=.023, s1=.017, drop=.10, ear=(.013, .017, .5), ear_out=1.6, tail=.42, t0=.013, t1=.009, tlift=.3, tcurl=.42, leg=.021, arm=.019, paw=.011, pawl=.05, hock=.10, eyer=.0072, eyef=.62, eyeh=.12, digits=4, footdark=.6, nose=.006, jowl=.7)
@@ -320,7 +341,8 @@ SHAPES = {
     "agouti": lambda: rod(L=.36, sh=.24, hh=.31, cr=.074, br=.096, leg=.022, arm=.016, paw=.012, pawl=.045, hock=.34, snout=.070, eyer=.0100),
     "paca": lambda: rod(L=.42, sh=.21, hh=.27, cr=.100, br=.115, skull=.066, snout=.060, s0=.050, s1=.032, neck=.05, nr=.076, leg=.030, arm=.024, eyer=.0115),
     "capybara": lambda: rod(L=.62, sh=.40, hh=.45, cr=.170, br=.180, deep=1.15, neck=.12, np_=.45, nr=.120, skull=.088, wide=.92, snout=.130, s0=.075, s1=.062, drop=.22, ear=(.022, .026, .5), leg=.050, arm=.042, paw=.034, pawl=.07, hock=.2, eyer=.0120, eyeh=.55, digits=3, nose=.020, whisk=.05),
-    "armadillo": lambda: rod(L=.32, sh=.14, hh=.17, cr=.074, br=.084, skull=.034, snout=.090, s0=.024, s1=.010, drop=.45, neck=.06, nr=.034, ear=(.014, .040, .5), ear_out=.35, tail=.30, t0=.024, t1=.004, tlift=-.55, tcurl=.10, fur=0, shell=("dome", .098, .098, .205, .012), leg=.022, arm=.020, claws=.022, eyer=.0050, footdark=.2, whisk=0),
+    "armadillo": lambda: armoured(L=.32, sh=.132, hh=.155, cr=.064, br=.074, skull=.032, snout=.092, s0=.023, s1=.0095, drop=.42, neck=.055, nr=.032, ear=(.015, .050, .5), ear_out=.28, tail=.44, t0=.026, t1=.003, tlift=-.62, tcurl=.13, tipdark=.35, fpaw=.8, leg=.022, arm=.019, claws=.014, eyer=.0048, eyef=.30),
+    "armadillo_broad": lambda: armoured(front=(.146, -.080, .092), rear=(.154, .165, .104), wide=1.20, rim=.092, dig=.075, L=.32, sh=.130, hh=.140, cr=.072, br=.080, skull=.038, snout=.066, s0=.029, s1=.0165, drop=.40, neck=.05, nr=.040, ear=(.016, .021, .5), ear_out=1.0, tail=.33, t0=.026, t1=.004, tlift=-.55, tcurl=.13, tipdark=.35, fpaw=.9, leg=.027, arm=.027, paw=.017, claws=.014, eyer=.0046, eyef=.30),
     "giant_anteater": lambda: rod(L=.52, sh=.40, hh=.38, cr=.105, br=.110, deep=1.25, neck=.18, np_=.05, nr=.070, skull=.050, wide=.8, snout=.330, s0=.040, s1=.013, drop=.22, ear=(.014, .018, .5), tail=.62, t0=.075, t1=.050, tlift=-.35, tcurl=.02, tailflat=.45, leg=.045, arm=.052, paw=.030, claws=.045, eyer=.0060, digits=3, footdark=.2, whisk=0),
     "tamandua": lambda: rod(L=.40, sh=.25, hh=.26, cr=.078, br=.080, neck=.12, np_=.25, nr=.052, skull=.040, wide=.85, snout=.140, s0=.030, s1=.010, drop=.30, ear=(.018, .030, .5), ear_out=.9, tail=.44, t0=.028, t1=.007, tlift=-.35, tcurl=.10, leg=.030, arm=.034, paw=.022, claws=.030, eyer=.0052, digits=3, footdark=.1, whisk=0),
     "sloth": lambda: monk(L=.34, sh=.30, hh=.26, cr=.088, br=.084, neck=.10, nr=.052, skull=.048, snout=.016, s0=.026, s1=.017, ear=(0, 0, 0), tail=.05, t0=.018, t1=.012, tcurl=0, leg=.034, arm=.032, paw=.018, pawl=.04, claws=.060, digits=3, eyer=.0058, footdark=.1, fur=1.5),
