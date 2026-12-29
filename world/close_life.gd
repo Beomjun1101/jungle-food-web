@@ -152,9 +152,9 @@ func _twig() -> Mesh:
 	# a broken stick, one metre long: crooked, thinner to one end, with a side shoot
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var way := [Vector3(0, -0.5, 0), Vector3(0.03, -0.25, 0.02), Vector3(0.0, 0.02, 0.05), Vector3(0.05, 0.28, 0.02), Vector3(0.03, 0.5, 0.0)]
+	var way := [Vector3(0, -0.5, 0), Vector3(0.03, -0.25, -0.02), Vector3(0.0, 0.02, -0.05), Vector3(0.05, 0.28, -0.02), Vector3(0.03, 0.5, 0.0)]
 	for i in 4: _limb(st, way[i], way[i + 1], 0.026 - 0.004 * i, 0.022 - 0.004 * i)
-	_limb(st, way[2], Vector3(0.16, 0.16, 0.10), 0.013, 0.007)
+	_limb(st, way[2], Vector3(0.16, 0.16, -0.10), 0.013, 0.007)
 	st.generate_normals()
 	st.set_material(_stuff())
 	return st.commit()
@@ -259,18 +259,19 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	dice.seed = hash([c.x, c.y, _role])
 	var at := _spot(c, _cell, dice)
 	var up := game.world.slope(at, 0.05)
-	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
+	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.022)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.065))
 	var long := 0.018 + (0.040 if _role == "frog" else 0.075) * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
 	if _role == "piranha" and at.y >= game.world.tide: long = 0.0001
 	if _role == "frog" and game.bugs.swept(at): long = minf(long, 0.012)       # small animals keep their own paths open
-	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
-	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.5).srgb_to_linear()
+	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.42, 0.65), dice.randf_range(0.32, 0.52))
+	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.42)
+	if not Plain.light(): tint = tint.srgb_to_linear()
 	if i % 6 == 0:
 		var stick := long * 2.6
 		if _role == "piranha" and dice.randf() < 0.05 and at.y < game.world.tide - 0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
-		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (0.003 + stick * 0.006)))
+		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (stick * 0.006)))
 		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
-	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.25, 0.95), 1.0) * long), at - up * long * 0.02))
+	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.36, 0.74), 1.0) * long), at - up * long * 0.005))
 	_leaves.multimesh.set_instance_color(i, tint)
 
 func _lay_crumb(i: int, c: Vector2i) -> void:

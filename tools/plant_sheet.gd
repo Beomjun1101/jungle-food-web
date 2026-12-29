@@ -1,49 +1,61 @@
 extends SceneTree
-## Picture of every plant species in one group side by side. -- <group> <out.png>
+## -- <group> <out.png> or -- all <folder>. Use the same meshes and lighting as the guide.
+const TILE := Vector2i(320, 256)
+const COLS := 4
+
 func _init() -> void: _run.call_deferred()
+
 func _run() -> void:
-	RenderingServer.render_loop_enabled = false  # still picture: draw one frame only
-	var a := OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = false
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(1200, 560)
+	root.size = Vector2i(640, 512)
 	var web := FoodWeb.load_file("res://data/food_web.json")
 	var lib := PlantLibrary.of(web, 7)
-	var at := Atmosphere.new()
-	root.add_child(at)
-	at.setup(0)
-	at.fog_on = false
-	at.apply(DayCycle.new(9.0), {"rain": 0.2, "mist": 0.0, "warmth": 0.5, "wind": Vector2(0.3, 0)}, 0.0)
-	var x := 0.0
-	var top := 0.0
-	for k: Dictionary in web.kinds_of(a[0]):
-		var l: Dictionary = lib.looks[k.id]
-		var box := AABB()
-		for part: Array in l.variants[0]: box = box.merge(Transform3D(part[2]) * part[0].get_aabb())
-		x += box.size.x * 0.5
-		for part: Array in l.variants[0]:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true
-			mm.mesh = part[0]
-			mm.instance_count = 1
-			mm.set_instance_transform(0, Transform3D(part[2], Vector3(x, 0, 0)))
-			mm.set_instance_custom_data(0, Color(0.1, 0.2, 0.4, 0.5))
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = part[1]
-			root.add_child(mi)
-		x += box.size.x * 0.5 + 0.02
-		top = maxf(top, box.end.y)
-	var c := Camera3D.new()
-	root.add_child(c)
-	c.projection = Camera3D.PROJECTION_ORTHOGONAL
-	c.size = maxf(top * 1.1, x * 560.0 / 1200.0)
-	c.position = Vector3(x * 0.5, c.size * 0.42, 60)
-	c.rotation_degrees.x = -4.0
-	c.position.y += 4.2
-	c.far = 200
-	RenderingServer.render_loop_enabled = true
-	await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(a[1])
-	quit()
+	var portrait := Portrait.new()
+	root.add_child(portrait)
+	portrait.size = Vector2(TILE.x, TILE.y - 32)
+	portrait.set_process(false)
+	portrait._view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var groups := ["grass", "leaves", "canopy", "treefruit", "fruit", "flowers", "waterplants", "fungi"] if args[0] == "all" else [args[0]]
+	var bad := []
+	for group: String in groups:
+		var plants := web.kinds_of(group)
+		var sheet := Image.create(COLS * TILE.x, ceili(float(plants.size()) / COLS) * TILE.y, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color("112522"))
+		for i in plants.size():
+			var id: String = plants[i].id
+			portrait.show_kind(id, lib)
+			await process_frame
+			var pos := Vector2i(i % COLS, i / COLS) * TILE
+			var tris := 0
+			for model: MeshInstance3D in portrait._plant.get_children():
+				for s in model.mesh.get_surface_count():
+					tris += maxi(model.mesh.surface_get_array_index_len(s), model.mesh.surface_get_array_len(s)) / 3
+			print("PLANT ", id, " ", tris)
+			for angle: float in [0.65, 2.2, 3.79, 5.34]:
+				portrait._stage.rotation.y = angle
+				RenderingServer.force_draw(false)
+				var img := portrait._view.get_texture().get_image()
+				img.convert(Image.FORMAT_RGBA8)
+				var r := img.get_used_rect()
+				if not r.has_area() or r.position.x < 1 or r.position.y < 1 or r.end.x >= img.get_width() or r.end.y >= img.get_height(): bad.append(id)
+				if angle == 0.65:
+					sheet.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), pos)
+			var label := Label.new()
+			root.add_child(label)
+			label.add_theme_font_size_override("font_size", 16)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.size = Vector2(TILE.x, 30)
+			label.position.y = TILE.y
+			label.text = id.replace("_", " ")
+			await process_frame
+			RenderingServer.force_draw(false)
+			var line := root.get_texture().get_image()
+			line.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(line, Rect2i(0, TILE.y, TILE.x, 30), pos + Vector2i(0, TILE.y - 30))
+			label.free()
+		var file := args[1].path_join(group + ".png") if args[0] == "all" else args[1]
+		if sheet.save_png(file) != OK: bad.append(file)
+	print("Empty, cropped or unwritten: ", bad)
+	quit(0 if bad.is_empty() else 1)

@@ -481,7 +481,8 @@ func herb(style: String, h: float, green: Color, col: Color) -> ArrayMesh:
 						for i in 3: _stem(st, top, top + _around(a0 + i, 1.2) * 0.07, 0.004, col)
 	return _commit(st, false)
 
-## Plants of still water.
+## The floating leaves meet the water at y = 0. The two submerged rosettes
+## instead start at the river bed and keep their roots there when the tide turns.
 func water_plant(style: String, size: float, green: Color) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -490,26 +491,106 @@ func water_plant(style: String, size: float, green: Color) -> ArrayMesh:
 			for p in rng.randi_range(2, 4):
 				var c := _around(p * 2.3, 0) * size * (0.0 if p == 0 else 1.05) * rng.randf_range(0.9, 1.3)
 				var r := size * 0.5 * rng.randf_range(0.6, 1.0)
-				var N := 30
-				for i in N:
-					var a := _around(TAU * i / N, 0); var b := _around(TAU * (i + 1) / N, 0)
-					for v: Vector3 in [c, c + b * r, c + a * r]: _dot(st, v + Vector3(0, 0.012, 0), Vector3.UP, green * (0.8 if i % 2 == 0 else 1.1))
-					for v: Array in [[a, 0.0], [b, 0.0], [b, 0.07], [a, 0.0], [b, 0.07], [a, 0.07]]: _dot(st, c + v[0] * r * (1.0 + v[1] * 0.3) + Vector3(0, 0.012 + v[1], 0), a, Color(0.24, 0.07, 0.05))
-			for i in 24: leaf(st, _around(1.0, 0) * size * 0.62, _around(i * 2.4, 0.4 + i * 0.09), 0.12, 0.05, 0.0, Color(0.5, 0.42, 0.44), 0.4)
-		"mat":
+				_lily_pad(st, c, r, green)
+			var heart := _around(1.0, 0) * size * 0.58 + Vector3.UP * 0.042
+			_stem(st, heart + Vector3.DOWN * 0.18, heart, 0.012, green)
+			for i in (18 if detail >= 1.0 else 8):
+				leaf(st, heart, _around(i * 2.4, 0.20 + i * 0.075), 0.145 - i * 0.003, 0.054, 0.0, Color(0.80, 0.70, 0.68).lerp(Color(0.68, 0.40, 0.11), pow(i / 18.0, 3)), 0.45)
+		"fern", "sponge", "azolla":
+			var centre := Vector3.ZERO
+			var bearing := 0.0
+			# A node on a floating fern carries two folded leaves. Spongeplants
+			# have a little rosette instead. Azolla branches bear overlapping scales.
 			for i in 70:
 				var a := rng.randf() * TAU
-				var p := _around(a, 0) * sqrt(rng.randf()) * 0.45
-				leaf(st, p + Vector3(0, 0.004, 0), _around(rng.randf() * TAU, 0.12), size * rng.randf_range(0.7, 1.4), size * 0.8, 0.0, green * rng.randf_range(0.7, 1.25), 0.15, 0.85)
+				var radius := sqrt(rng.randf()) * (0.14 if style == "azolla" else 0.37)
+				var way := rng.randf() * TAU
+				var length := size * rng.randf_range(0.72, 1.16)
+				var tint := green * rng.randf_range(0.78, 1.22)
+				var node := i % (5 if style == "sponge" else 7)
+				if node == 0:
+					centre = _around(a, 0) * radius + Vector3.UP * (0.001 + 0.000015 * i)
+					bearing = way
+					_stem(st, centre, centre + Vector3.DOWN * size * 1.6, size * 0.025, Color(0.12, 0.075, 0.025))
+				if node == 0 and style != "sponge":
+					_stem(st, centre, centre + _around(bearing, 0.04) * size * (2.1 if style == "fern" else 1.83), size * 0.025, tint)
+				if style == "sponge":
+					var d := _around(bearing + node * TAU / 5, 0.09)
+					_stem(st, centre, centre + d * size * 0.27, size * 0.044, tint)
+					leaf(st, centre + d * size * 0.25, d, length * 0.84, size * 0.72, 0.09, tint, 0.13, 0.88)
+				elif style == "fern":
+					leaf(st, centre + _around(bearing, 0) * size * 0.34 * node, _around(bearing + (1.25 if node % 2 else -1.25), 0.22), length * 0.85, size * 0.53, 0.16, tint, 0.64)
+				else:
+					var stem := _around(bearing, 0.05)
+					var scale_leaf := Color(0.09, 0.22, 0.034).lerp(tint, 0.18 + 0.75 * sin(a) ** 2)
+					leaf(st, centre + stem * (size * 0.30 * node), _around(bearing + (0.85 if node % 2 else -0.85), 0.3), length * 0.8, size * 0.58, 0.15, scale_leaf, 0.30, 0.85)
 		"hyacinth", "lettuce":
 			for q in 4:
-				var c := _around(q * 2.4, 0) * 0.17 * q * size * 2.5
-				for i in 9: leaf(st, c, _around(i * 2.4, 1.2 if style == "hyacinth" else 0.45 + i * 0.12), size * rng.randf_range(0.7, 1.1), size * (0.5 if style == "hyacinth" else 0.6), 0.25, green * rng.randf_range(0.85, 1.15), 0.4, 0.75 if style == "lettuce" else 0.92)
-				if style == "hyacinth" and q % 2 == 0:
-					for i in 16: leaf(st, c + Vector3(0, size * (0.8 + i * 0.03), 0), _around(i * 2.4, 0.4), size * 0.13, size * 0.12, 0.0, Color(0.42, 0.30, 0.72), 0.2)
-		_:  # sword leaves standing out of the shallows
-			for i in 14: leaf(st, Vector3(0, -0.25, 0), _around(i * 2.4, 1.8), size * rng.randf_range(1.0, 1.7), size * 0.22, 0.35, green * rng.randf_range(0.8, 1.2), 0.3)
+				var c := _around(q * 2.4, 0) * (0.49 * q * size)
+				var hyacinth := style == "hyacinth"
+				for i in 9:
+					var length := size * rng.randf_range(0.70, 1.1)
+					var tint := green * rng.randf_range(0.85, 1.15)
+					var d := _around(i * 2.4, (0.62 if hyacinth else 0.24) + i * 0.14).normalized()
+					if hyacinth:
+						var neck := c + d * length * 0.54
+						var wide := c.lerp(neck, 0.40)
+						_stem(st, wide, c, size * 0.078, tint * 0.69)
+						_stem(st, wide, neck, size * 0.078, tint)
+						leaf(st, neck, d, length * 0.55, size * 0.47, 0.05, tint, 0.27, 0.82)
+					else:
+						leaf(st, c, d, length * 0.8, size * 0.54, 0.21, tint, 0.55, 0.76)
+					if i < 4 and detail >= 1.0:
+						_stem(st, c, c + _around(i * 2.4, -3.3) * size * 0.17, size * 0.019, Color(0.07, 0.04, 0.02))
+				if hyacinth and q % 2 == 0:
+					_stem(st, c, c + Vector3.UP * size * 1.24, 0.005, green)
+					for i in 12:
+						leaf(st, c + Vector3.UP * size * (0.8 + i * 0.038), _around(i * 2.4, 0.42), size * 0.17, size * 0.15, 0.0, Color(0.28, 0.06, 0.80), 0.35)
+		"fan":
+			for j in 2:
+				var axis := _around(j * PI, 4.0) * size * 0.34
+				_stem(st, Vector3.DOWN * 0.018, axis, 0.0034, green)
+				for i in 7:
+					var hub := axis * (0.17 + 0.135 * i)
+					var spread := rng.randf_range(0.22, 0.35) * size
+					var tone := green * rng.randf_range(0.8, 1.2)
+					for sign_: float in [-1.0, 1.0]:
+						var dir := _around(i * 1.57, 0) * sign_
+						var side := dir.cross(Vector3.UP)
+						for k in (7 if detail >= 1.0 else 3):
+							var f := (k / (6.0 if detail >= 1.0 else 2.0) - 0.5) * 1.7
+							var tip := hub + (dir * cos(f) + side * sin(f) + Vector3.UP * 0.35) * spread
+							var rim := side * (0.002 if detail >= 1.0 else 0.006)
+							for point: Vector3 in [hub - rim, hub + rim, tip + rim, hub - rim, tip + rim, tip - rim]:
+								_dot(st, point, Vector3.UP, tone)
+		_: # sword plant
+			for i in 14:
+				var d := _around(i * 2.4, 0.68 + 0.14 * i).normalized()
+				var length := size * rng.randf_range(1.0, 1.7)
+				var tint := green * rng.randf_range(0.8, 1.2)
+				_stem(st, Vector3.DOWN * 0.018, d * length * 0.27, 0.004, tint)
+				leaf(st, d * length * 0.26, d, length * 0.74, size * 0.19, 0.23, tint, 0.24, 0.94)
 	return _commit(st, false)
+
+func _lily_pad(st: SurfaceTool, centre: Vector3, r: float, green: Color) -> void:
+	var n := 32 if detail >= 1.0 else 14
+	var edge := Color(0.25, 0.054, 0.048)
+	var hub := centre + Vector3.UP * 0.009
+	for i in n:
+		var a := _around(TAU * i / n, 0)
+		var b := _around(TAU * (i + 1) / n, 0)
+		var u := hub + a * r
+		var v := hub + b * r
+		var lip := Vector3.UP * (0.07 if i != 0 else 0.012)
+		var end := Vector3.UP * (0.07 if i != n - 1 else 0.012)
+		var outer := u + a * 0.018 + lip
+		var next := v + b * 0.018 + end
+		for p: Vector3 in [hub, u, v]: _dot(st, p, Vector3.UP, green * (0.92 if i % 2 else 1.0))
+		for p: Vector3 in [u, outer, next, u, next, v]: _dot(st, p, a, edge.lerp(green, 0.36))
+		if detail >= 1.0 and i % 2 == 0:
+			var ridge := u - a * r * 0.12 - Vector3.UP * 0.024
+			for p: Vector3 in [hub, ridge, u, hub, u - Vector3.UP * 0.016 + b * 0.01, ridge]:
+				_dot(st, p, Vector3.DOWN, edge)
 
 ## Fungi of one species, growing together. Ground fungi stand on stems that enter the soil; shelf fungi
 ## are half discs whose back edge lies inside the wood: z = 0 is the bark, z > 0 is open air.
@@ -518,10 +599,16 @@ func mushroom(style: String, s: float, c: Color) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var next := rng.randi()
-	if style == "shelf":
-		for m in rng.randi_range(5, 9):
-			var r := s * rng.randf_range(0.014, 0.034)
-			_bracket(st, Vector3(rng.randf_range(-0.055, 0.055) * s, (m - 3) * 0.022 * s + rng.randf_range(-0.006, 0.006), 0), r, c, pale, rng.randf_range(0.10, 0.45), rng.randf() * 9.0)
+	if style in ["shelf", "oyster"]:
+		# An overlapping fan with a compact attachment on curved bark.
+		var oyster := style == "oyster"
+		var count := rng.randi_range(5, 8)
+		for m in count:
+			var r := s * rng.randf_range(0.018, 0.033)
+			var a := 2.4 * m
+			var foot := Vector3(sin(a) * 0.013, (m - count * 0.5) * 0.008 + cos(a) * 0.003, -0.002) * s
+			var tone := Color(0.81, 0.042, 0.14).lerp(Color(0.89, 0.22, 0.21), rng.randf() * 0.75) if oyster else c
+			_bracket(st, foot, r, tone, pale, rng.randf_range(0.15, 0.42), a, oyster)
 		rng.seed = next
 		return _commit(st, false)
 	for m in rng.randi_range(3, 6):  # fungi come in groups
@@ -530,51 +617,83 @@ func mushroom(style: String, s: float, c: Color) -> ArrayMesh:
 		var lean := _around(rng.randf() * TAU, 0) * rng.randf_range(0.0, 0.16)
 		match style:
 			"coral":
-				_stem(st, at - Vector3(0, 0.02, 0), at + Vector3(0, 0.02 * q, 0), 0.007 * q, c.lerp(pale, 0.6))
-				for i in 16: _stem(st, at - Vector3(0, 0.004, 0), at + _around(i * 2.4, rng.randf_range(1.2, 3.0)).normalized() * 0.06 * q, 0.003, c.lerp(Color(0.5, 0.42, 0.6), rng.randf()))
+				# Connect each fork to the tip ring of its parent.
+				for i in 5:
+					var foot := at + Vector3.DOWN * 0.01
+					var joint := at + _around(i * 2.4, 2.3) * 0.013 * q
+					var tint := pale.lerp(c, 0.30)
+					_coral(st, foot, joint, 0.0055 * q, 0.0028 * q, tint, tint)
+					for j in (3 if detail >= 1.0 else 2):
+						var end := joint + _around(j * 2.1 + i, rng.randf_range(1.6, 3.3)) * q * 0.010
+						_coral(st, joint, end, 0.0028 * q, 0.0006 * q, tint, Color(0.025, 0.076, 0.81))
 			"hair":
-				_stem(st, at - Vector3(0, 0.01, 0), at + Vector3(0, 0.072 * q, 0), 0.0009, Color(0.06, 0.045, 0.035))
-				_turned(st, at + Vector3(0, 0.062 * q, 0), [Vector2(0.001, 0.0), Vector2(0.010, 0.005), Vector2(0.0075, 0.011), Vector2(0.0, 0.013)], q, c, pale)
-			"cup": _turned(st, at, [Vector2(0.004, -0.02), Vector2(0.004, 0.02), Vector2(0.02, 0.035), Vector2(0.025, 0.055), Vector2(0.022, 0.054), Vector2(0.017, 0.038), Vector2(0.0, 0.03)], q, c, c, lean)
+				var cap := at + (lean + Vector3.UP) * 0.064 * q
+				var black := Color(0.026, 0.015, 0.010)
+				_stem(st, at - Vector3.UP * 0.01, cap, 0.00055, black)
+				if detail >= 1.0:
+					_stem(st, cap, cap + _around(m, -0.85) * 0.022 * q, 0.00024, black)
+				_turned(st, cap, [Vector2(0.0, -0.001), Vector2(0.011, -0.003), Vector2(0.008, 0.0025), Vector2(0.0, 0.004)], q, Color(0.38, 0.14, 0.04), pale)
+			"cup":
+				_turned(st, at, [Vector2(0.004, -0.02), Vector2(0.003, 0.013), Vector2(0.019, 0.026), Vector2(0.025, 0.047), Vector2(0.0235, 0.048), Vector2(0.017, 0.029), Vector2(0.0, 0.019)], q, Color(0.76, 0.135, 0.025), c.lerp(pale, 0.4), lean)
+			"bell":
+				_turned(st, at, [Vector2(0.0022,-0.014), Vector2(0.0014,0.033), Vector2(0.0013,0.064), Vector2(0.016,0.054), Vector2(0.012,0.067), Vector2(0.007,0.073), Vector2(0.0,0.075)], q, pale.lerp(c, 0.43), pale, lean)
+			"garden":
+				# Low, uneven cushions dotted with the pale swollen tips of the colony.
+				for j in 7:
+					var bulb := at + _around(j * 2.4, 0.0) * 0.0038 * j * q
+					_turned(st, bulb, [Vector2(0.015, -0.012), Vector2(0.014, 0.009), Vector2(0.0, 0.022)], q * rng.randf_range(0.7, 1.25), pale.lerp(Color.WHITE, 0.06 * j), pale)
 			"veil":
-				_turned(st, at, [Vector2(0.014, -0.03), Vector2(0.012, 0.13), Vector2(0.022, 0.12), Vector2(0.018, 0.145), Vector2(0.0, 0.16)], q, Color(0.25, 0.20, 0.10), Color(0.42, 0.40, 0.34), lean)
-				_lace(st, at + lean * 0.125 * q + Vector3(0, 0.125 * q, 0), 0.062 * q, 0.095 * q, Color(0.72, 0.69, 0.60))
+				_turned(st, at, [Vector2(0.014, -0.03), Vector2(0.011, 0.123), Vector2(0.022, 0.12), Vector2(0.017, 0.145), Vector2(0.009, 0.158), Vector2(0.003, 0.155), Vector2(0.0, 0.153)], q, Color(0.25, 0.20, 0.10), Color(0.42, 0.40, 0.34), lean)
+				_lace(st, at + lean * 0.125 * q + Vector3(0, 0.125 * q, 0), 0.052 * q, 0.111 * q, Color(0.72, 0.69, 0.60))
 			"zombie":
 				if m > 0: break
 				_ant_under_leaf(st, c)
-			_:
-				_turned(st, at, [Vector2(0.0055, -0.025), Vector2(0.0042, 0.02), Vector2(0.0038, 0.050), Vector2(0.024, 0.0475), Vector2(0.0295, 0.049), Vector2(0.0285, 0.055), Vector2(0.021, 0.064), Vector2(0.010, 0.0705), Vector2(0.0, 0.072)], q, c, pale, lean)
+			_: # yellow parasol, with a flared ring on the stipe
+				_turned(st, at, [Vector2(0.006,-0.018), Vector2(0.003,0.031), Vector2(0.009,0.033), Vector2(0.003,0.036), Vector2(0.0025,0.064), Vector2(0.030,0.052), Vector2(0.027,0.058), Vector2(0.010,0.069), Vector2(0.005,0.073), Vector2(0.0,0.074)], q, Color(0.84,0.53,0.025), Color(0.69,0.50,0.07), lean)
 	rng.seed = next
 	return _commit(st, false)
 
+func _coral(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, base: Color, tip: Color) -> void:
+	var n := 5 if detail >= 1.0 else 3
+	for i in n:
+		var d := _around(TAU * i / n, 0)
+		var e := _around(TAU * (i + 1) / n, 0)
+		for v: Array in [[a,d,ra,base],[b,d,rb,tip],[a,e,ra,base],[a,e,ra,base],[b,d,rb,tip],[b,e,rb,tip]]:
+			_dot(st, v[0] + v[1] * v[2], v[1], v[3])
+
 ## One shelf: grows out of the bark, thick at the wood, thin and wavy at the rim, striped above, pale below.
-func _bracket(st: SurfaceTool, at: Vector3, r: float, c: Color, pale: Color, droop: float, wave: float) -> void:
+func _bracket(st: SurfaceTool, at: Vector3, r: float, c: Color, pale: Color, droop: float, wave: float, oyster: bool) -> void:
 	var A := 14 if detail >= 1.0 else 5
 	var rows := [[-0.35, 0.20], [0.0, 0.17], [0.3, 0.14], [0.55, 0.10], [0.8, 0.055], [1.0, 0.0]] if detail >= 1.0 else [[-0.35, 0.20], [0.5, 0.11], [1.0, 0.0]]
 	var p := func(i: int, f: float, up: float) -> Vector3:
 		var a := lerpf(-1.62, 1.62, float(i) / A)
 		var R := r * (1.0 + 0.10 * sin(a * 5.0 + wave) + 0.05 * sin(a * 11.0 - wave))
 		var wide := maxf(f, 0.0)
+		if oyster:
+			var y := up * r + r * (0.36 * wide * wide + 0.07 * wide * sin(a * 7.0 + wave))
+			return at + Vector3(sin(a) * R * (0.18 + 0.82 * wide), y, R * (f * (0.57 + 0.66 * cos(a)) - 0.12))
 		return at + Vector3(sin(a) * R * (wide if f > 0.0 else 0.0) + sin(a) * r * 0.55 * (1.0 - wide), up * r - droop * r * wide * wide * 0.5 + 0.05 * r * wide * sin(a * 6.0 + wave), cos(a) * R * wide + (f * r if f < 0.0 else 0.0) - r * 0.12 * (1.0 - wide))
 	for i in A:
 		for j in rows.size() - 1:
 			var f0: float = rows[j][0]; var f1: float = rows[j + 1][0]
 			var band := c * (0.55 + 0.6 * (j % 2)) if j < rows.size() - 2 else c.lerp(pale, 0.7)
+			if oyster: band = c.lerp(pale, 0.32 * f1)
+			elif j == 2: band = Color(0.12, 0.084, 0.064)
 			var q := [p.call(i, f0, rows[j][1]), p.call(i + 1, f0, rows[j][1]), p.call(i, f1, rows[j + 1][1]), p.call(i + 1, f1, rows[j + 1][1])]
 			var nr: Vector3 = (Vector3.UP + Vector3(0, 0, 0.4 * droop + 0.2)).normalized()
 			for z: int in [0, 1, 2, 1, 3, 2]: _dot(st, q[z], nr, band)
 			var u := [p.call(i, f0, -rows[j][1] * 0.5), p.call(i + 1, f0, -rows[j][1] * 0.5), p.call(i, f1, -rows[j + 1][1] * 0.5), p.call(i + 1, f1, -rows[j + 1][1] * 0.5)]
-			for z: int in [0, 2, 1, 1, 2, 3]: _dot(st, u[z], Vector3(0, -0.9, 0.35).normalized(), pale * (0.75 + 0.2 * (i % 2)))
+			for z: int in [0, 2, 1, 1, 2, 3]: _dot(st, u[z], Vector3(0, -0.9, 0.35).normalized(), (c.lerp(pale, 0.53) * (0.63 + 0.37 * (i % 2)) if oyster else pale * 0.82))
 
 ## The net skirt of a stinkhorn, open like lace.
 func _lace(st: SurfaceTool, top: Vector3, wide: float, tall: float, c: Color) -> void:
-	var n := 22 if detail >= 1.0 else 8
+	var n := 16 if detail >= 1.0 else 6
 	var at := func(i: int, j: int) -> Vector3:
 		var f := j / 5.0
-		return top + _around(TAU * (i + 0.5 * (j % 2)) / n, 0) * wide * (0.12 + 0.88 * sqrt(f)) + Vector3(0, -tall * f, 0)
+		return top + _around(TAU * (i + 0.5 * (j % 2)) / n, 0) * wide * (0.18 + 0.82 * pow(f, 0.76)) + Vector3(0, -tall * f, 0)
 	for i in n: for j in 5:
-		_stem(st, at.call(i, j), at.call(i, j + 1), 0.0009, c)
-		_stem(st, at.call(i, j), at.call(i - 1 if j % 2 == 0 else i + 1, j + 1), 0.0009, c)
+		_stem(st, at.call(i, j), at.call(i, j + 1), 0.00115, c)
+		_stem(st, at.call(i, j), at.call(i - 1 if j % 2 == 0 else i + 1, j + 1), 0.00115, c)
 
 ## Zombie-ant fungus: a seedling, a dead ant biting the underside of its leaf, and the stalk that grew from it.
 func _ant_under_leaf(st: SurfaceTool, c: Color) -> void:
@@ -588,7 +707,11 @@ func _ant_under_leaf(st: SurfaceTool, c: Color) -> void:
 	for q: Array in [[-0.0045, 0.0022], [0.0, 0.0016], [0.0048, 0.0030]]:
 		_turned(st, bite + Vector3(q[0], -0.004, 0), [Vector2(0.0, -1.0), Vector2(0.8, -0.6), Vector2(1.0, 0.0), Vector2(0.8, 0.6), Vector2(0.0, 1.0)], q[1], red, red)
 	for i in 6: _stem(st, bite + Vector3((i % 3 - 1) * 0.0022, -0.004, 0), bite + Vector3((i % 3 - 1) * 0.004, 0.001, 0.006 * (1 if i < 3 else -1)), 0.0004, red)
-	_stem(st, bite + Vector3(-0.004, -0.004, 0), bite + Vector3(-0.010, -0.024, 0.003), 0.0006, c * 0.6)
+	var neck := bite + Vector3(-0.003, -0.004, 0)
+	var end := bite + Vector3(-0.010, -0.024, 0.003)
+	_stem(st, neck, end, 0.00055, c * 0.44)
+	for side: float in [-1.0, 1.0]:
+		_stem(st, neck, bite + Vector3(-0.010, -0.002, side * 0.004), 0.00016, red)
 	_turned(st, bite + Vector3(-0.009, -0.021, 0.0025), [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)], 0.0016, c, c)
 
 func _turned(st: SurfaceTool, at: Vector3, prof: Array, s: float, top: Color, foot: Color, lean := Vector3.ZERO) -> void:
@@ -613,11 +736,11 @@ func _fan(lf: SurfaceTool, base: Vector3, a: float, L: float, lift: float, c: Co
 func dead_leaf() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var L := 0.11; var curl := rng.randf_range(-0.012, 0.022); var twist := rng.randf_range(-0.010, 0.010)
+	var L := 0.11; var curl := rng.randf_range(0.001, 0.010); var twist := rng.randf_range(-0.006, 0.006)
 	var wide := rng.randf_range(0.020, 0.031)
 	var base := Color.from_hsv(rng.randf_range(0.055, 0.105), rng.randf_range(0.42, 0.66), rng.randf_range(0.42, 0.66)).srgb_to_linear()
 	var K := 6 if detail >= 1.0 else 2
-	var q := func(t: float, o: float) -> Vector3: return Vector3(o * wide * pow(sin(clampf(t, 0.02, 0.985) * PI), 0.7) , 0.004 + curl * sin(t * PI) + absf(o) * 0.007 + o * twist * (t - 0.5), (t - 0.5) * L)
+	var q := func(t: float, o: float) -> Vector3: return Vector3(o * wide * pow(sin(clampf(t, 0.02, 0.985) * PI), 0.7) , -0.0007 + sin(t * PI) * (curl + absf(o) * 0.004 + o * twist * (t - 0.5)), (t - 0.5) * L)
 	for k in K:
 		for s: float in [-1.0, 1.0]:
 			var t0 := float(k) / K; var t1 := float(k + 1) / K

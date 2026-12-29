@@ -33,7 +33,7 @@ void fragment() {
 	float rib = 1.0 - smoothstep(0.018, 0.05, side * mix(0.7, 1.6, UV.y));
 	// side veins leave the rib at a slant and bend towards the tip
 	float s = UV.y * 11.0 - side * 1.5 - side * side * 0.8 + sign(UV.x) * 0.22;
-	float vein = line(s, 0.10 * (1.15 - side)) * (1.0 - rib) * smoothstep(1.0, 0.85, side);
+	float vein = line(s, 0.10 * (1.15 - side)) * (1.0 - rib) * (1.0 - smoothstep(0.85, 1.0, side));
 	// the net between them
 	float net = max(line(UV.x * 13.0 + sin(UV.y * 60.0 + own * 9.0) * 0.18, 0.07), line(s * 5.0 + sin(UV.x * 37.0) * 0.22, 0.07)) * (1.0 - rib) * (1.0 - vein);
 	vec3 col = tint * mix(0.60, 1.28, smoothstep(0.32, 0.68, blot)) * (0.72 + 0.32 * fine + 0.26 * hair);

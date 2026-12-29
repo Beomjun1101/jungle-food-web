@@ -36,15 +36,19 @@ func run(t) -> void:
 	var here: Dictionary = forest.region_at(Vector2(k) * World.CHUNK).living_kinds()
 	for q in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, -1), Vector2i(-1, 1)]: here.merge(forest.region_at(Vector2(k) * World.CHUNK + Vector2(q) * 200.0).living_kinds())
 	for s: String in species: t.check(here.has(s), s + " really lives in this place")
-	# water plants float, land plants do not drown
+	# floating rosettes follow the tide, rooted water plants meet the river bed
 	var floating := 0
 	for x in range(-8, 8): for z in range(-8, 8):
 		if floating > 0: break
 		var c := w.compute(Vector2i(x, z), true, true)
 		for it: Dictionary in c.items:
 			if it.species != "" and web.kinds[it.species].group == "waterplants":
-				floating += it.xf.size()
-				for f: Transform3D in it.xf: t.check(absf(f.origin.y) < 0.1, "water plants float")
+				for f: Transform3D in it.xf:
+					if it.species in ["cabomba_aquatica", "echinodorus_grisebachii"]:
+						t.check(not it.has("floats") and is_equal_approx(f.origin.y, w.soil_in(c, f.origin.x, f.origin.z)), "the plant is rooted in the bed")
+					else:
+						floating += 1
+						t.check(it.has("floats") and absf(f.origin.y) < 0.1, "water plants float")
 	t.check(floating > 0, "there are water plants")
 	# streaming
 	w.focus(Vector3.ZERO, true)

@@ -493,7 +493,7 @@ func _lay_litter(o: Dictionary, which: int, part: int, many: int) -> void:
 			var own := _own(l.age if l.age > 0.0 else pow(rng.randf(), 3.0), rng.randf() * rng.randf(), rng.randf(), rng.randf())
 			if not l.solid:
 				if _in_wood(o, x, z, 0.0): continue
-				_put(o, l.name, "", l, vi, l.reach, _flat_on(o, rng, x, z, s, 0.12, 0.10), own)
+				_put(o, l.name, "", l, vi, l.reach, _flat_on(o, rng, x, z, s, 0.015, 0.065), own)
 				continue
 			var box: AABB = l.variants[vi][0][0].get_aabb()
 			var wide := Vector2(box.size.x, box.size.z).length() * 0.5 * s
@@ -597,8 +597,8 @@ func _plant_floor(o: Dictionary, group: String, part: int, tries: int) -> void:
 			var h := soil_in(o, x, z)
 			var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(o.ox + x, o.oz + z, l.noise))
 			if h > -0.12 or h < -1.7 or land.flow(o.ox + x, o.oz + z).length() > 0.34 or rng.randf() > lerpf(1.0, p * p, l.patchy): continue
-			_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, Land.WATER, z)), own)
-			o.buf[id + str(vi)]["floats"] = true
+			_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, h if l.rooted else Land.WATER, z)), own)
+			if not l.rooted: o.buf[id + str(vi)]["floats"] = true
 			continue
 		if l.grows != "" and _on_wood(o, rng, id, l, vi, s, own, reach): continue
 		if l.grows == "wood" or not _likes(o, rng, l, x, z): continue
@@ -627,10 +627,12 @@ func _on_wood(o: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictiona
 			var n := Vector3(maxf(top_at(t, w.x - 0.06, w.z), y - 0.12) - maxf(top_at(t, w.x + 0.06, w.z), y - 0.12), 0.12, maxf(top_at(t, w.x, w.z - 0.06), y - 0.12) - maxf(top_at(t, w.x, w.z + 0.06), y - 0.12)).normalized()
 			var b: Basis
 			if l.grows == "wood":
-				var out := Vector3(n.x, 0, n.z)
-				if out.length() < 0.25: continue
-				out = out.normalized()
-				b = Basis(Vector3.UP.cross(out), Vector3.UP, out)
+				# The whole cluster follows the side of the log. A vertical
+				# frame on sloping timber left its upper shelves suspended.
+				var side := Vector3.UP.cross(n)
+				if side.length() < 0.25: continue
+				side = side.normalized()
+				b = Basis(side, n.cross(side), n)
 			else: b = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf() * TAU)
 			_put(o, id, id, l, vi, reach, Transform3D(b.scaled_local(Vector3.ONE * s), Vector3(w.x, y, w.z) - n * 0.012), own, "log")
 			return true
@@ -640,9 +642,8 @@ func _on_wood(o: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictiona
 		var t: Dictionary = o.solid[rng.randi() % o.solid.size()]
 		if t.small or t.palm or t.r < 0.12: continue
 		var bark := bark_at(t, rng.randf() * TAU, 0.10 + 1.6 * pow(rng.randf(), 1.6))
-		var out := Vector3(bark.basis.z.x, 0, bark.basis.z.z).normalized()
 		if bark.origin.y < soil_in(o, bark.origin.x, bark.origin.z) + 0.05: continue
-		_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out).scaled_local(Vector3.ONE * s), bark.origin), own, "bark")
+		_put(o, id, id, l, vi, reach, Transform3D(bark.basis.scaled_local(Vector3.ONE * s), bark.origin - bark.basis.z * 0.003), own, "bark")
 		return true
 	return false
 

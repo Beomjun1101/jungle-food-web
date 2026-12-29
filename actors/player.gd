@@ -599,13 +599,24 @@ func reach() -> float: return body.length * 1.15 * WIDE
 
 func _flick() -> void:
 	var bug := game.bugs.target(mouth_eye(), aim(), reach())
-	var at: Vector3 = bug.p if not bug.is_empty() else mouth_eye() + aim() * reach() * 0.9
-	if bug.is_empty(): at.y = maxf(at.y, game.world.ground(at) + 0.001)
+	var at: Vector3 = bug.p if not bug.is_empty() else _miss_tip()
 	tongue = {"t": 0.0, "bug": bug, "aim": at, "tip": mouth(), "long": 0.0, "got": false, "state": "out"}
 	# Insect models stand with their feet at y = 0. Catch the body and
 	# keep that same point on the pad during the return.
 	if not bug.is_empty():
 		tongue.grip = Vector3.UP * (TinyShapes.size_of(bug.kind) * bug.big * 0.23)
+
+## An empty strike aimed down stops at the soil under the cross. Lifting only
+## the far end used to send the tongue beyond the point you were looking at.
+func _miss_tip() -> Vector3:
+	var eye := mouth_eye()
+	var far := eye + aim() * reach() * 0.9
+	if far.y >= game.world.ground(far) + 0.0008: return far
+	for i in 7:
+		var mid := eye.lerp(far, 0.5)
+		if mid.y < game.world.ground(mid) + 0.0008: far = mid
+		else: eye = mid
+	return eye
 
 ## An insect that is not yet swallowed goes free again.
 func _let_go() -> void:
@@ -763,7 +774,9 @@ func _draw_face(dt: float) -> void:
 	face.hold(_food, 1.0 - 0.9 * meal_part if meal_part > 0.0 else clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
 	_lick.visible = not tongue.is_empty() and tongue.long > 0.0005
 	if _lick.visible:
-		var from := mouth()
+		# The camera eases over stones and small hops. Draw the root beneath
+		# that moving eye, so its open end cannot appear in mid-air.
+		var from := camera.transform * Vector3(0, -eye_in_body().y * 0.51, -camera.near * 0.6)
 		var to: Vector3 = tongue.tip - from
 		var up := Vector3.UP if absf(to.normalized().y) < 0.95 else fwd()
 		_lick.transform = Transform3D(Basis.looking_at(to, up), from)

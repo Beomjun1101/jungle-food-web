@@ -111,10 +111,30 @@ func _show_plant(library: PlantLibrary, look: Dictionary) -> void:
 			model.basis = part[2]
 			var mat: ShaderMaterial = part[1].duplicate()
 			mat.set_shader_parameter("portrait", true)
+			var tone: Color = look.tone
+			mat.set_shader_parameter("guide_tint", Vector3(tone.r, tone.g, tone.b))
 			model.material_override = mat
 			_plant.add_child(model)
 			var bounds := model.transform * model.mesh.get_aabb()
 			box = bounds if _plant.get_child_count() == 1 else box.merge(bounds)
+	# A short section of bark gives the isolated shelves their natural support.
+	if look.grows == "wood":
+		var h := maxf(box.size.y * 1.5, 0.065)
+		var r := box.size.x * 0.48
+		var timber := CylinderMesh.new()
+		timber.top_radius = r * 0.97
+		timber.bottom_radius = r
+		timber.height = h
+		timber.radial_segments = 18
+		var bark := StandardMaterial3D.new()
+		bark.albedo_texture = load("res://assets/textures/bark_brown_02_diff.jpg")
+		bark.albedo_color = Color("a89e8f")
+		var log_piece := MeshInstance3D.new()
+		log_piece.material_override = bark
+		log_piece.mesh = timber
+		log_piece.position = Vector3(0.0, box.get_center().y, -r * 0.94)
+		_plant.add_child(log_piece)
+		box = box.merge(log_piece.transform * timber.get_aabb())
 	_plant.position = -box.get_center()
 	_stage.rotation.y = 0.65
 	# A tall tree is seen nearly level, a water lily from above. Allow a full turn.

@@ -311,18 +311,18 @@ func _flower_species(k: Dictionary) -> void:
 	_look(k.id, v, Vector2(0.7, 1.25), Vector3(0.7, 1.0, 1.0), 0.5, {"on_trees": style in ["orchid", "rosette"]})
 
 func _water_species(k: Dictionary) -> void:
-	var style: String = {"victoria_amazonica": "pad", "pontederia_crassipes": "hyacinth", "pistia_stratiotes": "lettuce", "salvinia_auriculata": "mat", "limnobium_laevigatum": "mat", "azolla_filiculoides": "mat"}.get(k.id, "sword")
+	var style: String = {"victoria_amazonica": "pad", "pontederia_crassipes": "hyacinth", "pistia_stratiotes": "lettuce", "salvinia_auriculata": "fern", "limnobium_laevigatum": "sponge", "azolla_filiculoides": "azolla", "cabomba_aquatica": "fan"}.get(k.id, "sword")
 	var v := []
 	for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.water_plant(style, k.size, green(k.hue, 0.45)), maxf(k.size, 0.4)))
-	_look(k.id, v, Vector2(0.7, 1.4), Vector3.ONE, 0.96, {"tilt": 0.0, "thin": 0.12 if style == "pad" else 1.0})
+	_look(k.id, v, Vector2(0.7, 1.4), Vector3.ONE, 0.96, {"tilt": 0.0, "rooted": style in ["fan", "sword"], "thin": 0.12 if style == "pad" else 1.0})
 
 func _fungus_species(k: Dictionary) -> void:
-	var style: String = {"cookeina_speciosa": "cup", "phallus_indusiatus": "veil", "ophiocordyceps_camponoti-atricipis": "zombie", "pleurotus_djamor": "shelf", "trametes_versicolor": "shelf", "ramaria_cyanocephala": "coral", "marasmius_crinis-equi": "hair"}.get(k.id, "cap")
+	var style: String = {"cookeina_speciosa": "cup", "phallus_indusiatus": "veil", "ophiocordyceps_camponoti-atricipis": "zombie", "pleurotus_djamor": "oyster", "mycena_lacrimans": "bell", "leucoagaricus_gongylophorus": "garden", "trametes_versicolor": "shelf", "ramaria_cyanocephala": "coral", "marasmius_crinis-equi": "hair"}.get(k.id, "cap")
 	var glow := 0.35 if k.id == "mycena_lacrimans" else 0.0
 	var v := []
 	for i in 4: v.append(_drawn(func() -> ArrayMesh: return _f.mushroom(style, k.size, Color.from_hsv(k.hue, 0.68, 0.72).srgb_to_linear()), 9.0, glow))
 	# these eat wood: shelves only ever grow on it, cups mostly
-	_look(k.id, v, Vector2(0.7, 1.4), Vector3(1.0, 0.8, 0.1), 0.9 if style != "shelf" else 0.0, {"grows": {"shelf": "wood", "cup": "log"}.get(style, ""), "tilt": 0.05})
+	_look(k.id, v, Vector2(0.7, 1.4), Vector3(1.0, 0.8, 0.1), 0.0 if style in ["shelf", "oyster"] else 0.9, {"grows": {"shelf": "wood", "oyster": "wood", "cup": "log"}.get(style, ""), "tilt": 0.05})
 
 func _litter() -> void:
 	#             density, reach
@@ -332,7 +332,11 @@ func _litter() -> void:
 		if q[0] != "dry_branches_medium_01": l["tops"] = l.variants.map(func(v: Array) -> Dictionary: return _top_of(v[0][0]))
 		litter.append(l)
 	var dry := []
-	for i in 6: dry.append(_drawn(_f.dead_leaf, 9.0))
+	var fallen := _stuff("plant_painted", {"height_m": 9.0, "fallen": true})
+	for i in 6:
+		var part := _drawn(_f.dead_leaf, 9.0)
+		part[0].mat = fallen
+		dry.append(part)
 	litter.append(_look("", dry, Vector2(0.7, 2.1), Vector3(1.0, 0.7, 0.5), 0.2, {"age": 0.02, "density": 2.4, "reach": 15.0, "tilt": 0.10, "name": "dead leaf", "flat": true}))
 	var mound := []
 	for i in 3: mound.append(_drawn(func() -> ArrayMesh: return _f.lathe([Vector2(0.46, -0.3), Vector2(0.42, -0.1), Vector2(0.38, 0.15), Vector2(0.30, 0.45), Vector2(0.20, 0.75), Vector2(0.08, 0.95), Vector2(0.0, 1.0)], 22 if _f.detail >= 1.0 else 9, 1.1, Color(0.10, 0.055, 0.03)), 9.0))
