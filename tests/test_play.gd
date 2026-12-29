@@ -105,6 +105,7 @@ func run(t) -> void:
 	g.step(0.03)
 	g.eco().pools["crabs"] = g.eco().capacity["crabs"]
 	p.animal().energy = 0.5
+	p.water = 1.0            # at the river a thirsty animal would drink first
 	p.eat()
 	var once: float = p.animal().energy
 	t.check(once > 0.5 and once < 0.56, "a crab is a small meal (%.3f)" % once)

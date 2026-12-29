@@ -34,10 +34,7 @@ var _status: RichTextLabel
 var _status_title: Label
 var _rise: VBoxContainer
 var _begin: Button
-var _next_life: Button
 var _from := {}                   ## screen -> the screen it was opened from
-var _only_practice: Array = []
-var _only_life: Array = []
 var _notice: Label
 var lessons := Lessons.new()
 var _since_save := 0.0
@@ -219,14 +216,12 @@ func _build_screens() -> void:
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
-	_button(b, "Try any animal", func() -> void: _choose(true))
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	_space(b, 10)
 	_notice = _label(b, "", 16, Color("e3a94f"))
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
-	_only_practice.append(_label(b, "Practice mode. Your own animal waits for you unchanged.", 17, Color("6db7e0")))
 	_space(b, 8)
 	_button(b, "Return to the forest", _play)
 	_button(b, "Status and quests", func() -> void: _open(Mode.STATUS))
@@ -234,10 +229,7 @@ func _build_screens() -> void:
 	_button(b, "Field guide", func() -> void: _open(Mode.GUIDE))
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	_space(b, 14)
-	_only_practice.append(_button(b, "Return to normal game", leave_practice))
-	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
-	_only_practice.append(_button(b, "Restart practice", func() -> void: try_out(game.player.role)))
-	_only_life.append(_button(b, "Save and go to the start screen", to_title))
+	_button(b, "Save and go to the start screen", to_title)
 	if not Plain.page(): _button(b, "Save and quit", _quit)
 	b = _screen(Mode.SETTINGS, 0.86)
 	_label(b, "Settings", 38)
@@ -273,13 +265,9 @@ func _build_screens() -> void:
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
 	_space(b, 18)
-	_next_life = _button(b, "Be born again", func() -> void:
-		if game.progress.practice: try_out(game.progress.role)
-		else: be_born())
-	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
-	_only_practice.append(_button(b, "Return to normal game", leave_practice))
+	_button(b, "Be born again", be_born)
 	_button(b, "Food web", func() -> void: _open(Mode.WEB))
-	_only_life.append(_button(b, "Return to the start screen", to_title))
+	_button(b, "Return to the start screen", to_title)
 	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.CHOOSE, 0.84)
 	b.offset_right = 640
@@ -391,9 +379,6 @@ func _go(m: Mode) -> void:
 	hud.visible = m == Mode.PLAY
 	_tongues.visible = m in [Mode.TITLE, Mode.PAUSE, Mode.SETTINGS, Mode.DEAD, Mode.RESULT]
 	web_view.visible = m == Mode.WEB
-	if session != null:
-		for c: Control in _only_practice: c.visible = session.away()
-		for c: Control in _only_life: c.visible = not session.away()
 	if m == Mode.WEB:
 		web_view.journal = game.journal
 		web_view.eco = game.eco()
@@ -458,13 +443,6 @@ func to_title() -> void:
 	hud.reset()
 	_save()
 	_go(Mode.TITLE)
-
-## Straight back into your own life, or to the start screen if none waits.
-func leave_practice() -> void:
-	session.home()
-	life._home = Vector3.INF
-	if session.has_life(): _enter()
-	else: to_title()
 
 static func _open_shelf() -> bool:
 	if OS.has_feature("web"): SaveFile.twin = PageShelf.new()
@@ -547,11 +525,6 @@ func go_climb() -> void:
 	if session.has_life(): _enter()
 	else: be_born()
 
-## Practice with any animal, fully grown. Nothing is won or lost.
-func try_out(r: String) -> void:
-	session.practise(r)
-	_enter()
-
 ## The forest around a new place, made behind the loading picture.
 func _plant(text: String, from := 0.0) -> void:
 	if game.world.fill(game.player.pos, 0) >= 1.0: return
@@ -578,20 +551,20 @@ func _enter() -> void:
 	_save()
 	_play()
 
-func _choose(practice: bool) -> void:
+## Only rising lets you choose, and only between the animals of the next rank.
+func _choose() -> void:
 	var climb := session.climb
-	var list: Array = Roles.ALL.keys() if practice else climb.choices()
-	_choose_title.text = "Try any animal" if practice else ("You are a legend" if climb.stage() == "legend" else "Choose your animal")
-	_choose_text.text = "Fully grown, for practice. Your own climb waits for you unchanged." if practice else "Rank %d of 4. You begin young, and must eat to grow." % Roles.ALL[list[0]].rank
+	var list: Array = climb.options()
+	if list.is_empty(): return
+	_choose_title.text = "Choose your animal"
+	_choose_text.text = "Rank %d of 4. You begin young, and must eat to grow." % Roles.ALL[list[0]].rank
 	for c: Node in _cards.get_children():
 		_cards.remove_child(c)
 		c.queue_free()
 	for r: String in list:
 		var box := VBoxContainer.new()
 		_cards.add_child(box)
-		var b := _button(box, Roles.ALL[r].name, func() -> void:
-			if practice: try_out(r)
-			else: _live_as(r))
+		var b := _button(box, Roles.ALL[r].name, func() -> void: _live_as(r))
 		b.add_theme_font_size_override("font_size", 22)
 		b.mouse_entered.connect(_describe.bind(r))
 		b.focus_entered.connect(_describe.bind(r))
@@ -630,7 +603,7 @@ static func _river_words(sky: Weather) -> String:
 func _write_status() -> void:
 	var p := game.progress
 	var d: Dictionary = Roles.ALL[p.role]
-	_status_title.text = ("Practice: %s" if p.practice else ("Young %s" if p.growth < 1.0 else "%s")) % (d.name.to_lower() if p.growth < 1.0 and not p.practice else d.name)
+	_status_title.text = ("Young %s" if p.growth < 1.0 else "%s") % (d.name.to_lower() if p.growth < 1.0 else d.name)
 	var t := ""
 	for k in range(4, 0, -1):
 		var here := k == p.rank()
@@ -650,7 +623,7 @@ func _write_status() -> void:
 		_rise.remove_child(c)
 		c.queue_free()
 	if not p.options().is_empty(): _button(_rise, "Rise: choose your next animal" if p.rank() < 4 else "Begin a new life, as a legend", func() -> void:
-		if p.rank() < 4: _choose(false)
+		if p.rank() < 4: _choose()
 		else: be_born())
 
 func _quit() -> void:
@@ -676,7 +649,6 @@ func _on_died(why: String) -> void:
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1
 	var ate := ", ".join(names.keys().map(func(x: String) -> String: return x if names[x] == 1 else "%s ×%d" % [x, names[x]]))
 	_death_text.text = "You lived %s.\n%s\n\nNothing is wasted here. Your body now feeds vultures, beetles and fungi, and they feed the trees." % [_span(game.lived), "You ate: " + ate + "." if ate != "" else "You ate nothing."]
-	_next_life.text = "Live again" if game.progress.practice else "Be born again"
 	_save()
 	_go(Mode.DEAD)
 

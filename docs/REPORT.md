@@ -63,7 +63,7 @@ Each one: begin, look, walk, run, crouch, attack, special skill, eat or drink, f
 | Spectacled caiman | all worked | about 5 minutes |
 | Jaguar | all worked | 10 to 15 minutes |
 
-Also played: new life, reload at once and continue (same place, hunger and hour), practice and back, Low, Medium and High,
+Also played: new life, reload at once and continue (same place, hunger and hour), Low, Medium and High,
 another browser tab, death, reload after death, next life. No page errors.
 
 Every screen was checked at 1280×720, 1366×768, 1440×900, 1920×1080 and 2560×1440: no text or button outside the window.

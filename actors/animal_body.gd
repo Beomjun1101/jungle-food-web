@@ -203,6 +203,8 @@ func wear() -> void:
 			move[v] = order.size()
 			order.append(v)
 		keep[k] = move[v]
+	mesh.skin = mesh.skin.duplicate()
+	for n: String in ["fr", "fl"]: if _i.has(n + "4"): _add_sleeve(n)
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	for c in Mesh.ARRAY_MAX:
@@ -218,8 +220,29 @@ func wear() -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	mesh.mesh = m
 
+## The upper end of a foreleg hangs on a bone of its own, which follows your eyes: see hang().
+func _add_sleeve(leg: String) -> void:
+	var at := Transform3D(Basis(), _rest[_i[leg + "1"]])
+	var b := skeleton.add_bone(leg + "_sleeve")
+	skeleton.set_bone_rest(b, at)
+	skeleton.set_bone_pose_position(b, at.origin)
+	_sleeves[leg] = [b, mesh.skin.get_bind_count()]
+	if mesh.skin.get_bind_bone(0) >= 0: mesh.skin.add_bind(b, at.affine_inverse())
+	else: mesh.skin.add_named_bind(leg + "_sleeve", at.affine_inverse())
+
+## Leads both upper arms to a place below and behind your eyes, given in the measures of the skeleton.
+## However you look or crouch, you never see where they end.
+func hang(right: Vector3, left: Vector3) -> void:
+	for l: Dictionary in _legs:
+		if not _sleeves.has(l.n): continue
+		var to: Vector3 = right if l.right else left
+		var elbow: Vector3 = skeleton.get_bone_global_pose(l.j[1]).origin
+		skeleton.set_bone_pose_position(_sleeves[l.n][0], to)
+		skeleton.set_bone_pose_rotation(_sleeves[l.n][0], _turn(_rest[l.j[0]] - _rest[l.j[1]], to - elbow).get_rotation_quaternion())
+var _sleeves := {}                ## fr / fl -> [its bone, its number in the skin]
+
 ## Your eyes are above your own chest and upper arms, which would only stand in the way.
-## They are left out, and a plain sleeve leads from the elbow up to the shoulder instead.
+## They are left out, and a plain sleeve leads from the elbow up out of your sight instead.
 func _elbow(arr: Array, leg: String, per: int) -> void:
 	var mine := {}
 	for i in mesh.skin.get_bind_count():
@@ -242,9 +265,15 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 		var key := v[i].snapped(Vector3.ONE * 0.00005)
 		if not same.has(key): same[key] = i
 		to[i] = same[key]
+	# shreds of skin between the arm and what was left out would hang in the air
+	var whole := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		var sum := limb[ix[t]] + limb[ix[t + 1]] + limb[ix[t + 2]]
+		if sum == 0 or sum == 3: whole.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	ix = whole
 	var edge := {}
 	for t in range(0, ix.size(), 3):
-		if limb[ix[t]] + limb[ix[t + 1]] + limb[ix[t + 2]] < 3: continue
+		if limb[ix[t]] == 0: continue
 		for k in 3:
 			var a := to[ix[t + k]]; var b := to[ix[t + (k + 1) % 3]]
 			if edge.has(Vector2i(b, a)): edge.erase(Vector2i(b, a))
@@ -256,13 +285,12 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	for e: Vector2i in edge: high += v[e.x].distance_to(mid) / edge.size()
 	var up: Vector3 = (mid - _rest[_i[leg + "3"]]).normalized()
 	var more := {}          # what is added to each list
-	var upper := -1            # the skin's number of the upper arm bone
-	for i in mesh.skin.get_bind_count():
-		var b := mesh.skin.get_bind_bone(i)
-		if (skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))) == leg + "1": upper = i
+	var lower := -1            # the skin's number of the forearm
+	for i: int in mine: if (skeleton.get_bone_name(mesh.skin.get_bind_bone(i)) if mesh.skin.get_bind_bone(i) >= 0 else String(mesh.skin.get_bind_name(i))) == leg + "2": lower = i
+	var upper: int = _sleeves[leg][1]
 	var shoulder: Vector3 = _rest[_i[leg + "1"]]
-	var thick := 1.08 if shoulder.y > _height * 0.9 and _height > 0.12 else 0.32       # low, wide bodies carry their shoulders right beside the eyes
-	var add := func(like: int, where: Vector3, n: Vector3, arm: bool) -> int:
+	var thick := 1.25 if shoulder.y > _height * 0.9 and _height > 0.12 else 0.3         # low, wide bodies have thin arms on broad shoulders
+	var add := func(like: int, where: Vector3, n: Vector3, arm: float) -> int:
 		for c in Mesh.ARRAY_MAX:
 			if arr[c] == null or c == Mesh.ARRAY_INDEX: continue
 			var step: int = arr[c].size() / v.size()
@@ -272,8 +300,8 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 				Mesh.ARRAY_NORMAL: one[0] = n
 				Mesh.ARRAY_TEX_UV: one[0] = Vector2(where.x, where.y)          # the coat is painted by place on the resting body
 				Mesh.ARRAY_TEX_UV2: one[0] = Vector2(where.z, one[0].y)
-				Mesh.ARRAY_BONES: if arm: one.fill(upper)
-				Mesh.ARRAY_WEIGHTS: if arm: one.fill(0.0); one[0] = 1.0
+				Mesh.ARRAY_BONES: if arm > 0.0: one.fill(upper); one[1] = lower
+				Mesh.ARRAY_WEIGHTS: if arm > 0.0: one.fill(0.0); one[0] = arm; one[1] = 1.0 - arm
 			more[c].append_array(one)
 		more.count += 1
 		return v.size() + more.count - 1
@@ -281,14 +309,28 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	more.count = 0
 	var at := {}
 	var any: int = edge.keys()[0].x
-	var top: int = add.call(any, shoulder, up, true)
+	var top: int = add.call(any, shoulder, up, 1.0)
+	if coats()[kind].has("scales"):         # few, sharp corners there: a round arm begins a little inside the elbow instead
+		var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized(); var y := x.cross(up)
+		var rings: Array = []
+		for part: float in [-0.25, -0.05, 0.12, 0.4, 0.9]:
+			var ring := []
+			for k in 14:
+				var side := x * cos(TAU * k / 14.0) + y * sin(TAU * k / 14.0)
+				var wide := high * (0.45 if part < -0.2 else 0.80) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
+				ring.append(add.call(any, mid + (shoulder - mid) * part + side * wide, side, maxf(0.0001, part)))
+			rings.append(ring)
+		for j in rings.size() - 1: for k in 14:
+			var a: int = rings[j][k]; var b: int = rings[j][(k + 1) % 14]; var c: int = rings[j + 1][k]; var d: int = rings[j + 1][(k + 1) % 14]
+			ix.append_array([a, b, c, b, d, c])
+		edge.clear()
 	for e: Vector2i in edge: for i: int in [e.x, e.y]:
 		if at.has(i): continue
 		var out := v[i] - mid
 		out -= up * out.dot(up)
 		var side := out.normalized()
-		at[i] = [add.call(i, v[i], side, false)]
-		for part: float in [0.3, 0.9]: at[i].append(add.call(i, mid.lerp(shoulder, part) + side * high * lerpf(1.0, thick, part), side, true))
+		at[i] = [add.call(i, v[i], side, 0.0)]
+		for part: float in [0.3, 0.9]: at[i].append(add.call(i, mid.lerp(shoulder, part) + side * high * lerpf(1.0, thick, sqrt(part)), side, part))
 	for e: Vector2i in edge:
 		var a: Array = at[e.x]; var b: Array = at[e.y]
 		ix.append_array([b[0], a[0], a[1], b[0], a[1], b[1], b[1], a[1], a[2], b[1], a[2], b[2], b[2], a[2], top])

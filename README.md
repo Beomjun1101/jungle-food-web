@@ -17,8 +17,6 @@ The browser version has simpler light and lighter models. The Mac app looks bett
 5. If you die, that life is over and you are born again at the bottom. A jaguar that hunts 5 species and lives 7 days
    becomes a legend.
 
-**Try any animal** on the start screen lets you practise with all six. It changes nothing in your climb.
-
 Every animal has the same keys: **Click** attacks, **Space** jumps, **Q** is its one skill.
 
 | Animal | Click | Space | Q: the skill | Always |

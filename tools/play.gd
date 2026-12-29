@@ -68,10 +68,8 @@ func _run() -> void:
 			if a.put != "": m.web_view.selected = a.put
 		"status": m._go(Main.Mode.STATUS)
 		"choose":
-			if a.grown < 0.5: m._choose(true)
-			else:
-				for q: Dictionary in m.session.climb.quests: q.done = true
-				m._choose(false)
+			for q: Dictionary in m.session.climb.quests: q.done = true
+			m._choose()
 		"check":
 			m.check_speed()
 			for i in 40: m.check_step(0.05)

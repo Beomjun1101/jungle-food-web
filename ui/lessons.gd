@@ -50,7 +50,7 @@ func begin(g: Game, known: Array) -> void:
 	_add("special", "Q", "Q is your skill: %s" % d.skill[0].to_lower(), d.skill[1])
 	_add("tell", "", d.sense[0], d.sense[1])
 	_add("eat", "Click" if who == "frog" else "E", EAT[who][0], EAT[who][1])
-	if d.moves == "walk": _add("drink", "E", "Press E at the edge of the water to drink", "Rivers lie in the low ground.")
+	if d.moves == "walk": _add("drink", "E", "Go to the edge of the water and press E", "Rivers lie in the low ground. The sign E appears when you are close enough.")
 	elif who == "frog": _add("tell", "", "Keep your skin wet", "Sun dries you out. Shade, rain and water make you moist again.")
 	var hunters := g.web.eaten_by(who).map(func(l: Dictionary) -> String: return WebView.MANY.get(l.eater, g.web.species[l.eater].name).to_lower())
 	_add("tell", "", "Who hunts you", "Watch for %s." % ", ".join(hunters.slice(0, 4)) if not hunters.is_empty() else "Nothing hunts you now. Hunger and wounds can still kill you.")

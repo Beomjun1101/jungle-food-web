@@ -133,7 +133,7 @@ func nose() -> Vector3: return muzzle.transform * _nose
 func _flesh(rim: Dictionary, step: float, eye: Vector3, lower: bool, L: float, tip: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ways: Array = rim.keys().filter(func(k: int) -> bool: return rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]) and (lower or k * step > tip * 0.45))
+	var ways: Array = rim.keys().filter(func(k: int) -> bool: return rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]) and (lower or k * step > tip * 0.45 and k * step < tip * 0.8))
 	ways.sort()
 	var up := 1.0 if lower else -1.0
 	for n in ways.size():

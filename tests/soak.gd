@@ -29,6 +29,11 @@ func press(box: Node, words: String) -> void:
 ## A new life may first have to plant its forest behind the loading picture.
 func planted() -> void: while m.mode == Main.Mode.LOADING: await process_frame
 
+## Any animal for a while, apart from your real life. Players have no way to do this.
+func visit(r: String) -> void:
+	m.session.practise(r)
+	m._enter()
+
 ## From frog to tapeti and back again, through the real screens.
 func climbing() -> void:
 	m.session.climb.growth = 1.0
@@ -54,13 +59,13 @@ func climbing() -> void:
 	m._live_as("piranha")
 	await planted()
 	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
-	m.try_out("jaguar")
+	visit("jaguar")
 	await planted()
 	check(m.game.player.role == "jaguar" and m.session.climb.role == "piranha", "trying the jaguar leaves your climb alone")
 	m.go_climb()
 	await planted()
 	check(m.game.player.role == "piranha", "and you can go back to it")
-	m.try_out("frog")
+	visit("frog")
 	await planted()
 	m.go_climb()
 	await planted()
@@ -141,10 +146,10 @@ func _run() -> void:
 		if m.mode == Main.Mode.DEAD:
 			lives += 1
 			roles[g.player.role] = true
-			m.try_out(Roles.ALL.keys()[lives % 6])
+			visit(Roles.ALL.keys()[lives % 6])
 			await planted()
 			check(m.mode == Main.Mode.PLAY and g.alive, "you live again after death")
-		elif i % 500 == 499: m.try_out(Roles.ALL.keys()[(i / 500 + 1) % 6])
+		elif i % 500 == 499: visit(Roles.ALL.keys()[(i / 500 + 1) % 6])
 		await planted()
 		if i % 60 == 0: goal = rng.randf() * TAU
 		p.yaw = lerp_angle(p.yaw, goal, 0.1)

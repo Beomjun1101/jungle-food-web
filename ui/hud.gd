@@ -138,6 +138,8 @@ func _process(dt: float) -> void:
 	_lit = move_toward(_lit, 1.0 if s.ready < 1.0 or shake > 0.0 or s.on else 0.6, dt * 2.5)
 	var c := game.player.near_body() if game.alive else {}
 	if not c.is_empty(): _over = c
+	var thirsty: bool = game.alive and c.is_empty() and game.player.water < 0.95 and game.player.can_drink()
+	_cup = move_toward(_cup, 1.0 if thirsty else 0.0, dt * 5.0)
 	_ring = move_toward(_ring, 0.0 if c.is_empty() else 1.0, dt * 5.0)
 	_look_wait -= dt
 	if _look_wait <= 0.0:
@@ -169,13 +171,11 @@ func _draw() -> void:
 		draw_polygon([Vector2(size.x, 0), Vector2(size.x - m.x, m.y), size - m, size], [dark, none, none, dark])
 	_draw_senses()
 	_draw_status()
-	if game.progress.practice:
-		var w := font.get_string_size(Say.t("Practice mode"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		_words(Vector2(maxf((size.x - w) * 0.5, _box.end.x + 14.0), 38), "Practice mode", 17, Color("6db7e0"))
 	if waiting:
 		var w := font.get_string_size(Say.t("Click to go on"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
 	_draw_middle()
+	_draw_cup()
 	_draw_lesson()
 	_draw_needs(v)
 	_draw_skill()
@@ -301,6 +301,18 @@ func _draw_skill() -> void:
 	var word := "Q  " + Say.t(s.name)
 	var w := font.get_string_size(Say.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(Vector2(minf(at.x - w * 0.5, size.x - w - 14.0), at.y + 44.0), word, 13, Color(INK, a * 0.95))
+
+## At the edge of the water: the same E, pressed once.
+var _cup := 0.0
+func _draw_cup() -> void:
+	if _cup <= 0.01 or _ring > 0.01: return
+	var at := Vector2(size.x * 0.5, size.y * 0.62)
+	draw_circle(at, 27.0, Color(0.02, 0.035, 0.03, 0.62 * _cup), true, -1.0, true)
+	draw_arc(at, 23.0, 0, TAU, 48, Color("6db7e0", 0.8 * _cup), 3.0, true)
+	var e := font.get_string_size("E", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_plain(at + Vector2(-e * 0.5, 8.5), "E", 24, Color(INK, _cup))
+	var w := font.get_string_size(Say.t("Press E to drink"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_words(at + Vector2(-w * 0.5, 49.0), "Press E to drink", 16, Color(INK, _cup))
 
 ## Over a dead body: a ring with E in its middle. While you hold E its rim fills, and then you have eaten.
 func _draw_meal() -> void:

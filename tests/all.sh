@@ -26,6 +26,7 @@ tests/run_tests.gd -- wild sky
 tests/run_tests.gd -- remains
 tests/run_tests.gd -- river language
 tests/run_tests.gd -- mouth
+tests/run_tests.gd -- drink
 tests/balance.gd -- 1 4
 tests/balance.gd -- 5 4
 tests/balance.gd -- 9 4

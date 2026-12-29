@@ -459,17 +459,45 @@ func _water_near(p: Vector3, d: float) -> bool:
 	for k in 8: if game.world.ground(p + Vector3(cos(k * 0.785), 0, sin(k * 0.785)) * d) < 0.05: return true
 	return false
 
+## The nearest water you could step up to and drink from, or INF.
+func shore() -> Vector3:
+	if game.world.ground(pos) < -0.02: return pos
+	var far := 1.6 + body.length
+	for part: float in [0.2, 0.4, 0.6, 0.8, 1.0]: for k in 12:
+		var q := pos + Vector3(cos(yaw + k * TAU / 12.0), 0, sin(yaw + k * TAU / 12.0)) * far * part
+		if game.world.ground(q) < 0.0: return Vector3(q.x, 0.0, q.z)
+	return Vector3.INF
+
+## Would E be a drink now?
+func can_drink() -> bool:
+	return r.moves == "walk" and water < 0.97 and _feed <= 0.0 and _leap < 0.0 and _roll <= 0.0 and tongue.is_empty() and shore() != Vector3.INF
+
+## You step up to the water while you drink, so your tongue reaches it.
+func _to_water(dt: float) -> void:
+	if not _sip or _feed <= 0.0 or _feed_at == Vector3.INF or swimming: return
+	var way := Vector3(_feed_at.x - pos.x, 0, _feed_at.z - pos.z)
+	if way.length() < body.length * 0.5: return
+	var to := pos + way.normalized() * minf(dt * 2.6, way.length() - body.length * 0.5)
+	if game.world.push_out(to, body.length * 0.3).distance_to(to) < 0.01: pos = to
+
 ## E, pressed once: drink, or search the ground for small food. Held down over a body it eats: see _hold_meal.
 func eat() -> void:
 	if _feed > 0.0 or _leap >= 0.0 or not tongue.is_empty(): return
+	# at the water you drink, unless you stand over a body, hungrier than thirsty
+	if can_drink() and (near_body().is_empty() or not can_eat_now() or water < animal().energy):
+		var at := shore()
+		water = minf(1.0, water + 0.4)
+		_feed = 1.8 + Vector2(at.x - pos.x, at.z - pos.z).length() / 2.6
+		_fed = _feed
+		_food = ""
+		_sip = true
+		if at.distance_to(pos) > 0.05:
+			_feed_at = at
+			_feed_yaw = atan2(-(at.x - pos.x), -(at.z - pos.z))
+		said.emit("You drink.", 1.5)
+		return
 	if swimming and r.moves in ["walk", "hop"]:
 		if near_body().is_empty(): said.emit("You cannot eat while you swim.", 2.0)
-		return
-	if r.moves == "walk" and water < 0.75 and _water_near(pos, 1.0 + body.length):
-		water = minf(1.0, water + 0.4)
-		_feed = 1.8
-		_sip = true
-		said.emit("You drink.", 1.5)
 		return
 	if animal().energy > 0.97:
 		said.emit("You are full. Hunger comes back as you move.", 2.0)
@@ -803,6 +831,7 @@ func step(dt: float) -> void:
 	_hurt = maxf(0.0, _hurt - dt * 1.3)
 	_feed = maxf(0.0, _feed - dt)
 	if _feed <= 0.0: _sip = false
+	_to_water(dt)
 	_hold_meal(dt, input.get("sprint", false) and input.get("forward", 0.0) > 0.1)
 	var a := animal()
 	_grow(a)
@@ -998,10 +1027,27 @@ func _draw_body(dt: float, arc: float) -> void:
 		if _feed_at != Vector3.INF:
 			var to := _feed_at - camera.position
 			low = clampf(atan2(to.y, maxf(0.01, Vector2(to.x, to.z).length())), -0.9, 0.0)
-			if body.feed < 0.02 and meal_part <= 0.0: _feed_at = Vector3.INF
+			if body.feed < 0.02 and meal_part <= 0.0 and _feed <= 0.0: _feed_at = Vector3.INF
 		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
+	_hang_arms()
 	var fast: bool = v > r.run * 0.55
 	camera.fov = lerpf(camera.fov, r.fov + (9.0 if (fast or frenzy > 0.0) and not calm else 0.0), minf(1.0, dt * 5.0))
+
+## Your arms come from below and behind your eyes, wherever you look.
+func _hang_arms() -> void:
+	if is_fish(): return
+	var sk := body.skeleton
+	var place := sk.transform
+	var n := sk.get_parent()
+	while n != self:
+		place = (n as Node3D).transform * place
+		n = n.get_parent()
+	var here := place.affine_inverse() * camera.transform
+	var s := body.size
+	var wide: float = maxf(absf(body._rest[body._i.fr1].x), eye_in_body().y / s * 0.22)
+	var low := body._height * 0.75
+	var side := 1.0 if body._rest[body._i.fr1].x > 0.0 else -1.0
+	body.hang(here * (Vector3(wide * side, -low, low * 0.25) * s), here * (Vector3(-wide * side, -low, low * 0.25) * s))
 
 func cover() -> float:
 	if frozen: return lerpf(0.92, 0.99, growth())

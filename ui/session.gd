@@ -1,13 +1,13 @@
 class_name Session
 extends RefCounted
-## Your one real life, on disk and in memory, and the visits to practice beside it.
+## Your one real life, on disk and in memory, and the speed check beside it.
 
 var game: Game
 var settings: Settings
-var climb := Progress.new()       ## your real life; practice never touches it
+var climb := Progress.new()       ## your real life; the speed check never touches it
 var trouble := ""                 ## "" | "old": the newest save was damaged | "broken": no save could be read | "full": saving fails
 var _path: String
-var _kept: Dictionary = {}        ## your real life and its forest, while you are in practice
+var _kept: Dictionary = {}        ## your real life and its forest, during the speed check
 
 func _init(g: Game, s: Settings, path := "user://life.sav") -> void:
 	game = g
@@ -59,7 +59,8 @@ func whole() -> Dictionary:
 	d["forest"] = _kept.forest_itself.to_dict()
 	return d
 
-## Any animal, fully grown, in a forest of its own.
+## A grown animal in a forest of its own, for the speed check and the tests. No menu leads here:
+## players cannot choose what they are.
 func practise(r: String) -> void:
 	if not away(): _kept = game.park()
 	game.fresh()

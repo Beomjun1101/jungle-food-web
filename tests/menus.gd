@@ -73,24 +73,27 @@ func _run() -> void:
 	key(KEY_ESCAPE)
 	press("Save and go to the start screen")
 	check(m.mode == M.TITLE and m._begin.text == "Continue as a poison dart frog", "the start screen offers your life: " + m._begin.text)
-	press("Try any animal")
-	press("Jaguar")
-	check(m.mode == M.PLAY and m.game.player.role == "jaguar" and m.game.progress.practice and not m._crouch, "practice begins standing")
-	key(KEY_ESCAPE)
-	check(press("Restart practice") and m.mode == M.PLAY and m.game.player.role == "jaguar", "practice can start again")
-	key(KEY_ESCAPE)
-	press("Try another animal")
-	press("Tapeti")
-	check(m.mode == M.PLAY and m.game.player.role == "tapeti", "or with another animal")
-	m.game.eco_of(m.game.player.id).kill(m.game.player.id, "jaguar")
-	m._process(0.03)
-	check(m.mode == M.DEAD, "practice can end in death")
-	key(KEY_ESCAPE)
-	check(m.mode == M.DEAD, "Escape does not wake the dead")
-	check(press("Return to normal game") and m.mode == M.PLAY and m.game.player.role == "frog" and absf(m.game.player.animal().health - 0.5) < 0.01, "your own life goes on, wounds and all")
+	# nowhere may a player pick an animal, except the next rank after the quests
+	for screen: int in [M.TITLE, M.PAUSE, M.DEAD, M.STATUS, M.SETTINGS]:
+		for x: Node in m._screens[screen].find_children("*", "Button", true, false):
+			check(not "animal" in x.text.to_lower() and not "practice" in x.text.to_lower(), "no choice of animal on this screen: " + x.text)
+	m._choose()
+	check(m.mode == M.TITLE, "the list of animals does not open before you may rise")
+	press("Continue as a poison dart frog")
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.PLAY and m.game.player.role == "frog" and absf(m.game.player.animal().health - 0.5) < 0.01, "your own life goes on, wounds and all")
+	var drawn := {}
+	for i in 60: drawn[Progress.new().lot()] = true
+	check(drawn.size() == Roles.of_rank(1).size(), "chance gives every one of the lowest animals")
 	m.game.eco_of(m.game.player.id).kill(m.game.player.id, "viper")
 	m._process(0.03)
 	check(m.mode == M.DEAD and press("Return to the start screen") and m.mode == M.TITLE and m._begin.text == "Be born again", "after death you can go to the start screen")
+	press("Be born again")
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.PLAY and Roles.ALL[m.game.player.role].rank == 1, "and are born again by chance at the bottom")
+	m.game.eco_of(m.game.player.id).kill(m.game.player.id, "viper")
+	m._process(0.03)
+	press("Return to the start screen")
 	# the speed check, and leaving it
 	press("Settings")
 	press("Check speed again")

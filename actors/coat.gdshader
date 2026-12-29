@@ -51,7 +51,9 @@ void vertex() {
 void fragment() {
 	float m = COLOR.b;
 	if (layer > 0.0) {
-		vec3 q = rest * strands; vec3 id = floor(q); vec3 rnd = h3(id);
+		vec3 q = rest * strands;
+		q += sin(q.yzx * 0.43 + 1.0) * 1.1 + sin(q.zxy * 0.17) * 1.7;      // hair does not grow in rows
+		vec3 id = floor(q); vec3 rnd = h3(id);
 		float d = length(fract(q) - 0.5 - (rnd - 0.5) * 0.35);
 		float tall = 0.45 + 0.55 * rnd.y;
 		float blur = clamp(length(fwidth(q)) * 0.7, 0.0, 1.0);   // far away, strands melt into soft fur
