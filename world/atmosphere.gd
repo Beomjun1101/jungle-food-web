@@ -11,6 +11,13 @@ var _far := 40.0                  ## how far shadows reach for a large animal
 var _eye := 1.0
 var _plain := Plain.light()      ## no light shafts here: thicker simple fog and softer sun take their place
 
+var _shafts := not _plain and _can_draw_shafts()
+
+## Light shafts need a graphics chip that can count inside a picture. Older ones cannot, and the game would close.
+static func _can_draw_shafts() -> bool:
+	var d := RenderingServer.get_rendering_device()
+	return d != null and d.texture_is_format_supported_for_usage(RenderingDevice.DATA_FORMAT_R32_UINT, RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_ATOMIC_BIT)
+
 func setup(quality: int) -> void:
 	_sky.shader = preload("res://world/sky.gdshader")
 	var sky := Sky.new()
@@ -47,7 +54,7 @@ func setup(quality: int) -> void:
 func set_quality(q: int) -> void:
 	env.glow_enabled = q > 0 or not _plain
 	env.ssao_enabled = q > 0 and not _plain
-	env.volumetric_fog_enabled = q > 0 and not _plain
+	env.volumetric_fog_enabled = q > 0 and _shafts
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_far = ([26.0, 42.0, 58.0] if _plain else [36.0, 55.0, 80.0])[q]
 	see_from(_eye)
