@@ -1,0 +1,85 @@
+extends RefCounted
+## Small life: schools of fish, and a body for every species that has no skeleton.
+var g: Game
+var _tree: SceneTree
+
+func run(t) -> void:
+	_tree = t
+	_shoals(t)
+	_small(t)
+	g.free()
+
+func _start(role: String) -> void:
+	if g == null:
+		g = Game.new()
+		_tree.root.add_child(g)
+		g.set_process(false)
+		g.headless_setup(7)
+	g.progress = g.practise(role)
+	g.begin()
+	g.wildlife.leave_all()
+	g.step(0.02)
+
+func _shoals(t) -> void:
+	_start("piranha")
+	var p := g.player
+	for i in 90: g.shoals.step(0.05)
+	t.check(g.shoals.all.size() >= 9, "small fish swim near you (%d)" % g.shoals.all.size())
+	var dry := g.shoals.all.filter(func(f: Dictionary) -> bool: return f.p.y > 0.0 or g.world.ground(f.p) > f.p.y + 0.02)
+	t.check(dry.is_empty(), "all of them in the water (%d are not)" % dry.size())
+	var most := 0.0
+	for i in 60:
+		var was := g.shoals.all.map(func(f: Dictionary) -> Vector3: return f.p)
+		g.shoals.step(1.0 / 60.0)
+		if was.size() == g.shoals.all.size(): for k in was.size(): most = maxf(most, was[k].distance_to(g.shoals.all[k].p))
+	t.check(most < 0.08, "they swim without jumps (%.3f m in one picture)" % most)
+	var got := 0
+	var before: float = g.eco().pools.smallfish
+	for i in 30:
+		if g.shoals.all.is_empty(): g.shoals.step(0.5)
+		p.animal().energy = 0.4
+		var n := g.shoals.all.size()
+		p._snatch(g.shoals.all[0])
+		if g.shoals.all.size() < n: got += 1
+	t.check(got > 5, "you can catch them (%d of 30)" % got)
+	t.check(g.eco().pools.smallfish < before, "and the river has fewer afterwards")
+
+## Every species that the guide names has a body, and those that live here can be met.
+func _small(t) -> void:
+	var lib := PlantLibrary.of(g.web, 7)
+	var none := []
+	for k: Dictionary in g.web.kinds.values(): if not (AnimalBody.coats().has(k.id) or lib.looks.has(k.id) or TinyShapes.has(k.id)): none.append(k.id)
+	t.check(none.is_empty(), "each of the %d species has a model %s" % [g.web.kinds.size(), none.slice(0, 5)])
+	var bad := []
+	for id: String in TinyShapes.KINDS:
+		var box := TinyShapes.of(id, true).get_aabb()
+		if not g.web.kinds.has(id) or box.size.length() < 0.5 or box.position.y < -0.12: bad.append(id)
+	t.check(bad.is_empty(), "small animals are whole and stand on their feet %s" % [bad])
+	var met := {}
+	for role: String in ["tapeti", "piranha"]:
+		_start(role)
+		for i in 5:
+			g.smalls._wait = 0.0
+			g.smalls._census()
+			g.smalls.step(0.05)
+			for b: Dictionary in g.smalls.all:
+				met[b.place] = met.get(b.place, 0) + 1
+				var h := g.world.ground(b.p)
+				if b.place == "soil" and absf(b.p.y - h) > 0.13 or b.place in ["bed", "drift"] and (b.p.y > 0.0 or b.p.y < h - 0.13): bad.append([b.kind, b.p.y, h])
+			g.player.pos += Vector3(2.5, 0, 0)
+			g.world.focus(g.player.pos, true)
+	t.check(met.size() >= 5, "they live in every place %s" % [met])
+	t.check(bad.is_empty(), "and none hangs or is buried %s" % [bad.slice(0, 4)])
+	_start("piranha")
+	var got := 0
+	for i in 12:
+		g.player.animal().energy = 0.4
+		g.smalls._places.clear(); g.smalls._wait = 0.0; g.smalls.step(0.05)
+		var b := g.smalls.within(g.player.pos, g.player.fwd(), 6.0, PI)
+		if b.is_empty(): g.player.pos += Vector3(1.5, 0, 0); continue
+		var pool: float = g.eco().pools[b.group]
+		if g.player._swallow_small(b) and b not in g.smalls.all and g.eco().pools[b.group] < pool: got += 1
+	t.check(got > 0, "a fish eats the very animal it bites, and the river has fewer (%d)" % got)
+	g.journal.clear()
+	g.meet_in_water()
+	t.check(g.journal.size() == 1 and TinyShapes.place_of(g.journal.keys()[0]) == "lens", "the unseen life of the river is met with the water")

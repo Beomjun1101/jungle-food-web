@@ -6,9 +6,11 @@ render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float height_m = 0.6;
 uniform float shine = 0.0;
+uniform float wanted = 0.0;         // 1: you can eat this, and its edges are drawn bright (see Outlines)
 global uniform vec4 wind;
 global uniform vec4 near_life;      // where single plants replace the melted ones: place, radius
 global uniform vec4 canopy_light;
+global uniform vec4 own_eye;        // where you see from, and how high above the ground
 global uniform float clear_near;    // leaves closer than this to the eye thin out
 global uniform float wetness;
 #ifndef PAINTED
@@ -73,6 +75,14 @@ void vertex() {
 	vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
 	give.y = clamp(to.y / room * 2.0, -0.6, 0.6);
 	VERTEX += give * near * room * 0.85 * smoothstep(0.05, 0.4, h);
+	// what would still hang before your eyes is lifted over your head, or trodden down if the plant is low:
+	// smoothly and whole, nothing is cut or thinned to dots
+	float touch = 1.0 - smoothstep(clear_near, clear_near * 6.0, length(VERTEX - CAMERA_POSITION_WORLD));
+	float lift = hm > own_eye.w * 1.4 ? 1.0 : -1.0;
+	VERTEX.y += lift * touch * clear_near * 4.0 * smoothstep(0.05, 0.35, h);
+	// and dead leaves and seedlings on the ground are pressed flat before you
+	float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(VERTEX.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
+	if (hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
 #endif
 }
 // an even scatter of thresholds, so near leaves thin out instead of blinking away
@@ -128,8 +138,6 @@ void fragment() {
 	col *= 0.84 + 0.32 * fract(own.z * 13.7);
 	a *= 1.0 - hole;
 	if (a < 0.42) discard;
-	float d = length(VERTEX);
-	if (smoothstep(clear_near * 0.75, clear_near * 0.92, d) < blend) discard;
 	vec3 through = vec3(0.80, 0.98, 0.32);
 #endif
 	if (!FRONT_FACING) col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.18, 0.72), 0.35) * 1.18;   // the underside of a leaf is paler and dull
@@ -144,4 +152,19 @@ void fragment() {
 	EMISSION = col * gleam + col * through * canopy_light.rgb * (FRONT_FACING ? 0.14 : 0.30);
 	AO = mix(0.62, 1.0, clamp(up01 * 1.5 + 0.1, 0.0, 1.0));
 	AO_LIGHT_AFFECT = 0.15;
+#if !defined(FAR) && !defined(CANOPY)
+	if (wanted > 0.5) {
+		float line;
+#ifdef PAINTED
+		float across = abs(UV.x - 20.0);
+		if (UV.x > 18.0) line = smoothstep(0.98 - max(fwidth(across) * 2.2, 0.03), 1.0, across);
+		else line = smoothstep(0.62, 0.86, 1.0 - abs(dot(NORMAL, VIEW)));
+#else
+		line = 1.0 - smoothstep(0.42, 0.42 + max(fwidth(a) * 1.6, 0.12), a);
+#endif
+		vec3 lime = vec3(0.45, 1.0, 0.16);
+		EMISSION = mix(EMISSION, lime * 0.9, line);
+		ALBEDO = mix(ALBEDO, lime * 0.3, line);
+	}
+#endif
 }

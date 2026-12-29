@@ -9,7 +9,7 @@ extends Node3D
 ## broad: how much wider than the muzzle the jaw is drawn, so that its teeth show on both sides. lift: how far the skull bends back.
 const LOOK := {
 	"frog": {},
-	"piranha": {"long": 1.9, "flat": 0.45, "slim": 0.8, "sink": 0.35, "low": 24.0, "back": 0.05, "open": 0.45, "jut": 0.45, "raise": 0.3, "broad": 1.5, "lift": 0.10, "teeth": {"many": 9, "long": 0.022, "thin": 0.36, "flat": 0.35, "fang": 0.9, "row": 0.9}},
+	"piranha": {"hide": 1.6, "long": 1.9, "flat": 0.45, "slim": 0.8, "sink": 0.35, "low": 24.0, "back": 0.05, "open": 0.45, "jut": 0.45, "raise": 0.3, "broad": 1.5, "lift": 0.10, "teeth": {"many": 9, "long": 0.022, "thin": 0.36, "flat": 0.35, "fang": 0.9, "row": 0.9}},
 	"tapeti": {"long": 1.7, "flat": 0.6, "slim": 0.5, "sink": 0.45, "low": 26.0, "back": 0.2, "open": 0.22, "jut": 0.3, "raise": 0.0, "broad": 1.2, "lift": 0.08},
 	"ocelot": {"long": 2.2, "flat": 0.55, "slim": 0.5, "sink": 0.45, "low": 23.0, "back": 0.2, "open": 0.45, "jut": 0.75, "raise": 0.45, "broad": 2.3, "lift": 0.15, "teeth": {"many": 8, "long": 0.0075, "thin": 0.26, "fang": 0.72, "more": 2.6, "row": 0.8}},
 	"caiman": {"low": 22.0, "back": 0.10, "behind": 0.1, "open": 0.24, "jut": 0.2, "raise": 0.2, "broad": 1.9, "lift": 0.24, "teeth": {"many": 17, "long": 0.0085, "thin": 0.24, "fang": 0.62, "more": 0.9, "row": 0.85}},
@@ -66,6 +66,10 @@ func pose(gape: float, toss: float) -> void:
 	# your eyes sit on the skull, so the face can only turn around them: it never swings through your view
 	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
 	var about := Transform3D(Basis(), _hinge)
+	# a fish has its eyes at its sides and sees nothing of itself, until its jaws shoot forward
+	if look.has("hide"):
+		place.origin.y -= _tip * float(look.hide) * s * (1.0 - toss)
+		visible = toss > 0.03
 	muzzle.transform = place
 	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise), -float(look.jut)) * _tip * toss) * about.affine_inverse()
 

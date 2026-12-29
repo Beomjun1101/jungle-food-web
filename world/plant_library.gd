@@ -22,6 +22,11 @@ const GROUND := {
 }
 const PAINTED := preload("res://world/plant_painted.gdshader")
 ## Which leaves a tree carries: [row in sprays.png, columns, flat crown, twig length m]
+## What the fruit trees bear: colour, radius in metres, how many, where
+const FRUIT := {"euterpe_precatoria": [Color(0.030, 0.010, 0.040), 0.010], "mauritia_flexuosa": [Color(0.22, 0.045, 0.015), 0.026], "bactris_gasipaes": [Color(0.50, 0.13, 0.015), 0.022],
+	"oenocarpus_bataua": [Color(0.045, 0.012, 0.045), 0.017], "astrocaryum_murumuru": [Color(0.20, 0.11, 0.035), 0.024],
+	"pourouma_cecropiifolia": [Color(0.12, 0.04, 0.22), 0.028, 60, "twig"], "theobroma_cacao": [Color(0.95, 0.42, 0.06), 0.050, 12, "trunk"], "theobroma_grandiflorum": [Color(0.42, 0.24, 0.11), 0.070, 14, "twig"],
+	"spondias_mombin": [Color(1.2, 0.72, 0.08), 0.026, 70, "twig"], "ficus_insipida": [Color(0.50, 0.40, 0.10), 0.028, 70, "twig"], "pouteria_caimito": [Color(1.2, 0.85, 0.10), 0.042, 34, "twig"], "annona_montana": [Color(0.30, 0.50, 0.12), 0.075, 14, "twig"]}
 const LEAVES := {
 	"ceiba_pentandra": [2, [0, 2], true, 1.5], "cecropia_sciadophylla": [2, [1, 3], true, 1.7], "ochroma_pyramidale": [2, [3], false, 1.6], "pourouma_cecropiifolia": [2, [1, 3], false, 1.6],
 	"swietenia_macrophylla": [1, [0, 2], false, 1.4], "copaifera_langsdorffii": [1, [1, 3], false, 1.2], "dipteryx_odorata": [1, [2], false, 1.4], "carapa_guianensis": [1, [2, 0], false, 1.6],
@@ -214,18 +219,20 @@ func _tree_species(k: Dictionary) -> void:
 	if not surfaces.has(kind): surfaces[kind] = _stuff("trunk", {"bark": load(TEX % (bark[0] + "_diff")), "bark_n": load(TEX % (bark[0] + "_nor")), "moss": load(TEX % "moss_wood_diff")})
 	var grown := []; var young := []
 	if k.has("palm"):
-		for i in 2: grown.append(_f.palm(h * _f.rng.randf_range(0.9, 1.05), r, k.has("fan"), k.has("stilt"), green(k.hue, 0.40, 0.66)))
+		for i in 2: grown.append(_f.palm(h * _f.rng.randf_range(0.9, 1.05), r, k.has("fan"), k.has("stilt"), green(k.hue, 0.40, 0.66), FRUIT.get(k.id, [])))
 	else:
 		var way: Array = LEAVES.get(k.id, [0, [0, 1, 3], false, 1.35])
 		var tone := _tone(k.hue) * _f.rng.randf_range(0.86, 1.14)
 		var flower: String = k.get("flower", "")
 		var how := {"r": r, "H": h, "butt": k.get("butt", 0.0) * 0.9 if k.get("butt", 0.0) > 0.2 else 0.0, "leaf": way[0], "cols": way[1], "flat": way[2], "twig": way[3], "tint": tone,
 			"bloom": {"pink": 0.8, "red": 0.16}.get(flower, 0.0), "bloom_tint": Color(1.0, 0.45, 0.85) if flower == "pink" else Color(1.1, 0.16, 0.10)}
+		if FRUIT.has(k.id): how["fruit"] = FRUIT[k.id]
 		for i in 2:
 			how["spread"] = clampf(h * _f.rng.randf_range(0.17, 0.27), 1.6, 8.5)
 			how["clear"] = _f.rng.randf_range(0.48, 0.66)
 			grown.append(_f.tree(how))
-		how.merge({"r": _f.rng.randf_range(0.03, 0.08), "H": _f.rng.randf_range(4, 10), "butt": 0.0, "spread": _f.rng.randf_range(0.9, 1.7), "clear": 0.3, "bloom": 0.0, "twig": 1.0}, true)
+		how.erase("fruit")
+		how.merge({"r": _f.rng.randf_range(0.03, 0.08), "H": _f.rng.randf_range(4, 10), "butt": 0.0, "spread": _f.rng.randf_range(0.9, 1.7), "clear": 0.3, "bloom": 0.0, "twig": 0.62}, true)
 		young.append(_f.tree(how))
 	var l := _look(k.id, [], Vector2(0.72, 1.25), Vector3.ONE, 0.0)
 	l.merge({"radius": r, "height": h, "buttress": k.get("butt", 0.0), "palm": k.has("palm"), "stilt": k.has("stilt"), "trees": grown, "young": young, "bark": kind, "bark_tint": bark[1] * 0.5, "crown": "fronds" if k.has("palm") else "crown"})

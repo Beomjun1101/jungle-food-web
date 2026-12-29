@@ -3,12 +3,12 @@ extends RefCounted
 ## harpies hunt from the trees, and size decides how hard a catch is.
 var g: Game
 
-func _start(t) -> void:
+func _start(t, luck := 3) -> void:
 	if g != null: g.free()
 	g = Game.new()
 	t.root.add_child(g)
 	g.set_process(false)
-	g.setup(7, 1, 3)
+	g.setup(7, 1, luck)
 	g.progress = g.practise("ocelot")
 	g.begin()
 	g.wildlife.leave_all()
@@ -99,8 +99,8 @@ func _vulture(t) -> void:
 func _harpy(t) -> void:
 	var caught := 0
 	for k in 6:
-		if caught > 0: break         # not every hunt succeeds
-		_start(t)
+		if caught > 0: break         # not every hunt succeeds, so each try begins somewhere else
+		_start(t, 3 + k)
 		var e := g.eco()
 		var h: Wildlife.Actor = null
 		var m: Wildlife.Actor = null

@@ -1,7 +1,7 @@
 # Jungle Food Web
 
 Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a complete food web:
-86 feeding groups that hold 411 real species, in an endless forest that never repeats.
+86 feeding groups that hold 411 real species, each with its own model, in an endless forest that never repeats.
 
 
 **Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB
@@ -13,7 +13,7 @@ The browser version has simpler light and lighter models. The Mac app looks bett
 1. You do not choose your birth: you begin as a young poison dart frog or red-bellied piranha, by chance.
 2. Eat to grow. Different foods help more than the same food again and again.
 3. Fully grown, you get three quests, drawn from your animal's own list.
-4. Finish them and choose an animal of the next rank: tapeti, then ocelot or spectacled caiman, then jaguar.
+4. Finish them and rise. Chance gives you an animal of the next rank: tapeti, then ocelot or spectacled caiman, then jaguar.
 5. If you die, that life is over and you are born again at the bottom. A jaguar that hunts 5 species and lives 7 days
    becomes a legend.
 
@@ -74,6 +74,8 @@ You can change it later: press Esc and choose Picture or **Check speed again**.
 | J | Status and quests |
 | Tab | The food web around you |
 | G | Field guide: all 411 species, and which you have met |
+| F | Lines round everything you can eat, on or off |
+| M | Small map, on or off |
 | X | Skip the lessons of the first minutes |
 | Esc | Pause and settings |
 

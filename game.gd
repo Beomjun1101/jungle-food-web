@@ -14,6 +14,8 @@ var forest: Forest
 var world: World
 var wildlife: Wildlife
 var bugs: Bugs
+var shoals: Shoals
+var smalls: SmallAnimals
 var atmosphere: Atmosphere
 var player: Player
 var cycle := DayCycle.new(7.0)
@@ -61,6 +63,12 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	bugs = Bugs.new()
 	add_child(bugs)
 	bugs.setup(self)
+	shoals = Shoals.new()
+	add_child(shoals)
+	shoals.setup(self)
+	smalls = SmallAnimals.new()
+	add_child(smalls)
+	smalls.setup(self)
 	player = Player.new()
 	player.game = self
 	add_child(player)
@@ -88,7 +96,7 @@ func _suits(r: Dictionary, x: float, z: float) -> float:
 	var h := land.height(x, z) - world.tide
 	var open := land.clearing(x, z)
 	match r.moves:
-		"fish": return -INF if h > -0.9 else -absf(h + 1.6) * 0.3
+		"fish": return -INF if h > -0.9 else -absf(h + 1.5) * 0.3 + (0.8 if open > 0.35 else 0.0) + (0.5 if land.height(x + 7.0, z) > h + 0.5 or land.height(x - 7.0, z) > h + 0.5 or land.height(x, z + 7.0) > h + 0.5 or land.height(x, z - 7.0) > h + 0.5 else 0.0)        # near a bank, where weeds stand
 		"both": return -INF if h < -0.1 or h > 0.35 else 1.0 - open * 0.3
 	if h < 0.5: return -INF
 	var near_water := 0.0
@@ -202,7 +210,7 @@ func _water_moves() -> void:
 		if player.body != null: player.body.position += move
 	if player._feed_at != Vector3.INF: player._feed_at += move
 	wildlife.shift(move, true)
-	bugs.shift(move)
+	bugs.shift(move); shoals.shift(move); smalls.shift(move)
 	dangers.shift(move)
 	if not errand.is_empty(): errand.pos += move; errand.node.position += move
 
@@ -301,7 +309,7 @@ func step(dt: float) -> void:
 		player.camera.position += move
 		player.body.position += move
 		wildlife.shift(move)
-		bugs.shift(move)
+		bugs.shift(move); shoals.shift(move); smalls.shift(move)
 		dangers.shift(move)
 		if not errand.is_empty(): errand.pos += move; errand.node.position += move
 	world.focus(player.pos)
@@ -322,6 +330,9 @@ func step(dt: float) -> void:
 		if not mine.is_empty(): moving.append(mine)
 	world.river.part(moving)
 	bugs.step(dt)
+	shoals.step(dt)
+	smalls.step(dt)
+	_drops(dt)
 	dangers.step(dt)
 	trails.step(dt)
 	if alive: _deeds(dt, hours)
@@ -439,6 +450,22 @@ func _drop_errand() -> void:
 
 var _look := 0.0
 ## Seeing an animal clearly adds it to your field guide.
+## The water is full of life too small to see. You meet it when you drink, or breathe the water as a fish.
+var _drop := 20.0
+func _drops(dt: float) -> void:
+	if not alive or not player.is_fish(): return
+	_drop -= dt
+	if _drop <= 0.0:
+		_drop = 45.0
+		meet_in_water()
+
+func meet_in_water() -> void:
+	var tiny := []
+	for g: String in ["algae", "rivermicrobes"]:
+		if eco().biomass(g) < 0.05: continue
+		for k: String in eco().mix[g]: if TinyShapes.place_of(k) == "lens": tiny.append(k)
+	if not tiny.is_empty(): meet(tiny[rng.randi() % tiny.size()])
+
 func _notice(dt: float) -> void:
 	_look -= dt
 	if _look > 0.0 or not alive: return

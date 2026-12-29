@@ -42,9 +42,8 @@ func climbing() -> void:
 	check(m._rise.get_child_count() == 0, "no rising yet")
 	for q: Dictionary in m.session.climb.quests: q.done = true
 	m._go(Main.Mode.STATUS)
-	press(m._rise, "Rise: choose your next animal")
-	check(m.mode == Main.Mode.CHOOSE and m._cards.get_child_count() == 1, "the next rank has one animal")
-	press(m._cards, "Tapeti")
+	check(m._rise.get_child_count() == 1, "one button to rise, and no list of animals")
+	press(m._rise, "Rise: chance gives you an animal of the next rank")
 	await planted()
 	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.session.climb.rank() == 2, "you live as a tapeti (%s, %s)" % [Main.Mode.keys()[m.mode], m.game.player.role])
 	var saved := Settings.new("user://soak.cfg")

@@ -98,13 +98,16 @@ const loaded = () => { const n = Object.values(got).reduce((a, b) => a + b, 0); 
 const need = new Map([...PARTS, [NAME + '.wasm', WASM]]);      // name -> bytes
 const store = (async () => {
   try {
+    if (Date.now() - Number(localStorage.getItem('noshelf') || 0) < 7 * 864e5) return null;
+    const room = await navigator.storage?.estimate?.();
+    if (room && room.quota - room.usage + (room.usageDetails?.caches || 0) < all * 1.1) return null;
     for (const k of await caches.keys()) if (k.startsWith('jungle-') && k !== 'jungle-pieces') await caches.delete(k);
     return await caches.open('jungle-pieces');
   } catch { return null; }
 })();
-const puts = [];
+let puts = Promise.resolve(), full = false;     // one after another; if the browser refuses, it is not asked again
 async function tidy() {
-  await Promise.all(puts);
+  await puts;
   await sweep();
 }
 async function sweep() {
@@ -113,6 +116,7 @@ async function sweep() {
 }
 // Only a file of the right size is kept: a login page of some network is not a piece of the forest.
 async function keep(box, name, r) {
+  if (full) return;
   const b = await r.blob();
   if (b.size !== need.get(name)) return;
   const copy = () => new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } });
@@ -122,13 +126,21 @@ const net = window.fetch.bind(window);
 window.fetch = async (what, how) => {
   const name = String(what.url || what).split('/').pop();
   if (!need.has(name)) return net(what, how);
-  const box = await store, hit = box && await box.match(name).catch(() => null);
+  const box = full ? null : await store, hit = box && await box.match(name).catch(() => null);
   if (hit) {
     if ((await hit.clone().blob().catch(() => ({}))).size === need.get(name)) return hit;
     await box.delete(name).catch(() => {});        // damaged, or never the file it says: get it again
   }
   const r = await net(what, box ? { ...how, cache: 'no-store' } : how);      // one copy is enough: not in the browser's other cache too
-  if (r.ok && box) puts.push(keep(box, name, r.clone()).catch(e => console.warn('not kept: ' + name + ' ' + e)));
+  if (r.ok && box) {
+    const copy = r.clone();
+    puts = puts.then(() => keep(box, name, copy)).catch(e => {
+      if (full) return;
+      full = true;             // from now on the browser's ordinary store has to do, also at the next visits
+      try { localStorage.setItem('noshelf', Date.now()); } catch {}
+      console.info('This browser keeps no large files for a page (' + e + '). The game still runs.');
+    });
+  }
   return r;
 };
 let fresh = all;                  // how much is really new for this browser

@@ -69,7 +69,7 @@ func _run() -> void:
 		"status": m._go(Main.Mode.STATUS)
 		"choose":
 			for q: Dictionary in m.session.climb.quests: q.done = true
-			m._choose()
+			m._go(Main.Mode.STATUS)
 		"check":
 			m.check_speed()
 			for i in 40: m.check_step(0.05)

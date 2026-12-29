@@ -130,6 +130,8 @@ func dress(a: Dictionary) -> void:
 	_want = null
 	tongue = {}
 	game.bugs.forget()
+	game.shoals.forget()
+	game.smalls.forget()
 	sensed = []
 	cool = 0.0
 	rest_special = 0.0
@@ -495,6 +497,7 @@ func eat() -> void:
 			_feed_at = at
 			_feed_yaw = atan2(-(at.x - pos.x), -(at.z - pos.z))
 		said.emit("You drink.", 1.5)
+		game.meet_in_water()
 		return
 	if swimming and r.moves in ["walk", "hop"]:
 		if near_body().is_empty(): said.emit("You cannot eat while you swim.", 2.0)
@@ -758,6 +761,9 @@ func _likes_dead(c: Dictionary) -> bool:
 
 ## Every patch of ground holds its own small food, and it takes time to fill again.
 func _search() -> void:
+	# what lies before you comes first
+	var near := game.smalls.within(pos + Vector3(0, body.length * 0.2, 0), fwd(), body.length * 0.9 + 0.35, 1.3)
+	if not near.is_empty() and _swallow_small(near): return
 	var here := game.world.global_xz(pos)
 	_places = _places.filter(func(x: Array) -> bool: return _clock - x[1] < 420.0)
 	for x: Array in _places:
@@ -771,6 +777,7 @@ func _search() -> void:
 		if not e.pools.has(l.food) or l.food == "carrion" or e.biomass(l.food) < 0.05: continue
 		var wet: bool = game.web.species[l.food].habitats == ["water"]
 		if not is_fish() and wet and not _water_near(pos, 0.9 + body.length * 0.6): continue
+		if not _really_there(l.food): continue
 		var w: float = (0.15 + l.pref) * (0.3 + e.biomass(l.food))
 		total += w
 		able.append([w, l.food])
@@ -787,12 +794,54 @@ func _search() -> void:
 			food = o[1]
 			break
 	var had: float = animal().energy
+	var real := _one_of(food)
 	if e.eat_pool(id, food, BITE):
 		_places.append([here, _clock])
 		_feed = 1.1 if r.rank < 3 else 2.5
 		var k := e._pick_kind(food)
+		if not real.is_empty():        # the very animal that was there
+			k = real.school.kind if real.has("school") else real.kind
+			if real.has("school"): game.shoals.take(real)
+			else: game.smalls.take(real)
 		_meal(food, k, had, {"small": true})
 		said.emit("You eat: %s" % game.web.kinds[k].name, 2.5)
+
+## A small fish from a school goes down whole.
+func _snatch(f: Dictionary) -> void:
+	if game.rng.randf() > 0.55 + 0.35 * growth() * power():
+		said.emit("It got away.", 1.2)
+		struck.emit("miss", null)
+		f.school.scare = 1.6
+		return
+	struck.emit("hit", null)
+	game.shoals.take(f)
+	var had: float = animal().energy
+	if had > 0.97 or not game.eco_of(id).eat_pool(id, "smallfish", BITE * 0.6): return
+	_feed = 0.5
+	_meal("smallfish", f.school.kind, had, {"small": true})
+	said.emit("You eat: %s" % game.web.kinds[f.school.kind].name, 1.8)
+
+## Small animals are eaten only where one really is. Plants and fruit stand everywhere.
+func _really_there(food: String) -> bool:
+	return not (food == "smallfish" or food in SmallAnimals.GROUPS) or not _one_of(food).is_empty()
+
+func _one_of(food: String) -> Dictionary:
+	var best := {}
+	var least := maxf(r.search, 1.5)
+	for b: Dictionary in (game.shoals.all if food == "smallfish" else game.smalls.all):
+		if food != "smallfish" and b.group != food: continue
+		var d := pos.distance_to(b.p)
+		if d < least: least = d; best = b
+	return best
+
+func _swallow_small(b: Dictionary) -> bool:
+	var had: float = animal().energy
+	if had > 0.97 or not game.eco_of(id).eat_pool(id, b.group, BITE * 0.6): return false
+	game.smalls.take(b)
+	_feed = 0.7
+	_meal(b.group, b.kind, had, {"small": true})
+	said.emit("You eat: %s" % game.web.kinds[b.kind].name, 1.8)
+	return true
 
 func _eat_carcass(c: Dictionary) -> void:
 	var a := animal()
@@ -869,19 +918,15 @@ func step(dt: float) -> void:
 		_drifted = Vector3(c.x, 0, c.y)
 	if is_fish(): _swim(dt)
 	else:
-		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) + _drifted, body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, _go[3]))
-		var nh := game.world.ground(next)
-		if nh - h > 1.1 * maxf(0.12, Vector2(next.x - pos.x, next.z - pos.z).length()) and _leap < 0.0: next = pos.lerp(next, 0.3)  # steep banks slow you
+		var climb := maxf(eye.y * 0.8, 0.12)
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) + _drifted, body.length * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
+		var way := Vector3(vel.x, 0, vel.z).normalized()
+		var foot := game.world.tread(pos, _y, next, _sink, way, body.length * 0.35 + Vector2(vel.x, vel.z).length() * 0.08, eye.y * 0.72, dt)
 		pos = next
 		if _leap >= 0.0: arc = sin(clampf(_leap / _go[1], 0.0, 1.0) * PI) * _go[3]
 		elif r.moves == "hop" and vel.length() > 0.04: arc = maxf(0.0, sin(body._phase * TAU)) * 0.02
-		var floor_ := maxf(game.world.ground(pos), -eye.y * 0.72)
-		if _y - floor_ > maxf(eye.y * 0.45, 0.04) and _y - floor_ < 6.0:       # stepped off a log: it falls
-			_sink += 9.8 * dt
-			_y = maxf(floor_, _y - _sink * dt)
-		else:
-			_sink = 0.5
-			_y = clampf(lerpf(_y, floor_, minf(1.0, dt * 14.0)), floor_ - eye.y * 0.12, floor_ + maxf(eye.y * 0.8, 0.05))
+		_y = foot[0]
+		_sink = foot[1]
 		pos.y = _y + arc
 	_lap(dt)
 	_draw_body(dt, arc)
@@ -942,6 +987,19 @@ func _in_leap(dt: float) -> void:
 		var n: Wildlife.Actor = null
 		for tries: Array in [[high, held], [low, held], [high, touch], [low, touch]]:
 			if n == null: n = game.wildlife.nearest(tries[0], L * 0.85, tries[1])
+		if n == null and _kind != "jump" and not game.web.link(role, "smallfish").is_empty():
+			var f := game.shoals.within(eye, _leap_dir, L * 0.75 + 0.05)
+			if not f.is_empty():
+				_hit = true
+				_leap = maxf(_leap, _go[1] * 0.8)
+				_snatch(f)
+		if n == null and not _hit and _kind != "jump":
+			var b := game.smalls.within(eye, _leap_dir, L * 0.75 + 0.05)
+			if not b.is_empty():
+				_hit = true
+				_leap = maxf(_leap, _go[1] * 0.8)
+				struck.emit("hit", null)
+				_swallow_small(b)
 		if n != null:
 			_hit = true
 			_strike(n)
@@ -998,6 +1056,8 @@ func _draw_body(dt: float, arc: float) -> void:
 	var down := smoothstep(-0.2, -0.85, pitch) if not is_fish() else 0.0
 	_over = lerpf(_over, down, minf(1.0, dt * 10.0) if dt > 0.0 else 1.0)
 	body.peek = _over
+	if not is_fish() and not swimming and _leap < 0.0: body.feel(game.world, dt)
+	else: body.forget_ground(dt)
 	body.animate(dt)
 	for x: MeshInstance3D in _claws:
 		x.visible = body.reach > 0.15
@@ -1035,6 +1095,8 @@ func _draw_body(dt: float, arc: float) -> void:
 
 ## Your arms come from below and behind your eyes, wherever you look.
 func _hang_arms() -> void:
+	var high := camera.position.y - (game.world.ground(camera.position) if not is_fish() else camera.position.y - 0.03)
+	RenderingServer.global_shader_parameter_set("own_eye", Vector4(camera.position.x, camera.position.y, camera.position.z, clampf(high, 0.004, 1.0)))
 	if is_fish(): return
 	var sk := body.skeleton
 	var place := sk.transform

@@ -60,12 +60,14 @@ func tree(k: Dictionary) -> Dictionary:
 		var r0 := _girth(r, y / H) * 0.52
 		var pts := []; var rad := []
 		var side := Vector3(-out.z, 0, out.x) * rng.randf_range(-0.22, 0.22)
-		for j in 5:
-			var t := j / 4.0
-			pts.append(from + (out + Vector3(0, lift, 0) * (1.0 - 0.35 * t)).normalized() * L * t + side * L * sin(t * PI) + Vector3(0, -0.05 * L * t * t, 0))
-			rad.append(maxf(r0 * pow(1.0 - 0.9 * t, 0.8), 0.006))
+		var crook := rng.randf() * TAU
+		for j in 7:
+			var t := j / 6.0
+			var wind := (_around(crook + j * 1.9, 0.6) - Vector3(0, 0.3, 0)) * L * 0.022 * sin(t * PI)       # no limb grows straight
+			pts.append(wind + from + (out + Vector3(0, lift, 0) * (1.0 - 0.35 * t)).normalized() * L * t + side * L * sin(t * PI) + Vector3(0, -0.05 * L * t * t, 0))
+			rad.append(maxf(r0 * (pow(1.0 - 0.9 * t, 0.8) + (0.55 if j == 0 else 0.0)), 0.006))       # and it swells where it leaves the trunk
 		limbs.append([pts, rad])
-		perches.append(pts[2] + Vector3(0, rad[2], 0))
+		perches.append(pts[3] + Vector3(0, rad[3], 0))
 		var m := clampi(int(2.0 + L * 0.8), 2, 6)
 		for q in m:
 			var t := lerpf(0.32, 0.92, (q + rng.randf()) / m)
@@ -77,14 +79,14 @@ func tree(k: Dictionary) -> Dictionary:
 			var w := maxf(rad[1] * (1.0 - t) * 0.6, 0.008)
 			limbs.append([sub, [w, w * 0.6, 0.004]])
 			twigs.append([sub, way.normalized()])
-		twigs.append([[pts[3], pts[3].lerp(pts[4], 0.5), pts[4]], (pts[4] - pts[3]).normalized()])
+		twigs.append([[pts[4], pts[5], pts[6]], (pts[6] - pts[4]).normalized()])
 	twigs.append([[Vector3(0, H * 0.93, 0), Vector3(0, H * 0.97, 0), Vector3(0, H, 0)], Vector3.UP])
 	# leafy twigs along the branches
-	var want := clampf(13.0 * pow(spread, 1.75), 34.0, 430.0)
+	var size: float = k.get("twig", 1.35)
+	var want := clampf(13.0 * pow(spread, 1.75), 34.0, 430.0) * 1.4 * pow(1.35 / size, 0.9)       # small twigs, more of them
 	var each := maxi(2, ceili(want / twigs.size()))
 	var mid := Vector3(0, H * lerpf(clear, 1.0, 0.45), 0)
 	var cards := []
-	var size: float = k.get("twig", 1.35)
 	for b: Array in twigs: for i in each:
 		var t := 1.0 if i == 0 else rng.randf_range(0.25, 1.0)
 		var d := ((b[1] as Vector3) * (1.3 if i == 0 else 0.7) + _around(rng.randf() * TAU, 0) * 0.75 + Vector3(0, rng.randf_range(-0.35, 0.40), 0)).normalized()
@@ -101,12 +103,46 @@ func tree(k: Dictionary) -> Dictionary:
 		for l: Array in limbs:
 			if level == 2 and l[0].size() == 3: continue
 			var pts: Array = l[0]; var rad: Array = l[1]
-			if level > 0 and pts.size() == 5: pts = [pts[0], pts[2], pts[4]]; rad = [rad[0], rad[2], rad[4]]
+			if level > 0 and pts.size() == 7: pts = [pts[0], pts[3], pts[6]]; rad = [rad[0], rad[3], rad[6]]
 			elif level > 0: pts = [pts[0], pts[2]]; rad = [rad[0], rad[2]]
-			count = _tube(st, count, pts, rad, [7 if l[0].size() == 5 else 5, 4, 3][level])
+			count = _tube(st, count, pts, rad, [8 if l[0].size() == 7 else 5, 4, 3][level])
 		st.generate_normals()
-		out.levels.append({"trunk": st.commit_to_arrays(), "crown": _leaves(k, cards, mid, level)})
+		out.levels.append({"trunk": st.commit_to_arrays(), "crown": _bear(k, _leaves(k, cards, mid, level), rings, twigs, level)})
 	return out
+
+## Ripe fruit on the twigs, or on the trunk itself as cacao has it. It uses a plain grey spot of the leaf picture.
+func _bear(k: Dictionary, crown: Array, rings: Dictionary, twigs: Array, level: int) -> Array:
+	if not k.has("fruit") or level == 2: return crown
+	var fruit: Array = k.fruit
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var was := rng.state
+	for i in int(fruit[2]) / (level * 2 + 1):
+		var at: Vector3
+		var size: float = float(fruit[1]) * (1.0 + 0.5 * level)
+		if fruit[3] == "trunk":
+			var j := 1
+			var y := 0.5 + 0.23 * i
+			while j < rings.y.size() - 2 and rings.y[j + 1] < y: j += 1
+			var turn := (i * 7) % int(rings.n)
+			var a := TAU * turn / float(rings.n)
+			at = Vector3(cos(a), 0, sin(a)) * (float(rings.r[j * int(rings.n) + turn]) + size * 0.8) + Vector3(0, y, 0)
+		else:
+			var b: Array = twigs[(i * 5) % twigs.size()]
+			at = _along(b[0], rng.randf_range(0.45, 1.0)) + _around(rng.randf() * TAU, 0) * 0.12 - Vector3(0, size * 1.2 + rng.randf() * 0.12, 0)
+		_berry(st, at, size, (fruit[0] as Color) * rng.randf_range(0.85, 1.15), Vector2(1808.0 / 2048.0, 1888.0 / 2048.0), 1.7 if fruit[3] == "trunk" else 1.1)
+	rng.state = was
+	st.index()
+	var add := st.commit_to_arrays()
+	var from: int = crown[Mesh.ARRAY_VERTEX].size()
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+		var both: Variant = crown[what]
+		both.append_array(add[what])
+		crown[what] = both
+	var ix: PackedInt32Array = crown[Mesh.ARRAY_INDEX]
+	for i: int in add[Mesh.ARRAY_INDEX]: ix.append(i + from)
+	crown[Mesh.ARRAY_INDEX] = ix
+	return crown
 
 func _girth(r: float, t: float) -> float: return maxf(r * (1.0 - 0.80 * pow(clampf(t, 0.0, 1.0), 1.25)), 0.012)
 
@@ -132,10 +168,20 @@ func _rings(k: Dictionary, ph: float, fins: int, fin_len: Array, N: int, R: int)
 
 func _skin(st: SurfaceTool, g: Dictionary, r: float) -> int:
 	var N: int = g.n; var R: int = g.y.size() - 1
+	# the bark goes round by the real way over the fins, so it is nowhere stretched
+	var turns := 1.0
+	var way := []
+	for j in R + 1:
+		var sum := PackedFloat32Array([0.0])
+		for i in N:
+			var p := Vector2.RIGHT.rotated(TAU * i / N) * float(g.r[j * N + i]); var q := Vector2.RIGHT.rotated(TAU * (i + 1) / N) * float(g.r[j * N + (i + 1) % N])
+			sum.append(sum[-1] + p.distance_to(q))
+		way.append(sum)
+		if g.y[j] < 1.4: turns = maxf(1.0, roundf(sum[-1] / 1.7))
 	for j in R + 1: for i in N + 1:
 		var a := TAU * i / N
 		var rr: float = g.r[j * N + i % N]
-		st.set_uv(Vector2(float(i) / N * maxf(1.0, roundf(r * 5.0)), g.y[j] * 0.5))
+		st.set_uv(Vector2(way[j][i] / way[j][-1] * turns, g.y[j] * 0.5))
 		st.add_vertex(Vector3(cos(a) * rr, g.y[j], sin(a) * rr))
 	for j in R: for i in N:
 		var q := j * (N + 1) + i
@@ -145,8 +191,8 @@ func _skin(st: SurfaceTool, g: Dictionary, r: float) -> int:
 ## Twigs become small bent sheets with the twig's picture, base on the branch. Far trees get fewer, larger ones.
 func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
-	var skip: int = [1, 2, 6][level]
-	var grow: float = [1.0, 1.38, 2.3][level]
+	var skip: int = [1, 3, 8][level]
+	var grow: float = [1.0, 1.5, 2.5][level]
 	for i in range(0, cards.size(), skip):
 		var q: Array = cards[i]
 		var len: float = q[3] * grow
@@ -175,7 +221,7 @@ func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
 	return a
 
 ## Palms such as acai: thin ringed trunk and long feather leaves.
-func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 0.2, 0.04)) -> Dictionary:
+func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 0.2, 0.04), fruit := []) -> Dictionary:
 	var out := {"levels": [], "rings": {}, "radius": r, "height": H}
 	var fronds := rng.randi_range(9, 13)
 	var from := rng.state
@@ -206,11 +252,32 @@ func palm(H: float, r: float, fan := false, stilt := false, green := Color(0.1, 
 			if fan: _fan(lf, pts[-1], a, L, lift, green)
 			else: frond(lf, pts[-1], a, L, lift, green)
 			rng.seed = next
+		for f in (0 if fruit.is_empty() else 3):       # ripe bunches hang under the crown
+			var a := f * 2.1 + 0.5
+			var hang: Vector3 = pts[-1] + Vector3(cos(a), 0, sin(a)) * (r * 1.1 + 0.05)
+			for i in [84, 26, 7][level]:
+				var t := rng.randf()
+				var out_ := _around(rng.randf() * TAU, 0) * (0.03 + 0.12 * sin(pow(t, 0.7) * PI))       # strings of berries, full in the middle
+				_berry(lf, hang + out_ + Vector3(cos(a), 0, sin(a)) * 0.14 * sin(t * 2.0) - Vector3(0, 0.05 + t * 0.62, 0), float(fruit[1]) * [1.0, 1.6, 3.0][level], (fruit[0] as Color) * rng.randf_range(0.8, 1.2), Vector2(0.25, 0.25))
 		lf.index()
 		out.levels.append({"trunk": st.commit_to_arrays(), "crown": lf.commit_to_arrays()})
 		out["perches"] = [pts[-1] + Vector3(0, 0.1, 0)]
 	detail = 1.0
 	return out
+
+## One fruit. Those larger than a berry are round, or long with ribs like a cacao pod.
+func _berry(st: SurfaceTool, at: Vector3, r: float, c: Color, uv: Vector2, long := 1.15) -> void:
+	c.a = 1.0
+	var R := 5 if r > 0.019 and detail >= 1.0 else 2
+	var N := 9 if R > 2 else 6
+	var p := func(i: int, j: int) -> Vector3:
+		var h := PI * i / R; var a := TAU * j / N
+		var w := sin(h) * (0.62 + 0.08 * (j % 2) if long > 1.5 else 1.0)
+		return Vector3(cos(a) * w, cos(h) * long, sin(a) * w)
+	for i in R: for j in N:
+		var q := [p.call(i, j), p.call(i, j + 1), p.call(i + 1, j), p.call(i + 1, j + 1)]
+		for k: int in ([0, 3, 1, 0, 2, 3] if i > 0 and i < R - 1 else [0, 2, 3] if i == 0 else [0, 2, 1]):
+			st.set_color(c * (0.9 if j % 2 == 0 else 1.0)); st.set_uv(uv); st.set_normal((q[k] + Vector3(0, 0.15, 0)).normalized()); st.add_vertex(at + q[k] * r)
 
 ## A tree fern: rough dark stem and a wheel of fronds.
 func tree_fern(H: float, green: Color) -> ArrayMesh:
@@ -323,7 +390,7 @@ func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droo
 	var side := dir.cross(Vector3.UP)
 	if side.length() < 0.05: side = Vector3.RIGHT
 	side = side.normalized()
-	var N := 7 if detail >= 1.0 else 2
+	var N := 9 if detail >= 1.0 else 2
 	for k in N:
 		var row := []
 		for t: float in [float(k) / N, float(k + 1) / N]:

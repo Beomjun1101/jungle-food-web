@@ -26,6 +26,11 @@ void fragment() {
 	float n = texture(grain, wp.xz * 0.0625 + 0.3).r;
 	float n2 = texture(grain, wp.xz * 0.0078125).r;
 	float wet = 1.0 - smoothstep(0.02, 0.38, wp.y);
+	// for eyes near the ground: crumbs of soil and leaf, finer the closer you are
+	float close = 1.0 - smoothstep(0.12, 2.6, length(VERTEX));
+	// the wide picture would show its own dots there: it only keeps the colour of the place
+	float soft = 1.0 + 9.0 * close * smoothstep(0.004, 0.001, max(length(dx), length(dy)));
+	dx *= soft; dy *= soft;
 	vec3 ca = patchy(a, u, cell, dx, dy);
 	vec3 cb = patchy(b, u * 0.75, cell, dx * 0.75, dy * 0.75);
 	vec3 cc = patchy(c, u * 1.25, cell, dx * 1.25, dy * 1.25);
@@ -38,14 +43,14 @@ void fragment() {
 	// the bed of the river: pale mud and sand, not red earth
 	float sunk = smoothstep(0.0, -0.06, wp.y);
 	col = mix(col, dot(col, vec3(0.36, 0.48, 0.16)) * vec3(1.42, 1.30, 0.92), sunk * 0.75);
-	// for eyes near the ground: crumbs of soil and leaf, finer the closer you are
-	float close = 1.0 - smoothstep(0.15, 1.6, length(VERTEX));
+	dx /= soft; dy /= soft;
 	if (close > 0.0) {
 		// each finer layer is measured against its own mean, so it adds shape and no haze
+		float f0 = dot(textureGrad(a, turn(u * 2.7, 1.0), dx * 2.7, dy * 2.7).rgb, vec3(0.33)) / dot(textureLod(a, u, 9.0).rgb, vec3(0.33));
 		float f1 = dot(textureGrad(b, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
 		float f2 = dot(textureGrad(b, turn(u * 29.0, 5.0), dx * 29.0, dy * 29.0).rgb, vec3(0.33)) / dot(textureLod(b, u, 9.0).rgb, vec3(0.33));
 		vec3 soil = mix(vec3(0.17, 0.115, 0.065), vec3(0.17, 0.155, 0.105), sunk) * (0.6 + 0.4 * dot(col, vec3(3.0)));
-		col = mix(col, mix(col, soil, 0.55) * clamp(f1, 0.25, 2.2) * clamp(0.35 + 0.65 * f2, 0.3, 2.0), close * 0.9);
+		col = mix(col, mix(col, soil, 0.55) * clamp(0.3 + 0.7 * f0, 0.3, 1.8) * clamp(f1, 0.3, 2.2) * clamp(0.25 + 0.75 * f2, 0.3, 2.0), close * 0.95);
 	}
 	ALBEDO = col * mix(0.62, mix(0.34, 0.60, smoothstep(0.0, -0.3, wp.y)), wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
 	NORMAL_MAP = mix(textureGrad(an, turn(u, floor(cell * 8.0)), dx, dy).rgb, texture(bn, u * 0.75).rgb, max(k, wet));

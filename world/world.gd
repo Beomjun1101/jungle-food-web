@@ -791,6 +791,7 @@ func _come_close(p: Vector3) -> void:
 				mi.multimesh.mesh = part[0]
 				mi.material_override = part[1]
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if it.reach > 25.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.set_meta("species", it.species)
 				add_child(mi)
 				_single[key].append(mi)
 		var n := data.size() / 20
@@ -820,7 +821,7 @@ func trees_near(p: Vector3, r: float) -> Array:
 		if c == null: continue
 		var o: Vector3 = c.node.position
 		for t: Dictionary in c.solid:
-			if Vector2(o.x + t.at.x - p.x, o.z + t.at.z - p.z).length() < r: out.append({"at": o + t.at, "r": t.r, "off": o, "perches": t.perches, "species": t.species, "shape": t.shape})
+			if Vector2(o.x + t.at.x - p.x, o.z + t.at.z - p.z).length() < r: out.append({"at": o + t.at, "r": t.r, "off": o, "perches": t.perches, "species": t.species, "shape": t.shape, "tree": t})
 	return out
 
 ## Slides a round body along trunks instead of through them.
@@ -839,9 +840,33 @@ func walk(from: Vector3, to: Vector3, radius: float, climb: float) -> Vector3:
 	var next := push_out(to, radius)
 	var h := ground(from)
 	if _top(next) <= h + climb: return next
-	for q: Vector3 in [Vector3(next.x, next.y, from.z), Vector3(from.x, next.y, next.z)]:
+	# the way that turns least and is free: it slides round the thing instead of stopping and starting
+	var way := Vector3(to.x - from.x, 0, to.z - from.z)
+	for k: float in [0.5, -0.5, 1.0, -1.0, 1.45, -1.45]:
+		var q := push_out(from + way.rotated(Vector3.UP, k) * maxf(0.35, cos(k)) + Vector3(0, to.y - from.y, 0), radius)
 		if _top(q) <= h + climb: return q
 	return Vector3(from.x, next.y, from.z)
+
+## How high you stand above the soil when you go over wood here: the highest thing under and just before you.
+func over(p: Vector3, way: Vector3, reach: float) -> float:
+	var most := 0.0
+	for part: float in [-0.4, 0.0, 0.5, 1.0]:
+		var q := p + way * reach * part
+		var top := _top(q)
+		if top > -INF: most = maxf(most, top - soil(p))
+	return most
+
+## Height of the feet after one step. Soil is followed exactly; wood is taken like a stair, without a jerk.
+## at: height now. rate: how fast it moves up or down, from the last step. Returns [height, rate].
+func tread(from: Vector3, at: float, to: Vector3, rate: float, way: Vector3, reach: float, depth: float, dt: float) -> Array:
+	var lift := clampf(at - maxf(soil(from), -depth), -0.05, 6.0)
+	var want := over(to, way, reach)
+	var w := 13.0 if want > lift else 9.0
+	# a spring that never swings past its goal, the same at any speed of the computer
+	var x := lift - want
+	var e := exp(-w * dt)
+	var c := rate + w * x
+	return [maxf(soil(to), -depth) + want + (x + c * dt) * e, (rate - w * c * dt) * e]
 
 ## Can a paw or a jaw go straight from a to b? Like clear_view, and fallen wood and roots stop it too.
 func clear_way(a: Vector3, b: Vector3) -> bool:

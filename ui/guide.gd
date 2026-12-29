@@ -98,7 +98,7 @@ func setup(w: FoodWeb) -> void:
 	var foot := HBoxContainer.new()
 	right.add_child(foot)
 	_to_web.text = "Show in the food web"
-	_to_web.pressed.connect(func() -> void: show_in_web.emit(web.kinds[chosen].group))
+	_to_web.pressed.connect(func() -> void: if chosen != "": show_in_web.emit(web.kinds[chosen].group))
 	foot.add_child(_to_web)
 	var close := Label.new()
 	close.text = "G closes this"
@@ -194,15 +194,20 @@ func _fill() -> void:
 		if k.id == chosen: _list.select(i)
 	if _ids.is_empty():
 		_list.add_item("Nothing here yet", null, false)
+	if chosen not in _ids: choose(_ids[0] if not _ids.is_empty() else "")       # the page always shows something from the list
 
 func _low(t: String) -> String: return t.substr(0, 1).to_lower() + t.substr(1)
 
 func choose(id: String) -> void:
-	if id == "": return
 	chosen = id
+	_to_web.disabled = id == ""
+	if id == "":
+		_portrait.visible = false
+		_page.text = "[color=#a9b8a2]%s[/color]" % "No species fits this search."
+		return
 	_page.text = text_of(id)
 	_page.scroll_to_line(0)
-	var animal: bool = known(id) and AnimalBody.coats().has(id)
+	var animal: bool = known(id) and (AnimalBody.coats().has(id) or TinyShapes.has(id))
 	_portrait.visible = animal
 	if animal and is_inside_tree(): _portrait.show_kind(id)
 	var at := _ids.find(id)
@@ -219,18 +224,20 @@ func text_of(id: String) -> String:
 	var when: String = ACTIVE.get(s.get("active", ""), "") if s.kind == "animal" else ""
 	if not known(id):
 		var hint := "[font_size=22]Not met yet[/font_size]\n[color=#a9b8a2]One of the %s.\nLook here: %s.%s[/color]\n\n" % [_low(_many(k.group)), lives, "\nActive " + when + "." if when != "" else ""]
-		return hint + "[color=#a9b8a2]%s[/color]" % ("Look at one closely to learn its name." if s.kind == "animal" else "Eat it, or meet an animal that does.")
+		return hint + "[color=#a9b8a2]%s[/color]" % ("Too small to see. Drink from the river to meet it." if TinyShapes.has(id) and TinyShapes.place_of(id) == "lens" else "Look at one closely to learn its name." if s.kind == "animal" or TinyShapes.has(id) else "Eat it, or meet an animal that does.")
 	var t := "[font_size=24]%s[/font_size]\n[color=#%s][i]%s[/i][/color]\n" % [k.name, tone, k.sci.replace(" ", "\u00a0")]       # a Latin name is never translated
 	t += "%s.\n" % str(k.difference).trim_suffix(".")
 	t += "[color=#a9b8a2]%s: %s[/color]\n\n" % [_many(k.group), s.fact]
 	t += "[b]Lives in[/b]  %s" % lives
 	if when != "": t += "     [b]Active[/b]  %s" % when
+	if TinyShapes.has(id): t += "\n[b]Length[/b]  %s" % ("Seen through a microscope" if TinyShapes.place_of(id) == "lens" else _long(TinyShapes.size_of(id)))
 	if k.has("kg"): t += "\n[b]Weight[/b]  %s" % _weight(k.kg)
 	t += "\n[b]Met[/b]  %d %s     [b]Eaten[/b]  %d\n\n" % [seen(id), "time" if seen(id) == 1 else "times", _note(id, "eaten")]
 	t += _links("Eats", web.eats(k.group), "food", "Sunlight, water and soil" if s.kind == "producer" else "Falls from the living forest")
 	t += _links("Eaten by", web.eaten_by(k.group), "eater", "Nothing hunts it")
 	return t
 
+func _long(m: float) -> String: return "%.1f m" % m if m >= 1.0 else ("%.0f cm" % (m * 100.0) if m >= 0.03 else ("%.0f mm" % (m * 1000.0) if m >= 0.0015 else "%.1f mm" % (m * 1000.0)))
 func _weight(kg: float) -> String: return "%.0f kg" % kg if kg >= 10.0 else ("%.1f kg" % kg if kg >= 1.0 else ("%.0f g" % (kg * 1000.0) if kg >= 0.001 else "less than 1 g"))
 
 func _links(title: String, all: Array, key: String, none: String) -> String:

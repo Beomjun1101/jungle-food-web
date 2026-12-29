@@ -33,10 +33,10 @@ void fragment() {
 	vec3 b1 = texture(bark, u).rgb;
 	vec3 b2 = texture(bark, u.yx * 0.63 + 0.37).rgb;
 	vec3 b = mix(b1, b2, smoothstep(0.4, 0.6, n2) * 0.35) * tint * (0.65 + 0.7 * n2) * mix(vec3(1.0, 0.94, 0.86), vec3(0.9, 1.0, 0.95), own.w);
-	vec3 m = texture(moss, u * 1.7).rgb * vec3(0.32, 0.43, 0.17);
-	float k = smoothstep(0.40, 0.68, n * 0.75 + 0.25 * texture(grain, u * 2.9).r + own.x * 0.28 - max(wp.y, 0.0) * 0.022);
+	vec3 m = texture(moss, u * 1.7).rgb * vec3(0.25, 0.285, 0.14);
+	float k = smoothstep(0.50, 0.66, n * 0.75 + 0.25 * texture(grain, u * 2.9).r + own.x * 0.28 - max(wp.y, 0.0) * 0.022);
 	float lichen = smoothstep(0.56, 0.74, texture(grain, u * 0.8 + 0.2).r) * smoothstep(0.35, 0.6, texture(grain, u * 3.7).r) * (1.0 - k);
-	ALBEDO = mix(mix(b, vec3(0.33, 0.35, 0.27), lichen * 0.4), m, k * 0.88);
+	ALBEDO = mix(mix(b, vec3(0.33, 0.35, 0.27), lichen * 0.4), m, k * 0.80);
 	ROUGHNESS = mix(0.82, 1.0, k);
 	NORMAL_MAP = texture(bark_n, u).rgb;
 	NORMAL_MAP_DEPTH = 1.4;

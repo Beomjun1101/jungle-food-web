@@ -33,6 +33,8 @@ class Actor extends RefCounted:
 	var fast := 5.0
 	var slow := 0.6
 	var up := Vector3.UP
+	var level := INF                ## height of its feet, without the hop
+	var rate := 0.0                 ## how fast it rises onto wood, or comes down from it
 	var tick := 0
 	var flow := Vector2.ZERO        ## the current where it swims
 	var bleed := 0.0
@@ -110,6 +112,7 @@ func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 		n.tick += 1
 		var every := 1 if d < 24.0 else (2 if d < 42.0 else 4)
 		if n.tick % every == 0:
+			if d < 24.0 and n.life == Life.GROUND: n.body.feel(world, dt * every)
 			n.body.animate(dt * every)
 			n.body.set_detail(d)
 	for c: Dictionary in carcasses.duplicate():
@@ -505,18 +508,30 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	var fwd := Vector3(-sin(n.yaw), 0, -cos(n.yaw))
 	n.vel = fwd * v
 	var to := n.pos + n.vel * dt
-	n.pos = world.walk(n.pos, to, n.body.length * 0.14, maxf(n.body._height * n.body.size * 0.6, 0.05))
-	if v > 0.1 and Vector2(n.pos.x - to.x, n.pos.z - to.z).length() > v * dt * 0.7: n.brain._dir = n.brain._dir.rotated(1.1 if n.id % 2 == 0 else -1.1)   # go round it
-	var h := world.ground(n.pos)
-	var swim := h < -0.12
-	n.pos.y = maxf(h, -n.body._height * n.body.size * (AnimalBody.OARS.get(n.body.shape, 0.55)) if swim else h)
+	var was := n.pos
+	var tall := n.body._height * n.body.size
+	n.pos = world.walk(was, to, n.body.length * 0.14, maxf(tall * 0.9, 0.10))
+	var gone := Vector2(n.pos.x - was.x, n.pos.z - was.z)
+	if v > 0.1 and gone.distance_to(Vector2(to.x - was.x, to.z - was.z)) > v * dt * 0.3:         # go round it, in a curve
+		if gone.length() > v * dt * 0.25: n.brain._dir = n.brain._dir.lerp(gone.normalized(), minf(1.0, dt * 8.0)).normalized()
+		else: n.brain._dir = n.brain._dir.rotated((4.0 if n.id % 2 == 0 else -4.0) * dt)
+	var depth: float = tall * AnimalBody.OARS.get(n.body.shape, 0.55)
+	if n.level == INF or absf(was.y - n.level) > n.body.length + 0.3:
+		n.level = was.y
+		n.rate = 0.0
+	var foot := world.tread(was, n.level, n.pos, n.rate, fwd, n.body.length * 0.45 + v * 0.10, depth, dt)
+	n.level = foot[0]; n.rate = foot[1]
+	n.pos.y = n.level
+	var swim := world.soil(n.pos) < -depth
 	n.body.afloat = move_toward(n.body.afloat, 1.0 if swim else 0.0, dt * 2.0)
 	n.body.crouch = move_toward(n.body.crouch, 1.0 if n.brain.state == AnimalBrain.STALK else (0.9 if n.asleep else (0.35 if n.brain.state == AnimalBrain.ALERT and n.a.boldness < 0.4 else 0.0)), dt * 2.5)
 	if n.body.plan == AnimalBody.Plan.HOPPER and v > 0.05:
 		n.body.air = maxf(0.0, sin(n.body._phase * TAU))
 		n.pos.y += n.body.air * n.body.length * 0.9
 	else: n.body.air = 0.0
-	n.up = n.up.lerp(world.slope(n.pos) if not swim else Vector3.UP, minf(1.0, dt * 6.0)).normalized()
+	var up := world.slope(n.pos, clampf(n.body.length * 0.4, 0.05, 0.9)) if not swim else Vector3.UP
+	if up.y < 0.8: up = Vector3.UP.lerp(up, 0.55).normalized()        # it climbs over a log, it does not stand on its tail
+	n.up = n.up.lerp(up, minf(1.0, dt * 8.0)).normalized()
 
 ## Birds, bats, monkeys and tree frogs: rest on a branch, then fly or leap to another.
 func _in_trees(n: Actor, dt: float) -> void:

@@ -103,6 +103,17 @@ func run(t) -> void:
 	j.rise("frog")
 	t.check(j.legends == 1 and j.role == "frog", "the legend stays on your record")
 
+	# chance decides what you rise to, among all of the next rank and nothing else
+	for step: Array in [["frog", 2], ["tapeti", 3], ["ocelot", 4], ["caiman", 4]]:
+		var drawn := {}
+		for i in 60:
+			var c := Progress.new(i); c.begin(step[0]); c.growth = 1.0; c.open_quests()
+			for q: Dictionary in c.quests: q.done = true
+			drawn[c.lot()] = true
+		var all := drawn.keys(); all.sort()
+		var want := Roles.of_rank(step[1]); want.sort()
+		t.check(all == want, "%s rises by chance to any of rank %d: %s" % [step[0], step[1], str(all)])
+
 	# practice wins and loses nothing
 	var x := Progress.new(1); x.practice = true; x.begin("jaguar"); x.open_quests()
 	for q: Dictionary in x.quests: q.done = true

@@ -5,7 +5,9 @@ extends Node3D
 const FLIES := 26
 const ANTS := 150
 var game: Game
-var _b := MultiMeshInstance3D.new()
+var _b := Node3D.new()
+var _wing: Dictionary = {}       ## kind -> its MultiMeshInstance3D
+var _flutter := ShaderMaterial.new()
 var _f := MultiMeshInstance3D.new()
 var _ants := MultiMeshInstance3D.new()
 var _bits := MultiMeshInstance3D.new()
@@ -18,7 +20,7 @@ var _rng := RandomNumberGenerator.new()
 func setup(g: Game) -> void:
 	game = g
 	_rng.randomize()
-	_make(_b, _wings(), FLIES, preload("res://world/butterfly.gdshader"))
+	add_child(_b)
 	_make(_f, _quad(0.05), 90, preload("res://world/firefly.gdshader"))
 	var am := StandardMaterial3D.new()
 	am.albedo_color = Color(0.20, 0.07, 0.03)
@@ -55,20 +57,20 @@ func _quad(r: float) -> Mesh:
 	q.size = Vector2.ONE * r
 	return q
 
-## Four wings; UV.x = distance from the body, UV.y = 0 front wing, 1 hind wing.
-func _wings() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s: float in [1.0, -1.0]:
-		for w: Array in [[0.0, [Vector2(0, -0.1), Vector2(0.35, -0.75), Vector2(0.95, -0.95), Vector2(1.0, -0.6), Vector2(0.75, -0.1), Vector2(0, 0.12)]], [1.0, [Vector2(0, 0.0), Vector2(0.65, 0.0), Vector2(0.78, 0.38), Vector2(0.5, 0.78), Vector2(0.12, 0.6), Vector2(0, 0.25)]]]:
-			var p: Array = w[1]
-			for i in range(1, p.size() - 1):
-				for v: Vector2 in [p[0], p[i], p[i + 1]]:
-					st.set_uv(Vector2(v.x, w[0]))
-					st.set_uv2(Vector2(v.x * s, v.y))
-					st.set_normal(Vector3.UP)
-					st.add_vertex(Vector3(v.x * s, 0, v.y))
-	return st.commit()
+## One kind of butterfly, with its own wings.
+func _wings(id: String) -> MultiMeshInstance3D:
+	_flutter.shader = preload("res://world/flutter.gdshader")
+	var m := MultiMeshInstance3D.new()
+	m.multimesh = MultiMesh.new()
+	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	m.multimesh.use_custom_data = true
+	m.multimesh.mesh = TinyShapes.of(id)
+	m.multimesh.instance_count = FLIES
+	m.material_override = _flutter
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
+	_b.add_child(m)
+	return m
 
 func _ant() -> Mesh:
 	var st := SurfaceTool.new()
@@ -102,7 +104,10 @@ func _new_fly(f: Dictionary) -> void:
 	f.pos = game.player.pos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(5.0, 17.0)
 	f.pos.y = maxf(game.world.ground(f.pos), 0.0) + _rng.randf_range(0.3, 2.2)
 	f.yaw = _rng.randf() * TAU
-	f.kind = game.web.kinds[e._pick_kind("butterflies")]
+	f.erase("noted")
+	for go in 9:       # two of them sit on bark: see SmallAnimals
+		f.kind = game.web.kinds[e._pick_kind("butterflies")]
+		if TinyShapes.place_of(f.kind.id) == "air": break
 	f.rest = 0.0
 	f.ph = _rng.randf() * 9.0
 
@@ -119,7 +124,8 @@ func step(dt: float) -> void:
 	var me := game.player.pos
 	var full := game.eco().biomass("butterflies")
 	_b.visible = dark < 0.7
-	_b.multimesh.visible_instance_count = int(FLIES * clampf(full * 1.3, 0.1, 1.0))
+	var many := int(FLIES * clampf(full * 1.3, 0.1, 1.0))
+	var count := {}
 	while _fly.size() < FLIES:
 		var f := {}
 		_new_fly(f)
@@ -136,9 +142,17 @@ func step(dt: float) -> void:
 			f.pos += Vector3(-sin(f.yaw), clampf(want - f.pos.y, -1.0, 1.0) + sin(_t * 7.0 + f.ph) * 0.7, -cos(f.yaw)) * dt * 1.2
 			f.pos.y = maxf(f.pos.y, low + 0.05)
 			if _rng.randf() < dt * 0.05: f.rest = _rng.randf_range(2.0, 6.0)
-		var size: float = 0.030 * float(f.kind.get("size", 1.0))
-		_b.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, 0.25) * Basis.from_scale(Vector3.ONE * size), f.pos))
-		_b.multimesh.set_instance_custom_data(i, Color(f.kind.get("hue", 0.1), f.ph / 9.0, 1.0 if still else 0.0, fposmod(float(hash(f.kind.id) % 1000) / 1000.0, 1.0)))
+		if i >= many: continue
+		var id: String = f.kind.id
+		if not _wing.has(id): _wing[id] = _wings(id)
+		var n: int = count.get(id, 0)
+		count[id] = n + 1
+		_wing[id].multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, 0.25) * Basis.from_scale(Vector3.ONE * TinyShapes.size_of(id)), f.pos))
+		_wing[id].multimesh.set_instance_custom_data(n, Color(0.0, f.ph / 9.0, 1.0 if still else 0.0, 1.0))
+		if _b.visible and not f.get("noted", false) and f.pos.distance_to(me) < 3.5 and (f.pos - me).normalized().dot(game.player.fwd()) > 0.8:
+			f["noted"] = true
+			game.meet(id)
+	for id: String in _wing: _wing[id].multimesh.visible_instance_count = count.get(id, 0)
 	_f.visible = dark > 0.25
 	_f.position = me.snapped(Vector3(8, 0.01, 8))
 	_walk_ants(me)
@@ -157,7 +171,8 @@ func _walk_ants(me: Vector3) -> void:
 		var j := int(k)
 		var a := _road[j]
 		var b := _road[j + 1]
-		var along := (b - a).normalized() * (1.0 if home else -1.0)
+		var c := _road[mini(j + 2, n)]
+		var along := (b - a).lerp(c - b, k - j).normalized() * (1.0 if home else -1.0)
 		var side := along.cross(Vector3.UP).normalized()
 		var p := a.lerp(b, k - j) + side * (0.012 + 0.010 * sin(i * 2.4 + _t * 0.6))
 		var x := Transform3D(Basis.looking_at(along, Vector3.UP).scaled(Vector3.ONE * (1.1 + 0.5 * fposmod(i * 0.37, 1.0))), p)

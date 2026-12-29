@@ -66,6 +66,36 @@ func _run() -> void:
 	key(KEY_ESCAPE)
 	check(m.mode == M.PAUSE, "and from the food web too")
 	press("Return to the forest")
+	# in a web page the forest waits for a click, and so does everything you can do
+	m.on_page = true
+	m._process(0.03)
+	check(m.hud.waiting, "a web page waits for a click")
+	var clock := m.game.player._clock
+	var where: Array = m.game.smalls.all.map(func(b: Dictionary) -> Vector3: return b.p)
+	m._process(0.5)
+	check(where.size() > 0 and where == m.game.smalls.all.map(func(b: Dictionary) -> Vector3: return b.p) and m.game.player._clock == clock, "small animals are there already, and stand still")
+	var fed: float = m.game.player.animal().energy
+	var low := m._crouch
+	m.game.player.animal().energy = 0.4
+	for k: Key in [KEY_E, KEY_C, KEY_SPACE, KEY_Q]: key(k)
+	check(m.game.player.tongue.is_empty() and m._crouch == low and m.game.player._leap < 0.0 and m.game.player._feed <= 0.0, "while it waits no key does anything")
+	m.game.player.animal().energy = fed
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	m._unhandled_input(click)
+	for i in 30: m._process(0.03)
+	check(not m.hud.waiting and m._loose, "a browser that keeps the mouse does not stop the game")
+	check(Main.edge_turn(Vector2(1279, 360), Vector2(1280, 720)).x > 0.9 and Main.edge_turn(Vector2(640, 360), Vector2(1280, 720)) == Vector2.ZERO, "then the edge of the picture turns the view")
+	m.on_page = false
+	m._loose = false
+	var had := m.settings.map
+	key(KEY_M)
+	check(m.settings.map != had and m.hud.map.on == m.settings.map, "M switches the small map")
+	key(KEY_M)
+	key(KEY_F)
+	check(not m.settings.outline and not m.lines.on, "F switches the outlines")
+	key(KEY_F)
 	key(KEY_TAB)
 	key(KEY_TAB)
 	check(m.mode == M.PLAY and m._crouch, "Tab and Tab again: you go on as you were")
@@ -73,12 +103,10 @@ func _run() -> void:
 	key(KEY_ESCAPE)
 	press("Save and go to the start screen")
 	check(m.mode == M.TITLE and m._begin.text == "Continue as a poison dart frog", "the start screen offers your life: " + m._begin.text)
-	# nowhere may a player pick an animal, except the next rank after the quests
+	# nowhere may a player pick an animal, not even when it rises
 	for screen: int in [M.TITLE, M.PAUSE, M.DEAD, M.STATUS, M.SETTINGS]:
 		for x: Node in m._screens[screen].find_children("*", "Button", true, false):
 			check(not "animal" in x.text.to_lower() and not "practice" in x.text.to_lower(), "no choice of animal on this screen: " + x.text)
-	m._choose()
-	check(m.mode == M.TITLE, "the list of animals does not open before you may rise")
 	press("Continue as a poison dart frog")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and m.game.player.role == "frog" and absf(m.game.player.animal().health - 0.5) < 0.01, "your own life goes on, wounds and all")

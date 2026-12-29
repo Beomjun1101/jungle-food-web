@@ -215,10 +215,42 @@ func wear() -> void:
 		for k in order.size(): for j in step: arr[k * step + j] = a[c][order[k] * step + j]
 		out[c] = arr
 	out[Mesh.ARRAY_INDEX] = keep
+	if _i.has("fr4"): _arms_only(out, per)
 	for n: String in ["fr", "fl"]: if _i.has(n + "4"): _elbow(out, n, per)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	mesh.mesh = m
+
+## Of a body with legs you see nothing but your forelegs: belly, flanks and hind feet are behind your eyes,
+## and where they were cut from the shoulders they would show as shreds.
+func _arms_only(arr: Array, per: int) -> void:
+	var arm := {}
+	for i in mesh.skin.get_bind_count():
+		var b := mesh.skin.get_bind_bone(i)
+		var n := skeleton.get_bone_name(b) if b >= 0 else String(mesh.skin.get_bind_name(i))
+		if n in ["fr2", "fr3", "fr4", "fl2", "fl3", "fl4"]: arm[i] = n.left(2)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var low := _low_body()
+	var keep := PackedByteArray(); keep.resize(v.size())
+	for i in v.size():
+		var w := {"fr": 0.0, "fl": 0.0}
+		for k in per: if arm.has(bones[i * per + k]): w[arm[bones[i * per + k]]] += weights[i * per + k]
+		var leg := "fr" if w.fr > w.fl else "fl"
+		if w[leg] <= 0.5: continue
+		# where the arm of a low body widens into its shoulder, a round one takes over
+		var wrist: Vector3 = _rest[_i[leg + "3"]]; var elbow: Vector3 = _rest[_i[leg + "2"]]
+		if low and not coats()[kind].has("scales") and (v[i] - wrist).dot((elbow - wrist).normalized()) > elbow.distance_to(wrist) * 0.72: continue
+		keep[i] = 1
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var out := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if keep[ix[t]] + keep[ix[t + 1]] + keep[ix[t + 2]] == 3: out.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	arr[Mesh.ARRAY_INDEX] = out
+
+## Low, wide bodies have thin arms on broad shoulders.
+func _low_body() -> bool: return not (_rest[_i.fr1].y > _height * 0.9 and _height > 0.12)
 
 ## The upper end of a foreleg hangs on a bone of its own, which follows your eyes: see hang().
 func _add_sleeve(leg: String) -> void:
@@ -282,14 +314,16 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	var mid := Vector3.ZERO; var high := 0.0
 	for e: Vector2i in edge: mid += (v[e.x] + v[e.y]) * 0.5
 	mid /= edge.size()
-	for e: Vector2i in edge: high += v[e.x].distance_to(mid) / edge.size()
 	var up: Vector3 = (mid - _rest[_i[leg + "3"]]).normalized()
+	for e: Vector2i in edge:
+		var off := v[e.x] - mid
+		high += (off - up * off.dot(up)).length() / edge.size()
 	var more := {}          # what is added to each list
 	var lower := -1            # the skin's number of the forearm
 	for i: int in mine: if (skeleton.get_bone_name(mesh.skin.get_bind_bone(i)) if mesh.skin.get_bind_bone(i) >= 0 else String(mesh.skin.get_bind_name(i))) == leg + "2": lower = i
 	var upper: int = _sleeves[leg][1]
 	var shoulder: Vector3 = _rest[_i[leg + "1"]]
-	var thick := 1.25 if shoulder.y > _height * 0.9 and _height > 0.12 else 0.3         # low, wide bodies have thin arms on broad shoulders
+	var thick := 0.3 if _low_body() else 1.25
 	var add := func(like: int, where: Vector3, n: Vector3, arm: float) -> int:
 		for c in Mesh.ARRAY_MAX:
 			if arr[c] == null or c == Mesh.ARRAY_INDEX: continue
@@ -310,14 +344,15 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	var at := {}
 	var any: int = edge.keys()[0].x
 	var top: int = add.call(any, shoulder, up, 1.0)
-	if coats()[kind].has("scales"):         # few, sharp corners there: a round arm begins a little inside the elbow instead
+	if _low_body():         # few, sharp corners there: a round arm begins a little inside the elbow instead
 		var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized(); var y := x.cross(up)
 		var rings: Array = []
-		for part: float in [-0.25, -0.05, 0.12, 0.4, 0.9]:
+		var scaly: bool = coats()[kind].has("scales")
+		for part: float in [-0.30, -0.12, 0.0, 0.15, 0.4, 0.9]:
 			var ring := []
 			for k in 14:
 				var side := x * cos(TAU * k / 14.0) + y * sin(TAU * k / 14.0)
-				var wide := high * (0.45 if part < -0.2 else 0.80) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
+				var wide := high * (0.5 if part < -0.2 else (0.80 if scaly else 1.12)) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
 				ring.append(add.call(any, mid + (shoulder - mid) * part + side * wide, side, maxf(0.0001, part)))
 			rings.append(ring)
 		for j in rings.size() - 1: for k in 14:
@@ -409,6 +444,8 @@ func _walk(delta: float) -> void:
 		if air > 0.0:
 			var out := Vector3(0, _height * 0.30, -_height * 0.55) if l.front else Vector3(0, _height * 0.22, _height * 0.65)
 			foot = foot.lerp(_rest[l.j[3]] + out, air)
+		l["at"] = foot
+		foot.y += float(l.get("low", 0.0)) * (1.0 - air)
 		if peek > 0.0 and l.front: foot += Vector3(signf(foot.x) * _height * 0.12, 0, -_height * 0.85) * peek
 		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * (0.75 + own * 0.5), _height * (0.72 + own * 0.30), _rest[l.j[0]].z - _height * 0.92), reach)
 		var bend: float = s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0)
@@ -419,6 +456,29 @@ func _walk(delta: float) -> void:
 			foot = foot.lerp(Vector3(lerpf(root.x, foot.x, 0.25), root.y - _height * 0.22 + kick, root.z + _height * (1.3 if l.front else 1.5)), row)
 			bend = lerpf(bend, 1.1, row)
 		_leg(l, foot, bend)
+
+## Feels the ground under every foot, or under every part of a snake, so that nothing hangs in the air or
+## goes through a bump. Works on the place the body had in the last picture.
+func feel(world: World, delta: float) -> void:
+	var quick := minf(1.0, delta * 14.0)
+	if plan == Plan.SNAKE:
+		if _lie.is_empty(): _lie.resize(_snake.size()); _lie.fill(0.0)
+		for i in range(0, _snake.size(), 2):
+			var here: Vector3 = _rest[_snake[i]]
+			var p := position + basis * (Vector3(0, 0, here.z) * size)
+			var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, basis.y.y)), -0.12, 0.12) if world.soil(p) > -0.05 else 0.0
+			_lie[i] = lerpf(_lie[i], off, quick)
+		for i in range(1, _snake.size(), 2): _lie[i] = (_lie[i - 1] + _lie[i + 1]) * 0.5 if i + 1 < _snake.size() else _lie[i - 1]
+		return
+	for l: Dictionary in _legs:
+		var foot: Vector3 = l.get("at", _rest[l.j[3]])
+		var p := position + basis * (Vector3(foot.x, 0, foot.z) * size)
+		var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, basis.y.y)), -_height * 0.35, _height * 0.45)
+		l["low"] = lerpf(l.get("low", 0.0), off, quick)
+var _lie: Array = []             ## for each part of a snake: how much higher or lower the ground is there
+
+func forget_ground(delta: float) -> void:
+	for l: Dictionary in _legs: l["low"] = lerpf(l.get("low", 0.0), 0.0, minf(1.0, delta * 8.0))
 
 ## Each ear turns by itself. It points at what the animal has heard, even behind it, and at rest
 ## the two look around in turn. A frightened or striking animal presses both back.
@@ -521,7 +581,13 @@ func _slither(delta: float) -> void:
 		var bend := a + coil * s * s * 5.2 * (0.8 if kind.length() % 2 == 0 else -0.8)
 		heading = bend
 		if i == 0: head_yaw = -bend * 0.6
-		_rot(_snake[i], pos, Basis(Vector3.UP, heading))
+		var high := Vector3.ZERO
+		var tip := 0.0
+		if not _lie.is_empty():
+			high.y = _lie[i]
+			var j := mini(i + 1, _snake.size() - 1); var k := maxi(i - 1, 0)
+			tip = atan2(float(_lie[k]) - float(_lie[j]), maxf(0.001, _rest[_snake[j]].z - _rest[_snake[k]].z))
+		_rot(_snake[i], pos + high, Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, tip))
 		if i + 1 < _snake.size(): pos += Basis(Vector3.UP, heading) * (_rest[_snake[i + 1]] - _rest[_snake[i]])
 	var lift := crouch * 0.5 + reach * 0.3
 	_rot(_i.head, _from_parent(_i.head) + Vector3(0, lift * L * 0.05, -reach * L * 0.16), Basis(Vector3.UP, head_yaw + look.x) * Basis(Vector3.RIGHT, lift * 0.5 + sin(_time * 0.8) * 0.04))

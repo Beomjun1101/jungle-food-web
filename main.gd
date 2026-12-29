@@ -2,7 +2,7 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, CHOOSE, STATUS, CHECK, RESULT, SETTINGS }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
@@ -25,11 +25,6 @@ var _ui := CanvasLayer.new()
 var _root := Control.new()
 var _screens: Dictionary = {}
 var _crouch := false
-var _cards: VBoxContainer
-var _choose_title: Label
-var _choose_text: Label
-var _about: RichTextLabel
-var _portrait := Portrait.new()
 var _status: RichTextLabel
 var _status_title: Label
 var _rise: VBoxContainer
@@ -49,7 +44,10 @@ var _death: Label
 var _death_text: Label
 var _tongues := HBoxContainer.new()
 var _held := false                ## the mouse belongs to the game now
-var _tries := 0                   ## clicks that did not catch the mouse
+var _tries := 0                   ## clicks that asked for the mouse
+var _asked := 0.0                 ## seconds since the last of them
+var _loose := false               ## this browser does not give the mouse away: you play with a free one
+var lines: Outlines               ## round everything you can eat
 var _page_calls: Array = []
 var _check_was := 1
 
@@ -136,6 +134,9 @@ func load_world() -> void:
 	_watch_page()
 	hud.setup(game, _font)
 	hud.dot = settings.dot
+	hud.map.on = settings.map
+	lines = Outlines.new(game)
+	lines.on = settings.outline
 	_root.add_child(hud)
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
@@ -246,6 +247,12 @@ func _build_screens() -> void:
 	_choice(b, "Aiming dot", ["Off", "On"], func() -> int: return int(settings.dot), func(i: int) -> void:
 		settings.dot = i == 1
 		hud.dot = settings.dot)
+	_choice(b, "Outline food", ["Off", "On"], func() -> int: return int(settings.outline), func(i: int) -> void:
+		settings.outline = i == 1
+		lines.on = settings.outline)
+	_choice(b, "Small map", ["Off", "On"], func() -> int: return int(settings.map), func(i: int) -> void:
+		settings.map = i == 1
+		hud.map.on = settings.map)
 	_slider(b, "Mouse speed", 0.2, 3.0, settings.mouse, func(v: float) -> void: settings.mouse = v)
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v
@@ -269,31 +276,6 @@ func _build_screens() -> void:
 	_button(b, "Food web", func() -> void: _open(Mode.WEB))
 	_button(b, "Return to the start screen", to_title)
 	if not Plain.page(): _button(b, "Quit", _quit)
-	b = _screen(Mode.CHOOSE, 0.84)
-	b.offset_right = 640
-	_choose_title = _label(b, "", 36)
-	_choose_text = _label(b, "", 17, DIM)
-	_space(b, 10)
-	_cards = VBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 6)
-	b.add_child(_cards)
-	_space(b, 14)
-	_button(b, "Back", _return)
-	var side := VBoxContainer.new()
-	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	side.anchor_left = 0.0
-	side.offset_left = 700
-	side.offset_right = -60
-	side.offset_top = 40
-	side.offset_bottom = -30
-	_screens[Mode.CHOOSE].add_child(side)
-	_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_portrait.size_flags_stretch_ratio = 1.3
-	side.add_child(_portrait)
-	_about = RichTextLabel.new()
-	_about.bbcode_enabled = true
-	_about.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(_about)
 	b = _screen(Mode.STATUS, 0.88)
 	b.offset_right = 900
 	_status_title = _label(b, "", 36)
@@ -319,7 +301,7 @@ func _build_screens() -> void:
 	_space(b, 10)
 	_label(b, "How to play", 24)
 	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
-			["Hold E", "eat from a dead body; a short press drinks or finds small food"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
+			["F and M", "outlines round food, and the small map"], ["Hold E", "eat from a dead body; a short press drinks or finds small food"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
 	_button(b, "Go to the start screen", to_title)
@@ -551,43 +533,16 @@ func _enter() -> void:
 	_save()
 	_play()
 
-## Only rising lets you choose, and only between the animals of the next rank.
-func _choose() -> void:
-	var climb := session.climb
-	var list: Array = climb.options()
-	if list.is_empty(): return
-	_choose_title.text = "Choose your animal"
-	_choose_text.text = "Rank %d of 4. You begin young, and must eat to grow." % Roles.ALL[list[0]].rank
-	for c: Node in _cards.get_children():
-		_cards.remove_child(c)
-		c.queue_free()
-	for r: String in list:
-		var box := VBoxContainer.new()
-		_cards.add_child(box)
-		var b := _button(box, Roles.ALL[r].name, func() -> void: _live_as(r))
-		b.add_theme_font_size_override("font_size", 22)
-		b.mouse_entered.connect(_describe.bind(r))
-		b.focus_entered.connect(_describe.bind(r))
-	_describe(list[0])
-	if mode == Mode.CHOOSE: _go(Mode.CHOOSE)
-	else: _open(Mode.CHOOSE)
-
-## Nobody chooses what to be born as. It is one of the lowest animals of the web.
+## Nobody chooses what to be: at birth it is one of the lowest animals of the web, and when you rise one of the next rank.
 func be_born() -> void:
+	var rising := session.climb.stage() == "ready" and not session.climb.fallen
 	var r := session.climb.lot()
 	await _live_as(r)
-	hud.say("You are born: %s." % Roles.ALL[r].name.to_lower(), 6.0)
+	hud.say(("You have risen. Now you are: %s." if rising else "You are born: %s.") % Roles.ALL[r].name.to_lower(), 6.0)
 
 func _live_as(r: String) -> void:
 	session.live_as(r)
 	await _enter()
-
-func _describe(r: String) -> void:
-	var d: Dictionary = Roles.ALL[r]
-	_portrait.show_role(r)
-	var t := "[font_size=26]%s[/font_size]  [color=#8fa088]%s[/color]\n[color=#b5c2ad]%s[/color]\n" % [d.name, game.web.kinds[d.kind].sci, d.text]
-	for s: Array in _abilities(d): t += "\n[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]" % s
-	_about.text = t
 
 ## The keys are the same for every animal; what they do is its own.
 static func _abilities(d: Dictionary) -> Array:
@@ -622,9 +577,7 @@ func _write_status() -> void:
 	for c: Node in _rise.get_children():
 		_rise.remove_child(c)
 		c.queue_free()
-	if not p.options().is_empty(): _button(_rise, "Rise: choose your next animal" if p.rank() < 4 else "Begin a new life, as a legend", func() -> void:
-		if p.rank() < 4: _choose()
-		else: be_born())
+	if not p.options().is_empty(): _button(_rise, "Rise: chance gives you an animal of the next rank" if p.rank() < 4 else "Begin a new life, as a legend", be_born)
 
 func _quit() -> void:
 	_save()
@@ -667,6 +620,7 @@ func _span(h: float) -> String:
 func _unhandled_input(e: InputEvent) -> void:
 	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if waits() and e.physical_keycode in [KEY_C, KEY_X, KEY_E, KEY_SPACE, KEY_Q, KEY_F, KEY_M]: return      # the forest stands still, and so do you
 		match e.physical_keycode:
 			KEY_ESCAPE:
 				if mode == Mode.PLAY: _go(Mode.PAUSE)
@@ -679,6 +633,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_G:
 				if mode == Mode.GUIDE: _return()
 				elif mode == Mode.PLAY: _open(Mode.GUIDE)
+			KEY_F, KEY_M:
+				if mode == Mode.PLAY:
+					var what := "outline" if e.physical_keycode == KEY_F else "map"
+					settings.set(what, not settings.get(what))
+					settings.save()
+					lines.on = settings.outline
+					hud.map.on = settings.map
+					for f: Callable in _marks: f.call()
+					if what == "outline": game.said.emit("What you can eat has an outline." if settings.outline else "Outlines are off.", 1.8)
 			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
 			KEY_X:
 				if mode == Mode.PLAY and not lessons.over:
@@ -692,15 +655,29 @@ func _unhandled_input(e: InputEvent) -> void:
 				elif mode == Mode.PLAY: _open(Mode.STATUS)
 		if e.physical_keycode in [KEY_TAB, KEY_ESCAPE]: get_viewport().set_input_as_handled()
 	if mode != Mode.PLAY: return
-	if e is InputEventMouseMotion:
+	if e is InputEventMouseMotion and not waits():
 		var p := game.player
 		p.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		p.pitch = clampf(p.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not Plain.page() or _tries > 2: game.player.attack()
-		else:                # this click only takes the mouse back
+		var held := _has_mouse()
+		if held or _loose: game.player.attack()
+		if not held:         # this click takes the mouse back
 			_tries += 1
+			if _tries == 1: _asked = 0.0
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## In a web page only a click may take the mouse, and some browsers never give it.
+func _has_mouse() -> bool: return not on_page or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+var on_page := Plain.page()
+
+## The forest stands still until you click. If the browser then keeps the mouse for itself, you play without it.
+func waits() -> bool: return mode == Mode.PLAY and not _has_mouse() and not _loose
+
+## With a free mouse the view goes on turning while the pointer is near an edge of the picture.
+static func edge_turn(at: Vector2, all: Vector2) -> Vector2:
+	var q := (at / all.max(Vector2.ONE) * 2.0 - Vector2.ONE).clamp(-Vector2.ONE, Vector2.ONE)
+	return Vector2(signf(q.x) * maxf(0.0, absf(q.x) - 0.72), signf(q.y) * maxf(0.0, absf(q.y) - 0.78)) / Vector2(0.28, 0.22)
 
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
@@ -709,16 +686,36 @@ func _process(dt: float) -> void:
 		check_step(dt)
 		return
 	if mode != Mode.PLAY: return
-	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if Plain.page() and _held and not held:   # in a web page Esc only frees the mouse; the game never sees the key
+	var held := _has_mouse()
+	if _held and not held:   # in a web page Esc only frees the mouse; the game never sees the key
 		_go(Mode.PAUSE)
 		return
 	_held = held
-	hud.waiting = Plain.page() and not held and _tries <= 2
-	if hud.waiting: return     # the forest waits until you hold the mouse again
+	if held: _loose = false
+	elif _tries > 0 and not _loose:
+		_asked += dt
+		if _asked > 0.7:
+			_loose = true
+			game.said.emit("This browser keeps the mouse. Move it to the edge of the picture to turn.", 6.0)
+	hud.waiting = waits()
+	if hud.waiting:            # the forest waits until you hold the mouse again, but it is all there
+		_still(dt)
+		return
+	if _loose:
+		var turn := edge_turn(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size) * dt * settings.mouse
+		game.player.yaw -= turn.x * 2.4
+		game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.25, 1.2)
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch, "eat": Input.is_physical_key_pressed(KEY_E)}
 	advance(dt)
+
+## The picture while time stands still: weeds, small animals and fish are there, nothing moves.
+func _still(dt: float) -> void:
+	close.step(0.0)
+	rain.step(0.0)
+	game.shoals.step(0.0)
+	game.smalls.step(0.0)
+	lines.step(dt)
 
 func _learned() -> void:
 	if game.player.role not in settings.taught: settings.taught.append(game.player.role)
@@ -731,6 +728,7 @@ func advance(dt: float) -> void:
 	life.step(minf(dt, 0.25))
 	rain.step(dt)
 	close.step(minf(dt, 0.25))
+	lines.step(dt)
 	sounds.step(dt)
 	if not lessons.over:
 		lessons.step(dt)

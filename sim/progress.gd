@@ -63,9 +63,9 @@ func died() -> Array:
 	if not practice: fallen = true
 	return choices()
 
-## Which animal you are born as: chance decides, among the lowest of the web.
+## Which animal you live as next: chance decides, among the lowest of the web at birth, among the next rank when you rise.
 func lot() -> String:
-	var all := Roles.of_rank(1)
+	var all := choices()
 	return all[_rng.randi() % all.size()]
 
 ## Animals you may live as now: the lowest at birth and after every death, the next rank when you rise.

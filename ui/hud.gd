@@ -38,6 +38,8 @@ func setup(g: Game, f: Font) -> void:
 	font = f
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(map)
+	map.setup(g)
 	g.said.connect(say)
 	g.player.struck.connect(func(what: String, _n: Variant) -> void: mark = what; _mark_left = {"miss": 0.35, "hit": 0.35, "kill": 0.8}[what])
 	g.player.refused.connect(func(what: int) -> void: if what == 2: shake = 0.35)
@@ -45,6 +47,7 @@ func setup(g: Game, f: Font) -> void:
 	g.met.connect(func(k: String, first: bool) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
 
+var map := Minimap.new()
 var lessons: Lessons
 var _lesson_box := Rect2()
 var _box := Rect2()                ## where your animal and its quests stand
@@ -117,6 +120,7 @@ func _values() -> Array:
 
 func _process(dt: float) -> void:
 	if game == null or not visible: return
+	map.step(dt)
 	_left = maxf(0.0, _left - dt)
 	_card_left -= dt
 	if not _news.is_empty():
@@ -191,7 +195,8 @@ func _draw() -> void:
 		var w := 330.0
 		var x := size.x - w - 30.0
 		var lines := font.get_multiline_string_size(Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14).y
-		var top := 30.0 if not _lesson_box.intersects(Rect2(x - 8, 30, w, 78 + lines)) else _lesson_box.end.y + 10.0
+		var high_: float = 22.0 + Minimap.R * 2.0 + 14.0 if map.visible else 30.0
+		var top := high_ if not _lesson_box.intersects(Rect2(x - 8, high_, w, 78 + lines)) else _lesson_box.end.y + 10.0
 		draw_rect(Rect2(x, top, w, 78 + lines), Color(0.035, 0.055, 0.045, 0.78 * a))
 		draw_rect(Rect2(x, top, 3, 78 + lines), Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		_plain(Vector2(x + 18, top + 30), _card.name, 19, Color(INK, a))
@@ -342,21 +347,28 @@ func _draw_meal() -> void:
 	w = font.get_string_size(Say.t(what), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(at + Vector2(-w * 0.5, r + 45.0), what, 13, Color(INK, 0.8 * a))
 
+## The plate for your name and what you have to do, as wide as its longest line.
+func status_box() -> Rect2:
+	var p := game.progress
+	var title: String = Roles.ALL[p.role].name
+	if p.growth < 1.0: title = "Young " + title.to_lower()
+	var wide := font.get_string_size(Say.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	if p.growth < 1.0: return Rect2(20, 22, maxf(wide, 160.0) + 26.0, 46.0)
+	for q: Dictionary in p.quests: wide = maxf(wide, font.get_string_size(Say.t(p.line(q)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 20.0)
+	return Rect2(20, 22, maxf(wide, 160.0) + 26.0, 38.0 + p.quests.size() * 19.0 + (22.0 if not p.options().is_empty() else 0.0))
+
 ## Growth or quests, small, in the corner.
 func _draw_status() -> void:
 	var p := game.progress
 	var name_: String = Roles.ALL[p.role].name
-	var lines: Array = [name_] if p.growth < 1.0 else p.quests.map(func(q: Dictionary) -> String: return p.line(q))
-	var wide := 0.0
-	for l: String in lines: wide = maxf(wide, font.get_string_size(Say.t(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-	var high := 46.0 if p.growth < 1.0 else 38.0 + lines.size() * 19.0 + (22.0 if not p.options().is_empty() else 0.0)
+	var young := "Young " + name_.to_lower()
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.03, 0.05, 0.04, 0.55)
 	box.set_corner_radius_all(4)
-	_box = Rect2(20, 22, maxf(wide + (20.0 if p.growth >= 1.0 else 0.0), 160.0) + 26.0, high)
+	_box = status_box()
 	draw_style_box(box, _box)
 	if p.growth < 1.0:
-		_words(Vector2(32, 44), "Young " + name_.to_lower(), 15, Color(INK, 0.85))
+		_words(Vector2(32, 44), young, 15, Color(INK, 0.85))
 		draw_rect(Rect2(32, 54, 150, 3), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(32, 54, 150 * p.growth, 3), Color("a9d17e"))
 		return

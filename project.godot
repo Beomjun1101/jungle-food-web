@@ -36,6 +36,10 @@ anti_aliasing/quality/screen_space_aa.web=0
 
 [shader_globals]
 
+own_eye={
+"type": "vec4",
+"value": Vector4(0, 100000, 0, 1)
+}
 current={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

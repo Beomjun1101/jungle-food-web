@@ -45,9 +45,9 @@ func run(t) -> void:
 	t.check(kills.size() == 1, "and no second kill")
 	# --- a miss writes nothing
 	_fresh()
-	var before := [g.meals.size(), kills.size(), fed.size(), g.journal.size()]
+	var before := [g.meals.size(), kills.size(), fed.size(), g.journal.values().reduce(func(n: int, x: Dictionary) -> int: return n + int(x.eaten), 0)]
 	_pounce()
-	t.check(before == [g.meals.size(), kills.size(), fed.size(), g.journal.size()], "a miss writes nothing down")
+	t.check(before == [g.meals.size(), kills.size(), fed.size(), g.journal.values().reduce(func(n: int, x: Dictionary) -> int: return n + int(x.eaten), 0)], "a miss writes nothing down")
 	t.check(said.any(func(x: String) -> bool: return "miss" in x.to_lower()), "and you are told it was a miss")
 	# --- nothing behind you
 	_fresh()

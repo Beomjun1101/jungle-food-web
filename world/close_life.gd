@@ -6,7 +6,7 @@ extends Node3D
 const SIDE := 42
 const GRIT := 0.015     ## m between crumbs
 const MOSS := 0.026
-const WEEDS := 420
+const WEEDS := 520
 var game: Game
 var _leaves := MultiMeshInstance3D.new()
 var _twigs := MultiMeshInstance3D.new()
@@ -106,11 +106,11 @@ func _stuff() -> ShaderMaterial:
 func _leaf() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 8
+	var rows := 11
 	for i in rows: for j in 5:
-		var t := i / float(rows - 1)
+		var t := 0.5 - 0.5 * cos(PI * i / float(rows - 1))       # more rows near both ends, which run out to a point
 		var u := (j - 2) / 2.0
-		var wide := 0.23 * pow(sin(PI * pow(t, 0.8)), 0.7) + 0.006
+		var wide := 0.23 * pow(maxf(sin(PI * pow(t, 0.8)), 0.0), 0.9) + 0.004
 		var rib := 1.0 - absf(u)
 		st.set_color(Color.WHITE)
 		st.set_uv(Vector2(u, t))
@@ -130,13 +130,17 @@ func _leaf() -> Mesh:
 func _weed() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 8: for side in 2:
+	# a tuft of six blades from one root, each with its own length and lean
+	for b in 6: for i in 8: for side in 2:
 		var t := i / 7.0
-		st.set_color(Color.WHITE * lerpf(0.55, 1.1, t))
+		var way := Vector3(cos(b * 2.4), 0, sin(b * 2.4))
+		var tall: float = [1.0, 0.72, 0.86, 0.55, 0.64, 0.42][b]
+		st.set_color(Color.WHITE * lerpf(0.55, 1.1, t) * (0.85 + 0.06 * b))
 		st.set_uv(Vector2(side, t))
-		st.add_vertex(Vector3((side - 0.5) * 0.045 * (1.0 - pow(t, 3.0)), t, 0))
-	for i in 7:
-		var a := i * 2
+		st.add_vertex(way * (0.02 + 0.30 * t * t * (1.2 - tall)) + way.cross(Vector3.UP) * (side - 0.5) * 0.045 * (1.0 - pow(t, 3.0)) + Vector3(0, t * tall, 0))
+	for n in 48:
+		if n % 8 == 7: continue
+		var a := n * 2
 		for k: int in [a, a + 2, a + 1, a + 1, a + 2, a + 3]: st.add_index(k)
 	st.generate_normals()
 	var m := ShaderMaterial.new()
@@ -246,7 +250,7 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	var at := _spot(c, _cell, dice)
 	var up := game.world.slope(at, 0.05)
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
-	var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
+	var long := 0.018 + (0.040 if _role == "frog" else 0.075) * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
 	if _role == "piranha" and at.y >= game.world.tide: long = 0.0001
 	if _role == "frog" and game.bugs.swept(at): long = minf(long, 0.012)       # small animals keep their own paths open
 	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
@@ -256,7 +260,7 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 		if _role == "piranha" and dice.randf() < 0.05 and at.y < game.world.tide - 0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
 		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (0.003 + stick * 0.006)))
 		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
-	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.3, 1.5), 1.0) * long), at - up * long * 0.02))
+	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.25, 0.95), 1.0) * long), at - up * long * 0.02))
 	_leaves.multimesh.set_instance_color(i, tint)
 
 func _lay_crumb(i: int, c: Vector2i) -> void:
@@ -288,7 +292,7 @@ func _grow_weeds(mid: Vector2i) -> void:
 		var c := Vector2i(floori(mid.x / 2.0), floori(mid.y / 2.0)) + Vector2i(i - 8, j - 8)
 		dice.seed = hash([c.x, c.y, "weed"])
 		var bed := w.land.clearing(c.x * 11.0, c.y * 11.0) + dice.randf() * 0.35
-		if bed < 0.45: continue
+		if bed < 0.32: continue
 		for k in 1 + int(bed * 3.0):
 			if n >= WEEDS: break
 			var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * _cell * 2.0
@@ -296,7 +300,7 @@ func _grow_weeds(mid: Vector2i) -> void:
 			at.y = w.ground(at)
 			if at.y > -0.35: continue
 			var tall := minf(dice.randf_range(0.25, 1.1), -at.y * 0.85)
-			_weeds.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(0.6 + tall * 0.6, tall, 1.0)), at + Vector3(0, w.tide, 0)))
-			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.45, 0.7), dice.randf_range(0.35, 0.6)))
+			_weeds.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(0.6 + tall * 0.6, tall, 0.6 + tall * 0.6)), at + Vector3(0, w.tide, 0)))
+			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.50, 0.75), dice.randf_range(0.24, 0.42)))
 			n += 1
 	_weeds.multimesh.visible_instance_count = n

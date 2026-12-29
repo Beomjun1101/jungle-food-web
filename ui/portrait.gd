@@ -7,6 +7,7 @@ var _stage := Node3D.new()
 var _camera := Camera3D.new()
 var _body: AnimalBody
 var _role := ""
+var _tiny: MeshInstance3D
 
 func _init() -> void:
 	stretch = true
@@ -39,6 +40,11 @@ func show_kind(kind: String) -> void:
 	if kind == _role: return
 	_role = kind
 	if _body != null: _body.queue_free()
+	if _tiny != null: _tiny.queue_free()
+	_body = null; _tiny = null
+	if TinyShapes.has(kind):
+		_show_tiny(kind)
+		return
 	_body = AnimalBody.make(kind, {"coat": 0.4, "size": 1.0})
 	_stage.add_child(_body)
 	_body.set_detail(0.5)
@@ -51,7 +57,22 @@ func show_kind(kind: String) -> void:
 	_camera.look_at_from_position(_camera.position, Vector3(0, mid, 0))
 	_stage.rotation.y = 0.9
 
+## A small animal, as through a glass.
+func _show_tiny(kind: String) -> void:
+	_tiny = MeshInstance3D.new()
+	_tiny.mesh = TinyShapes.of(kind, true)
+	_stage.add_child(_tiny)
+	var box := _tiny.mesh.get_aabb()
+	_tiny.position = -box.get_center()
+	var L := box.size.length() * 0.5
+	_camera.near = 0.02
+	_camera.far = 20.0
+	_camera.fov = 32
+	_camera.look_at_from_position(Vector3(0, L * 1.7, L * 2.5), Vector3.ZERO)
+	_stage.rotation.y = 2.5
+
 func _process(dt: float) -> void:
+	if _tiny != null: _stage.rotation.y += dt * 0.25
 	if _body == null or not is_visible_in_tree(): return
 	_stage.rotation.y += dt * 0.25
 	_body.animate(dt)
