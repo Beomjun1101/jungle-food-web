@@ -486,7 +486,9 @@ func special() -> void:
 			if swimming:
 				said.emit("You cannot jump while you swim.", 1.5)
 				return
-			if not _ready_for(0.0, 3.5) or not _spring("zigzag", r.dash, 2): return
+			if _waiting() or not _spring("zigzag", r.dash, 2): return
+			rest_full = 3.5
+			rest_special = rest_full
 			var side: float = input.get("side", 0.0)
 			if side == 0.0: side = 1.0 if game.rng.randf() < 0.5 else -1.0
 			_leap_dir = fwd().rotated(Vector3.UP, -signf(side) * 1.15)
@@ -497,7 +499,9 @@ func special() -> void:
 			if swimming:
 				said.emit("You cannot jump while you swim.", 1.5)
 				return
-			if _ready_for(0.0, 3.0): _spring("pounce", r.dash, 2)
+			if _waiting() or not _spring("pounce", r.dash, 2): return
+			rest_full = 3.0
+			rest_special = rest_full
 		"roar":
 			if not _ready_for(0.15, 25.0): return
 			_roar = lerpf(4.0, 9.0, growth())
@@ -589,7 +593,7 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 	if game.rng.randf() < e.attack_risk(role, n.a.species):
 		e.hurt(id, game.rng.randf_range(0.10, 0.28), n.a.species)
 		hurt()
-		said.emit("The %s fights back!" % n.kind.name.to_lower(), 3.0)
+		game.dangers.warn(n.pos)
 		if not e.animals.has(id): return
 	var chance: float = (1.0 if _kind in ["pounce", "bound", "surge", "rush"] else float(r.grip)) * power() * animal().quick / n.a.quick + (0.25 if unseen else 0.0) + (0.2 if frenzy > 0.0 else 0.0)
 	if role in ["caiman", "blackcaiman"] and not _from_water: chance *= 0.6

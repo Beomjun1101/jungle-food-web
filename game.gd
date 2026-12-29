@@ -283,15 +283,13 @@ func _on_wild(what: String, d: Dictionary) -> void:
 		meet(n.a.kind)
 		progress.note("bitten", {})
 		var force: float = d.force
-		var words := ("An %s attacks you! Get away!" if n.kind.name[0] in "AEIOU" else "A %s attacks you! Get away!") % n.kind.name.to_lower()
+		dangers.warn(n.pos)
 		if player.role == "frog" and not web.has_trait(n.a.species, "toxin_resistant"):
 			# one bite is a lesson: the poison burns, and the hunter lets go
 			force *= lerpf(0.7, 0.3, progress.growth) * (0.4 if player.slick > 0.0 else 1.0)
 			n.eco.hurt(n.id, lerpf(0.2, 0.45, progress.growth), "poison")
 			player._shake_off(n)
-			words = "Your poison burns the %s. It lets go." % n.kind.name.to_lower()
 			if e.animals[player.id].health > force: progress.note("poisoned", {})
-		said.emit(words, 3.0)
 		var health: float = e.animals[player.id].health
 		if health - force <= 0.0: e.kill(player.id, n.a.species)
 		else:      # a quarter of the harm comes later, as blood

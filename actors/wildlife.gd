@@ -23,6 +23,8 @@ class Actor extends RefCounted:
 	var goal := Vector3.INF         ## perch it is flying or leaping to
 	var from := Vector3.ZERO
 	var trip := 0.0
+	var blocked := 0.0        ## walking without advancing
+	var detour := 0.0         ## keep a turn long enough to get around the obstacle
 	var pinned := 0.0        ## held by a constrictor
 	var think := 0.0
 	var rest := 0.0
@@ -66,6 +68,8 @@ var player_eco: Ecosystem
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
 var _frame := 0
+var _followers: Array = []        ## one new body per visit, even when a herd arrives
+var _replace_after := 0.0
 
 ## Animals that live together, and how many you may meet at once.
 const HERD := {"peccary": 7, "capybara": 5, "coati": 6, "squirrelmonkey": 6, "capuchin": 5, "howler": 4, "smallfish": 9, "piranha": 5, "tambaqui": 3, "otter": 4,
@@ -103,6 +107,7 @@ func shift(move: Vector3, land := false) -> void:
 
 func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 	_frame += 1
+	_replace_after -= dt
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = 0.12
@@ -126,14 +131,37 @@ func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 # ------------------------------------------------------------------ who is here
 
 func _arrange(eye: Vector3, facing: Vector3) -> void:
+	var close := 0
+	var farthest: Actor
+	var far := 37.0
 	for n: Actor in actors.duplicate():
 		var d := n.pos.distance_to(eye)
-		if d > LEAVE * (2.0 if n.life == Life.SOAR else 1.0): _leave(n)
+		if d > LEAVE * (2.0 if n.life == Life.SOAR else 1.0): _leave(n); continue
+		if d < 24.0 and not n.asleep: close += 1
+		if d > far and not n.hunting and n.pinned <= 0.0 and n.feeding <= 0.0 and not facing_sees(n.pos, eye, facing):
+			farthest = n
+			far = d
 		# who sleeps through these hours lies hidden; its place goes to one that is up and about
-		elif n.asleep and d > 24.0 and _rng.randf() < 0.02 and n.eco.liveliness(n.a, hour) < 0.25 and not facing_sees(n.pos, eye, facing): _leave(n)
-	if actors.size() >= limit: return
+		if n.asleep and d > 24.0 and _rng.randf() < 0.02 and n.eco.liveliness(n.a, hour) < 0.25 and not facing_sees(n.pos, eye, facing): _leave(n)
+	if limit <= 0: return
+	# A distant troop can otherwise fill every slot and leave the ground empty indefinitely.
+	var sparse := close < clampi(limit / 5, 3, 7)
+	if actors.size() >= limit:
+		if not sparse or _replace_after > 0.0 or farthest == null or farthest not in actors: return
+		_leave(farthest)
+		_replace_after = 2.0
+	_eye = eye
+	_facing = facing.normalized()
+	if not _followers.is_empty():
+		var next: Array = _followers.pop_front()
+		var lead: Actor = next[0]
+		if lead in actors and lead.eco.animals.has(next[1]):
+			_join(lead, lead.eco.animals[next[1]])
+		return
 	var a := _rng.randf() * TAU
 	var r := _rng.randf_range(appear.x, appear.y)
+	var local := sparse and _rng.randf() < 0.8
+	if local: r = _rng.randf_range(minf(appear.x, 12.0), 21.0)
 	var p := eye + Vector3(cos(a), 0, sin(a)) * r
 	# never appear in plain view close by
 	if r < 40.0 and Vector2(facing.x, facing.z).normalized().dot(Vector2(cos(a), sin(a))) > 0.45: return
@@ -147,17 +175,17 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 		if best.is_empty() or eco.population(c.species) < eco.population(best.species): best = c
 	# a third of the places is kept for your own part of the web: your hunters and your prey
 	if not invite.is_empty() and (actors.size() > limit * 0.65 or _rng.randf() < 0.55):
-		best = {}
-		var from: Array = hunters if not hunters.is_empty() and _rng.randf() < 0.6 else invite          # the forest is full of eyes
+		var from: Array = hunters if not local and not hunters.is_empty() and _rng.randf() < 0.5 else invite          # the forest is full of eyes
 		var near: Array = eco._by_species.get(from[_rng.randi() % from.size()], [])
+		var choice := {}
 		for i in mini(5 if from == hunters else 3, near.size()):   # the hungry ones are the ones that walk about
 			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
-			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
+			if not c.held and not c.player and (choice.is_empty() or c.energy < choice.energy): choice = c
+		if not choice.is_empty() and (not local or choice.species not in hunters): best = choice
 	if best.is_empty(): return
+	if local and best.species in hunters and r < appear.x: return
 	if _rng.randf() > maxf(0.06, eco.liveliness(best, hour)): return
-	_eye = eye
-	_facing = facing.normalized()
-	bring(eco, best, p)
+	bring(eco, best, p, true)
 
 static func facing_sees(p: Vector3, eye: Vector3, facing: Vector3) -> bool: return (p - eye).normalized().dot(facing.normalized()) > 0.3
 
@@ -171,7 +199,7 @@ func _in_view(p: Vector3, long: float) -> bool:
 	return world.clear_view(_eye, p + Vector3(0, long * 0.2, 0)) or world.clear_view(_eye, p + Vector3(0, long * 0.6, 0))
 
 ## Brings an animal near you, with the others of its herd that really live here.
-func bring(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
+func bring(eco: Ecosystem, a: Dictionary, p: Vector3, gradual := false) -> Actor:
 	var first := add(eco, a, p, true)
 	if first == null or not HERD.has(a.species): return first
 	var want: int = _rng.randi_range(maxi(1, HERD[a.species] / 2), HERD[a.species]) - 1
@@ -180,13 +208,22 @@ func bring(eco: Ecosystem, a: Dictionary, p: Vector3) -> Actor:
 		if want <= 0: break
 		var c: Dictionary = eco.animals[all[_rng.randi() % all.size()]]
 		if c.held or c.player: continue
-		var wide := maxf(1.5, first.body.length * 3.0)
-		var n := add(eco, c, first.pos + Vector3(_rng.randf_range(-wide, wide), 0, _rng.randf_range(-wide, wide)), true)
-		if n == null: continue
-		n.lead = first
-		n.yaw = first.yaw
+		if gradual:
+			if actors.size() + _followers.size() >= limit: break
+			if _followers.any(func(x: Array) -> bool: return x[1] == c.id): continue
+			_followers.append([first, c.id])
+		elif not _join(first, c): continue
 		want -= 1
 	return first
+
+func _join(first: Actor, c: Dictionary) -> bool:
+	if c.held or c.player: return false
+	var wide := maxf(1.5, first.body.length * 3.0)
+	var n := add(first.eco, c, first.pos + Vector3(_rng.randf_range(-wide, wide), 0, _rng.randf_range(-wide, wide)), true)
+	if n == null: return false
+	n.lead = first
+	n.yaw = first.yaw
+	return true
 
 func _life_of(sp: String) -> Life:
 	if sp in WATER: return Life.SWIM
@@ -266,7 +303,7 @@ func enter(n: Actor, eco: Ecosystem, a: Dictionary, p: Vector3, life: Life) -> v
 	n.brain = AnimalBrain.new(hash([a.id, "mind"]), {"run": n.fast, "walk": n.slow, "boldness": a.boldness, "quick": a.quick, "hunter": false})
 	n.brain.hunger = 1.0 - a.energy
 	n.think = _rng.randf() * 0.4
-	n.rest = _rng.randf_range(2.0, 14.0)
+	n.rest = _rng.randf_range(2.0, 7.0)
 	actors.append(n)
 	_place(n, 0.0)
 
@@ -276,14 +313,17 @@ func _leave(n: Actor) -> void:
 	actors.erase(n)
 
 func leave_all() -> void:
+	_followers.clear()
+	_replace_after = 0.0
 	for n: Actor in actors.duplicate(): _leave(n)
 
-func _perch(p: Vector3, r: float, sp: String) -> Vector3:
+func _perch(p: Vector3, r: float, sp: String, from := Vector3.INF) -> Vector3:
 	var best := Vector3.INF
 	var score := -INF
 	for t: Dictionary in world.trees_near(p, r):
 		for q: Vector3 in t.perches:
 			var at: Vector3 = t.off + q
+			if from != Vector3.INF and at.distance_squared_to(from) < 1.44: continue
 			var above := at.y - maxf(world.ground(at), 0.0)
 			if above < 0.9 or above > 17.0 and sp != "howler": continue
 			var v := _rng.randf() * 1.5 - absf(above - 4.5) * 0.08
@@ -526,6 +566,8 @@ func _sense(n: Actor) -> void:
 func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	var want: float = act.speed
 	var dir := Vector2(act.dir)
+	n.detour -= dt
+	if n.detour > 0.0 and want > 0.01: dir = n.brain._dir
 	if want > 0.01:
 		# do not walk into a river unless at home there
 		var ahead := n.pos + Vector3(dir.x, 0, dir.y) * (1.0 + want * 0.4)
@@ -549,7 +591,18 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	var tall := n.body._height * n.body.size
 	n.pos = world.walk(was, to, n.body.length * 0.14, maxf(tall * 0.9, 0.10))
 	var gone := Vector2(n.pos.x - was.x, n.pos.z - was.z)
-	if v > 0.1 and gone.distance_to(Vector2(to.x - was.x, to.z - was.z)) > v * dt * 0.3:         # go round it, in a curve
+	if want > 0.03 and gone.length() < want * dt * 0.16:
+		n.blocked += dt
+		if n.blocked > 0.85:
+			n.spot = Vector3.INF
+			n.idle = 3.0
+			n.detour = 1.4
+			n.blocked = 0.0
+			n.brain._dir = dir.rotated(2.15 if n.id % 2 == 0 else -2.15)
+			n.brain._timer = n.detour
+			n.brain._moving = true
+	else: n.blocked = 0.0
+	if n.detour <= 0.0 and v > 0.1 and gone.distance_to(Vector2(to.x - was.x, to.z - was.z)) > v * dt * 0.3:         # go round it, in a curve
 		if gone.length() > v * dt * 0.25: n.brain._dir = n.brain._dir.lerp(gone.normalized(), minf(1.0, dt * 8.0)).normalized()
 		else: n.brain._dir = n.brain._dir.rotated((4.0 if n.id % 2 == 0 else -4.0) * dt)
 	var depth: float = tall * AnimalBody.OARS.get(n.body.shape, 0.55)
@@ -579,7 +632,7 @@ func _in_trees(n: Actor, dt: float) -> void:
 	var flies: bool = n.a.species in FLYERS
 	if n.goal == Vector3.INF:
 		n.vel = Vector3.ZERO
-		if n.brain.state == AnimalBrain.FLEE: n.rest = 0.0
+		if n.brain.state == AnimalBrain.FLEE: n.rest = minf(n.rest, 0.4)
 		# a hunting owl or cat drops from its branch onto prey on the ground
 		var at: Variant = _where(n.other) if n.hunting and n.cool <= 0.0 and n.brain.state in [AnimalBrain.STALK, AnimalBrain.CHARGE] else null
 		if at != null and at.distance_to(n.pos) < (20.0 if flies else 6.0) and at.y > -0.1:
@@ -591,8 +644,9 @@ func _in_trees(n: Actor, dt: float) -> void:
 		if n.hunting and _where(n.other) != null and _where(n.other).distance_to(n.pos) < 2.0 + n.body.length: n.rest = maxf(n.rest, 1.0)     # it holds on, and strikes again
 		if n.rest <= 0.0 and not n.asleep:
 			var reach := 26.0 if flies else 7.0
-			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species)
-			n.rest = _rng.randf_range(4.0, 26.0) if n.brain.state != AnimalBrain.FLEE else 1.5
+			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species, n.pos)
+			n.rest = _rng.randf_range(3.0, 9.0) if n.brain.state != AnimalBrain.FLEE else 1.5
+			if q == Vector3.INF: n.rest = 1.25
 			if q != Vector3.INF and q.distance_to(n.pos) > 1.2:
 				n.goal = q
 				n.from = n.pos

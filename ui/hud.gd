@@ -347,6 +347,17 @@ func _draw_interaction() -> void:
 
 ## Compact versions of the full instructions on J. Targets always come from Roles.
 const TASKS := {
+	"fallen": "Fruit meals",
+	"waterdash": "Escapes into water",
+	"dug": "Meals dug up",
+	"tiny": "Small animals eaten",
+	"pounced": "Pounce kills",
+	"kinds": "Species eaten",
+	"felt": "Meals found by touch",
+	"shocked": "Stunned fish eaten",
+	"coiled": "Kills by constriction",
+	"gulped": "Fish gulped down",
+	"echoed": "Meals found by sound",
 	"sniffed": "Fruit found by scent",
 	"rushfish": "Fish caught in a rush",
 	"swim": "Distance swum (m)",
