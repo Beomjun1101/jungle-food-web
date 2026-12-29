@@ -227,6 +227,9 @@ func _tree_species(k: Dictionary) -> void:
 		var how := {"r": r, "H": h, "butt": k.get("butt", 0.0) * 0.9 if k.get("butt", 0.0) > 0.2 else 0.0, "leaf": way[0], "cols": way[1], "flat": way[2], "twig": way[3], "tint": tone,
 			"bloom": {"pink": 0.8, "red": 0.16}.get(flower, 0.0), "bloom_tint": Color(1.0, 0.45, 0.85) if flower == "pink" else Color(1.1, 0.16, 0.10)}
 		if FRUIT.has(k.id): how["fruit"] = FRUIT[k.id]
+		if TreeFactory.CANOPY.has(k.id):
+			how["species"] = k.id
+			how["bark_tint"] = bark[1] * 0.5
 		for i in 2:
 			how["spread"] = clampf(h * _f.rng.randf_range(0.17, 0.27), 1.6, 8.5)
 			how["clear"] = _f.rng.randf_range(0.48, 0.66)
@@ -287,11 +290,14 @@ func _leaf_species(k: Dictionary) -> void:
 		"cyathea_microdonta": ["treefern", 3.0, 0.6, 0.05], "adiantum_latifolium": ["fern_02", 0.8, 0.5, 1.0],
 		"selaginella_exaltata": ["weed_plant_02", 1.6, 0.8, 1.0], "duroia_hirsuta": ["candles", 3.4, 0.9, 0.06],
 		"miconia_crenata": ["shrub_03", 1.5, 0.7, 0.6], "renealmia_alpinia": ["banana", 2.4, 0.7, 0.1],
-		"pachira_aquatica": ["pachira_aquatica_01", 1.4, 0.5, 0.2],
+		"pachira_aquatica": ["sapling", 1.4, 0.5, 0.2],
 	}.get(k.id, ["fern_02", 1.0, 0.5, 0.5])
 	var v := []
 	var size := Vector2(0.6, 1.5) * float(body[1])
-	if body[0] is String and ResourceLoader.exists("res://assets/plants/%s/%s.gltf" % [body[0], body[0]]): v = _scan(body[0], 0.45)
+	if k.id == "pachira_aquatica":
+		# A wild sapling has a single trunk. Keep the four sizes and the scan's scale.
+		for i in 4: v.append(_drawn(func() -> ArrayMesh: return _f.money_tree(i), 1.3))
+	elif body[0] is String and ResourceLoader.exists("res://assets/plants/%s/%s.gltf" % [body[0], body[0]]): v = _scan(body[0], 0.45)
 	elif body[0] == "treefern":
 		for i in 2:
 			var tall := _f.rng.randf_range(1.2, 2.6)

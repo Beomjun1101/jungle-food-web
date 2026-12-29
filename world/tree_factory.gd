@@ -36,6 +36,67 @@ func _tube(st: SurfaceTool, base: int, pts: Array, radii: Array, sides: int, vsc
 			for k: int in [q, q + sides + 1, q + 1, q + 1, q + sides + 1, q + sides + 2]: st.add_index(k)
 	return base + pts.size() * (sides + 1)
 
+## The height of the first fork (fraction of tree height), breadth, how much
+## of that breadth remains at the top, and the lift of the leading branches.
+## The second vector controls the spread, droop and width of a leafy spray.
+const CANOPY := {
+	"ceiba_pentandra": [Vector4(0.63, 1.32, 0.83, 0.57), Vector3(1.49, 0.08, 1.21)],
+	"bertholletia_excelsa": [Vector4(0.69, 1.15, 0.67, 0.91), Vector3(1.64, 0.22, 1.20)],
+	"hevea_brasiliensis": [Vector4(0.47, 0.87, 0.58, 1.28), Vector3(1.27, 0.31, 1.02)],
+	"cecropia_sciadophylla": [Vector4(0.64, 1.08, 0.86, 1.12), Vector3(1.08, 0.12, 1.13)],
+	"swietenia_macrophylla": [Vector4(0.56, 1.16, 0.68, 0.77), Vector3(1.63, 0.24, 1.18)],
+	"ficus_nymphaeifolia": [Vector4(0.38, 1.38, 0.69, 0.52), Vector3(1.65, 0.34, 1.28)],
+	"calycophyllum_spruceanum": [Vector4(0.59, 0.84, 0.49, 1.04), Vector3(1.17, 0.14, 0.95)],
+	"handroanthus_impetiginosus": [Vector4(0.53, 1.07, 0.72, 0.96), Vector3(1.59, 0.06, 1.22)],
+	"ochroma_pyramidale": [Vector4(0.48, 1.04, 0.56, 0.88), Vector3(1.19, 0.26, 1.21)],
+	"couroupita_guianensis": [Vector4(0.51, 0.93, 0.66, 1.03), Vector3(1.45, 0.34, 1.06)],
+	"croton_lechleri": [Vector4(0.46, 0.94, 0.51, 0.79), Vector3(1.21, 0.17, 1.27)],
+	"copaifera_langsdorffii": [Vector4(0.54, 1.19, 0.74, 0.68), Vector3(1.69, 0.17, 1.16)],
+	"dipteryx_odorata": [Vector4(0.61, 1.23, 0.72, 0.93), Vector3(1.52, 0.13, 1.08)],
+	"dinizia_excelsa": [Vector4(0.73, 1.31, 0.81, 0.48), Vector3(1.88, 0.08, 1.31)],
+	"carapa_guianensis": [Vector4(0.53, 1.05, 0.54, 0.99), Vector3(1.38, 0.36, 1.07)],
+	"virola_surinamensis": [Vector4(0.47, 0.96, 0.62, 0.26), Vector3(1.45, 0.21, 1.12)],
+	"inga_edulis": [Vector4(0.33, 1.24, 0.69, 0.64), Vector3(1.39, 0.30, 1.20)],
+	"protium_heptaphyllum": [Vector4(0.44, 0.95, 0.65, 0.92), Vector3(1.39, 0.18, 1.12)],
+	"eschweilera_coriacea": [Vector4(0.52, 1.12, 0.57, 0.87), Vector3(1.62, 0.23, 1.22)],
+	"minquartia_guianensis": [Vector4(0.58, 0.90, 0.52, 1.17), Vector3(1.43, 0.19, 1.04)],
+	"hura_crepitans": [Vector4(0.46, 1.24, 0.72, 0.74), Vector3(1.66, 0.21, 1.29)],
+	"triplaris_americana": [Vector4(0.39, 0.61, 0.56, 1.45), Vector3(1.11, 0.16, 0.89)],
+	"hymenaea_courbaril": [Vector4(0.57, 1.27, 0.68, 0.82), Vector3(1.54, 0.20, 1.16)],
+	"symphonia_globulifera": [Vector4(0.47, 1.03, 0.59, 0.38), Vector3(1.49, 0.18, 1.14)],
+}
+
+## A juvenile Pachira. Each petiole ends in one hand of five to seven
+## long leaflets. Young coppery leaves unfold above the older green ones.
+func money_tree(variant: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood := Color("704a2d")
+	var angle := 0.71 + variant * 1.7
+	var trunk := func(y: float) -> Vector3: return Vector3.UP * y * 0.92 + _around(angle + y * 2.3, 0) * y * 0.045
+	for i in 5:
+		_stem(st, trunk.call(i * 0.24 - 0.04), trunk.call((i + 1) * 0.24 - 0.04), 0.019 - 0.003 * i, wood)
+	for i in 5:
+		var out := _around(angle + i * 2.4, 0)
+		_stem(st, out * 0.044 - Vector3.UP * 0.04, trunk.call(0.14), 0.018, wood)
+	for i in 19:
+		var t := i / 18.0
+		var a := angle + i * 2.4
+		var at: Vector3 = trunk.call(0.52 + t * 0.64)
+		var base := at + _around(a, 0.44 + 0.52 * t) * (0.20 - t * 0.076)
+		var apex := base + _around(a, 0.12 + 0.71 * t) * 0.062
+		var green := Color("346520").lerp(Color("9a8a29"), pow(t, 6))
+		_stem(st, at, base, 0.004, green * 0.67)
+		_stem(st, base, apex, 0.0028, green)
+		var fingers := 7 if i % 3 == 0 else 5
+		for j in fingers:
+			if detail < 1.0 and (i % 2 != 0 or (fingers == 7 and j in [1, 5])): continue
+			var s := (float(j) / (fingers - 1)) * 2.0 - 1.0
+			var len := (0.20 + sin(variant + i * 1.9) * 0.024) * (1.0 - 0.36 * absf(s))
+			var d := _around(a + s * 1.84, 0.20 + 0.5 * pow(t, 3) - s * s * 0.22)
+			leaf(st, apex, d, len, 0.072 if detail >= 1.0 else 0.10, 0.42, green * (0.88 + 0.16 * cos(i + j)), 0.30, 0.94)
+	return _commit(st, false)
+
 ## A tree grown the way trees grow: trunk, limbs, branches, and leafy twigs of true size on the branches.
 ## k: r, H, butt, spread, clear (bare part of the trunk), leaf (row of the twig picture), cols, flat, bloom, tint, bloom_tint, twig (m)
 ## Returns three versions of the same tree, finest first: levels[i] = {trunk, crown} as mesh arrays.
@@ -49,13 +110,27 @@ func tree(k: Dictionary) -> Dictionary:
 	var n := clampi(int(3.0 + spread * 0.9 + H * 0.06), 4, 11)
 	var turn := rng.randf() * TAU
 	var clear: float = k.get("clear", 0.55)
+	var species: String = k.get("species", "")
+	var form: Vector4 = CANOPY[species][0] if CANOPY.has(species) else Vector4.ZERO
+	var grown := form != Vector4.ZERO and H > 10.0
+	if grown: clear = form.x + (clear - 0.57) * 0.36
 	for i in n:
 		var u := (i + rng.randf_range(0.2, 0.8)) / n
 		var y := H * lerpf(clear, 0.95, u)
+		if grown and species in ["virola_surinamensis", "ceiba_pentandra"]:
+			# Neighbouring branches leave in tiers rather than a single spiral.
+			y = H * lerpf(clear, 0.95, lerpf(u, roundf(u * 3.0) / 3.0, 0.76))
 		turn += 2.4 + rng.randf_range(-0.35, 0.35)
 		var out := _around(turn, 0)
 		var lift := lerpf(0.30, 1.15, u) * (0.45 if k.get("flat", false) else 1.0) + rng.randf_range(-0.12, 0.12)
 		var L := spread * (lerpf(0.75, 1.05, u) if k.get("flat", false) else lerpf(1.05, 0.62, u)) * rng.randf_range(0.8, 1.15)
+		# Count shoots before shaping limbs. Changing the outline must not
+		# advance the forest's random stream by a different number of draws.
+		var m := clampi(int(2.0 + L * 0.8), 2, 6)
+		if grown:
+			var fan := lerpf(0.94, form.z, u * u) + 0.13 * sin(u * PI)
+			L = form.y * fan * lerpf(spread, L, 0.34)
+			lift = form.w * lerpf(0.44, 1.05, u) + 0.15 * (lift - 0.6)
 		var from := Vector3(0, y, 0)
 		var r0 := _girth(r, y / H) * 0.52
 		var pts := []; var rad := []
@@ -65,10 +140,14 @@ func tree(k: Dictionary) -> Dictionary:
 			var t := j / 6.0
 			var wind := (_around(crook + j * 1.9, 0.6) - Vector3(0, 0.3, 0)) * L * 0.022 * sin(t * PI)       # no limb grows straight
 			pts.append(wind + from + (out + Vector3(0, lift, 0) * (1.0 - 0.35 * t)).normalized() * L * t + side * L * sin(t * PI) + Vector3(0, -0.05 * L * t * t, 0))
+			if grown:
+				var elbow := 0.09 if species in ["ceiba_pentandra", "dinizia_excelsa", "hymenaea_courbaril"] else -0.07
+				pts[j].y += L * sin(t * PI) * elbow
+				pts[j].y = minf(pts[j].y, H + (y - H) * 0.19)
 			rad.append(maxf(r0 * (pow(1.0 - 0.9 * t, 0.8) + (0.55 if j == 0 else 0.0)), 0.006))       # and it swells where it leaves the trunk
 		limbs.append([pts, rad])
 		perches.append(pts[3] + Vector3(0, rad[3], 0))
-		var m := clampi(int(2.0 + L * 0.8), 2, 6)
+		var coarse := [pts[0], pts[3], pts[6]]
 		for q in m:
 			var t := lerpf(0.32, 0.92, (q + rng.randf()) / m)
 			var at := _along(pts, t)
@@ -77,9 +156,12 @@ func tree(k: Dictionary) -> Dictionary:
 			var l := L * lerpf(0.55, 0.28, t) * rng.randf_range(0.8, 1.2)
 			var sub := [at, at + way.normalized() * l * 0.55 + Vector3(0, 0.05 * l, 0), at + way.normalized() * l]
 			var w := maxf(rad[1] * (1.0 - t) * 0.6, 0.008)
-			limbs.append([sub, [w, w * 0.6, 0.004]])
-			twigs.append([sub, way.normalized()])
-		twigs.append([[pts[4], pts[5], pts[6]], (pts[6] - pts[4]).normalized()])
+			# A simplified bough changes its path. Land both the secondary
+			# branch and its foliage on that path at the coarser levels.
+			var joint := _along(coarse, t) if grown else at
+			limbs.append([sub, [w, w * 0.6, 0.004], joint])
+			twigs.append([sub, way.normalized(), joint, true])
+		twigs.append([[pts[4], pts[5], pts[6]], (pts[6] - pts[4]).normalized(), _along(coarse, 2.0 / 3.0), false])
 	twigs.append([[Vector3(0, H * 0.93, 0), Vector3(0, H * 0.97, 0), Vector3(0, H, 0)], Vector3.UP])
 	# leafy twigs along the branches
 	var size: float = k.get("twig", 1.35)
@@ -92,7 +174,13 @@ func tree(k: Dictionary) -> Dictionary:
 		var d := ((b[1] as Vector3) * (1.3 if i == 0 else 0.7) + _around(rng.randf() * TAU, 0) * 0.75 + Vector3(0, rng.randf_range(-0.35, 0.40), 0)).normalized()
 		var face := (Vector3.UP + _around(rng.randf() * TAU, 0) * rng.randf_range(0.1, 0.65)).normalized()
 		var bloom: bool = rng.randf() < float(k.get("bloom", 0.0))
-		cards.append([_along(b[0], t), d, face, size * rng.randf_range(0.7, 1.2), (k.cols as Array)[rng.randi() % k.cols.size()], bloom, rng.randf_range(0.82, 1.14)])
+		if grown and species == "handroanthus_impetiginosus": bloom = true
+		var card := [_along(b[0], t), d, face, size * rng.randf_range(0.7, 1.2), (k.cols as Array)[rng.randi() % k.cols.size()], bloom, rng.randf_range(0.82, 1.14)]
+		if grown and b.size() > 2:
+			var anchor: Vector3 = b[2].lerp(b[0][2], t)
+			card.append(anchor)
+			card.append(b[2] if b[3] else anchor)
+		cards.append(card)
 	var rings := _rings(k, ph, fins, fin_len, 40 if butt > 0.2 else (18 if r > 0.12 else 9), 26 if butt > 0.2 else 14)
 	var out := {"levels": [], "rings": rings, "radius": r, "height": H, "perches": perches}
 	for level in 3:
@@ -100,14 +188,21 @@ func tree(k: Dictionary) -> Dictionary:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var g: Dictionary = rings if level == 0 else _rings(k, ph, fins, fin_len, [0, 18 if butt > 0.2 else 8, 6][level], [0, 9, 5][level])
 		var count := _skin(st, g, r)
+		var marked := grown and species in ["ficus_nymphaeifolia", "symphonia_globulifera", "couroupita_guianensis", "hura_crepitans"]
 		for l: Array in limbs:
 			if level == 2 and l[0].size() == 3: continue
 			var pts: Array = l[0]; var rad: Array = l[1]
 			if level > 0 and pts.size() == 7: pts = [pts[0], pts[3], pts[6]]; rad = [rad[0], rad[3], rad[6]]
-			elif level > 0: pts = [pts[0], pts[2]]; rad = [rad[0], rad[2]]
-			count = _tube(st, count, pts, rad, [8 if l[0].size() == 7 else 5, 4, 3][level])
+			elif level > 0: pts = [l[2], pts[2]]; rad = [rad[0], rad[2]]
+			var sides: int = [8 if l[0].size() == 7 else 5, 4, 3][level]
+			if marked and (level == 0 or (level == 1 and l[0].size() == 3)): sides -= 1
+			count = _tube(st, count, pts, rad, sides)
+		var ornaments := count
+		if marked and level < 2: _trunk_details(st, count, g, species, ph, level)
 		st.generate_normals()
-		out.levels.append({"trunk": st.commit_to_arrays(), "crown": _bear(k, _leaves(k, cards, mid, level), rings, twigs, level)})
+		var trunk := st.commit_to_arrays()
+		if grown: _bark_colour(trunk, k, ornaments)
+		out.levels.append({"trunk": trunk, "crown": _bear(k, _leaves(k, cards, mid, level), rings, twigs, level)})
 	return out
 
 ## Ripe fruit on the twigs, or on the trunk itself as cacao has it. It uses a plain grey spot of the leaf picture.
@@ -151,10 +246,119 @@ func _along(pts: Array, t: float) -> Vector3:
 	var i := mini(int(f), pts.size() - 2)
 	return (pts[i] as Vector3).lerp(pts[i + 1], f - i)
 
+## A point on one of the trunk's longitudinal ridges. Use the actual ring
+## radii at this level, so roots, thorns and fruit stems reach the bark.
+func _ridge(g: Dictionary, i: int, h: float) -> Vector3:
+	var j := 0
+	while j < g.y.size() - 2 and g.y[j + 1] < h: j += 1
+	var t := inverse_lerp(g.y[j], g.y[j + 1], h)
+	var f: int = j * g.n + posmod(i, g.n)
+	return _around(TAU * i / g.n, 0) * lerpf(g.r[f], g.r[f + g.n], t) + Vector3.UP * h
+
+## Closed conical thorns and globose fruits share the trunk's bend and
+## stay attached even in wind. Each end closes on a single vertex.
+func _bark_bud(st: SurfaceTool, base: int, at: Vector3, axis: Vector3, width: float, rings: int, sides: int) -> int:
+	var side := axis.cross(Vector3(0.15, 0.94, 0.22)).normalized()
+	var other := axis.normalized().cross(side)
+	st.set_uv(Vector2(0.0, 0.0))
+	st.add_vertex(at)
+	for j in range(1, rings + 1):
+		var a := PI * j / (rings + 1.0)
+		var point := at + axis * (0.08 if rings == 1 else 0.5 - 0.5 * cos(a))
+		for i in sides:
+			var f := TAU * i / sides
+			st.set_uv(Vector2(float(i) / sides, a / PI) * width)
+			st.add_vertex(point + (side * cos(f) + other * sin(f)) * width * sin(a))
+	var tip := base + 1 + rings * sides
+	st.set_uv(Vector2(0.0, width))
+	st.add_vertex(at + axis)
+	for i in sides:
+		var a := base + 1 + i
+		var b := base + 1 + (i + 1) % sides
+		for k: int in [base, a, b]: st.add_index(k)
+		for j in rings - 1:
+			for k: int in [a, a + sides, b, b, a + sides, b + sides]: st.add_index(k)
+			a += sides
+			b += sides
+		for k: int in [a, tip, b]: st.add_index(k)
+	return tip + 1
+
+func _trunk_details(st: SurfaceTool, count: int, g: Dictionary, id: String, ph: float, level: int) -> void:
+	var near := level == 0
+	match id:
+		"ficus_nymphaeifolia":
+			# Fused aerial roots wrap in opposite directions around the host.
+			for i in (9 if near else 4):
+				var h := 5.5 + 4.0 * pow(sin(i * 3.7 + ph), 2)
+				var p := []
+				var radii := []
+				var steps := 9 if near else 4
+				for j in steps + 1:
+					var t := float(j) / steps
+					var a := ph + i * 2.4 + (1.0 if i % 2 else -1.0) * (t * 1.75 + 0.24 * sin(i + t * TAU))
+					var d := (0.42 if j == 0 else 0.74) + 0.55 * pow(t, 6.0)
+					p.append(_around(a, 0) * d + Vector3.UP * lerpf(h, -0.6, t))
+					radii.append(0.067 + 0.085 * t + 0.04 * pow(sin(i + 1.0), 2))
+				count = _tube(st, count, p, radii, 5 if near else 3)
+		"symphonia_globulifera":
+			# Low arched stilt roots enter the soil beside upright breathing roots.
+			for i in (7 if near else 4):
+				var out := _around(ph + i * 2.4, 0)
+				var high := 1.1 + 0.55 * sin(i + ph)
+				var foot := out * (0.7 + 0.1 * cos(i))
+				count = _tube(st, count, [Vector3.UP * high, foot * 0.78 + Vector3.UP * high * 0.53, foot + Vector3.DOWN * 0.5], [0.105, 0.061, 0.042], 5 if near else 3)
+				if near:
+					for j in 2:
+						var at := foot.rotated(Vector3.UP, 0.25 + j * 0.17)
+						count = _bark_bud(st, count, at - Vector3.UP * 0.22, Vector3.UP * (0.42 + 0.1 * sin(i + j)), 0.033, 2, 4)
+		"hura_crepitans":
+			if not near: return
+			for i in 83:
+				var j := roundi((i * 2.4 + ph) * g.n / TAU) % int(g.n)
+				var at := _ridge(g, j, 0.28 + i * 0.051 + sin(i * 5.6) * 0.17)
+				var out := _around(TAU * j / g.n, 0.13)
+				count = _bark_bud(st, count, at - out * 0.012, out * (0.068 + sin(i) * 0.016), 0.023, 1, 4)
+		"couroupita_guianensis":
+			for i in (6 if near else 3):
+				var j := roundi((i * 2.4 + ph) * g.n / TAU) % int(g.n)
+				var out := _around(TAU * j / g.n, 0)
+				var at := _ridge(g, j, 1.75 + i * 0.48)
+				var bend := at + out * 0.31 - Vector3.UP * 0.19
+				var end := bend + out * 0.11 + Vector3.DOWN * (0.7 + 0.2 * cos(i))
+				var elbow := bend.lerp(end, 0.44) + _around(i + ph, 0) * 0.09
+				count = _tube(st, count, [at - out * 0.13, bend, elbow, end], [0.033, 0.024, 0.018, 0.010], 4 if near else 3)
+				for q in (2 if near else 1):
+					var p := end if q == 0 else elbow
+					var r := 0.112 + 0.009 * cos(ph + i * 3.1 + q)
+					count = _bark_bud(st, count, p + Vector3.UP * 0.025, Vector3.DOWN * r * 2.0, r, 3 if near else 2, 7 if near else 4)
+
+func _bark_colour(a: Array, k: Dictionary, ornaments: int) -> void:
+	if not k.species in ["hura_crepitans", "calycophyllum_spruceanum", "couroupita_guianensis", "minquartia_guianensis"]: return
+	var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c := PackedColorArray()
+	c.resize(pts.size())
+	c.fill(k.bark_tint)
+	for i in pts.size():
+		var p := pts[i]
+		match k.species:
+			"hura_crepitans":
+				if i >= ornaments: c[i] = Color(0.13, 0.10, 0.085)
+			"couroupita_guianensis":
+				if i >= ornaments: c[i] = Color(0.69, 0.35, 0.16)
+			"calycophyllum_spruceanum":
+				var m := _noise.get_noise_3d(p.x * 7.0, p.y * 0.8, p.z * 7.0)
+				c[i] = Color(0.40, 0.30, 0.21).lerp(Color(0.38, 0.47, 0.31), smoothstep(-0.27, 0.28, m))
+			"minquartia_guianensis":
+				if p.y < k.H * 0.5 and Vector2(p.x, p.z).length() < k.r * 0.72: c[i] = Color(0.16, 0.13, 0.11)
+	a[Mesh.ARRAY_COLOR] = c
+
 ## The trunk as rings: {n: corners in a ring, y: heights, r: radii}. It goes deep into the soil, for slopes.
 func _rings(k: Dictionary, ph: float, fins: int, fin_len: Array, N: int, R: int) -> Dictionary:
 	var r: float = k.r; var H: float = k.H; var butt: float = k.get("butt", 0.0)
 	var ys := PackedFloat32Array(); var rs := PackedFloat32Array()
+	var id: String = k.get("species", "")
+	var wall := id in ["ceiba_pentandra", "dinizia_excelsa", "swietenia_macrophylla", "dipteryx_odorata"]
+	var smooth := id in ["calycophyllum_spruceanum", "cecropia_sciadophylla"]
 	for j in R + 2:
 		var y := -0.7 - butt * 0.6 if j == 0 else pow(float(j - 1) / R, 1.7) * (H + 0.3) - 0.3
 		ys.append(y)
@@ -163,7 +367,15 @@ func _rings(k: Dictionary, ph: float, fins: int, fin_len: Array, N: int, R: int)
 			var w := (a + ph) / TAU * fins
 			var fin := pow(absf(cos((w - roundf(w)) * PI)), 9.0) * float(fin_len[posmod(int(roundf(w)), fins)])
 			var rr := _girth(r, y / H) + fin * butt * exp(-maxf(y, 0.0) / (0.5 + butt * 0.6))
-			rs.append(rr + _noise.get_noise_3d(cos(a) + ph, y * 0.6, sin(a)) * _girth(r, y / H) * 0.22)
+			rr += _noise.get_noise_3d(cos(a) + ph, y * 0.6, sin(a)) * _girth(r, y / H) * 0.22
+			# Keep the footprint used for tree placement. Shape the trunk above it.
+			if wall and y > 0.8:
+				rr += fin * butt * smoothstep(0.8, 2.0, y) * exp(-y / (1.4 + butt)) * 0.51
+			if smooth and y > 0.8: rr = lerpf(rr, _girth(r, y / H), 0.8)
+			if id == "minquartia_guianensis" and y > 0.8:
+				var flute := 0.5 + 0.5 * sin(a * 7.0 + ph + 0.5 * sin(y * 1.8))
+				rr *= 1.0 - 0.52 * flute * flute * (1.0 - smoothstep(0.25, 0.57, y / H))
+			rs.append(rr)
 	return {"n": N, "y": ys, "r": rs}
 
 func _skin(st: SurfaceTool, g: Dictionary, r: float) -> int:
@@ -191,15 +403,25 @@ func _skin(st: SurfaceTool, g: Dictionary, r: float) -> int:
 ## Twigs become small bent sheets with the twig's picture, base on the branch. Far trees get fewer, larger ones.
 func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
+	var species: String = k.get("species", "")
+	var formed := CANOPY.has(species) or k.has("spray")
+	var spray: Vector3 = CANOPY[species][1] if CANOPY.has(species) else k.get("spray", Vector3(1, 0.16, 1))
+	if CANOPY.has(species) and k.H <= 10.0: spray = Vector3(1, 0.16, 1).lerp(spray, 0.35)
 	var skip: int = [1, 3, 8][level]
 	var grow: float = [1.0, 1.5, 2.5][level]
 	for i in range(0, cards.size(), skip):
 		var q: Array = cards[i]
-		var len: float = q[3] * grow
+		var base: Vector3 = q[level + 6] if level > 0 and q.size() > 7 else q[0]
+		var len: float = q[3] * grow * spray.x
 		var d: Vector3 = q[1]
 		var side := d.cross(q[2]).normalized()
 		var up := side.cross(d).normalized()
 		if up.y < 0.0: up = -up
+		if formed:
+			# Roll alternate sprays towards the light so the crown also reads from below.
+			side = side.rotated(d, sin(i * 2.4) * 0.72)
+			up = side.cross(d).normalized()
+			if up.y < 0.0: up = -up
 		var row: int = 3 if q[5] else k.leaf
 		var col: int = 2 + i % 2 if q[5] else q[4]
 		var tint: Color = (k.bloom_tint if q[5] else k.tint) * float(q[6]) * 0.5
@@ -208,7 +430,9 @@ func _leaves(k: Dictionary, cards: Array, mid: Vector3, level: int) -> Array:
 		var puff: Vector3 = ((q[0] - mid).normalized() * 0.55 + up * 0.75).normalized()
 		var across: Array = [-0.5, 0.0, 0.5] if level == 0 else [-0.5, 0.5]
 		for t: float in [0.0, 1.0]: for s: float in across:
-			v.append(q[0] + d * len * t + side * len * s + up * len * (0.13 * (0.5 - absf(s) * 2.0 if level == 0 else 0.0)) - Vector3(0, 0.16 * len * t * t, 0))
+			var fold := 0.13 * (0.5 - absf(s) * 2.0 if level == 0 else 0.0)
+			if formed: fold = -absf(s) * (0.22 if level == 0 else 0.0)
+			v.append(base + d * len * t + side * len * s * spray.z + up * len * fold - Vector3(0, spray.y * len * t * t, 0))
 			n.append((puff + side * s * 0.7 + d * (t - 0.5) * 0.4).normalized())
 			c.append(tint)
 			uv.append(Vector2((col + 0.5 + s * 0.99) * 0.25, (row + 0.995 - t * 0.99) * 0.25))
