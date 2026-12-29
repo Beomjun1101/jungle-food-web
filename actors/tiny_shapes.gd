@@ -22,12 +22,12 @@ const KINDS := {
 	"eciton_hamatum": ["ant", 0.011, "soil", ["98501e", "dc9644", "9d521e"], {"head": 1.56, "jaws": 0.34, "hook": true, "nodes": 2, "gaster": 0.77, "legs": 1.23}],
 	"labidus_praedator": ["ant", 0.008, "soil", ["321918", "201318", "542318"], {"blind": true, "head": 1.22, "nodes": 2, "jaws": 0.14, "gaster": 0.86}],
 	"nasutitermes_corniger": ["termite", 0.005, "trunk", ["5b2c10", "d8c49a", "c9ae7c"], {"nose": true}],
-	"cornitermes_cumulans": ["termite", 0.007, "soil", ["b0661f", "e0cfa6", "cfb682"], {"jaws": 0.28}],
-	"neocapritermes_taracua": ["termite", 0.006, "soil", ["c98a3a", "e8dcc0", "d3bd90"], {"jaws": 0.40, "bend": true, "blue": true}],
-	"labiotermes_labralis": ["termite", 0.007, "soil", ["9a5a20", "b7a07a", "bfa678"], {"jaws": 0.2}],
+	"cornitermes_cumulans": ["termite", 0.007, "soil", ["b0661f", "e0cfa6", "cfb682"], {"jaws": 0.205}],
+	"neocapritermes_taracua": ["termite", 0.006, "soil", ["bc844c", "e5d9c0", "b49668"], {"jaws": 0.054, "blue": true}],
+	"labiotermes_labralis": ["termite", 0.007, "soil", ["95451b", "a78a61", "85613d"], {"jaws": 0.148}],
 	"scheloribates": ["mite", 0.0010, "soil", ["6e2f10", "8a4318", "8a4a20"], {}],
 	"galumna": ["mite", 0.0012, "soil", ["2a1108", "431b0b", "5c2c12"], {"shield": true}],
-	"sminthuridae": ["springtail", 0.0018, "soil", ["b9a23a", "6d4e7a", "9c8a50"], {}],
+	"sminthuridae": ["springtail", 0.0018, "soil", ["d79f34", "512c41", "98602b"], {}],
 	"titanus_giganteus": ["beetle", 0.150, "trunk", ["4b2113", "24140e", "211711"], {"feelers": 0.82, "jaws": 0.13, "wide": 0.81, "ribs": true}],
 	"dynastes_hercules": ["beetle", 0.110, "trunk", ["99904f", "141312", "161211"], {"hercules": true, "wide": 1.09, "flat": 1.22}],
 	"acrocinus_longimanus": ["beetle", 0.070, "trunk", ["221b1c", "be4023", "2b1a12"], {"feelers": 1.32, "harlequin": true, "flat": 0.86}],
@@ -67,23 +67,23 @@ const KINDS := {
 	"tabanus": ["fly", 0.018, "air", ["5a4a38", "8a7658", "2a2018"], {"eyes": "2a9a5a"}],
 	"ornidia_obesa": ["fly", 0.011, "air", ["108a4a", "18a868", "14301f"], {"eyes": "6a2014", "shine": true}],
 	"lutzomyia": ["mosquito", 0.0025, "soil", ["b09a6a", "c9b68a", "a08a5c"], {"wings_up": true}],
-	"theraphosa_blondi": ["spider", 0.110, "soil", ["4a2c1a", "3a2114", "56341f"], {"thick": 1.7, "hair": true, "legs": 1.0}],
-	"avicularia_avicularia": ["spider", 0.055, "trunk", ["16181c", "22242a", "1a1c20"], {"thick": 1.7, "hair": true, "legs": 0.95, "toes": "e08a92"}],
-	"trichonephila_clavipes": ["spider", 0.040, "trunk", ["b8842a", "d8c9a0", "7a4a14"], {"thick": 0.7, "legs": 1.4, "long": true, "web": 9.0, "gold": true, "tufts": true}],
-	"phoneutria_reidyi": ["spider", 0.042, "soil", ["6a5238", "4c3a28", "7a6044"], {"thick": 1.0, "legs": 1.5}],
-	"anelosimus_eximius": ["spider", 0.005, "trunk", ["7a3a1c", "c9a070", "8a4a24"], {"legs": 1.0, "web": 70.0, "sheet": true}],
-	"cyclosa": ["spider", 0.007, "trunk", ["6a6256", "a89e8a", "7a7264"], {"legs": 0.7, "web": 14.0, "decoy": true}],
+	"theraphosa_blondi": ["spider", 0.110, "soil", ["72442a", "583422", "67402d"], {"thick": 1.7, "hair": true, "legs": 1.0}],
+	"avicularia_avicularia": ["spider", 0.055, "trunk", ["273d42", "402628", "243137"], {"thick": 1.7, "hair": true, "legs": 0.95, "toes": "e08a92"}],
+	"trichonephila_clavipes": ["spider", 0.040, "trunk", ["b9b7a8", "c48526", "c0781c"], {"thick": 0.7, "legs": 1.4, "web": 9.0, "gold": true}],
+	"phoneutria_reidyi": ["spider", 0.042, "soil", ["6a5238", "4c3a28", "7a6044"], {"thick": 1.1, "legs": 1.37, "hunt": true}],
+	"anelosimus_eximius": ["spider", 0.005, "trunk", ["753b20", "be8d60", "975329"], {"legs": 1.0, "web": 70.0, "sheet": true}],
+	"cyclosa": ["spider", 0.007, "trunk", ["423632", "a39682", "795f41"], {"legs": 0.7, "web": 14.0, "decoy": true}],
 	"tityus_obscurus": ["scorpion", 0.090, "trunk", ["130f0e", "261f22", "261a17"], {}],
-	"heterophrynus_longicornis": ["whip", 0.040, "trunk", ["3a2a1c", "2a1d14", "4a3624"], {}],
+	"heterophrynus_longicornis": ["whip", 0.040, "trunk", ["73452c", "352520", "65422c"], {}],
 	"scolopendra_gigantea": ["centipede", 0.240, "soil", ["6a2214", "8a3018", "d8a02a"], {}],
-	"lethocerus_maximus": ["waterbug", 0.110, "bed", ["5a4426", "4a3820", "6a5230"], {}],
+	"lethocerus_maximus": ["waterbug", 0.110, "bed", ["77522f", "3f2d20", "93693b"], {}],
 	"mecistogaster_linearis": ["damselfly", 0.110, "air", ["1f2a3a", "e8d890", "161c26"], {}],
-	"gyretes": ["whirligig", 0.006, "top", ["10141a", "8a7a3a", "3a2c18"], {}],
+	"gyretes": ["whirligig", 0.006, "top", ["132231", "b78944", "674124"], {}],
 	"rheumatobates": ["strider", 0.004, "top", ["2a2620", "d8c890", "2a2620"], {}],
 	"campsurus": ["mayfly", 0.016, "air", ["d8c8a0", "e8e0cc", "c0ae84"], {}],
-	"pomacea_maculata": ["snail", 0.090, "bed", ["7a6a2a", "3a2a14", "4a463c"], {"tall": 0.55, "bands": true}],
-	"biomphalaria": ["snail", 0.018, "bed", ["6a4c2a", "4a341c", "3a322a"], {"disc": true}],
-	"megalobulimus": ["snail", 0.110, "soil", ["a8763e", "7a4e26", "6a5a4a"], {"tall": 1.35, "lip": true}],
+	"pomacea_maculata": ["snail", 0.090, "bed", ["90723f", "492820", "554832"], {"bands": true}],
+	"biomphalaria": ["snail", 0.018, "bed", ["97653d", "4f2916", "534a44"], {"disc": true}],
+	"megalobulimus": ["snail", 0.110, "soil", ["c19561", "6e351b", "705542"], {"lip": true}],
 	"fredius_denticulatus": ["crab", 0.070, "soil", ["6a3420", "8a4a2c", "5a2c1c"], {}],
 	"dilocarcinus_pagei": ["crab", 0.050, "bed", ["a83018", "c44a26", "8a2814"], {"teeth": true}],
 	"macrobrachium_amazonicum": ["prawn", 0.080, "bed", ["b8b49a", "7a8a90", "a8a890"], {"claw": 0.5, "beak": 0.24}],
@@ -91,22 +91,22 @@ const KINDS := {
 	"macrobrachium_surinamicum": ["prawn", 0.060, "bed", ["6a5a3c", "a89a70", "5a4a30"], {"claw": 0.7, "stripes": true, "beak": 0.13}],
 	"euryrhynchus_amazoniensis": ["prawn", 0.018, "bed", ["7a4a2a", "9a6a40", "8a5a34"], {"claw": 0.5, "beak": 0.05, "fat": 1.3}],
 	"palaemon_carteri": ["prawn", 0.028, "bed", ["c8d4cc", "4a7a3a", "c0ccc4"], {"claw": 0.3, "clear": true, "beak": 0.24}],
-	"rhinodrilus_priollii": ["worm", 1.200, "soil", ["6a3a3a", "8a5550", "4a2a2c"], {"thin": 0.011}],
-	"pontoscolex_corethrurus": ["worm", 0.090, "soil", ["b87a6e", "d89a50", "9a5a52"], {"thin": 0.024}],
-	"dichogaster_bolaui": ["worm", 0.035, "soil", ["a85a54", "c87a6a", "8a4642"], {"thin": 0.030}],
-	"daphnia_gessneri": ["waterflea", 0.0020, "drift", ["d8dcc0", "c02a1a", "7a9a3a"], {"helmet": 0.3}],
-	"moina_reticulata": ["waterflea", 0.0012, "drift", ["d8c8b0", "a83a24", "a08a50"], {"helmet": 0.0, "net": true}],
+	"rhinodrilus_priollii": ["worm", 1.200, "soil", ["6a3a3a", "8a5550", "4a2a2c"], {"thin": 0.011, "rings": 144, "belt": 17, "span": 8, "wave": 9.8}],
+	"pontoscolex_corethrurus": ["worm", 0.090, "soil", ["c19a8a", "c38746", "955c48"], {"thin": 0.023, "rings": 106, "belt": 14, "span": 8, "wave": 8.1}],
+	"dichogaster_bolaui": ["worm", 0.035, "soil", ["a85a54", "c87a6a", "8a4642"], {"thin": 0.021, "rings": 88, "belt": 12, "span": 4, "wave": 10.7}],
+	"daphnia_gessneri": ["waterflea", 0.0020, "drift", ["b7cebc", "ba5a36", "64883f"], {}],
+	"moina_reticulata": ["waterflea", 0.0012, "drift", ["c1a988", "97472f", "8a6835"], {"net": true}],
 	"notodiaptomus_amazonicus": ["copepod", 0.0014, "drift", ["c8d4d8", "d06a2a", "9ab0c0"], {}],
-	"bosmina_hagmanni": ["waterflea", 0.0006, "drift", ["d0d8d0", "3a2a20", "9aa86a"], {"trunk": true}],
+	"bosmina_hagmanni": ["waterflea", 0.0006, "drift", ["a8c6cd", "775343", "7c9348"], {"trunk": true}],
 	"brachionus_zahniseri": ["rotifer", 0.0004, "drift", ["c8d4c0", "8a3a2a", "a8c090"], {}],
-	"spirogyra": ["threads", 0.140, "bed", ["2f7a18", "58a82a", "1f5a10"], {}],
+	"spirogyra": ["threads", 0.140, "bed", ["52952c", "a6cb4e", "2d6b1c"], {}],
 	"dolichospermum": ["scum", 0.400, "top", ["4a8a6a", "6aa87a", "2f6a5a"], {}],
 	"aulacoseira_granulata": ["chain", 0.00015, "lens", ["b8953a", "d8c480", "8a6a20"], {}],
-	"staurastrum": ["star", 0.00005, "lens", ["3a9a2a", "8ad05a", "2a7a1c"], {}],
+	"staurastrum": ["star", 0.00005, "lens", ["48872e", "7db446", "326526"], {}],
 	"eunotia": ["bow", 0.00008, "lens", ["b08a30", "d8c078", "7a5a1c"], {}],
 	"botryococcus_braunii": ["colony", 0.00010, "lens", ["5a9a2a", "c8862a", "3a7a1c"], {}],
-	"triscelophorus_monosporus": ["spore", 0.00006, "lens", ["c8c8d8", "a8a8c0", "8a8aa8"], {"arms": 4}],
-	"campylospora_chaetocladia": ["spore", 0.00005, "lens", ["d8d0c0", "b8ae98", "988e78"], {"arms": 4, "bent": true}],
+	"triscelophorus_monosporus": ["spore", 0.00006, "lens", ["a7aebd", "757996", "646882"], {}],
+	"campylospora_chaetocladia": ["spore", 0.00005, "lens", ["c1b392", "9e906f", "766f53"], {"bent": true}],
 	"saprolegnia": ["mould", 0.00040, "lens", ["dcdcd4", "b8b8a8", "a8a898"], {}],
 	"chromobacterium_violaceum": ["rods", 0.000002, "lens", ["6a2a9a", "8a4ac0", "4a1a7a"], {}],
 	"polynucleobacter": ["rods", 0.0000006, "lens", ["9ab8a8", "b8d0c4", "7a9a8a"], {"curved": true}]}
@@ -276,15 +276,42 @@ func _ant(c: Array, o: Dictionary) -> void:
 		limb([Vector3(0, 0.215, -0.52), Vector3(0, 0.33, -0.50)], 0.012, 0.010, Color(0.05, 0.17, 0.025), 4)
 
 func _termite(c: Array, o: Dictionary) -> void:
-	ball(Vector3(0, 0.17, -0.33), Vector3(0.11, 0.10, 0.15), c[0])
-	if o.has("nose"): limb([Vector3(0, 0.18, -0.42), Vector3(0, 0.17, -0.62)], 0.055, 0.008, c[0], 6)
+	var worker := o.has("blue")
+	var nose := o.has("nose")
+	var head: Color = c[0]
+	var w := 0.113 if worker else 0.121 if nose else 0.138
+	ball(Vector3(0, 0.162, -0.32), Vector3(w, 0.103, 0.158), head, Basis(), 14)
+	if nose:
+		limb([Vector3(0, 0.176, -0.389), Vector3(0, 0.19, -0.471), Vector3(0, 0.215, -0.62)], 0.083, 0.012, head.darkened(0.14), 10)
 	else:
-		for s: float in [-1.0, 1.0]: limb([Vector3(s * 0.05, 0.15, -0.44), Vector3(s * (0.09 if not o.has("bend") else 0.03 + s * 0.06), 0.15, -0.50), Vector3(s * 0.02, 0.14, -0.46 - float(o.jaws))], 0.018, 0.004, (c[0] as Color) * 0.3, 4)
-	for i in 3: ball(Vector3(0, 0.15, -0.17 + i * 0.07), Vector3(0.08 + 0.01 * i, 0.065, 0.045), c[1], Basis(), 8)
-	for i in 6: ball(Vector3(0, 0.15, 0.06 + i * 0.075), Vector3(0.14, 0.12, 0.055) * (1.0 - 0.06 * absf(i - 2.0)), (c[1] as Color).lerp(c[2], 0.5 * (i % 2)), Basis(), 9)
-	if o.has("blue"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.06, 0.24, 0.05), Vector3(0.035, 0.03, 0.05), Color(0.05, 0.12, 0.45), Basis(), 6)
-	feelers(c[2], Vector3(0.05, 0.20, -0.44), 0.2, 0.012, true)
-	legs(c[2], 3, 0.05, 0.13, -0.18, 0.0, 0.24, 0.016)
+		var length: float = o.jaws
+		for s: float in [-1.0, 1.0]:
+			var base := Vector3(s * 0.064, 0.142, -0.43)
+			var tip := Vector3(s * 0.006, 0.13, -0.46 - length)
+			var mid := base.lerp(tip, 0.64) + Vector3(s * 0.032, -0.014, 0)
+			limb([base, mid, tip], 0.03, 0.002, head.darkened(0.88), 7)
+			if not worker:
+				limb([mid, mid + Vector3(-s * 0.037, 0.004, -0.031)], 0.016, 0.002, head.darkened(0.82))
+	for i in 3:
+		ball(Vector3(0, 0.15, -0.153 + i * 0.072), Vector3(0.097 - 0.008 * (i % 2), 0.074, 0.062), (c[1] as Color).lerp(head, 0.18), Basis(), 10)
+	var pos := []; var sizes := []; var tones := []
+	for i in 19:
+		var t := i / 18.0
+		var r := 0.138 * sqrt(4 * t * (1 - t)) * (0.94 if i % 2 else 1.0)
+		pos.append(Vector3(0, 0.142, -0.025 + 0.526 * t))
+		sizes.append(Vector2(r, r * 0.85))
+		tones.append((c[1] as Color).lerp(c[2], 0.47 * (i % 2)))
+	_segmented_back(pos, sizes, tones, 12)
+	for s: float in [-1.0, 1.0]:
+		if worker:
+			# The blue pouches belong to older workers with short, worn jaws.
+			ball(Vector3(s * 0.057, 0.195, 0.055), Vector3(0.035, 0.03, 0.053), Color(0.021, 0.185, 0.46), Basis(), 9)
+		var a := Vector3(s * w * 0.69, 0.171, -0.396)
+		var b := Vector3(s * 0.161, 0.233, -0.488)
+		var d := Vector3(s * 0.256, 0.187, -0.632)
+		limb([a, b, d], 0.011, 0.008, c[2])
+		for j in 8: ball(b.lerp(d, j / 7.0), Vector3.ONE * 0.014, c[2], Basis(), 5)
+	legs(c[2], 3, 0.048, 0.133, -0.168, 0.006, 0.26, 0.019)
 
 func _mite(c: Array, o: Dictionary) -> void:
 	var shield := o.has("shield")
@@ -314,13 +341,26 @@ func _mite(c: Array, o: Dictionary) -> void:
 			ball(knee, Vector3.ONE * 0.034, amber, Basis(), 6)
 
 func _springtail(c: Array, _o: Dictionary) -> void:
-	ball(Vector3(0, 0.36, 0.12), Vector3(0.30, 0.30, 0.34), c[0], Basis(), 12)
-	for i in 5: ball(Vector3(0.20 * sin(i * 2.4), 0.50 + 0.06 * cos(i * 3.0), 0.02 + i * 0.07), Vector3.ONE * 0.05, c[1], Basis(), 6)
-	ball(Vector3(0, 0.36, -0.28), Vector3(0.15, 0.17, 0.14), c[1])
-	eyes(Vector3(0.10, 0.43, -0.36), 0.04, Color(0.01, 0.01, 0.02))
-	feelers(c[1], Vector3(0.05, 0.46, -0.36), 0.40, 0.020, true)
-	legs(c[2], 3, 0.08, 0.22, -0.14, 0.10, 0.20, 0.024)
-	limb([Vector3(0, 0.14, 0.34), Vector3(0, 0.05, 0.12), Vector3(0, 0.05, -0.05)], 0.030, 0.012, c[1], 4)
+	var body := Vector3(0, 0.393, 0.113)
+	var size := Vector3(0.324, 0.308, 0.36)
+	ball(body, size, c[0], Basis(), 16)
+	for s: float in [-1.0, 1.0]:
+		for j in 3:
+			for i in 4:
+				var a := 0.40 + 0.5 * j + 0.1 * (i % 2)
+				var b := -0.72 + 0.5 * i
+				var dir := Vector3(s * sin(a) * cos(b), cos(a) * cos(b), sin(b))
+				var spot := body + dir * size * 0.96
+				ball(spot, Vector3.ONE * (0.041 if j == 1 else 0.031), c[1], Basis(), 6)
+		var base := Vector3(s * 0.053, 0.146, 0.27)
+		limb([base, Vector3(s * 0.062, 0.066, 0.19), Vector3(s * 0.074, 0.065, -0.123)], 0.026, 0.006, c[2])
+		var root := Vector3(s * 0.084, 0.48, -0.394)
+		var elbow := root + Vector3(s * 0.108, 0.181, -0.13)
+		limb([root, elbow, elbow + Vector3(s * 0.044, -0.073, -0.148), elbow + Vector3(s * 0.03, -0.21, -0.214)], 0.021, 0.009, c[1], 7)
+		ball(elbow, Vector3.ONE * 0.022, c[1], Basis(), 6)
+	ball(Vector3(0, 0.368, -0.276), Vector3(0.195, 0.208, 0.176), (c[0] as Color).lerp(c[2], 0.48), Basis(), 14)
+	eyes(Vector3(0.127, 0.433, -0.393), 0.046, Color(0.012, 0.007, 0.012))
+	legs(c[2], 3, 0.084, 0.22, -0.182, 0.087, 0.267, 0.028)
 
 # Paint directly into the shell. Separate little balls for markings
 # would float above the elytra on species of different widths.
@@ -836,34 +876,89 @@ func _mosquito(c: Array, o: Dictionary) -> void:
 	feelers(ink, Vector3(0.018, 0.338, -0.34), 0.235 if sand else 0.154, 0.006, true)
 
 func _spider(c: Array, o: Dictionary) -> void:
-	var t: float = o.get("thick", 1.0); var L: float = o.get("legs", 1.0)
-	ball(Vector3(0, 0.17, -0.18), Vector3(0.18, 0.11, 0.21), c[0], Basis(), 12)
-	ball(Vector3(0, 0.20, 0.27), Vector3(0.12, 0.12, 0.29) if o.has("long") else Vector3(0.20, 0.17, 0.25), c[1], Basis(), 12)
-	for i in 4: ball(Vector3(0, 0.27 if not o.has("long") else 0.25, 0.13 + i * 0.09), Vector3(0.11, 0.09, 0.018) * (0.8 if o.has("long") else 1.0), (c[0] as Color) * 0.7, Basis(), 8)
-	for i in 8: ball(Vector3((i % 4 - 1.5) * 0.035, 0.235 + 0.025 * (i / 4), -0.345 + 0.03 * (i / 4)), Vector3.ONE * 0.014, Color(0.005, 0.005, 0.005), Basis(), 5)
+	var t: float = o.get("thick", 1.0)
+	var span: float = o.legs
+	var hairy := o.has("hair")
+	var gold := o.has("gold")
+	var decoy := o.has("decoy")
+	var social := o.has("sheet")
+	var hunting := o.has("hunt")
+	var leg: Color = c[2]
+	var dark := Color("271a1a").srgb_to_linear()
+	var cream := Color("efd7a1").srgb_to_linear()
+	var chest := Vector3(0, 0.19, -0.172)
+	var back := Vector3(0, 0.236 if not social else 0.31, 0.238)
+	var size := Vector3(0.213, 0.184, 0.265)
+	if gold: size = Vector3(0.117, 0.127, 0.321)
+	if decoy: size = Vector3(0.166, 0.17, 0.227)
+	if social: size = Vector3(0.242, 0.249, 0.258)
+	if hunting: size = Vector3(0.163, 0.139, 0.262)
+	var shield := Vector3(0.20, 0.131, 0.214) if hairy or hunting else Vector3(0.157, 0.103, 0.191)
+	ball(chest, shield, c[0], Basis(), 14)
+	ball(Vector3(0, 0.183, 0.003), Vector3(0.089, 0.082, 0.107), c[0])
+	ball(back, size, c[1], Basis(), 16)
+	if decoy:
+		limb([back + Vector3(0, 0.019, 0.123), back + Vector3(0, 0.161, 0.306)], 0.115, 0.008, c[1], 10)
+	if hairy:
+		for i in 76:
+			var a := i * 2.4
+			var h := (i + 1) / 77.0
+			var dir := Vector3(cos(a) * sqrt(1 - h*h), h, sin(a) * sqrt(1 - h*h))
+			var p := back + size * dir * 0.93
+			limb([p, p + dir * 0.052 + Vector3.BACK * 0.026], 0.006, 0.0006, (c[1] as Color).lightened(0.065), 3)
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.055, 0.15, -0.36), Vector3(s * 0.05, 0.11, -0.45), Vector3(s * 0.03, 0.03, -0.42)], 0.045 * sqrt(t), 0.008, (c[0] as Color) * 0.6, 6)
-		limb([Vector3(s * 0.11, 0.14, -0.32), Vector3(s * 0.18, 0.20, -0.50), Vector3(s * 0.13, 0.02, -0.62)], 0.020 * t, 0.012 * t, c[2], 5)
-		limb([Vector3(s * 0.03, 0.17, 0.52), Vector3(s * 0.05, 0.19, 0.62)], 0.016, 0.006, c[1], 4)
+		var eye := chest + Vector3(s * 0.036, shield.y * 0.68, -shield.z * 0.638)
+		ball(eye, Vector3(0.054, 0.024, 0.044), c[0], Basis(), 8)
+		for j in 4:
+			var p := eye + Vector3(s * (j % 2 - 0.5) * 0.036, 0.02 - (j / 2) * 0.012, -0.006 - 0.026 * (j / 2))
+			ball(p, Vector3.ONE * (0.023 if hunting and j == 0 else 0.014), Color(0.004, 0.004, 0.003), Basis(), 6)
+		if not hairy:
+			for j in 5:
+				var a := -0.89 + 0.42 * j
+				var p := back + size * Vector3(0.53 * s * cos(a), 0.77 * cos(a), 0.924 * sin(a))
+				var mark := cream if gold or hunting and j % 2 else dark
+				ball(p, Vector3(0.026, 0.021, 0.022) if gold else Vector3(0.042, 0.02, 0.023), mark, Basis(Vector3.UP, -0.53 * s), 8)
+		else:
+			for j in 4:
+				var a := -0.88 + 0.53 * j
+				var d := Vector3(s * cos(a), 0, sin(a))
+				limb([chest + Vector3.UP * 0.129, chest + d * 0.105 + Vector3.UP * 0.114, chest + d * 0.173 + Vector3.UP * 0.068], 0.011, 0.004, (c[0] as Color).darkened(0.47))
+		var jaw := Vector3(s * 0.053, 0.139, -0.371)
+		ball(jaw, Vector3(0.051, 0.065, 0.072), Color("a23b24").srgb_to_linear() if hunting else leg, Basis(), 9)
+		limb([jaw, jaw + Vector3(0, -0.083, -0.063), jaw + Vector3(-s * 0.034, -0.112, -0.023)], 0.031, 0.002, dark, 6)
+		limb([Vector3(s * 0.099, 0.15, -0.291), Vector3(s * 0.159, 0.20, -0.437), Vector3(s * 0.13, 0.016, -0.536)], 0.021 * t, 0.012 * t, leg, 7)
+		if hairy: limb([Vector3(s * 0.048, 0.18, 0.451), Vector3(s * 0.062, 0.187, 0.559)], 0.024, 0.01, c[1])
 		for i in 4:
-			var a: float = [-1.05, -0.35, 0.35, 1.05][i]
+			var a: float = [-1.064, -0.433, 0.295, 1.025][i]
 			var d := Vector3(s * cos(a), 0, sin(a))
-			var l: float = L * [0.95, 0.85, 0.72, 1.0][i]
-			var hip := Vector3(s * 0.12, 0.16, -0.20 + i * 0.045)
-			var knee := hip + d * l * 0.38 + Vector3(0, 0.24 * L, 0)
-			var shin := hip + d * l * 0.74 + Vector3(0, 0.02, 0)
-			var foot := hip + d * l; foot.y = 0.0
-			limb([hip, hip.lerp(knee, 0.5) + Vector3(0, 0.05, 0), knee], 0.030 * t, 0.026 * t, c[2], 6)
-			limb([knee, shin], 0.026 * t, 0.018 * t, c[2], 6)
-			limb([shin, foot], 0.017 * t, 0.012 * t, Color(o.toes).srgb_to_linear() if o.has("toes") else c[2], 5)
-			if o.has("tufts") and i != 2: ball(knee.lerp(shin, 0.55), Vector3(0.045, 0.045, 0.045), Color(0.02, 0.015, 0.01), Basis(), 6)
-			if o.has("hair"): for h in 5:
-				var q := hip.lerp(knee, h / 5.0) if h < 3 else knee.lerp(shin, (h - 2) / 3.0)
-				limb([q, q + Vector3(0, 0.07, 0.05 * sin(h * 2.0)) + d.cross(Vector3.UP) * 0.05 * (1 if h % 2 == 0 else -1)], 0.005, 0.001, (c[2] as Color) * 1.6, 3)
-	if o.has("hair"): for i in 26: 
-		var a := i * 2.4; var z := 0.05 + (i % 9) * 0.05
-		var at := Vector3(0.17 * sin(a), 0.22 + 0.13 * absf(cos(a)), z)
-		limb([at, at + Vector3(sin(a), absf(cos(a)), 0.4) * 0.09], 0.005, 0.001, (c[1] as Color) * 2.0, 3)
+			var l: float = span * ([1.13, 0.93, 0.52, 1.0] if gold else [0.95, 0.85, 0.74, 1.0])[i]
+			var hip := Vector3(s * 0.116, 0.17, -0.264 + i * 0.056)
+			var knee := hip + d * l * 0.39 + Vector3.UP * 0.24 * span
+			var shin := hip + d * l * 0.73 - Vector3.UP * 0.061
+			var foot := hip + d * l; foot.y = 0.01
+			var hue: Color = dark if gold else leg.darkened(0.32)
+			var joint: Color = cream if gold else leg.lightened(0.11)
+			limb([hip, hip.lerp(knee, 0.52) + Vector3.UP * 0.038, knee], 0.034 * t, 0.027 * t, leg, 7)
+			ball(knee, Vector3.ONE * 0.031 * t, hue, Basis(), 7)
+			limb([knee, shin], 0.026 * t, 0.019 * t, hue if gold else leg, 7)
+			ball(shin, Vector3.ONE * 0.021 * t, hue, Basis(), 6)
+			limb([shin, foot], 0.019 * t, 0.009 * t, leg, 6)
+			var end := Color(o.toes).srgb_to_linear() if o.has("toes") else hue
+			limb([shin.lerp(foot, 0.673), foot], 0.015 * t, 0.012 * t, end, 6)
+			ball(foot, Vector3.ONE * 0.012 * t, end, Basis(), 6)
+			if gold or hunting or social or decoy:
+				for f: float in [0.26, 0.71]:
+					var p := hip.lerp(knee, f) + Vector3.UP * 0.021
+					limb([p, p.lerp(knee, 0.24)], 0.036 * t, 0.033 * t, hue, 7)
+				limb([shin, shin.lerp(foot, 0.22)], 0.021 * t, 0.019 * t, joint, 6)
+			if gold and i != 2:
+				var brush := Basis(Quaternion(Vector3.BACK, (shin - knee).normalized()))
+				ball(knee.lerp(shin, 0.67), Vector3(0.048, 0.048, 0.122), dark, brush, 9)
+			if hairy:
+				for h in 20:
+					var p := knee.lerp(hip if h % 2 else shin, h / 21.0)
+					var dir := Vector3.UP * cos(h * 2.4) + d.cross(Vector3.UP) * sin(h * 2.4)
+					limb([p, p + dir * 0.084 + d * 0.031], 0.007, 0.0007, leg.lightened(0.095), 3)
 	if o.has("web"): _web(o)
 
 ## A web stands under the spider's feet: spokes and a spiral, thin as they are.
@@ -872,6 +967,33 @@ func _web(o: Dictionary) -> void:
 	var silk := Color(0.62, 0.46, 0.12) if o.has("gold") else Color(0.55, 0.55, 0.55)
 	var n := 18
 	var w := 0.010 * maxf(1.0, R / 5.0)
+	if o.has("sheet"):
+		# Use shared vertices for every crossing in the communal sheet.
+		var previous := []
+		var dice := RandomNumberGenerator.new(); dice.seed = 236
+		for i in 17:
+			var row := []
+			for j in 17:
+				var u := (i - 8 + dice.randf_range(-0.43, 0.43)) / 8.0
+				var v := (j - 8 + dice.randf_range(-0.43, 0.43)) / 8.0
+				var p := Vector3(v * sqrt(1 - 0.5 * u * u), 0, u * sqrt(1 - 0.5 * v * v)) * R
+				p.y = -0.013 + 0.75 * (u * u + v * v)
+				if i == 8 and j == 8: p = Vector3(0, -0.013, 0)
+				row.append(p)
+				if i > 0:
+					limb([p, previous[j]], w, w, silk, 3)
+					if j > 0 and dice.randf() < 0.48: limb([p, previous[j - 1]], w * 0.7, w * 0.7, silk, 3)
+			limb(row, w, w, silk, 3)
+			previous = row
+			if i % 3 == 1:
+				var place: Vector3 = row[2 + i * 3 % 13]
+				ball(place + Vector3.UP * 0.094, Vector3(0.17, 0.144, 0.205), Color(0.259, 0.123, 0.05), Basis(), 7)
+				ball(place + Vector3(0, 0.085, -0.214), Vector3(0.105, 0.085, 0.127), Color(0.115, 0.045, 0.018), Basis(), 7)
+				for s: float in [-1.0, 1.0]:
+					for k in 4:
+						var hip := place + Vector3(s * 0.054, 0.092, -0.243 + k * 0.047)
+						limb([hip, hip + Vector3(s * 0.227, 0.092, (k - 1.5) * 0.121), hip + Vector3(s * 0.412, -0.091, (k - 1.5) * 0.212)], 0.019, 0.009, Color(0.153, 0.067, 0.034), 3)
+		return
 	var rim := func(i: int) -> float: return R * (0.86 + 0.14 * sin(i * 2.7))
 	for i in n:
 		var d := Vector3(cos(TAU * i / n), 0, sin(TAU * i / n))
@@ -882,8 +1004,19 @@ func _web(o: Dictionary) -> void:
 			var a: Vector3 = Vector3(cos(TAU * i / n), 0, sin(TAU * i / n)) * float(rim.call(i)) * f
 			var b: Vector3 = Vector3(cos(TAU * (i + 1) / n), 0, sin(TAU * (i + 1) / n)) * float(rim.call((i + 1) % n)) * f
 			limb([a + Vector3(0, -0.03, 0), b + Vector3(0, -0.03, 0)], w * 0.6, w * 0.6, silk, 3)
-	if o.has("decoy"): for i in 9: ball(Vector3(0.12 * sin(i * 3.0), 0.05, 0.9 + i * 0.55), Vector3(0.22, 0.16, 0.30), Color(0.16, 0.13, 0.09) * (1.0 + 0.3 * (i % 2)), Basis(), 6)
-	if o.has("sheet"): for i in 8: ball(Vector3(cos(i * 2.4) * R * 0.5, 0.15, sin(i * 2.4) * R * (0.2 + 0.07 * i)), Vector3(0.18, 0.15, 0.24), Color(0.15, 0.06, 0.03), Basis(), 6)
+	if o.has("decoy"):
+		# Scraps of leaves and prey remains form a larger false spider.
+		var scrap := Color(0.134, 0.082, 0.041)
+		for i in 7:
+			var at := Vector3(0.067 * sin(i * 4.3), 0.033, 0.809 + i * 0.263)
+			var size := Vector3(0.29, 0.124, 0.218) * (0.86 + 0.24 * sin(i * 1.9))
+			ball(at, size, scrap.lightened(0.046 * (i % 3)), Basis(Vector3.UP, i * 1.53), 6)
+		for s: float in [-1.0, 1.0]:
+			for i in 4:
+				var hip := Vector3(s * 0.068, 0.02, 1.071 + i * 0.141)
+				var knee := hip + Vector3(s * (0.616 + 0.196 * sin(i * 2.1)), 0.012, (i - 1.5) * 0.439)
+				var tip := knee + Vector3(s * 0.527, -0.04, (i - 1.31) * 0.379)
+				limb([hip, knee, tip], 0.078, 0.013, scrap, 4)
 
 func _scorpion(c: Array, _o: Dictionary) -> void:
 	var back := [Vector3(0, 0.10, -0.36), Vector3(0.094, 0.10, -0.33), Vector3(0.106, 0.10, -0.19)]
@@ -917,16 +1050,34 @@ func _scorpion(c: Array, _o: Dictionary) -> void:
 	legs(c[2], 4, 0.07, 0.092, -0.25, -0.048, 0.27, 0.018)
 
 func _whip(c: Array, _o: Dictionary) -> void:
-	ball(Vector3(0, 0.12, -0.18), Vector3(0.24, 0.05, 0.16), c[0])
-	for i in 7: ball(Vector3(0, 0.12, 0.02 + i * 0.065), Vector3(0.16, 0.05, 0.036) * (1.0 - 0.018 * i * i), c[i % 2], Basis(), 9)
-	eyes(Vector3(0.03, 0.17, -0.30), 0.02, Color(0.005, 0.005, 0.005))
+	var pos := []; var sizes := []; var tones := []
+	for i in 19:
+		var t := i / 18.0
+		var r := 0.21 * sqrt(t * (1.0 - t)) * (1.1 - t * 0.36) * (1.85 if i % 2 else 1.68)
+		pos.append(Vector3(0, 0.124, -0.075 + t * 0.57))
+		sizes.append(Vector2(r, r * 0.364))
+		tones.append(c[i % 2])
+	_segmented_back(pos, sizes, tones, 12)
+	ball(Vector3(0, 0.126, -0.191), Vector3(0.264, 0.077, 0.216), c[0], Basis(), 14)
+	eyes(Vector3(0.029, 0.176, -0.322), 0.022, Color(0.005, 0.005, 0.005))
+	var light := (c[2] as Color).lightened(0.16)
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.13, 0.12, -0.30), Vector3(s * 0.55, 0.16, -0.40), Vector3(s * 0.30, 0.12, -0.78)], 0.040, 0.022, c[0], 6)
-		for i in 5: limb([Vector3(s * (0.50 - i * 0.045), 0.14, -0.47 - i * 0.065), Vector3(s * (0.38 - i * 0.05), 0.13, -0.42 - i * 0.065)], 0.012, 0.001, c[0], 4)
-		limb([Vector3(s * 0.18, 0.12, -0.24), Vector3(s * 0.75, 0.32, -0.70), Vector3(s * 1.5, 0.22, -1.2), Vector3(s * 2.4, 0.05, -0.9)], 0.014, 0.004, c[2], 4)
+		var elbow := Vector3(s * 0.56, 0.184, -0.43)
+		var hand := Vector3(s * 0.231, 0.126, -0.796)
+		limb([Vector3(s * 0.131, 0.12, -0.296), elbow, hand, Vector3(s * 0.062, 0.098, -0.685)], 0.057, 0.017, c[0], 8)
+		for i in 5:
+			var p := elbow.lerp(hand, 0.25 + 0.173 * i)
+			limb([p, p + Vector3(-s * 0.117, -0.001, 0.101)], 0.017, 0.001, c[1])
+		limb([Vector3(s * 0.193, 0.143, -0.24), Vector3(s * 0.704, 0.33, -0.72), Vector3(s * 1.263, 0.25, -1.12), Vector3(s * 1.826, 0.176, -1.61), Vector3(s * 2.05, 0.044, -2.17)], 0.02, 0.004, c[2], 6)
 		for i in 3:
-			var a: float = [-0.35, 0.10, 0.60][i]
-			limb([Vector3(s * 0.19, 0.12, -0.17 + i * 0.05), Vector3(s * (0.19 + 0.55 * cos(a)), 0.26, -0.17 + 0.55 * sin(a)), Vector3(s * (0.19 + 1.25 * cos(a)), 0.0, -0.17 + 1.25 * sin(a))], 0.022, 0.009, c[2], 5)
+			var a: float = [-0.29, 0.21, 0.783][i]
+			var hip := Vector3(s * 0.18, 0.12, -0.234 + i * 0.08)
+			var d := Vector3(s * cos(a), 0, sin(a))
+			var knee := hip + d * 0.627 + Vector3.UP * 0.179
+			var shin := hip + d * 1.09 - Vector3.UP * 0.061
+			limb([hip, knee, shin, shin + d * 0.24 - Vector3.UP * 0.053], 0.037, 0.01, c[2], 6)
+			ball(knee, Vector3.ONE * 0.037, c[1], Basis(), 6)
+			for f: float in [0.41, 0.79]: limb([knee.lerp(shin, f), knee.lerp(shin, f + 0.098)], 0.028, 0.026, light, 6)
 
 ## Twenty walking pairs and one long, trailing pair. The poison claws are
 ## tucked under the head, separate from the first pair of walking legs.
@@ -959,48 +1110,105 @@ func _centipede(c: Array, _o: Dictionary) -> void:
 
 func _worm(c: Array, o: Dictionary) -> void:
 	var r: float = o.thin
-	var pts := []
-	for i in 41:
-		var t := i / 40.0
-		pts.append(Vector3(0.10 * sin(t * 9.0) * minf(1.0, t * 4.0), r * 0.85, t - 0.5))
-	for i in 40:
-		var fat := func(t: float) -> float: return r * minf(1.0, 0.35 + 6.0 * minf(t, 1.0 - t)) * (1.0 + 0.07 * (int(t * 40.0) % 2))
-		var ring: bool = i > 6 and i < 11
-		limb([pts[i], pts[i + 1]], fat.call(i / 40.0), fat.call((i + 1) / 40.0), c[1] if ring else (c[0] if i % 2 == 0 else (c[0] as Color).lerp(c[2], 0.5)), 8)
+	var pos := []; var sizes := []; var tones := []
+	var count: int = o.rings
+	for i in count + 1:
+		var t := float(i) / count
+		var tip := minf(t, 1.0 - t)
+		var band: bool = i >= o.belt and i < o.belt + o.span
+		var fat := r * (1.20 if band else 0.96 + 0.04 * (i % 2))
+		fat *= sqrt(clampf(tip * 14, 0, 1))
+		pos.append(Vector3(0.087 * sin(t * float(o.wave)) * smoothstep(0, 0.25, t), maxf(fat, r * 0.82), t - 0.5))
+		sizes.append(Vector2(fat, fat))
+		tones.append(c[1] if band else (c[0] as Color).lerp(c[2], 0.27 * (i % 2) + 0.25 * t))
+	_segmented_back(pos, sizes, tones)
+
+# Weld successive elliptical cross sections, including bends. The end radii
+# are zero to close the body at both poles without a separate cap.
+func _segmented_back(pos: Array, sizes: Array, tones: Array, sides := 8) -> void:
+	var last := []
+	for i in pos.size():
+		var center: Vector3 = pos[i]
+		var along: Vector3 = pos[mini(i + 1, pos.size() - 1)] - pos[maxi(i - 1, 0)]
+		var side := Vector3.UP.cross(along).normalized()
+		var up := along.normalized().cross(side)
+		var size: Vector2 = sizes[i]
+		var ring := []
+		for j in sides:
+			var a := TAU * j / sides
+			var dir := side * cos(a) * size.x + up * sin(a) * size.y
+			var normal := (side * cos(a) * size.y + up * sin(a) * size.x).normalized()
+			if i == 0 or i == pos.size() - 1: normal = along.normalized() * (-1 if i == 0 else 1)
+			ring.append([center + dir, normal])
+		if i > 0:
+			st.set_color((tones[i - 1] as Color).linear_to_srgb())
+			for j in sides:
+				var k := (j + 1) % sides
+				var quad := [last[j], ring[j], last[k], ring[k]]
+				for h: int in ([2, 1, 3] if i == 1 else [0, 1, 2] if i == pos.size() - 1 else [0, 1, 2, 2, 1, 3]):
+					st.set_normal(quad[h][1]); st.add_vertex(quad[h][0])
+		last = ring
 
 func _snail(c: Array, o: Dictionary) -> void:
-	# foot and head
-	ball(Vector3(0, 0.055, -0.02), Vector3(0.13, 0.060, 0.46), c[2], Basis(), 12)
-	ball(Vector3(0, 0.11, -0.40), Vector3(0.09, 0.085, 0.11), c[2])
+	var disc := o.has("disc")
+	var land := o.has("lip")
+	var foot: Color = c[2]
+	var width := 0.115 if disc else 0.16
+	ball(Vector3(0, 0.057, -0.02), Vector3(width, 0.058, 0.50), foot.lightened(0.08), Basis(), 16)
+	ball(Vector3(0, 0.114, -0.098), Vector3(width * 0.91, 0.092, 0.355), foot, Basis(), 14)
+	ball(Vector3(0, 0.128, -0.398), Vector3(0.112, 0.096, 0.141), foot, Basis(Vector3.RIGHT, 0.22), 12)
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.04, 0.16, -0.45), Vector3(s * 0.10, 0.28, -0.56)], 0.018, 0.010, c[2], 5)
-		ball(Vector3(s * 0.10, 0.285, -0.565), Vector3.ONE * 0.016, Color(0.01, 0.01, 0.01), Basis(), 6)
-		limb([Vector3(s * 0.04, 0.09, -0.49), Vector3(s * 0.07, 0.07, -0.56)], 0.012, 0.006, c[2], 4)
-	# the shell is one tube that winds and grows
-	var turns := 4.2; var n := 74; var tall: float = o.get("tall", 0.0)
-	var rings := []
-	var tilt := Basis(Vector3.BACK, PI * 0.5) if o.has("disc") else Basis(Vector3(1, 0, 0), 1.15) * Basis(Vector3.BACK, -0.25)
-	for i in n + 1:
-		var t := float(i) / n
-		var g := pow(t, 1.7) if o.has("disc") else pow(t, 1.45)
-		var a := t * turns * TAU
-		var r := (0.125 if o.has("disc") else 0.165) * g + 0.006
-		var way := (0.24 if o.has("disc") else 0.155 * (1.0 if tall < 1.0 else 0.72)) * g
-		var mid := Vector3(cos(a) * way, 0.0 if o.has("disc") else (0.30 + 0.20 * tall) * (1.0 - g) - 0.10, sin(a) * way)
-		var out := Vector3(cos(a), 0, sin(a))
+		var base := Vector3(s * 0.064, 0.184, -0.451)
+		var tip := Vector3(s * 0.143, 0.358 if land else 0.27, -0.581 if land else -0.653)
+		limb([base, base.lerp(tip, 0.53) + Vector3(s * 0.012, 0.027, 0), tip], 0.022, 0.012 if land else 0.003, foot, 7)
+		# Pulmonate land snails carry eyes on the tips, pond snails at the base.
+		var eye := tip if land else base + Vector3(s * 0.018, 0, -0.007)
+		ball(eye, Vector3.ONE * 0.023, foot, Basis(), 8)
+		ball(eye + Vector3(s * 0.008, 0.007, -0.017), Vector3.ONE * 0.012, Color(0.008, 0.006, 0.005), Basis(), 7)
+		if not disc:
+			limb([Vector3(s * 0.057, 0.105, -0.49), Vector3(s * 0.127, 0.095, -0.576)], 0.017, 0.005, foot)
+	if o.has("bands"):
+		limb([Vector3(-0.10, 0.12, -0.21), Vector3(-0.205, 0.169, -0.289), Vector3(-0.251, 0.355, -0.315)], 0.052, 0.032, foot, 9)
+
+	# Wind from the aperture towards the apex. Each turn meets its neighbour.
+	var axis := Basis(Vector3.RIGHT, 0.96 if land else 0.52)
+	var last := []
+	var n := 16
+	var steps := 112
+	for i in steps + 1:
+		var t := i / 28.0
+		var a := TAU * t
+		var g := exp(-t * 0.83) if disc else exp(-maxf(0.0, t - 0.68) * (0.74 if land else 0.96))
+		var out := Vector3(0, -cos(a), sin(a)) if disc else axis * Vector3(cos(a), 0, sin(a))
+		var up := Vector3.RIGHT if disc else axis.y
+		var mid := Vector3(0, 0.343, 0.036) + out * (0.233 * g)
+		if not disc:
+			var climb := 0.093 * minf(t, 0.68) + (0.557 if land else 0.402) * (1.0 - g)
+			mid = Vector3(0, 0.345, 0.055) + out * ((0.118 if land else 0.143) * g) + up * (climb - 0.091)
+		var radius := (0.10 if disc else 0.177 if land else 0.197) * g
+		if land and i < 2: radius *= 1.06
+		var aspect := 1.15 if disc else 1.32 if land else 1.0
 		var ring := []
-		for j in 11:
-			var b := TAU * j / 10
-			var d := out * cos(b) + Vector3.UP * sin(b) * (1.0 + 0.45 * tall)
-			ring.append([tilt * (mid + d * r) + Vector3(0, 0.31, 0.06), (tilt * d).normalized()])
-		rings.append(ring)
-	for i in n: for j in 10:
-		var col: Color = c[0]
-		if o.has("bands") and j in [1, 3, 9]: col = c[1]
-		if (i % 5) == 0: col = col.lerp(c[1], 0.45)
-		if o.has("lip") and i > n - 3: col = Color(0.75, 0.32, 0.30)
-		st.set_color(col.linear_to_srgb())
-		for q: Array in [rings[i][j], rings[i + 1][j], rings[i][j + 1], rings[i][j + 1], rings[i + 1][j], rings[i + 1][j + 1]]: st.set_normal(q[1]); st.add_vertex(q[0])
+		for j in n:
+			var b := TAU * j / n
+			var pos := mid + radius * (out * cos(b) + up * sin(b) * aspect)
+			var normal := (out * cos(b) + up * sin(b) / aspect).normalized()
+			ring.append([pos, normal])
+		if i == 0:
+			# The mantle covers the shell opening and joins the foot.
+			ball(mid, Vector3(radius * 1.023, radius * aspect * 1.027, radius * (1.11 if disc else 0.467)), foot, Basis(Vector3.BACK, PI / 2) if disc else axis, 14)
+		else:
+			for j in n:
+				var col: Color = c[0]
+				if o.has("bands") and j in [1, 3, 13, 14]: col = c[1]
+				if i % 4 == 0 or land and i % 7 == 0: col = col.lerp(c[1], 0.34)
+				if land and i < 3: col = Color("e68d85").srgb_to_linear()
+				st.set_color(col.linear_to_srgb())
+				var k := (j + 1) % n
+				for q: Array in [last[j], ring[j], last[k], last[k], ring[j], ring[k]]:
+					st.set_normal(q[1]); st.add_vertex(q[0])
+		last = ring
+		if i == steps: ball(mid, Vector3.ONE * radius * 1.35, c[0], Basis(), 6)
 
 func _crab(c: Array, o: Dictionary) -> void:
 	var red := o.has("teeth")
@@ -1112,16 +1320,30 @@ func _prawn(c: Array, o: Dictionary) -> void:
 	legs(c[2], 3, 0.04, 0.125, -0.21, -0.09, 0.15, 0.010)
 
 func _waterbug(c: Array, _o: Dictionary) -> void:
-	ball(Vector3(0, 0.10, 0.10), Vector3(0.20, 0.065, 0.38), c[0], Basis(), 14)
+	ball(Vector3(0, 0.113, 0.106), Vector3(0.216, 0.076, 0.384), c[1], Basis(), 18)
+	ball(Vector3(0, 0.131, -0.227), Vector3(0.177, 0.083, 0.145), c[2], Basis(), 14)
+	ball(Vector3(0, 0.115, -0.368), Vector3(0.098, 0.061, 0.086), c[0], Basis(), 12)
+	eyes(Vector3(0.081, 0.135, -0.387), 0.039, Color(0.016, 0.012, 0.006))
+	limb([Vector3(0, 0.088, -0.426), Vector3(0, 0.029, -0.36), Vector3(0, 0.028, -0.29)], 0.022, 0.004, c[1], 6)
+	var edge := (c[2] as Color).lightened(0.119)
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.12, 0.155, -0.14), Vector3(0.0, 0.166, 0.10), Vector3(-s * 0.05, 0.150, 0.36)], 0.010, 0.005, (c[1] as Color) * 0.5, 4)
-		limb([Vector3(s * 0.09, 0.09, -0.24), Vector3(s * 0.24, 0.11, -0.46), Vector3(s * 0.09, 0.09, -0.62), Vector3(s * 0.05, 0.08, -0.56)], 0.050, 0.010, c[2], 7)
-	ball(Vector3(0, 0.11, -0.22), Vector3(0.155, 0.060, 0.11), c[1])
-	ball(Vector3(0, 0.10, -0.34), Vector3(0.080, 0.045, 0.055), c[1])
-	eyes(Vector3(0.065, 0.115, -0.36), 0.030, Color(0.03, 0.02, 0.01))
-	limb([Vector3(0, 0.08, -0.38), Vector3(0, 0.03, -0.34)], 0.014, 0.003, c[1], 4)
-	for s: float in [-1.0, 1.0]: for i in 2: limb([Vector3(s * 0.12, 0.08, -0.05 + i * 0.16), Vector3(s * 0.34, 0.10, 0.02 + i * 0.22), Vector3(s * 0.42, 0.02, 0.22 + i * 0.30)], 0.026, 0.012, c[2], 5)
-	limb([Vector3(0, 0.09, 0.46), Vector3(0, 0.09, 0.56)], 0.016, 0.006, c[1], 4)
+		var wing := Vector3(s * 0.069, 0.149 + 0.004 * s, 0.097)
+		ball(wing, Vector3(0.122, 0.054, 0.335), c[0], Basis(Vector3.UP, -s * 0.131), 16)
+		limb([Vector3(s * 0.138, 0.18, -0.165), Vector3(s * 0.104, 0.201, -0.064), Vector3(0, 0.195, 0.09), Vector3(-s * 0.067, 0.191, 0.278), Vector3(-s * 0.056, 0.168, 0.41)], 0.008, 0.003, c[1])
+		for j in 6:
+			var a := -0.491 + j * 0.29
+			ball(Vector3(s * 0.208 * cos(a), 0.121, 0.106 + 0.372 * sin(a)), Vector3(0.015, 0.015, 0.022), edge, Basis(), 6)
+		var knee := Vector3(s * 0.257, 0.115, -0.469)
+		var claw := Vector3(s * 0.116, 0.052, -0.588)
+		limb([Vector3(s * 0.088, 0.097, -0.237), knee, claw, Vector3(s * 0.073, 0.052, -0.475)], 0.05, 0.006, c[2], 8)
+		ball(knee, Vector3.ONE * 0.04, c[0], Basis(), 8)
+		ball(Vector3(s * 0.194, 0.109, -0.382), Vector3(0.063, 0.063, 0.14), c[0], Basis(Vector3.UP, -s * 0.587), 12)
+		for i in 2:
+			var joint := Vector3(s * (0.347 + 0.061 * i), 0.057, 0.012 + i * 0.195)
+			var foot := Vector3(s * (0.428 - 0.114 * i), 0.016, 0.211 + i * 0.314)
+			limb([Vector3(s * 0.115, 0.082, -0.069 + i * 0.17), joint, foot], 0.029, 0.011, c[2], 6)
+			ball(joint.lerp(foot, 0.62), Vector3(0.033, 0.016, 0.113 + 0.052 * i), c[0], Basis(Vector3.UP, s * (0.396 - 0.681 * i)), 10)
+		limb([Vector3(s * 0.019, 0.105, 0.449), Vector3(s * 0.012, 0.115, 0.563)], 0.016, 0.006, c[1])
 
 func _damselfly(c: Array, _o: Dictionary) -> void:
 	ball(Vector3(0, 0.119, -0.378), Vector3(0.034, 0.046, 0.081), c[0])
@@ -1143,23 +1365,44 @@ func _damselfly(c: Array, _o: Dictionary) -> void:
 	legs(c[2], 3, 0.012, 0.097, -0.423, -0.352, 0.071, 0.005)
 
 func _whirligig(c: Array, _o: Dictionary) -> void:
-	ball(Vector3(0, 0.10, 0), Vector3(0.27, 0.16, 0.50), c[0], Basis(), 14)
-	limb([Vector3(0, 0.262, -0.18), Vector3(0, 0.262, 0.16), Vector3(0, 0.215, 0.40)], 0.008, 0.005, c[1], 4)
-	for y: float in [0.16, 0.05]: eyes(Vector3(0.10, y, -0.42), 0.04, Color(0.02, 0.02, 0.02))
+	var shell: Color = c[0]
+	ball(Vector3(0, 0.103, 0.092), Vector3(0.268, 0.167, 0.402), shell, Basis(), 18)
+	ball(Vector3(0, 0.115, -0.203), Vector3(0.239, 0.149, 0.173), shell.lightened(0.014), Basis(), 16)
+	ball(Vector3(0, 0.11, -0.355), Vector3(0.176, 0.112, 0.145), shell, Basis(), 12)
+	for y: float in [0.171, 0.054]: eyes(Vector3(0.132, y, -0.387), 0.054, Color(0.013, 0.011, 0.008))
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.12, 0.06, -0.30), Vector3(s * 0.28, 0.05, -0.62)], 0.022, 0.010, c[2], 4)
-		for z: float in [0.05, 0.25]: sheet([Vector3(s * 0.20, 0.03, z), Vector3(s * 0.40, 0.02, z + 0.02), Vector3(s * 0.42, 0.02, z + 0.12), Vector3(s * 0.22, 0.03, z + 0.10)], c[2])
+		var rim := []
+		for i in 12:
+			var a := -0.644 + 0.188 * i
+			rim.append(Vector3(s * 0.25 * cos(a), 0.159, 0.092 + 0.376 * sin(a)))
+		limb(rim, 0.014, 0.006, c[1], 6)
+		limb([Vector3(s * 0.112, 0.074, -0.274), Vector3(s * 0.271, 0.046, -0.468), Vector3(s * 0.224, 0.022, -0.604)], 0.029, 0.011, c[2], 7)
+		for z: float in [0.007, 0.18]:
+			limb([Vector3(s * 0.146, 0.05, z), Vector3(s * 0.326, 0.04, z + 0.046)], 0.031, 0.027, c[2], 6)
+			ball(Vector3(s * 0.364, 0.038, z + 0.093), Vector3(0.117, 0.024, 0.063), c[2], Basis(Vector3.UP, -s * 0.63), 10)
+	var seam := []
+	for i in 10:
+		var a := -0.506 + 0.212 * i
+		seam.append(Vector3(0, 0.103 + 0.167 * cos(a), 0.092 + 0.402 * sin(a)))
+	limb(seam, 0.008, 0.003, Color(0.001, 0.001, 0.001))
 
 func _strider(c: Array, _o: Dictionary) -> void:
-	ball(Vector3(0, 0.16, 0), Vector3(0.12, 0.08, 0.38), c[0])
-	ball(Vector3(0, 0.20, -0.08), Vector3(0.06, 0.05, 0.14), c[1])
-	ball(Vector3(0, 0.17, -0.38), Vector3(0.08, 0.06, 0.08), c[0])
-	eyes(Vector3(0.07, 0.18, -0.40), 0.035, Color(0.10, 0.02, 0.02))
-	feelers(c[2], Vector3(0.04, 0.18, -0.44), 0.4, 0.014, true)
+	ball(Vector3(0, 0.16, 0.136), Vector3(0.113, 0.093, 0.349), c[0], Basis(), 12)
+	ball(Vector3(0, 0.176, -0.122), Vector3(0.148, 0.103, 0.203), c[0], Basis(), 12)
+	ball(Vector3(0, 0.174, -0.36), Vector3(0.111, 0.076, 0.112), c[0])
+	eyes(Vector3(0.088, 0.193, -0.388), 0.048, Color(0.077, 0.024, 0.012))
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.06, 0.14, -0.28), Vector3(s * 0.16, 0.16, -0.44), Vector3(s * 0.12, 0.0, -0.62)], 0.020, 0.010, c[2], 4)
-		limb([Vector3(s * 0.09, 0.15, 0.02), Vector3(s * 0.75, 0.26, -0.40), Vector3(s * 1.35, 0.0, -0.85)], 0.018, 0.007, c[2], 4)
-		limb([Vector3(s * 0.09, 0.15, 0.14), Vector3(s * 0.70, 0.26, 0.70), Vector3(s * 1.05, 0.0, 1.30)], 0.018, 0.007, c[2], 4)
+		limb([Vector3(s * 0.048, 0.188, -0.432), Vector3(s * 0.213, 0.27, -0.643), Vector3(s * 0.358, 0.186, -0.721)], 0.02, 0.006, c[2])
+		limb([Vector3(s * 0.064, 0.14, -0.256), Vector3(s * 0.214, 0.166, -0.434), Vector3(s * 0.127, 0.012, -0.592)], 0.027, 0.011, c[2])
+		limb([Vector3(s * 0.061, 0.251, -0.219), Vector3(s * 0.086, 0.261, -0.122), Vector3(s * 0.065, 0.241, 0.036), Vector3(s * 0.043, 0.231, 0.316)], 0.023, 0.007, c[1], 6)
+		for i in 2:
+			var hip := Vector3(s * 0.085, 0.158, -0.012 + i * 0.124)
+			var knee := Vector3(s * 0.701, 0.263, -0.277 + i * 0.857)
+			var ankle := Vector3(s * (1.157 - 0.286 * i), 0.023, -0.715 + i * 1.801)
+			var foot := ankle + Vector3(s * (0.242 - i * 0.236), -0.018, -0.128 + i * 0.386)
+			limb([hip, knee, ankle, foot], 0.025, 0.007, c[2], 6)
+			limb([hip, hip.lerp(knee, 0.213)], 0.027, 0.024, c[1], 6)
+			ball(knee, Vector3.ONE * 0.028, c[0], Basis(), 6)
 
 func _mayfly(c: Array, _o: Dictionary) -> void:
 	var ochre := Color("9b7342").srgb_to_linear()
@@ -1182,19 +1425,61 @@ func _mayfly(c: Array, _o: Dictionary) -> void:
 	legs(c[2], 2, 0.025, 0.176, -0.293, -0.192, 0.16, 0.010, ochre, 1.08)
 
 func _waterflea(c: Array, o: Dictionary) -> void:
-	var shell := c[0] as Color; shell.a = 0.38
-	ball(Vector3(0, 0.45, 0.08), Vector3(0.17, 0.33, 0.36), shell, Basis(), 14)
-	ball(Vector3(0, 0.60, -0.28), Vector3(0.12, 0.16, 0.16 + float(o.get("helmet", 0.1)) * 0.4), shell, Basis(), 10)
-	ball(Vector3(0, 0.62, -0.36), Vector3.ONE * 0.050, Color(0.01, 0.01, 0.01), Basis(), 8)
-	ball(Vector3(0, 0.62, 0.14), Vector3(0.05, 0.06, 0.07), c[1], Basis(), 8)       # its heart
-	limb([Vector3(0, 0.55, -0.22), Vector3(0, 0.36, -0.10), Vector3(0, 0.26, 0.10), Vector3(0, 0.36, 0.30)], 0.035, 0.028, c[2], 6)
-	for i in 4: ball(Vector3(0.05 * sin(i * 2.0), 0.58 - 0.05 * (i % 2), 0.20 + i * 0.045), Vector3.ONE * 0.050, (c[2] as Color) * 1.3, Basis(), 6)
-	if o.has("net"): for i in 6: limb([Vector3(0.10, 0.24 + i * 0.07, -0.18 + 0.03 * i), Vector3(0.175, 0.30 + i * 0.05, 0.08), Vector3(0.10, 0.24 + i * 0.07, 0.34 - 0.03 * i)], 0.005, 0.005, c[1], 3)
-	limb([Vector3(0, 0.36, 0.40), Vector3(0, 0.32, 0.72)], 0.018, 0.002, shell, 4)
+	var net := o.has("net")
+	var trunk := o.has("trunk")
+	var shell: Color = c[0]; shell.a = 0.35
+	var rim: Color = c[0]; rim.a = 0.72
+	var body := Vector3(0, 0.451, 0.072)
+	var radii := Vector3(0.169, 0.315, 0.403)
+	if net: radii = Vector3(0.205, 0.366, 0.371)
+	if trunk: radii = Vector3(0.236, 0.36, 0.382)
+	ball(body, radii, shell, Basis(), 20)
+	var head := Vector3(0, 0.579, -0.253)
+	var dome := Vector3(0.141, 0.171, 0.163)
+	if not (net or trunk): dome = Vector3(0.138, 0.152, 0.255)
+	ball(head, dome, shell, Basis(Vector3.RIGHT, 0.33), 16)
+	ball(Vector3(0, 0.613, -0.341), Vector3.ONE * (0.073 if net else 0.054), Color(0.009, 0.006, 0.005), Basis(), 12)
+	ball(Vector3(0, 0.661, 0.019), Vector3(0.032, 0.04, 0.068), c[1], Basis(), 9)
+	# Gut under the brood pouch, feeding limbs inside the two valves.
+	limb([Vector3(0, 0.521, -0.263), Vector3(0, 0.543, -0.154), Vector3(0, 0.511, -0.059), Vector3(0, 0.485, 0.153), Vector3(0, 0.415, 0.284), Vector3(0, 0.294, 0.252), Vector3(0, 0.268, 0.159)], 0.031, 0.02, c[2], 7)
+	for i in 3:
+		var at := Vector3(0.042 * sin(i * 3.9), 0.617 - i * 0.026, 0.141 + 0.078 * i)
+		ball(at, Vector3.ONE * 0.055, (c[2] as Color).lightened(0.19), Basis(), 9)
+	if not net:
+		var end := Vector3(0, 0.241, 0.487) if trunk else Vector3(0, 0.324, 0.712)
+		limb([body + Vector3(0, -0.111, 0.305), end], 0.032, 0.002, rim, 7)
 	for s: float in [-1.0, 1.0]:
-		if o.has("trunk"): limb([Vector3(s * 0.03, 0.52, -0.42), Vector3(s * 0.04, 0.32, -0.52), Vector3(s * 0.05, 0.12, -0.42)], 0.030, 0.008, c[0], 5)
-		limb([Vector3(s * 0.10, 0.62, -0.20), Vector3(s * 0.32, 0.86, -0.28)], 0.032, 0.020, c[0], 5)
-		for i in 5: limb([Vector3(s * 0.32, 0.86, -0.28), Vector3(s * (0.42 + 0.06 * i), 1.10 - 0.07 * i, -0.38 + 0.12 * i)], 0.010, 0.002, c[0], 3)
+		if net:
+			# Follow the curved valves on both sides.
+			for i in 5:
+				var line := []
+				var a := -0.858 + i * 0.423
+				for j in 11:
+					var b := -1.571 + j * 0.3142
+					line.append(body + radii * Vector3(s * cos(a) * cos(b), sin(a), cos(a) * sin(b)))
+				limb(line, 0.004, 0.003, rim, 4)
+			for i in 5:
+				var cross_line := []
+				var b := -1.1 + i * 0.55
+				for j in 9:
+					var a := -0.858 + j * 0.2115
+					cross_line.append(body + radii * Vector3(s * cos(a) * cos(b), sin(a), cos(a) * sin(b)))
+				limb(cross_line, 0.003, 0.003, rim, 4)
+		if trunk or net:
+			var tip := Vector3(s * 0.055, 0.135, -0.314) if trunk else Vector3(s * 0.119, 0.289, -0.371)
+			limb([Vector3(s * 0.043, 0.505, -0.358), Vector3(s * 0.062, 0.411, -0.443), Vector3(s * 0.066, 0.288 if trunk else 0.359, -0.412), tip], 0.032 if trunk else 0.014, 0.006, rim, 6)
+		for j in 5:
+			var p := Vector3(s * 0.027, 0.513 - j * 0.008, -0.162 + 0.062 * j)
+			limb([p, p + Vector3(s * 0.033, -0.082, 0.01), p + Vector3(s * 0.022, -0.141, 0.075)], 0.021, 0.006, rim, 6)
+		var joint := Vector3(s * 0.275, 0.837 if not trunk else 0.719, -0.219)
+		limb([Vector3(s * 0.063, 0.589, -0.205), joint], 0.033, 0.019, c[0], 7)
+		for branch in 2:
+			var tip := joint + Vector3(s * 0.157, 0.124 - branch * 0.178, -0.037 + branch * 0.221)
+			limb([joint, tip], 0.017, 0.009, c[0], 6)
+			for j in 3:
+				var start := joint.lerp(tip, 1.0 - j * 0.207)
+				var offset := Vector3(s * 0.213, 0.136 - j * 0.056 - 0.17 * branch, 0.034 + 0.091 * j)
+				limb([start, start + offset * (0.59 if trunk else 1.0)], 0.008, 0.001, c[0], 4)
 
 func _copepod(c: Array, _o: Dictionary) -> void:
 	var body := c[0] as Color; body.a = 0.49
@@ -1248,11 +1533,27 @@ func _rotifer(c: Array, _o: Dictionary) -> void:
 			limb([at, at + Vector3(cos(a) * 0.025, sin(a) * 0.025, -0.043), at + Vector3(cos(a + 0.44) * 0.052, sin(a + 0.44) * 0.052, -0.085)], 0.007, 0.001, c[2], 4)
 
 func _threads(c: Array, _o: Dictionary) -> void:
-	var dice := RandomNumberGenerator.new(); dice.seed = 4
-	for i in 46:
-		var a := dice.randf() * TAU; var l := dice.randf_range(0.35, 0.95)
-		var d := Vector3(cos(a), 0, sin(a)) * dice.randf_range(0.10, 0.45)
-		limb([Vector3(d.x * 0.2, 0, d.z * 0.2), Vector3(d.x * 0.5, l * 0.5, d.z * 0.6), Vector3(d.x * 1.1 + 0.1 * sin(i), l * 0.8, d.z), Vector3(d.x * 1.5, l * 0.72, d.z * 1.4 + 0.1)], 0.010, 0.005, (c[i % 3] as Color) * dice.randf_range(0.8, 1.2), 3)
+	# A mat of bent filaments. Show the spiral chloroplast on the closest
+	# few in relief, with paler transverse walls between neighbouring cells.
+	for i in 14:
+		var a := 2.4 * i
+		var d := Vector3(cos(a), 0, sin(a))
+		var side := d.cross(Vector3.UP)
+		var pts := []; var spiral := []
+		var r := 0.026 if i < 6 else 0.014
+		var height := 0.717 + 0.146 * cos(1.47 * i)
+		for j in 49:
+			var t := j / 48.0
+			var p := d * (0.079 + 0.24 * t + 0.094 * sin(t * 6 + a)) + Vector3.UP * (height * t) + side * (0.183 * sin(t * 4.31 + a * 1.63))
+			if j % 4 == 0: pts.append(p)
+			if i < 6:
+				var angle := t * 6 * TAU
+				spiral.append(p + r * (d * cos(angle) + side * sin(angle)))
+		limb(pts, r, r, c[0] if i < 6 else c[2], 7 if i < 6 else 4)
+		if i < 6:
+			limb(spiral, 0.009, 0.009, c[1], 4)
+			for j: int in [3, 6, 9]:
+				limb([pts[j], (pts[j] as Vector3).lerp(pts[j + 1], 0.078)], 0.029, 0.029, c[2], 7)
 
 func _scum(c: Array, _o: Dictionary) -> void:
 	# A floating patch seen at game scale, with beaded filaments along its surface.
@@ -1293,13 +1594,26 @@ func _chain(c: Array, _o: Dictionary) -> void:
 			limb([at, at + Vector3.BACK * side * (0.118 if j < 2 else 0.032)], 0.005, 0.0006, c[2], 4)
 
 func _star(c: Array, _o: Dictionary) -> void:
+	ball(Vector3(0, 0.427, 0), Vector3(0.094, 0.114, 0.094), c[2], Basis(), 12)
 	for h: float in [-1.0, 1.0]:
-		ball(Vector3(0, 0.4 + h * 0.11, 0), Vector3(0.17, 0.10, 0.17), c[0], Basis(), 12)
+		var center := Vector3(0, 0.427 + h * 0.122, 0)
+		ball(center, Vector3(0.192, 0.117, 0.192), c[0], Basis(), 16)
 		for i in 3:
-			var a := TAU * i / 3 + h * 0.25
-			var d := Vector3(cos(a), h * 0.32, sin(a))
-			limb([Vector3(0, 0.4 + h * 0.12, 0) + d * 0.12, Vector3(0, 0.4 + h * 0.12, 0) + d * 0.46], 0.065, 0.018, c[1], 7)
-			for j in 3: limb([Vector3(0, 0.4 + h * 0.12, 0) + d * 0.45, Vector3(0, 0.4 + h * 0.12, 0) + d * 0.52 + Vector3(0, 0.04 * (j - 1), 0)], 0.008, 0.001, c[2], 3)
+			var a := TAU * i / 3 + h * 0.188
+			var d := Vector3(cos(a), h * 0.34, sin(a))
+			var side := Vector3(sin(a), 0, -cos(a))
+			var tip := center + d * 0.449
+			limb([center + d * 0.103, center + d * 0.223, tip], 0.083, 0.023, c[0], 9)
+			for j in 4:
+				var p := center + d * (0.193 + 0.065 * j)
+				ball(p, Vector3.ONE * (0.066 - j * 0.01), c[1], Basis(), 8)
+			for j in 4:
+				var angle := PI * j / 2
+				var off := side * cos(angle) + Vector3.UP * sin(angle)
+				limb([tip - d * 0.016 + off * 0.013, tip + d * 0.078 + off * 0.061], 0.016, 0.001, c[2], 5)
+		for i in 9:
+			var a := TAU * i / 9
+			ball(center + Vector3(0.112 * cos(a), h * 0.086, 0.112 * sin(a)), Vector3.ONE * 0.022, c[1], Basis(), 6)
 
 ## Eunotia has a convex back, a shallower belly and transverse rows of
 ## pores. The lines are part of the valve surface, not loose ribs above it.
@@ -1340,14 +1654,34 @@ func _colony(c: Array, _o: Dictionary) -> void:
 			ball(centre + d * 0.145, Vector3(0.057, 0.054, 0.092), c[j % 2 * 2].lerp(c[1], 0.17 * (i % 3)), Basis.looking_at(d), 7)
 
 func _spore(c: Array, o: Dictionary) -> void:
+	var bent := o.has("bent")
+	var center := Vector3(0, 0.407, 0)
+	if bent:
+		# Campylospora has a curved cluster of cells with slender appendages.
+		for i in 5:
+			var a := (i - 2) * 0.658
+			var p := center + Vector3(0, 0.113 * (1 - cos(a)), 0.154 * sin(a))
+			ball(p, Vector3(0.067, 0.069, 0.066), c[i % 2], Basis(), 10)
+		for i in 4:
+			var s := 1.0 if i < 2 else -1.0
+			var h := 1.0 if i % 2 else -1.0
+			var p := center + Vector3(0, 0.053 + h * 0.028, s * 0.124)
+			var d := Vector3(s * h * 0.198, h * 0.313, s * 0.31)
+			limb([p, p + d * 0.49, p + d * 0.81 + Vector3(0, 0.041, 0), p + d + Vector3(0, 0.067, -s * 0.024)], 0.027, 0.004, c[1], 8)
+		return
+	# Triscelophorus has a main axis and three diverging lateral branches.
+	ball(center, Vector3.ONE * 0.057, c[2], Basis(), 9)
 	for i in 4:
-		var d: Vector3 = [Vector3(0, 1, 0.1), Vector3(0.9, -0.35, 0.2), Vector3(-0.55, -0.35, 0.75), Vector3(-0.45, -0.35, -0.8)][i].normalized()
-		var bend := Vector3(d.z, 0.3, -d.x) * (0.28 if o.has("bent") else 0.0)
-		var pts := []
-		for j in 7: pts.append(Vector3(0, 0.45, 0) + d * 0.5 * j / 6.0 + bend * pow(j / 6.0, 2.0) * 0.6)
-		limb(pts, 0.050, 0.020, c[0], 8)
-		for j in range(1, 6): ball(pts[j], Vector3.ONE * lerpf(0.054, 0.028, j / 6.0), c[1], Basis(), 7)
-	ball(Vector3(0, 0.45, 0), Vector3.ONE * 0.07, c[2], Basis(), 9)
+		var a := TAU * i / 3 + 0.248
+		var d := Vector3(0, 1, 0.075) if i == 0 else Vector3(cos(a), -0.51, sin(a))
+		var p := center - d * 0.029
+		var end := center + d * (0.512 if i == 0 else 0.407)
+		limb([p, end], 0.046, 0.018, c[0], 9)
+		ball(end, Vector3.ONE * 0.018, c[0], Basis(), 7)
+		for j in range(1, 5):
+			var f := j * 0.2
+			var r := lerpf(0.046, 0.018, f) + 0.002
+			limb([p.lerp(end, f), p.lerp(end, f + 0.023)], r, r, c[1], 9)
 
 func _mould(c: Array, _o: Dictionary) -> void:
 	for i in 13:
