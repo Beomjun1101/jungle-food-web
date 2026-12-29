@@ -1,5 +1,5 @@
 extends RefCounted
-## You are warned of what comes near: in words, by a sign on the side it comes from, and by sound.
+## Threats share a single directional icon. Food has no warning or idle interaction prompt.
 var g: Game
 
 func _start(t, role: String) -> Player:
@@ -78,36 +78,52 @@ func _side(t) -> void:
 	var p := _start(t, "tapeti")
 	var h := Hud.new()
 	h.setup(g, load(Hud.FONT))
-	h._nearby.step(g, 1.0)
-	t.check(not h._nearby.food.is_empty(), "a tapeti can find actual plants around its home")
-	if not h._nearby.food.is_empty():
-		var here := g.world.global_xz(h._nearby.food[0])
-		p._places.append([here, p._clock])
-		h._nearby.step(g, 1.0)
-		for at: Vector3 in h._nearby.food:
-			t.check(g.world.global_xz(at).distance_to(here) >= p.r.search, "just-searched ground is left alone")
 	for yaw: float in [0.0, 1.2, -2.4]:
 		p.yaw = yaw
 		t.check(h._way(p.pos + p.fwd() * 5.0).dot(Vector2.UP) > 0.99, "what is ahead is shown above")
 		t.check(h._way(p.pos - p.fwd() * 5.0).dot(Vector2.DOWN) > 0.99, "what is behind you below")
 		t.check(h._way(p.pos + p.fwd().cross(Vector3.UP) * 5.0).dot(Vector2.RIGHT) > 0.99, "and what is right of you on the right")
-	h.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	h.size = Vector2(1280, 720)
-	t.check(h._edge(Vector2.UP) == Vector2(640, 26) and h._edge(Vector2.DOWN) == Vector2(640, 694), "front and back reach opposite borders")
-	t.check(h._edge(Vector2.LEFT).x == 26 and h._edge(Vector2.RIGHT).x == 1254, "both side borders are used")
-	h._box = Rect2(20, 22, 250, 130)
-	var clear := true
-	for i in 360:
-		var edge := h._edge(Vector2.UP.rotated(deg_to_rad(i)))
-		if h._box.grow(20).has_point(edge) or Rect2(1108, 22, 148, 148).grow(20).has_point(edge): clear = false
-		if Rect2(20, 450, 260, 270).grow(20).has_point(edge) or Rect2(1150, 626, 130, 94).grow(20).has_point(edge): clear = false
-	t.check(clear, "the full circle of bearings leaves the map, quests, needs and skill clear")
-	var ahead := p.pos + p.fwd()
-	h._dangers[9] = {"d": {"at": ahead, "level": 1, "far": 1.0}, "on": true}
-	h._dangers[4] = {"d": {"at": ahead, "level": 3, "far": 1.0}, "on": true}
-	h._nearby.food.assign([ahead, p.pos - p.fwd(), p.pos - p.fwd() * 2.0])
-	var signs := h._edge_signs()
-	t.check(signs.size() == 2 and signs[0].danger.d.level == 3 and signs[1].danger.is_empty(), "an attack wins its direction and a cluster of food gets one sign")
+	var cat := _put("ocelot", Vector3(6, 0, 0))
+	var other := _put("jaguar", Vector3(0, 0, -3))
+	for n: Wildlife.Actor in [cat, other]:
+		n.hunting = true
+		n.other = "player"
+		n.brain.state = AnimalBrain.CHARGE
+	t.check(_look().size() == 2 and h._alert().id == other.id, "one icon selects the nearer attacker")
+	other.brain.state = AnimalBrain.STALK
+	_look()
+	t.check(h._alert().id == cat.id, "an attack takes priority over a nearer stalker")
+	var hit := p.pos + Vector3.LEFT
+	g.dangers.warn(hit)
+	t.check(h._alert().at == hit and h._alert().level == Dangers.ATTACKS, "an actual hit overrides the scan")
+	g.dangers.shift(Vector3.RIGHT * 20)
+	t.check(h._alert().at == hit + Vector3.RIGHT * 20, "the impact follows the world origin")
+	g.dangers.shift(Vector3.LEFT * 20)
+	g.dangers.step(1.3)
+	t.check(h._alert().id == cat.id, "when an impact fades the highest active threat returns")
+	h.waiting = true
+	t.check(h._alert().is_empty(), "there is no warning when input is paused")
+	h.waiting = false
+	g.wildlife.leave_all()
+	g.dangers.drop(p.pos)
+	g.dangers.step(0.01)
+	t.check(h._alert().level == Dangers.ATTACKS and h._left == 0.0, "a falling branch warns without a sentence")
+	g.dangers.warn(hit)
+	g.dangers.clear()
+	t.check(h._alert().is_empty(), "a new life clears both impact and ongoing warnings")
+	p.crouched = 1.0
+	p._still = 0.0
+	t.check(not Hud.effects(g).any(func(e: Dictionary) -> bool: return e.id in ["hidden", "still"]), "moving has no stillness prompt")
+	t.check(h._interaction() < 0.0, "no E sign at rest")
+	p.meal_part = 0.25
+	t.check(h._interaction() == 0.25, "the ring follows an actual meal")
+	p.meal_part = 0.0
+	p._sip = true
+	p._feed = 1.0
+	p._fed = 2.0
+	t.check(h._interaction() == 0.5, "a sip uses the same ring")
+	p._feed = 0.0
+	t.check(h._interaction() < 0.0, "the ring disappears as soon as drinking ends")
 	h.free()
 
 func _frog_food(t) -> void:
@@ -122,22 +138,18 @@ func _frog_food(t) -> void:
 	g.bugs.all.assign([ant, {"group": "ants", "kind": "atta_cephalotes", "p": near + Vector3.RIGHT, "state": ""}])
 	g.eco().pools.ants = 1.0
 	h._process(0.01)
-	t.check(h._nearby.food == [near] and h._hits and h._near == 1.0, "only the close ant shows and the frog cross lights at once")
+	t.check(h._hits and h._near == 1.0 and h._alert().is_empty() and h._interaction() < 0.0, "the cross turns gold on a reachable ant without a marker")
 	p.yaw = PI
 	h._process(0.01)
-	t.check(not h._hits and h._near == 0.0 and h._edge_signs()[0].way.dot(Vector2.DOWN) > 0.99, "the cross and bearing follow the eyes between food scans")
+	t.check(not h._hits and h._near == 0.0 and h._alert().is_empty(), "turning away gives no bearing on food")
+	p.yaw = 0.0
 	ant.state = "stuck"
 	h._process(0.1)
-	t.check(h._nearby.food.is_empty(), "an insect on the tongue no longer beckons")
+	t.check(not h._hits, "an insect on the tongue no longer beckons")
 	ant.state = ""
-	g.eco().pools.ants = 0.0
-	h._process(0.1)
-	t.check(h._nearby.food.is_empty(), "an exhausted food pool does not promise a meal")
-	g.eco().pools.ants = 1.0
-	h._process(0.1)
 	p.animal().energy = 1.0
 	h._process(0.01)
-	t.check(h._nearby.food.is_empty(), "a full stomach clears food directions immediately")
+	t.check(not h._hits, "a full stomach clears the gold cross immediately")
 	h.free()
 
 func _heard(t) -> void:

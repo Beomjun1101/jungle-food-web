@@ -3,13 +3,13 @@ extends Node3D
 ## What can hurt you although nobody hunts you: branches that break in the wind, a current stronger
 ## than your legs, and animals that defend themselves when you come too close.
 
-## group: [how close (m, plus half its length), harm to an animal of 10 kg, poison, seconds between, words]
+## group: [how close (m, plus half its length), harm to an animal of 10 kg, poison, seconds between]
 const DEFEND := {
-	"eel": [1.6, 0.34, 0.0, 9.0, "An electric eel shocks you! Swim away."],
-	"stingray": [0.35, 0.22, 0.20, 14.0, "You touched a stingray. Its sting is poisoned."],
-	"viper": [0.55, 0.26, 0.24, 12.0, "A viper strikes! You came too close."],
-	"anteater": [0.8, 0.30, 0.0, 8.0, "The giant anteater slashes at you. Leave it alone."],
-	"peccary": [0.9, 0.22, 0.0, 8.0, "The peccaries defend their herd!"]}
+	"eel": [1.6, 0.34, 0.0, 9.0],
+	"stingray": [0.35, 0.22, 0.20, 14.0],
+	"viper": [0.55, 0.26, 0.24, 12.0],
+	"anteater": [0.8, 0.30, 0.0, 8.0],
+	"peccary": [0.9, 0.22, 0.0, 8.0]}
 
 ## How grave a danger is.
 enum {NEAR = 1, STALKS = 2, ATTACKS = 3}
@@ -23,11 +23,25 @@ var _next := 25.0
 var _last := {}
 var _tick := 0.0
 var _clock := 0.0
+var _impact := {}
+var _until := 0.0
 static var _wood: ArrayMesh
 
 func setup(g: Game) -> void: game = g
 
+## A sudden hit takes precedence over nearby hazards, even between two scans.
+func warn(at: Vector3) -> void:
+	_impact = {"at": at, "level": ATTACKS}
+	_until = _clock + 1.25
+
+## The HUD only needs one bearing. Keep the full list for hearing and simulation.
+func warning() -> Dictionary:
+	if _clock < _until: return _impact
+	return around[0] if not around.is_empty() else {}
+
 func clear() -> void:
+	_impact.clear()
+	_until = 0.0
 	for b: Dictionary in branches: b.node.queue_free()
 	branches.clear()
 	_last.clear()
@@ -41,6 +55,7 @@ func shift(move: Vector3) -> void:
 		b.at += move
 		b.node.position += move
 	for d: Dictionary in around: d.at += move
+	if _clock < _until: _impact.at += move
 
 func step(dt: float) -> void:
 	_clock += dt
@@ -122,7 +137,7 @@ func _defence() -> void:
 			stun = 0.9
 			game.made_sound.emit("zap")
 		p.poison += d[2] * (0.0 if game.web.has_trait(p.role, "toxin_resistant") else 1.0)
-		game.said.emit(d[4], 4.0)
+		warn(n.pos)
 		_hurt(d[1], n.a.species)
 		return
 
@@ -134,7 +149,7 @@ func _current(dt: float) -> void:
 	if v < 0.45: return
 	p.stamina.value = maxf(0.0, p.stamina.value - dt * (v - 0.35) * (0.30 if p.r.moves == "walk" else 0.20))      # rest gives back 0.085 a second
 	if p.stamina.value > 0.02: return
-	if fmod(_clock, 4.0) < dt: game.said.emit("The current pulls you under! Get to the bank.", 3.0)
+	warn(p.pos)
 	_hurt(dt * 0.05, "the river")
 
 func _branches(dt: float) -> void:
@@ -159,7 +174,7 @@ func _branches(dt: float) -> void:
 				game.made_sound.emit("crash")
 				for n: Wildlife.Actor in game.wildlife.actors: if n.pos.distance_to(b.at) < 14.0: n.brain.alarm = maxf(n.brain.alarm, 0.8)
 				if _alive() and Vector2(game.player.pos.x - b.at.x, game.player.pos.z - b.at.z).length() < 0.55 + game.player.body.length * 0.3:
-					game.said.emit("A falling branch hits you.", 3.0)
+					warn(b.at)
 					_hurt(0.38, "a falling branch")
 		if b.down and b.time > 40.0: b.node.position.y -= dt * 0.05
 		if b.time > 48.0:
@@ -177,7 +192,7 @@ func drop(at: Vector3) -> void:
 	add_child(n)
 	branches.append({"node": n, "at": at, "time": 0.0, "down": false})
 	game.made_sound.emit("crack")
-	game.said.emit("A branch cracks above you!", 2.0)
+	_tick = 0.0        # include the branch in this frame’s priority check
 
 static func _grow() -> void:
 	var st := SurfaceTool.new()
