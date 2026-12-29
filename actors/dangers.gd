@@ -75,7 +75,7 @@ func _watch() -> void:
 		var words := ""
 		if after and n.brain.state == AnimalBrain.CHARGE:
 			level = ATTACKS
-			words = "%s: it attacks! Run!"
+			words = "%s attacks! Get away!"
 		elif after and n.brain.state == AnimalBrain.STALK:
 			level = STALKS
 			words = "%s: it is stalking you"
