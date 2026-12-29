@@ -111,9 +111,9 @@ func _notes(t) -> void:
 	t.check(g.journal["panthera_onca"].get("seen", 0) == 2 and g.journal["panthera_onca"].eaten == 0, "the guide counts how often you met it")
 
 func _guide(t) -> void:
-	var v: Control = load("res://ui/guide.gd").new()
+	var v := Guide.new()
 	t.root.add_child(v)
-	v.setup(g.web)
+	v.setup(g.web, g.world.library)
 	g.journal = {"panthera_onca": {"eaten": 0, "seen": 3}, "sylvilagus_brasiliensis": {"eaten": 5, "seen": 2}, "euterpe_precatoria": {"eaten": 1, "seen": 1}}
 	v.open(g.journal)
 	t.check(v.rows().size() == 411, "every species has a line, met or not (%d)" % v.rows().size())
