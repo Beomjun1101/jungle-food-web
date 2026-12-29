@@ -24,19 +24,19 @@ paracheirodon_axelrodi|tetra|1c9ee0 d02a20 d02a20 d02a20|plain|wet=1
 gasteropelecus_sternicla|hatchet|9aa38e dfe3dc 2a2d28 c8ccc0|lines .022 .5|wet=1
 carnegiella_strigata|hatchet|a58d5e d8cfae 33261a a58d5e|patches .012 .9|wet=1
 pterophyllum_scalare|angelfish|a3a596 c6c8bc 1c1c1a 8f9080|plain|wet=1 iris=a8381c zones=.036,-.004,.010,.028,86846a,b;0,-.0235,.06,.0036,1c1c1a,b;0,.000,.06,.0030,24241f,b;0,.0215,.06,.0048,1c1c1a,b;0,.0385,.02,.0030,1c1c1a,a
-symphysodon_aequifasciatus|discus|a8763a c79a55 3a6a7e 5fa7b8|lines .018 .7|wet=1 iris=c02a18
+symphysodon_aequifasciatus|discus|7a5630 94683a 6fa8a8 2c2018|plain|wet=1 iris=c02a18 zones=0,-0.0434,0.075,0.0052,4e3620,b;0,-0.0266,0.075,0.004,4e3620,b;0,-0.0126,0.075,0.004,4e3620,b;0,0.0014,0.075,0.0045,4e3620,b;0,0.0154,0.075,0.004,4e3620,b;0,0.0294,0.075,0.004,4e3620,b;0,0.0434,0.075,0.004,4e3620,b;0,0.056,0.075,0.004,4e3620,b;0,0.0665,0.075,0.005,4e3620,b;0.05,-0.004,0.0014,0.026,4a7470,b;-0.05,-0.004,0.0014,0.026,4a7470,b;0.043,0.006,0.0014,0.034,4a7470,b;-0.043,0.006,0.0014,0.034,4a7470,b;0.02,-0.05,0.0012,0.013,4a7470,b;-0.012,-0.05,0.0012,0.016,4a7470,b;-0.022,-0.05,0.0012,0.014,4a7470,b;0,0.085,0.03,0.02,8a7a58,w
 astronotus_ocellatus|cichlid|2c2f26 4a3c26 9a4a1c 26281f|speckle .062 1|wet=1 iris=c23a18 zones=.06,-.01,.03,.12,2c2f27,b;0,.02,.3,.4,25281f,w;.012,.1,.0135,.0125,d8641c,b;.012,.1,.0085,.0078,0a0a08,b
 copella_arnoldi|pencil|9a7f58 d6cbb0 2d2620 c4552e|plain|wet=1
 nannostomus_eques|pencil|7d6844 cfc2a0 2a2018 a03a28|lines .004 .7|wet=1
 brachyhypopomus|knife|7a6d57 a3967c 2c261e 7a6d57|bands .018 .5|wet=1
 monocirrhus_polyacanthus|leaffish|8a5f34 a37b48 3b2614 8a5f34|patches .014 .6|wet=1
-metynnis|discus|a9b3b5 d8dcdb 5b6466 c7523a|speckle .012 .4|wet=1
+metynnis|wimple|7c8688 a4aaa9 5b6466 8c8880|speckle .014 .35|wet=1 iris=c8b060 parts=streamer:0;jaw:.55 zones=0.012,-0.026,0.0045,0.0035,4a4e50,b;-0.054,0.028,0.034,0.034,84402a,w
 prochilodus_nigricans|curimata|60645a b4b6ac 4a4b40 86846c|net .012 .55|wet=1 scales=.012 rows=2 bare=-.098 from=-.098 iris=c8b478 zones=.012,.178,.0042,.0032,45463a,w;-.012,.178,.0042,.0032,45463a,w;.026,.19,.0042,.0032,45463a,w;-.026,.19,.0042,.0032,45463a,w;.018,.196,.0042,.0032,45463a,w;-.018,.196,.0042,.0032,45463a,w;.038,.203,.0042,.0032,45463a,w;-.038,.203,.0042,.0032,45463a,w;.03,.211,.0042,.0032,45463a,w;-.03,.211,.0042,.0032,45463a,w;.047,.217,.0042,.0032,45463a,w;-.047,.217,.0042,.0032,45463a,w;.066,-.022,.0042,.0032,45463a,w;.066,-.004,.0042,.0032,45463a,w;.08,-.012,.0042,.0032,45463a,w;.08,.008,.0042,.0032,45463a,w;.094,0,.0042,.0032,45463a,w;.094,.018,.0042,.0032,45463a,w
 heros_severus|cichlid|5a5e34 96803c 25271a 8a6234|bands .032 .4|wet=1 iris=b8401c to=.066 zones=0,.082,.08,.0055,1a1b12,b;.045,.088,.014,.008,1a1b12,w;-.045,.088,.014,.008,1a1b12,w
 pygocentrus_nattereri|piranha|5c6a70 b8321c 2a3236 8a8f90|speckle .012 .7|wet=1 iris=b02018
 serrasalmus_rhombeus|piranha|4b5358 8a8f92 1c2022 4b5358|speckle .012 .5|wet=1 iris=c01810
 serrasalmus_brandtii|piranha|9aa39a d9dcd2 5a6058 c9b45a|spots .014 .5|wet=1
-catoprion_mento|discus|b0b4ae dcdcd4 3a3a36 c86a3a|spots .03 .3|wet=1
+catoprion_mento|wimple|7e847c a4a8a0 34342f a08468|speckle .012 .25|wet=1 iris=c8b060 zones=-0.004,-0.028,0.011,0.007,8e3e1a,b;0,0.052,0.02,0.008,4a4a44,b;0,0.085,0.03,0.012,8a5a3a,w
 colossoma_macropomum|tambaqui|4a4c34 23241c 1a1b14 6a6440|plain|wet=1
 piaractus_brachypomus|tambaqui|7b8488 c4553a 2f3436 7b8488|plain|wet=1
 brycon_amazonicus|matrincha|8b9396 d5d8d6 3b3f41 c25a34|plain|wet=1
@@ -152,10 +152,10 @@ nyctibius_grandis|potoo|a89c8a d0c8b8 4a4238 8a7c68|speckle .014 .8|iris=2a1c10
 sarcoramphus_papa|vulture|e4dcc8 f0ece0 141414 1a1a1a|plain|skin=d86a24 horn=c23a1c iris=e8e8e0
 cathartes_melambrotus|vulture|141310 1c1a17 0a0a08 3a3630|plain|skin=d8a83a horn=d8c8ac iris=b01c14
 coragyps_atratus|vulture|161616 1c1c1c 0c0c0c 8a8a86|plain|skin=3a3a3c horn=4a4640
-harpia_harpyja|eagle|33363a e8e8e4 16181a 6a6e72|plain|horn=1c1c1c
-morphnus_guianensis|eagle|3f4246 e4e4e0 1c1e20 8a8e90|bands .03 .2|horn=1c1c1c
-spizaetus_ornatus|eagle|2a221c f0ece0 16120e a85a28|bands .022 .5|iris=e08a1c horn=24221f
-spizaetus_tyrannus|eagle|171615 1f1d1b e0dcd0 171615|speckle .016 .3|iris=e0a01c horn=1c1c1c
+harpia_harpyja|eagle|26282c 9a9a96 121416 3c4044|plain|horn=1c1c1c skin=2c2e31 iris=6a5a4a parts=topknot:.6;crest:1.4 zones=-0.075,0,0.085,0.19,c4c4be,b;0,-0.115,0.068,0.058,141518,b;0.118,-0.155,0.054,0.072,70757a,b;-0.052,0.04,0.0032,0.055,2a2c30,b;-0.066,0.04,0.0032,0.055,2a2c30,b;-0.08,0.04,0.0032,0.055,2a2c30,b;-0.094,0.04,0.0032,0.055,2a2c30,b;-0.108,0.04,0.0032,0.055,2a2c30,b;-0.122,0.04,0.0032,0.055,2a2c30,b;-0.136,0.04,0.0032,0.055,2a2c30,b;-0.212,0.07,0.052,0.05,a88428,b;-0.249,0.063,0.013,0.095,a88428,b;-0.015,0.32,0.07,0.02,74777a,w;-0.015,0.4,0.07,0.02,74777a,w;-0.015,0.48,0.07,0.02,74777a,w
+morphnus_guianensis|eagle|303236 a8a6a0 1c1e20 4c4e50|plain|horn=1c1c1c skin=2c2e31 iris=8a6a3a parts=topknot:1.2;crest:.45 zones=-0.075,0,0.085,0.19,c8c5ba,b;0,-0.115,0.068,0.058,8a8c8e,b;0.118,-0.155,0.054,0.072,5e6266,b;0.115,-0.193,0.01,0.016,1a1a1c,b;-0.05,-0.075,0.052,0.004,a8937a,b;-0.05,-0.045,0.052,0.004,a8937a,b;-0.05,-0.015,0.052,0.004,a8937a,b;-0.05,0.015,0.052,0.004,a8937a,b;-0.052,0.04,0.003,0.055,a8937a,b;-0.08,0.04,0.003,0.055,a8937a,b;-0.108,0.04,0.003,0.055,a8937a,b;-0.136,0.04,0.003,0.055,a8937a,b;-0.212,0.07,0.052,0.05,a88428,b;-0.249,0.063,0.013,0.095,a88428,b;-0.015,0.31,0.07,0.022,85888a,w;-0.015,0.41,0.07,0.022,85888a,w;-0.015,0.5,0.07,0.022,85888a,w
+spizaetus_ornatus|eagle|2a211b b0a898 14100d 42342a|plain|iris=e08a1c horn=24221f skin=8a8440 parts=topknot:1.45;crest:.5 zones=-0.07,0.01,0.088,0.2,d0c8b6,b;-0.2,0.07,0.055,0.05,b8b09e,b;-0.05,-0.09,0.052,0.0045,16120e,b;-0.05,-0.066,0.052,0.0045,16120e,b;-0.05,-0.042,0.052,0.0045,16120e,b;-0.05,-0.018,0.052,0.0045,16120e,b;-0.05,0.006,0.052,0.0045,16120e,b;-0.05,0.045,0.0042,0.058,16120e,b;-0.067,0.045,0.0042,0.058,16120e,b;-0.084,0.045,0.0042,0.058,16120e,b;-0.101,0.045,0.0042,0.058,16120e,b;-0.118,0.045,0.0042,0.058,16120e,b;-0.135,0.045,0.0042,0.058,16120e,b;-0.152,0.045,0.0042,0.058,16120e,b;-0.169,0.045,0.0042,0.058,16120e,b;-0.186,0.045,0.0042,0.058,16120e,b;-0.249,0.063,0.013,0.095,a88428,b;0.07,-0.148,0.066,0.05,7a3a14,b;0.066,-0.18,0.026,0.026,d8d0c0,b;0.078,-0.166,0.008,0.032,14100d,b;0.15,-0.15,0.024,0.06,14100d,b;-0.015,0.32,0.07,0.018,8a8172,w;-0.015,0.4,0.07,0.018,8a8172,w;-0.015,0.48,0.07,0.018,8a8172,w
+spizaetus_tyrannus|eagle|141312 1a1816 0c0b0a 24211e|plain|iris=e0a01c horn=1c1c1c skin=3a3a38 parts=topknot:.75;crest:.75 zones=-0.055,0.045,0.0036,0.058,b8b4a8,b;-0.074,0.045,0.0036,0.058,b8b4a8,b;-0.093,0.045,0.0036,0.058,b8b4a8,b;-0.112,0.045,0.0036,0.058,b8b4a8,b;-0.131,0.045,0.0036,0.058,b8b4a8,b;-0.15,0.045,0.0036,0.058,b8b4a8,b;-0.169,0.045,0.0036,0.058,b8b4a8,b;-0.188,0.045,0.0036,0.058,b8b4a8,b;-0.207,0.045,0.0036,0.058,b8b4a8,b;-0.249,0.063,0.013,0.095,a88428,b;0.16,-0.118,0.015,0.032,c8c4b8,w;-0.015,0.33,0.07,0.014,8a8a86,w;-0.015,0.41,0.07,0.014,8a8a86,w;-0.015,0.49,0.07,0.014,8a8a86,w
 artibeus_jamaicensis|bat|6a5c50 8c8074 b8ac9c 2e2622|plain|fur=.5 iris=24160e skin=4a3a32 zones=.0045,-.052,.0012,.0105,d8cebe,B
 carollia_perspicillata|bat|4c3c32 6e5e52 1c1612 2a221e|plain|fur=.6 iris=1c120c skin=3a2c26 parts=leaf:.8;ear:.95
 uroderma_bilobatum|bat|5c4e44 85786a 241c18 33291f|plain|zones=0,0,9,9,33291f,w;.0046,-.0520,.0011,.0085,f0ece0,B;.0040,-.0500,.0011,.0070,f0ece0,b;0,.004,.0009,.034,ece6d8,B
@@ -206,13 +206,13 @@ lagothrix_lagothricha|howler|5a5046 3a332c 1c1814 6a6054|plain|fur=1.1 skin=1410
 nasua_nasua|coati|74492a b87e44 1e1510 a8764a|plain|fur=1.2 zones=.367,-.364,.0045,.009,b59e80,b;.336,-.362,.0045,.009,b59e80,b;.305,-.36,.014,.05,a8906c,b;.4075,.2997,.024,.045,33231a,b;.4776,.3192,.024,.045,33231a,b;.5481,.3375,.024,.045,33231a,b;.6189,.3545,.024,.045,33231a,b;.69,.3701,.024,.045,33231a,b;.7614,.3841,.024,.045,33231a,b;.8329,.3979,.024,.045,33231a,b;.4425,.3097,.0165,.045,8c6640,b;.5128,.3288,.0165,.045,8c6640,b;.5835,.3462,.0165,.045,8c6640,b;.6544,.3623,.0165,.045,8c6640,b;.7257,.3772,.0165,.045,8c6640,b;.7972,.391,.0165,.045,8c6640,b;0.321,-0.479,0.013,0.013,17110e,b
 potos_flavus|kinkajou|94692f cc9c50 4a3018 a87838|plain|fur=1 iris=2e1a0c zones=0,0,.034,.6,5a3c1c,b
 mazama_americana|deer|74381e a07850 2a1a12 5e3c2a|plain|fur=.5 horn=6a5642 iris=2a1608 zones=.75,-.45,.13,.13,6e3a22,b;.77,-.48,.09,.09,68402c,b;.815,-.60,.028,.06,4c2c1e,b;0.697,-0.714,0.02,0.02,17110e,b
-mazama_nemorivaga|deer|7a5c40 d0c0a8 3a2a1c 7a5c40|plain|fur=.5
+mazama_nemorivaga|deer|574738 978873 33281e 574738|plain|fur=.5
 pecari_tajacu|peccary|4a443c 6a6256 d8ccb0 4a443c|speckle .02 .5|fur=1.6
 tayassu_pecari|peccary|3a2c22 4a3a2c ece4d4 3a2c22|speckle .02 .3|fur=1.6
 tapirus_terrestris|tapir|4a3a2e 6a5644 1f1812 7a6a58|plain|fur=.4
 eira_barbara|tayra|2a1c14 241812 120c08 b8986c|plain|fur=.8
 procyon_cancrivorus|raccoon|6a6054 c8a878 16120e a89c88|plain|fur=1 rings=1
-atelocynus_microtis|dog|3f3a36 5a4838 16130f 4a443c|speckle .03 .4|fur=.7
+atelocynus_microtis|dog|3c342f 4c4136 14110e 40342a|speckle .03 .4|fur=.7
 leopardus_wiedii|cat_slim|b88c50 f0e8d8 1c140d c89c60|rosettes .052 1|fur=.9 slit=.6
 herpailurus_yagouaroundi|cat_long|5a4a40 6a5a4e 2a211b 7a4c30|speckle .012 .3|fur=.7
 leopardus_pardalis|cat|c09050 f2eadc 18110b b07c40|rosettes .060 1|fur=.8 slit=.6 rings=1
@@ -220,7 +220,7 @@ puma_concolor|cat_puma|a87848 e8dcc8 3a2616 a87848|plain|fur=.8
 panthera_onca|cat_heavy|c88c34 f4ecdc 140e08 c08030|rosettes .074 1|fur=.7
 pteronura_brasiliensis|otter|4a2e1c 5a3a26 ecdcb8 4a2e1c|plain|fur=.4 wet=1
 lontra_longicaudis|otter|6a4c34 c8b494 3a2818 6a4c34|plain|fur=.4 wet=1
-inia_geoffrensis|dolphin|c08a88 dca8a4 8a7478 c08a88|patches .5 .3|wet=1 skin=b88884
+inia_geoffrensis|dolphin|8c706e a07e7a 6a6266 84706f|patches .4 .35|wet=1 skin=967470 zones=0,0.05,0.1,0.85,6a6266,B
 sotalia_fluviatilis|tucuxi|6a7680 d8b8b0 3f484f 6a7680|plain|wet=1 skin=6a7680
 trichechus_inunguis|manatee|303231 4a4847 8a7a76 303231|plain|wet=1 skin=303231
 """

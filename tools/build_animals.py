@@ -281,6 +281,11 @@ def quad(L=.5, sh=.4, hh=.42, cr=.085, br=.08, deep=1.25, neck=.13, np_=.55, nr=
 CAT = dict(L=.44, sh=.36, hh=.39, cr=.080, br=.074, deep=1.35, neck=.13, np_=.62, nr=.055, skull=.058, wide=1.04, snout=.026, s0=.037, s1=.028, drop=.14, ear=(.028, .046, .5), ear_out=.75, tail=.34, t0=.021, t1=.015, tlift=-1.0, tcurl=.22,
            leg=.032, arm=.030, paw=.027, pawl=.045, eyer=.0118, eyef=.55, eyeh=.22, claws=0, whisk=.085, footdark=.12, nose=.0085, jowl=1.05)
 def cat(**k): d = dict(CAT); d.update(k); return quad(**d)
+def dog(brush=.026, **k):
+    """A dog's tail: thin at the root, bushy in the middle."""
+    b, detail = cat(**k); tails = [q for q in b.prims if str(q["bone"]).startswith("tail")]; n = len(tails)
+    for i, q in enumerate(tails): q["ra"] += brush * np.sin(np.pi * (i / n) ** .8); q["rb"] += brush * np.sin(np.pi * ((i + 1) / n) ** .8)
+    return b, detail
 RODENT = dict(fpaw=.45, L=.34, sh=.21, hh=.27, cr=.075, br=.092, deep=1.15, neck=.05, np_=.35, nr=.055, skull=.052, wide=.9, snout=.055, s0=.036, s1=.022, drop=.32, ear=(.020, .024, .5), tail=.02, leg=.024, arm=.017, paw=.013, pawl=.05, hock=.16, eyer=.0095, eyef=.35, eyeh=.35, digits=3, rump=1.15, whisk=.05, footdark=.6, claws=.008)
 def rod(**k): d = dict(RODENT); d.update(k); return quad(**d)
 def armoured(front=(.150, -.085, .083), rear=(.166, .165, .098), wide=1.13, rim=.098, dig=.030, **k):
@@ -337,7 +342,7 @@ SHAPES = {
     "cat_puma": lambda: cat(L=.46, sh=.38, hh=.43, cr=.080, br=.074, skull=.048, tail=.46, t0=.021, t1=.018, eyer=.0088, ear=(.022, .030, .5)),
     "cat_heavy": lambda: cat(L=.46, sh=.35, hh=.35, cr=.100, br=.090, deep=1.3, nr=.078, neck=.11, skull=.068, wide=1.1, snout=.038, s0=.044, s1=.031, leg=.042, arm=.044, paw=.036, pawl=.05, tail=.28, t0=.020, t1=.014, eyer=.0088, ear=(.024, .026, .5), jowl=1.15),
     "tayra": lambda: cat(L=.46, sh=.24, hh=.27, cr=.060, br=.058, neck=.14, nr=.050, skull=.043, snout=.045, s0=.029, s1=.018, ear=(.017, .016, .5), ear_out=1.1, tail=.38, t0=.027, t1=.020, eyer=.0065, claws=.012, digits=5, footdark=.7, nose=.009),
-    "dog": lambda: cat(L=.44, sh=.30, hh=.31, cr=.080, br=.074, skull=.047, snout=.085, s0=.033, s1=.020, ear=(.018, .022, .5), tail=.34, t0=.034, t1=.026, leg=.026, arm=.024, paw=.022, eyer=.0072, claws=.010, footdark=.6, nose=.011),
+    "dog": lambda: dog(L=.46, sh=.33, hh=.34, cr=.078, br=.070, np_=.72, skull=.048, snout=.082, s0=.030, s1=.017, ear=(.025, .032, .5), tail=.36, t0=.020, t1=.010, tlift=-.95, tcurl=.10, leg=.023, arm=.021, paw=.020, eyer=.0072, claws=.010, footdark=.6, nose=.011, whisk=.03),
     "raccoon": lambda: cat(L=.38, sh=.27, hh=.31, cr=.080, br=.088, skull=.050, snout=.055, s0=.030, s1=.015, ear=(.018, .024, .5), tail=.30, t0=.032, t1=.024, eyer=.0085, digits=5, claws=.010, footdark=.5, nose=.009, hock=.14, pawl=.055),
     "coati": lambda: cat(L=.40, sh=.25, hh=.30, cr=.074, br=.078, neck=.10, skull=.044, snout=.105, s0=.028, s1=.013, drop=.10, ear=(.015, .017, .5), ear_out=1.0, tail=.56, t0=.027, t1=.015, tlift=1.28, tcurl=.03, muzzledark=.55, eyer=.0068, digits=5, claws=.020, footdark=.8, nose=.012, hock=.14, pawl=.055),
     "otter": lambda: cat(L=.56, sh=.16, hh=.17, cr=.072, br=.074, deep=.98, neck=.13, np_=.35, nr=.066, skull=.050, wide=1.08, snout=.022, s0=.034, s1=.027, ear=(.010, .010, .5), ear_out=1.5, tail=.40, t0=.040, t1=.012, tlift=-.25, tcurl=.04, tailflat=1.5, leg=.026, arm=.024, paw=.030, pawl=.05, eyer=.0065, eyeh=.45, digits=5, footdark=.4, nose=.011, whisk=.06),
