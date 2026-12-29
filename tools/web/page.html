@@ -167,9 +167,18 @@ async function renewOnce() {
 
 async function part([name, size]) {
   for (let go = 1; ; go++) {
+    // The engine and the data share a connection. A part may be waiting
+    // behind the engine even though the download is still making progress.
+    const cut = new AbortController();
+    const idle = 30000;
+    let lastByte = Date.now();
+    function checkProgress() {
+      const left = idle - (Date.now() - Math.max(lastByte, moved));
+      if (left <= 0) cut.abort();
+      else watch = setTimeout(checkProgress, left);
+    }
+    let watch = setTimeout(checkProgress, idle);
     try {
-      const cut = new AbortController();
-      let watch = setTimeout(() => cut.abort(), 30000);
       const r = await fetch(name, { signal: cut.signal });
       if (r.status === 404 && await renew()) await new Promise(() => {});
       if (r.status === 404) throw Object.assign(new Error('A newer version of the game is out. Press the button to load it.'), { final: true });
@@ -178,17 +187,18 @@ async function part([name, size]) {
       let at = 0;
       for (;;) {
         const { done, value } = await read.read();
-        clearTimeout(watch); watch = setTimeout(() => cut.abort(), 30000);
+        lastByte = Date.now();
         if (done) break;
         if (at + value.length > size) throw new Error('a file has the wrong size');
         out.set(value, at); at += value.length; got[name] = at; loaded();
       }
-      clearTimeout(watch);
       if (at !== size) throw new Error('a file is not complete');
       return out;
     } catch (e) {
       if (e.final || go === 3) throw e.final ? e : new Error('The download stopped (' + (navigator.onLine ? e.message : 'no internet connection') + ').');
       await new Promise(r => setTimeout(r, 1500 * go));
+    } finally {
+      clearTimeout(watch);
     }
   }
 }
