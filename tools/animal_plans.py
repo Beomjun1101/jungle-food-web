@@ -337,3 +337,136 @@ SHAPES.update({
     "eel": lambda: fish(L=1.70, d=.150, w=.115, eyer=.0050, dorsal=None, anal=(.16, .99, .070), pect=.050, tail=.02, th=.03, fork=0, ped=.22, head=.10, snout=.15, eyeh=.5, detail=170), "leaffish": lambda: fish(L=.085, d=.045, w=.010, eyer=.0035, dorsal=(.35, .92, .014), anal=(.55, .92, .014), pect=.012, tail=.014, th=.020, fork=-.2, head=.42, snout=.7, barb=1),
     "ray": lambda: ray(), "dolphin": lambda: fish(L=1.75, d=.400, w=.340, eyer=.0110, dorsal=(.50, .74, .060), anal=None, pect=.330, tail=.220, th=.520, fork=.45, fluke=True, beak=.28, snout=.15, head=.34, ped=.20, eyeh=.15), "tucuxi": lambda: fish(L=1.20, d=.280, w=.240, eyer=.0100, dorsal=(.48, .64, .150), anal=None, pect=.180, tail=.160, th=.360, fork=.45, fluke=True, beak=.12, snout=.15, head=.36, ped=.20, eyeh=.15),
 })
+
+def skin_tube(b, pts, radii, bones, mat=.25, dark=.2, n=7):
+    """A thin round limb through the given points, too fine for the soft shapes. One bone (or a blend) per point."""
+    P = [np.array(p, float) for p in pts]; vs, ns, bs, fs = [], [], [], []
+    for i, p in enumerate(P):
+        w = P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]; w /= np.linalg.norm(w)
+        x = np.cross(w, V(.05, 1, .02)); x /= np.linalg.norm(x); y = np.cross(w, x)
+        for j in range(n): o = x * np.cos(j * 2 * np.pi / n) + y * np.sin(j * 2 * np.pi / n); vs.append(p + o * radii[i]); ns.append(o); bs.append(bones[i])
+    for i in range(len(P) - 1):
+        for j in range(n): q = i * n + j; r = i * n + (j + 1) % n; fs += [[q, q + n, r], [r, q + n, r + n]]
+    for end, out, turn in ((0, P[0] - P[1], 1), (len(P) - 1, P[-1] - P[-2], -1)):       # closed at both ends
+        c = len(vs); vs.append(P[end] + out / np.linalg.norm(out) * radii[end] * .6); ns.append(out / np.linalg.norm(out)); bs.append(bones[end])
+        fs += [[c, end * n + j, end * n + (j + 1) % n][::turn] for j in range(n)]
+    ns = np.array(ns); b.extra.append((bs, np.array(vs), ns, np.array(fs), np.stack([np.clip(.5 - ns[:, 1] * .75, 0, 1), np.full(len(vs), dark), np.full(len(vs), mat), np.zeros(len(vs))], 1)))
+
+def outward(b):
+    """Turn every added face the way its normal points, or it is lit from the wrong side and looks black."""
+    for i, (bn, v, n, f, c) in enumerate(b.extra):
+        f = np.array(f); t = v[f]; wrong = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * n[f].mean(1)).sum(1) < 0
+        f[wrong] = f[wrong][:, ::-1]; b.extra[i] = (bn, v, n, f, c)
+
+def fine_bat(L=.105, r=.021, head=.0150, wide=.95, snout=.020, s0=.0085, s1=.0055, ear=(.011, .028), point=0., earout=.45, leaf=.013, lips=0., half=.42, chord=.15, eyer=.0019, leg=.026, foot=.012, claw=.004, tailskin=.6, detail=74):
+    """A bat with ears and wings of thin skin: the arm and the long fingers carry the wing, which reaches from the shoulder to the ankle."""
+    b = Body(); hp, ch, hd = V(0, 0, L * .28), V(0, 0, -L * .16), V(0, r * .42, -L * .50)
+    b.bone("hips", None, hp); b.bone("chest", "hips", ch); b.bone("neck", "chest", lerp(ch, hd, .5)); b.bone("head", "neck", hd); b.bone("jaw", "head", hd + V(0, -head * .4, -head * .5))
+    b.cone(("chest", "hips"), ch, hp, r, r * .62, k=r); b.ball("chest", ch + V(0, -r * .08, 0), (r * 1.02, r * .98, r * 1.35), k=r * .5)
+    b.cone(("chest", "neck"), ch, hd, r * .85, head * .85, k=r * .6); b.ball("head", hd, (head * wide, head * .92, head * 1.10), k=head * .4, fur=.7)
+    a, e = hd + V(0, -head * .12, -head * .60), hd + V(0, -head * .30, -head * .85 - snout)
+    b.cone("head", a, e, s0, s1, k=head * .35, fur=.2, dark=.12, flat=1.1); b.cone("jaw", a + V(0, -s0 * .80, 0), e + V(0, -s1 * .95, s1 * .8), s0 * .62, s1 * .60, k=s1 * .35, fur=.2, dark=.12, flat=1.1)
+    for s in (1, -1):
+        if lips: b.ball("head", lerp(a, e, .72) + V(s * s1 * .75, -s1 * .55, 0), (lips * .75, lips, lips * 1.15), k=lips * .5, fur=.1, dark=.15)      # full upper lips, hanging like a bulldog's
+        b.ball("head", e + V(s * s1 * .42, s1 * .25, -s1 * .75), s1 * .42, k=s1 * .25, fur=0, dark=.35)
+    side = hd + V(0, head * .14, -head * .62); lo, hi = 0., head * 2
+    for _ in range(24):
+        m = (lo + hi) / 2
+        if field((side + V(m, 0, 0))[None], b.prims)[0] < 0: lo = m
+        else: hi = m
+    eye(b, side + V(lo - eyer * .40, 0, 0), eyer)
+    def leafy(base, up, across, back, w, h, tip, cup, thick):      # an upright leaf of skin: round or pointed, hollow in front
+        g = []
+        for u in np.linspace(0, .985, 9):
+            p = lerp(.62, 1, u / .4) if u < .4 else lerp(np.sqrt(1 - ((u - .4) / .6) ** 2), 1 - ((u - .4) / .6) ** 1.25, tip)
+            g.append([base + up * h * u + across * w * x * p + back * w * cup * p * (1 - x * x) for x in np.linspace(-1, 1, 7)])
+        sheet(b, g, ["head"] * 7, mat=.25, dark=0, thick=thick)
+    for s in (1, -1):
+        up = V(earout * s, 1, .05); up /= np.linalg.norm(up); ac = V(1, -earout * s, .35 * s); ac /= np.linalg.norm(ac)
+        leafy(hd + V(head * .60 * wide * s, head * .50, head * .10), up, ac, V(0, 0, 1), ear[0], ear[1], point, .75, head * .02)
+    if leaf: leafy(e + V(0, s1 * .55, -s1 * .30), V(0, .95, .30), V(1, 0, 0), V(0, 0, 1), leaf * .34, leaf, 1., .3, head * .02)
+    # legs: thin, with long toes that end in hooked claws
+    low = leg * .62; knee = []
+    for s, sd in ((1, "r"), (-1, "l")):
+        n = "h" + sd; A = hp + V(r * .40 * s, -r * .15, r * .1); q = [A, A + V(leg * .30 * s, -low * .35, leg * .30), A + V(leg * .34 * s, -low * .90, leg * .62), A + V(leg * .34 * s, -low, leg * .72)]
+        for i in range(4): b.bone(n + str(i + 1), "hips" if i == 0 else n + str(i), q[i])
+        f = foot * .10 + r * .02
+        skin_tube(b, q, [f * 2.0, f * 1.35, f, f * 1.1], [n + "1", (n + "1", n + "2", .5), (n + "2", n + "3", .5), n + "4"])
+        for i in range(5):
+            o = (i - 2) / 2; T = q[3] + V(o * foot * .40, -foot * .12, foot * (.80 - .12 * abs(o))); skin_tube(b, [q[3], T], [f * .62, f * .45], [n + "4"] * 2, n=5); spike(b, n + "4", T, V(0, -claw * .75, claw * .65), claw * .17, dark=.9)
+    # wings: one sheet from the flank over the fifth and fourth finger to the tip, hollowed between them
+    ank = V(r * .40 + leg * .30, -low * .45, hp[2] + r * .1 + leg * .55)
+    for s, sd in ((1, "r"), (-1, "l")):
+        root = ch + V(r * .72, r * .35, -r * .35); n = "w" + sd; m = V(s, 1, 1)
+        J = [root, root + V(half * .22, 0, chord * .20), root + V(half * .50, 0, -chord * .06), root + V(half * .97, 0, half * .20)]
+        b.bone(n + "1", "chest", J[0] * m); b.bone(n + "2", n + "1", J[1] * m); b.bone(n + "3", n + "2", J[2] * m)
+        front = lambda x: np.interp(x, [j[0] for j in J], [j[2] for j in J])
+        sag = lambda p: V(p[0], p[1] - .10 * chord * (max(0, p[2] - front(p[0])) / chord) ** 2, p[2])
+        F5, F4 = J[2] + V(half * .03, 0, chord * .98), J[2] + V(half * .25, 0, chord * .86)
+        cols, bones = [], []
+        for t in np.linspace(0, 1, 29):
+            if t < .5: v = t / .5; ld = lerp(J[0], J[1], v / .44) if v < .44 else lerp(J[1], J[2], (v - .44) / .56); tr = lerp(ank, F5, v); d = .20 * np.sin(np.pi * v)
+            else:
+                v = (t - .5) / .5; ld = lerp(J[2], J[3], v)
+                tr, d = (lerp(F5, F4, v / .5), .11 * np.sin(np.pi * v / .5)) if v < .5 else (lerp(F4, J[3], (v - .5) / .5), .16 * np.sin(np.pi * (v - .5) / .5))
+            tr = lerp(tr, ld, d); row = [lerp(ld, tr, u) for u in np.linspace(0, 1, 9)]
+            cols.append([(sag(p) if t > .06 else p) * m for p in row])
+            bones.append("hips" if t == 0 else ("hips", n + "1", min(1, t / .12)) if t < .16 else (n + "1", n + "2", min(1, max(0, (t - .17) / .10))) if t < .36 else (n + "2", n + "3", min(1, max(0, (t - .46) / .08))))
+        g = np.array(cols).transpose(1, 0, 2)
+        if s < 0: g = g[:, ::-1]; bones = bones[::-1]
+        sheet(b, g, bones, thick=chord * .003)
+        f = chord * .030; w1, w2, w3 = n + "1", n + "2", n + "3"
+        skin_tube(b, [p * m for p in (J[0], lerp(J[0], J[1], .9), lerp(J[1], J[2], .12), lerp(J[1], J[2], .92), lerp(J[2], J[3], .06), lerp(J[2], J[3], .5), J[3])], [f * 1.5, f * 1.05, f * 1.05, f * .75, f * .62, f * .38, f * .16], [w1, (w1, w2, .4), (w1, w2, .8), (w2, w3, .3), w3, w3, w3])
+        for T in (F5, F4): skin_tube(b, [sag(lerp(J[2], T, u)) * m for u in (0, .33, .66, .99)], [f * .55, f * .42, f * .30, f * .14], [w3] * 4, n=6)
+        spike(b, w3, J[2] * m, V(s * half * .012, chord * .03, -chord * .13), f * .50, mat=.25, dark=.5)      # the free thumb
+    # the skin between the legs
+    g = []
+    for u in np.linspace(0, 1, 5):
+        g.append([V(x * lerp(r * .45, ank[0], u), lerp(-r * .1, ank[1], u), lerp(hp[2] + r * .1, ank[2] + leg * tailskin * (1 - x * x) - leg * .45 * (1 - tailskin) * (1 - x * x), u)) for x in np.linspace(-1, 1, 11)])
+    sheet(b, g, ["hips"] * 11, thick=chord * .003)
+    outward(b); return b, detail
+
+def caiman(ridge=True):
+    """Low and long, with a flat broad snout, eyes on top of the head and rows of keeled plates that run together on the tail."""
+    b, detail = liz(L=.25, cr=.042, br=.044, deep=.72, sh=.062, hh=.062, neck=.052, np_=-.22, nr=.027, skull=.0235, wide=1.28, snout=.088, s0=.0165, s1=.0105, drop=.03, tail=.40, t0=.032, t1=.004, tlift=-.13, tcurl=.02, tailflat=.6,
+        leg=.016, arm=.013, paw=.010, pawl=.022, eyer=.0045, eyeh=.72, eyef=.18, crest=0, footdark=.1, tipdark=.2, jowl=.9)
+    hd, hp = b.pos("head"), b.pos("hips")
+    b.ball("head", hd + V(0, -.0030, -.058), (.0245, .0105, .050), k=.012, fur=0); b.ball("head", hd + V(0, -.0060, -.100), (.0185, .0095, .020), k=.010, fur=0)      # the snout, as broad as a shovel
+    b.ball("jaw", hd + V(0, -.0165, -.060), (.0225, .0070, .052), k=.004, fur=0); b.ball("head", hd + V(0, .0035, -.109), (.0085, .0065, .0080), k=.006, fur=0, dark=.15)      # lower jaw; nostrils on a bump
+    for s in (1, -1): b.ball("jaw", hd + V(.0205 * s, -.0130, .004), (.0115, .0110, .022), k=.010, fur=0)      # jaw muscles
+    ys = np.linspace(.15, .02, 261)
+    def ground(x, z):      # the skin above this place, and which way it faces
+        d = field(np.stack([np.full(261, x), ys, np.full(261, z)], 1), b.prims); y = ys[np.argmax(d < 0)]; p = V(x, y, z); h = .002
+        n = V(*(field((p + h * V(i == 0, i == 1, i == 2))[None], b.prims)[0] - field((p - h * V(i == 0, i == 1, i == 2))[None], b.prims)[0] for i in range(3))); return p, n / np.linalg.norm(n)
+    vs, ns, fs = [], [], []
+    def keel(x, z, w, l, h):
+        p, up = ground(x, z); ac = np.cross(up, V(0, 0, 1)); ac /= np.linalg.norm(ac); al = np.cross(ac, up); al *= np.sign(al[2])
+        c = [p - up * .0025 + ac * w * i + al * l * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f, e = p + up * h * .45 - al * l * .7, p + up * h + al * l * .75
+        for t in ((c[0], c[1], f), (c[1], c[2], e), (c[1], e, f), (c[2], c[3], e), (c[3], c[0], f), (c[3], f, e)):
+            m = np.cross(t[1] - t[0], t[2] - t[0]); m /= np.linalg.norm(m); t = t if m @ up > 0 or m @ (sum(t) / 3 - p) > 0 else t[::-1]
+            m = np.cross(t[1] - t[0], t[2] - t[0]); m /= np.linalg.norm(m); m = m + up * .6; fs.append([len(vs), len(vs) + 1, len(vs) + 2]); vs.extend(t); ns.extend([m / np.linalg.norm(m)] * 3)
+    for i in range(16):
+        z = -.112 + i * .0155
+        for x in (.0065, .0195, .0310): keel(x, z, .0055, .0072, .0042 if x < .03 else .0032); keel(-x, z, .0055, .0072, .0042 if x < .03 else .0032)
+    for z in (-.168, -.155, -.142):
+        for s in (1, -1): keel(.0070 * s, z, .0058, .0066, .0048)      # shields on the nape
+    end = hp[2] + .044 + .40
+    for i in range(23):
+        z = .140 + i * .0155; t = (z - hp[2]) / (end - hp[2])
+        if z > end - .02: break
+        if t < .52:
+            for s in (1, -1): keel(s * lerp(.0150, .0050, t / .52), z, .0030, .0076, lerp(.0055, .0100, t / .52))
+        else: keel(0, z, .0022, .0078, lerp(.0125, .0050, (t - .52) / .48))
+    vs, ns = np.array(vs), np.array(ns); W, _ = paint(b, vs, ns); top = np.argsort(-W, 1)[:, :2]; names = [x[0] for x in b.bones]
+    bones = [(names[i], names[j], W[k, j] / (W[k, i] + W[k, j])) for k, (i, j) in enumerate(top)]
+    b.extra.append((bones, vs, ns, np.array(fs), np.tile([0., 0, 0, 0], (len(vs), 1))))
+    if ridge:      # the "spectacles": a low bow of bone in front of the eyes
+        skin_tube(b, [ground(x, hd[2] - .0245 - .005 * (1 - (x / .0125) ** 2))[0] for x in np.linspace(-.0125, .0125, 9)], [.0012, .0019, .0022, .0023, .0023, .0023, .0022, .0019, .0012], ["head"] * 9, mat=0, dark=0, n=6)
+    outward(b); return b, detail
+
+# These take the place of the first bats above: the spectral bat, the nectar bat and the fishing bat.
+SHAPES.update({
+    "bat_large": lambda: fine_bat(),
+    "bat_nectar": lambda: fine_bat(L=.048, r=.0095, head=.0066, wide=.90, snout=.0095, s0=.0036, s1=.0022, ear=(.0042, .0085), leaf=.0042, half=.115, chord=.052, eyer=.0011, leg=.011, foot=.006, claw=.0018, tailskin=.15),
+    "bat_fisher": lambda: fine_bat(L=.095, r=.0185, head=.0125, wide=1.0, snout=.0075, s0=.0085, s1=.0055, ear=(.0055, .0240), point=1., earout=.75, leaf=0, lips=.0052, half=.330, chord=.095, eyer=.0016, leg=.036, foot=.026, claw=.009, tailskin=1.),
+})

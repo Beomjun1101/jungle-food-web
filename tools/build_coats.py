@@ -9,7 +9,7 @@ Extras: wet slit rings (0..1), scales fur (sizes), iris skin horn (colours), and
   from= to=   the pattern lies only between these places along the body
   flank=1 pattern only on the sides, -1 only on the back, 2 only below
   core=1      spots, bands and saddles have a middle in the second colour
-  ocelli=     a boa's or anaconda's round marks, metres from one to the next
+  ocelli=     a boa's or anaconda's round marks, metres from one to the next; below 0 = rings along the spine (rainbow boa)
   rows=1      scales in straight rows (caiman), 2 = round scales one over the other (large fish; a net then lies on their edges)
   bare=       the head in front of this place has no scales
   vary=       0..1 how far animals of one species differ in ground colour, towards the second colour
@@ -99,15 +99,15 @@ bothrops_atrox|viper|7a6a4a c8bc98 2c2417 5a4a30|saddles .085 .9|scales=.0065 sl
 lachesis_muta|viper|b88a4a dccba0 1c150d b88a4a|saddles .100 1|scales=.0090 slit=1
 bothrops_bilineatus|viper|5aa050 d8d470 c86a3a 5aa050|speckle .02 .5|scales=.0060 slit=1
 micrurus_surinamensis|coral|c02a1c e0d8a8 0f0d0c c02a1c|bands .075 1|scales=.0045
-boa_constrictor|boa|a08058 d0bc94 3a1c12 8a3a20|saddles .170 1|scales=.0100 slit=1
+boa_constrictor|boa|9c8058 dccaa4 3c2016 6a3a26|bands .150 1|scales=.0085 slit=1 iris=a08c68 flank=-1 from=-1.10 to=.72 zones=0,-1.21,.0035,.115,3c2016,B;.038,-1.215,.0055,.062,3c2016,b;.04,1.02,.09,.290,dccba6,b;.036,-1.00,.013,.024,3c2016,b;.036,-0.80,.013,.024,3c2016,b;.036,-0.60,.013,.024,3c2016,b;.036,-0.40,.013,.024,3c2016,b;.036,-0.20,.013,.024,3c2016,b;.036,0.00,.013,.024,3c2016,b;.036,0.20,.013,.024,3c2016,b;.036,0.40,.013,.024,3c2016,b;.036,0.60,.013,.024,3c2016,b;0,0.79,.060,0.036,3c2016,B;0,0.79,.050,0.026,8c2f1c,B;0,0.9,.060,0.032,3c2016,B;0,0.9,.050,0.022,8c2f1c,B;0,1.0,.060,0.028,3c2016,B;0,1.0,.050,0.018,8c2f1c,B;0,1.08,.060,0.022,3c2016,B;0,1.08,.050,0.012,8c2f1c,B;0,1.145,.060,0.017,3c2016,B;0,1.145,.050,0.007,8c2f1c,B
 corallus_batesii|treeboa|3f9a34 e4d84a f0f0dc 3f9a34|bands .095 .5|scales=.0070 slit=1
 corallus_hortulana|treeboa|b8763a d8b070 3a2412 a85a28|saddles .110 .8|scales=.0065 slit=1
-epicrates_cenchria|boa|a84420 d8b088 160c08 a84420|spots .110 1|scales=.0085 wet=1
+epicrates_cenchria|boa|94441e d8c4a4 17100c c06a30|plain|scales=.0085 wet=1 iris=8a5a30 slit=1 ocelli=-.085 from=-1.13 zones=0,-1.21,.0030,.115,17100c,B;.021,-1.20,.0028,.100,17100c,B;.038,-1.21,.0040,.070,17100c,b
 eunectes_murinus|anaconda|4c5230 b0a050 10120b b89a3c|plain|scales=.0110 wet=.8 ocelli=.125 zones=.082,-2.335,.0075,.080,b8782c,b;.070,-2.330,.0060,.075,10120b,b
-caiman_crocodilus|caiman|6a6a4a c4bc94 2a2a1c 6a6a4a|bands .062 .7|scales=.0100 slit=1 iris=9a8a3a wet=.4
-paleosuchus_palpebrosus|caiman|4a3a2a 7a644a 1c1510 5a3a24|bands .062 .6|scales=.0110 slit=1 iris=7a4a24
-paleosuchus_trigonatus|caiman|5a4c34 8a7a58 1f1910 5a4c34|bands .055 .7|scales=.0120 slit=1 iris=6a4a20
-melanosuchus_niger|caiman|23241f 6a6650 a89f70 23241f|bands .062 .12|scales=.0095 slit=1 iris=8a6a2a wet=.5
+caiman_crocodilus|caiman|69654a d2cba4 2c2a1c 5a563a|bands .070 .6|scales=.0125 slit=1 iris=a0933c wet=.3 rows=1 from=-.13
+paleosuchus_palpebrosus|caiman|33291f 7c6a4e 14100c 3f3022|bands .080 .5|scales=.0125 slit=1 iris=7a4a24 rows=1 from=-.15 zones=.090,-.250,.032,.100,4c3224,b;.052,-0.285,.006,.008,2a1c12,b;.052,-0.255,.006,.008,2a1c12,b;.052,-0.225,.006,.008,2a1c12,b;.052,-0.195,.006,.008,2a1c12,b
+paleosuchus_trigonatus|caiman|443a2a 94835e 18130d 4c3e2a|bands .064 .65|scales=.0125 slit=1 iris=6a4a20 rows=1 from=-.15 zones=.090,-.250,.032,.100,4c3a28,b;.052,-0.275,.007,.010,2a2016,b;.052,-0.235,.007,.010,2a2016,b;.052,-0.195,.007,.010,2a2016,b
+melanosuchus_niger|caiman|1d1e1a b8ae88 c6bc8c 23241f|pale .034 .6|scales=.0125 slit=1 iris=8a6a2a wet=.4 rows=1 from=-.15 zones=.053,-.250,.011,.070,8a866c,b;.054,-0.3,.012,.006,1d1e1a,b;.054,-0.273,.012,.006,1d1e1a,b;.054,-0.246,.012,.006,1d1e1a,b;.054,-0.219,.012,.006,1d1e1a,b;.054,-0.192,.012,.006,1d1e1a,b
 thalurania_furcata|hummingbird|1f8a4a 4a2ab0 101418 163a7a|plain|wet=.8
 anthracothorax_nigricollis|hummingbird|2f8a4a 141c1c 101010 8a2a5a|plain|wet=.8
 topaza_pella|topaz|a8182c c22a2a 101010 c8781c|plain|wet=.8
@@ -158,11 +158,11 @@ spizaetus_ornatus|eagle|2a221c f0ece0 16120e a85a28|bands .022 .5|iris=e08a1c ho
 spizaetus_tyrannus|eagle|171615 1f1d1b e0dcd0 171615|speckle .016 .3|iris=e0a01c horn=1c1c1c
 artibeus_jamaicensis|bat|6a5c50 8c8074 b8ac9c 2e2622|plain|fur=.5 iris=24160e skin=4a3a32 zones=.0045,-.052,.0012,.0105,d8cebe,B
 carollia_perspicillata|bat|4c3c32 6e5e52 1c1612 2a221e|plain|fur=.6 iris=1c120c skin=3a2c26 parts=leaf:.8;ear:.95
-uroderma_bilobatum|bat|5a4c40 8a7c6c f0ece0 3a302a|lines .009 .6|
-glossophaga_soricina|bat_nectar|7a5a44 a08a74 2a1c14 3a2a22|plain|
+uroderma_bilobatum|bat|5c4e44 85786a 241c18 33291f|plain|zones=0,0,9,9,33291f,w;.0046,-.0520,.0011,.0085,f0ece0,B;.0040,-.0500,.0011,.0070,f0ece0,b;0,.004,.0009,.034,ece6d8,B
+glossophaga_soricina|bat_nectar|66503e 94806c 2a1c14 33271f|plain|skin=3a2c24 zones=0,0,9,9,33271f,w
 diclidurus_albus|bat|dedad2 e2ded6 d8c8bc b8a698|plain|fur=.8 iris=1c120c skin=c09a80 parts=leaf:0;ear:.75
-vampyrum_spectrum|bat_large|7a4a2c a07a54 2a1a10 3a2a20|plain|
-noctilio_leporinus|bat_large|c0702c d8a464 5a3018 5a4434|plain|
+vampyrum_spectrum|bat_large|633c24 8e6c4c 24160e 3a2a20|plain|skin=4a3428 zones=0,0,9,9,3a2a20,w;0,.005,.0016,.045,94704e,B
+noctilio_leporinus|bat_fisher|8a4f26 b98a58 3a2418 5a4434|plain|skin=6a4e3c zones=0,0,9,9,5a4434,w;0,.002,.0014,.042,e6cfa2,B
 desmodus_rotundus|bat|5a4a3e a89c90 1c1612 3a302a|plain|fur=.4 iris=1c120c skin=7a5c50 parts=leaf:0;ear:1.05
 diphylla_ecaudata|bat|5e4636 8a7668 1c1612 32271f|plain|fur=.7 iris=2a180e skin=5a443a parts=leaf:0;ear:.7
 didelphis_marsupialis|opossum|4a443e c8bca8 1a1614 7a6e60|speckle .02 .5|fur=1.6

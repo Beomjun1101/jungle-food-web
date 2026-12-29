@@ -26,7 +26,7 @@ uniform vec4 zone_col[24] : source_color;       // colour; a = where: 0 body 1 b
 uniform vec2 pattern_span = vec2(-99.0, 99.0);     // the pattern lies between these places along the body
 uniform float flank = 0.0;       // 1 = the pattern only on the sides, -1 = only on the back, 2 = only below
 uniform float core = 0.0;        // 1 = spots, bands and saddles have a middle in the second colour
-uniform float ocelli = 0.0;      // round marks by turns left and right of a snake's spine: metres from one to the next
+uniform float ocelli = 0.0;      // round marks by turns left and right of a snake's spine: metres from one to the next; below 0 = rings along the spine
 uniform float rows = 0.0;        // 1 = scales in straight rows, like the plates of a caiman; 2 = every second row shifted, like a large fish
 uniform float bare = -99.0;      // the head in front of this place has no scales
 uniform float vary = 0.0;        // how far one animal's ground colour lies from another's, towards the second colour
@@ -115,20 +115,25 @@ void fragment() {
 	else if (pattern == 8) k = smoothstep(0.50, 0.56, noise(p / pattern_size + seed));
 	else if (pattern == 9) k = smoothstep(0.55, 0.8, noise(p / pattern_size * 3.0 + seed)) * 0.7;
 	if (pattern == 4) heart = smoothstep(0.90, 0.96, sin((p.z + (wob - 0.5) * pattern_size * 0.7) / pattern_size * 6.283 + own.x * 6.0) * 0.5 + 0.5);
-	if (ocelli > 0.0) {      // dark ovals beside the spine, and small light-hearted ones low on the side
+	if (ocelli != 0.0) {      // dark ovals beside the spine, and small light-hearted ones low on the side
 		float round_ = acos(clamp(upward, -1.0, 1.0));      // 0 on the spine, 1.57 on the side
-		float along = p.z / ocelli + (p.x > 0.0 ? 0.0 : 0.42) + own.x * 5.0;
+		float along = p.z / abs(ocelli) + (p.x > 0.0 ? 0.0 : 0.42) + own.x * 5.0;
 		vec3 r = h3(vec3(floor(along), sign(p.x), 4.0));
 		k = 1.0 - smoothstep(0.88, 1.04, length(vec2((fract(along) - 0.5 + (r.x - 0.5) * 0.14) / (0.29 + 0.08 * r.y), (round_ - 0.58) / 0.42)) + (wob - 0.5) * 0.2);
+		float ring = 0.0;
+		if (ocelli < 0.0) {      // one row of dark rings, open to the second colour
+			float o = length(vec2((fract(p.z / ocelli + own.x * 5.0) - 0.5) / 0.44, round_ / 0.85)) + (wob - 0.5) * 0.15;
+			k = 1.0 - smoothstep(0.92, 1.04, o); ring = 1.0 - smoothstep(0.58, 0.68, o);
+		}
 		float d = length(vec2((fract(along * 1.25 + 0.3) - 0.5) / 0.30, (round_ - 1.62) / 0.30));
 		k = max(k, 1.0 - smoothstep(0.88, 1.04, d));
-		heart = 1.0 - smoothstep(0.50, 0.64, d);
+		heart = max(ring, 1.0 - smoothstep(0.50, 0.64, d));
 	}
 	k *= smoothstep(pattern_span.x - 0.004, pattern_span.x + 0.004, p.z) * (1.0 - smoothstep(pattern_span.y - 0.004, pattern_span.y + 0.004, p.z));
 	if (flank > 1.5) k *= smoothstep(0.1, -0.3, upward);
 	else if (flank > 0.0) k *= 1.0 - smoothstep(0.45, 0.8, abs(upward));
 	else if (flank < 0.0) k *= smoothstep(0.1, 0.5, upward);
-	if (m < 0.35 && (core > 0.0 || ocelli > 0.0)) { float h = heart * k; col = mix(col, second, h); k *= 1.0 - h; }
+	if (m < 0.35 && (core > 0.0 || ocelli != 0.0)) { float h = heart * k; col = mix(col, second, h); k *= 1.0 - h; }
 	if (rings > 0.0) { float tail = smoothstep(0.30, 0.34, p.z); k = mix(k, smoothstep(0.35, 0.55, sin(p.z * 95.0 + own.x * 6.0) * 0.5 + 0.5), tail); }
 	if (m < 0.35) col = mix(col, mark, k * amount);
 	col = mix(col, mark, COLOR.g * 0.85 * (1.0 - step(0.35, m)));
