@@ -36,6 +36,20 @@ func height(x: float, z: float) -> float:
 	var bed := lerpf(-2.2, -0.55, smoothstep(16.0, 44.0, absf(_river.get_noise_2d(x, z)) / 0.0011))
 	return lerpf(bed + _bumps.get_noise_2d(z, x) * 0.12, dry, b)
 
+## Where the water goes, and how fast (metres per second). A river is the line where its noise is
+## zero, so the current runs along that line: never into a bank, quick in the middle, slow at the edge.
+func flow(x: float, z: float) -> Vector2:
+	var out := Vector2.ZERO
+	for r: Array in [[_river, 0.0011, 32.0, 0.62, 6.0], [_creek, 0.0042, 14.0, 0.45, 2.0]]:
+		var n: FastNoiseLite = r[0]
+		var near: float = absf(n.get_noise_2d(x, z)) / r[1]
+		if near >= r[2]: continue
+		var d: float = r[4]
+		var up := Vector2(n.get_noise_2d(x + d, z) - n.get_noise_2d(x - d, z), n.get_noise_2d(x, z + d) - n.get_noise_2d(x, z - d))
+		if up.length_squared() < 1e-14: continue
+		out += Vector2(-up.y, up.x).normalized() * r[3] * (1.0 - smoothstep(r[2] * 0.12, r[2], near))
+	return out
+
 func normal(x: float, z: float) -> Vector3:
 	var d := 0.4
 	return Vector3(height(x - d, z) - height(x + d, z), 2.0 * d, height(x, z - d) - height(x, z + d)).normalized()

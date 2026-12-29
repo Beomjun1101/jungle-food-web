@@ -35,7 +35,11 @@ anti_aliasing/quality/screen_space_aa=1
 anti_aliasing/quality/screen_space_aa.web=0
 
 [shader_globals]
-near_life={
+
+current={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}near_life={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }

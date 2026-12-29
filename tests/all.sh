@@ -24,6 +24,7 @@ tests/run_tests.gd -- hits
 tests/run_tests.gd -- tongue hud screens trails lessons
 tests/run_tests.gd -- wild sky
 tests/run_tests.gd -- remains
+tests/run_tests.gd -- river language
 tests/run_tests.gd -- mouth
 tests/balance.gd -- 1 4
 tests/balance.gd -- 5 4

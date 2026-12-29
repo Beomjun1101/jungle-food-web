@@ -1,7 +1,7 @@
 # Jungle Food Web
 
 Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a complete food web:
-80 feeding groups that hold 391 real species, in an endless forest that never repeats.
+85 feeding groups that hold 410 real species, in an endless forest that never repeats.
 
 
 **Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB the first time).
@@ -59,7 +59,7 @@ You can change it later: press Esc and choose Picture, Mist or **Check speed aga
 | E | Eat what is near you, or drink |
 | J | Status and quests |
 | Tab | The food web around you |
-| G | Field guide: all 391 species, and which you have met |
+| G | Field guide: all 410 species, and which you have met |
 | X | Skip the lessons of the first minutes |
 | Esc | Pause and settings |
 

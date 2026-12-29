@@ -52,7 +52,8 @@ func run(t) -> void:
 	t.check(e.eat_pool(tap.id, "grass") and tap.energy > 0.3, "tapeti eats grass")
 	# poison
 	oc.health = 1.0
-	e.eat_animal(oc.id, first(e, "frog").id)
+	var bad := first(e, "frog"); bad.kind = "dendrobates_tinctorius"
+	e.eat_animal(oc.id, bad.id)
 	t.check(oc.health < 0.75, "frog poison harms an ocelot")
 	var sn := first(e, "groundsnake")
 	e.eat_animal(sn.id, first(e, "frog").id)

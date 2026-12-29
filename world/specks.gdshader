@@ -3,9 +3,10 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // bits of leaf and mud that hang in river water, always around the eye
 uniform float room = 4.0;
 global uniform vec4 canopy_light;
+global uniform vec4 current;       // zw: how far the river has carried them
 varying float fade;
 void vertex() {
-	vec3 base = MODEL_MATRIX[3].xyz + vec3(TIME * 0.05, sin(TIME * 0.3 + float(INSTANCE_ID)) * 0.05, TIME * 0.03);
+	vec3 base = MODEL_MATRIX[3].xyz + vec3(current.z, sin(TIME * 0.3 + float(INSTANCE_ID)) * 0.05, current.w);
 	vec3 at = mod(base - CAMERA_POSITION_WORLD, room) - room * 0.5;
 	vec3 eye = (VIEW_MATRIX * vec4(CAMERA_POSITION_WORLD + at, 1.0)).xyz;
 	fade = smoothstep(0.08, 0.4, length(at)) * (1.0 - smoothstep(1.2, 2.0, length(at)));

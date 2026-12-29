@@ -26,6 +26,7 @@ var progress: Progress:
 		progress = p
 		if not p.news.is_connected(_tell): p.news.connect(_tell)
 var errand: Dictionary = {}       ## something to carry: {stage, pos, node}
+var dangers := Dangers.new()
 var alive := false
 var lived := 0.0                  ## game hours of this life
 var meals: Array = []
@@ -62,6 +63,8 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	add_child(player)
 	trails.setup(self)
 	add_child(trails)
+	dangers.setup(self)
+	add_child(dangers)
 	player.said.connect(func(t: String, s: float) -> void: said.emit(t, s))
 
 func headless_setup(world_seed: int) -> void:
@@ -115,6 +118,7 @@ func _find_home(role: Dictionary) -> void:
 	player.pos += move
 	wildlife.shift(move)
 	world.focus(player.pos, true)
+	world.river._mid = Vector2.INF
 	if role.moves != "fish": player.pos = world.push_out(player.pos, 0.4)
 	player.pos.y = world.ground(player.pos) * (0.5 if role.moves == "fish" else 1.0)
 
@@ -122,6 +126,7 @@ func _start(role: Dictionary) -> void:
 	player.vel = Vector3.ZERO
 	player.input = {}
 	wildlife.appear = Vector2(role.near, role.far)
+	wildlife.hunters = web.eaten_by(progress.role).map(func(l: Dictionary) -> String: return l.eater)
 	wildlife.invite = web.eaten_by(progress.role).map(func(l: Dictionary) -> String: return l.eater) + web.eats(progress.role).map(func(l: Dictionary) -> String: return l.food).filter(func(f: String) -> bool: return not eco().pools.has(f))
 	_chasers = {}
 	_escapes = {}
@@ -129,6 +134,7 @@ func _start(role: Dictionary) -> void:
 	_home = Vector2.INF
 	_drop_errand()
 	trails.forget()
+	dangers.clear()
 	alive = true
 	lived = 0.0
 	meals = []
@@ -273,8 +279,10 @@ func step(dt: float) -> void:
 		player.body.position += move
 		wildlife.shift(move)
 		bugs.shift(move)
+		dangers.shift(move)
 		if not errand.is_empty(): errand.pos += move; errand.node.position += move
 	world.focus(player.pos)
+	world.river.step(dt, player.pos, forest.weather)
 	cycle.step(dt)
 	var hours := dt * 24.0 / DayCycle.DAY_SECONDS
 	lived += hours if alive else 0.0
@@ -286,6 +294,7 @@ func step(dt: float) -> void:
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
 	bugs.step(dt)
+	dangers.step(dt)
 	trails.step(dt)
 	if alive: _deeds(dt, hours)
 	_notice(dt)

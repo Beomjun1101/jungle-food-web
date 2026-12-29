@@ -223,7 +223,7 @@ func may_eat(eater: Dictionary, prey: Dictionary) -> bool:
 	var l := web.link(eater.species, prey.species)
 	if l.is_empty(): return false
 	# a hunter cannot take a relative of its prey that is far too big for it
-	if web.kinds[prey.kind].relative > 3.0 * web.kinds[eater.kind].relative: return false
+	if l.type != "wounded_only" and web.kinds[prey.kind].relative > 3.0 * web.kinds[eater.kind].relative: return false
 	return l.type != "wounded_only" or prey.health < 0.5
 
 ## How much of its usual luck a hunter keeps against prey of this size: 1 for small prey, near 0
@@ -271,7 +271,7 @@ func decompose(kg: float, wet := false) -> void:
 	kg = minf(kg, pools["carrion"])
 	if kg <= 0.0: return
 	pools["carrion"] -= kg
-	var eaters := (["crabs"] if wet else ["flies", "beetles", "ants", "fungi"]).filter(func(id: String) -> bool: return pools.has(id) and capacity[id] > 0.0)
+	var eaters := (["crabs", "prawns", "rivermicrobes"] if wet else ["flies", "beetles", "ants", "fungi"]).filter(func(id: String) -> bool: return pools.has(id) and capacity[id] > 0.0)
 	for id: String in eaters:
 		var part := kg / eaters.size()
 		_add_flow(id, "carrion", part)
@@ -370,6 +370,7 @@ func _new_weather() -> void:
 func _grow_pools() -> void:
 	var wet: float = 0.8 + 0.5 * float(weather.get("wet", weather.rain))      # plants drink from the ground, not from the air
 	var fallen := 0.0
+	var sunk := 0.0             # what dies in the river, and what rain washes into it
 	for id: String in _pool_ids:
 		var s: Dictionary = web.species[id]
 		var cap: float = capacity[id]
@@ -380,7 +381,8 @@ func _grow_pools() -> void:
 			var up: float = s.regrow / 24.0 * (b + cap * 0.02) * maxf(0.0, 1.0 - full) * soil * wet
 			pools[id] = b + up
 			soil -= up * 0.00004
-			fallen += b * 0.0012
+			if s.habitats == ["water"]: sunk += b * 0.003
+			else: fallen += b * 0.0012
 		elif s.kind != "dead":
 			# insects, snails, small fish: grow when their own food is there, shrink when it is not
 			var food := 0.0
@@ -398,6 +400,10 @@ func _grow_pools() -> void:
 				_add_flow(id, l.food, kg)
 				if web.species[l.food].kind == "dead": soil += kg * 0.0001
 	pools["litter"] = minf(capacity["litter"], pools["litter"] + fallen)
+	if capacity["riverbed"] > 0.0:
+		var wash: float = pools["litter"] * (0.0004 + 0.004 * float(weather.rain))
+		pools["litter"] -= wash
+		pools["riverbed"] = minf(capacity["riverbed"], pools["riverbed"] + sunk + wash + capacity["riverbed"] * 0.0015)      # and more comes from upstream
 	var rot: float = pools["carrion"] * 0.018 * wet
 	pools["carrion"] -= rot
 	soil = clampf(soil + rot * 0.0006 + biomass("litter") * 0.0001, 0.3, 1.6)

@@ -34,6 +34,7 @@ class Actor extends RefCounted:
 	var slow := 0.6
 	var up := Vector3.UP
 	var tick := 0
+	var flow := Vector2.ZERO        ## the current where it swims
 	var bleed := 0.0
 	var lead: Actor = null          ## the one its herd keeps close to
 	var deed := ""                  ## what it is going for: drink or fruit
@@ -52,6 +53,7 @@ var carcasses: Array = []          ## {pos, species, kind, kg, full, body, age, 
 var limit := 30
 var appear := Vector2(20.0, 58.0)  ## how far away animals come into the picture
 var invite: Array = []             ## groups that matter to you: your hunters and your prey
+var hunters: Array = []            ## and of these the ones that eat you
 var light := 1.0                   ## 0 deep night, 1 day
 var hour := 12.0
 # the player, as the animals sense them
@@ -130,10 +132,11 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 		if c.held or c.player: continue
 		if best.is_empty() or eco.population(c.species) < eco.population(best.species): best = c
 	# a third of the places is kept for your own part of the web: your hunters and your prey
-	if not invite.is_empty() and (actors.size() > limit * 0.65 or _rng.randf() < 0.45):
+	if not invite.is_empty() and (actors.size() > limit * 0.65 or _rng.randf() < 0.55):
 		best = {}
-		var near: Array = eco._by_species.get(invite[_rng.randi() % invite.size()], [])
-		for i in mini(3, near.size()):   # the hungry ones are the ones that walk about
+		var from: Array = hunters if not hunters.is_empty() and _rng.randf() < 0.6 else invite          # the forest is full of eyes
+		var near: Array = eco._by_species.get(from[_rng.randi() % from.size()], [])
+		for i in mini(5 if from == hunters else 3, near.size()):   # the hungry ones are the ones that walk about
 			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
 			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
 	if best.is_empty(): return
@@ -602,6 +605,11 @@ func _in_sky(n: Actor, dt: float) -> void:
 func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 	var want := maxf(act.speed, n.slow * 0.6) if not n.asleep else n.slow * 0.12
 	var dir := Vector2(act.dir)
+	var flow := world.river.at(n.pos) if n.tick % 6 == 0 else n.flow
+	n.flow = flow
+	if n.brain.state == AnimalBrain.CALM and act.speed <= n.slow * 0.6 and flow.length() > 0.08 and n.lead == null and n.spot == Vector3.INF:
+		dir = -flow.normalized()             # a resting fish turns its nose into the current and holds its place
+		want = n.slow * 0.05
 	if world.ground(n.pos + Vector3(dir.x, 0, dir.y) * (0.8 + want * 0.5)) > -0.4:   # turn before the bank
 		dir = dir.rotated(1.2 if n.id % 2 == 0 else -1.2)
 		n.brain._dir = dir
@@ -610,7 +618,7 @@ func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 	n.body.turn = clampf(diff, -1.0, 1.0)
 	var v := move_toward(n.vel.length(), want, dt * n.fast * 2.0)
 	n.vel = Vector3(-sin(n.yaw), 0, -cos(n.yaw)) * v
-	var next := n.pos + n.vel * dt
+	var next := n.pos + (n.vel + Vector3(flow.x, 0, flow.y) * (0.0 if want < n.slow * 0.1 else 0.3)) * dt
 	if world.ground(next) < -0.3: n.pos = next
 	else: n.vel *= 0.2
 	var deep := world.ground(n.pos)
@@ -699,6 +707,12 @@ func _rot(c: Dictionary, dt: float) -> void:
 	if c.body.dead < 1.0: c.body.animate(dt)
 	var bed := world.ground(c.pos)
 	var wet := bed < -0.3
+	if wet and c.pos.y > bed + 0.10:             # the river takes a floating body along
+		var f := world.river.at(c.pos) * 0.8 * dt
+		var to: Vector3 = c.pos + Vector3(f.x, 0, f.y)
+		if world.ground(to) < -0.3:
+			c.pos = to
+			c.body.position = Vector3(to.x, c.body.position.y, to.z)
 	if wet and c.age > 40.0 and c.pos.y > bed + 0.06:          # it floats for a while, then sinks
 		c.pos.y = maxf(bed + 0.05, c.pos.y - dt * 0.12)
 		c.body.position.y = c.pos.y

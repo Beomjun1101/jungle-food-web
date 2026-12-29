@@ -93,12 +93,12 @@ func _fit() -> void:
 
 ## Makes the forest step by step, so the bar moves and the window never looks frozen.
 func _grow() -> void:
-	await _stage("Growing 391 species", 0.02)
+	await _stage("Growing 410 species", 0.02)
 	var lib := PlantLibrary.start(FoodWeb.load_file("res://data/food_web.json"), seed_value)
 	var next := Time.get_ticks_msec() + 60
 	while lib.work():
 		if Time.get_ticks_msec() < next: continue
-		await _stage("Growing 391 species", 0.02 + 0.55 * lib.done())
+		await _stage("Growing 410 species", 0.02 + 0.55 * lib.done())
 		next = Time.get_ticks_msec() + 60
 	await _stage("Planting the forest around you", 0.6)
 	load_world()

@@ -67,6 +67,7 @@ var _hurt := 0.0
 var _roll := 0.0
 var _roar := 0.0
 var _call := 0.0                  ## seconds left of your own roar
+var _drifted := Vector3.ZERO       ## how far the river took you in this moment
 var _snap := 0.0                  ## a quick bite at something close, without a leap
 var _held := 0.0                  ## the head stays back a moment after the jaws shut
 var _sip := false                 ## the mouth is at the water, not at food
@@ -807,14 +808,18 @@ func step(dt: float) -> void:
 	top *= fit * (1.0 - 0.45 * maxf(0.0, -f)) * (1.5 if frenzy > 0.0 else 1.0)
 	if _feed > _fed - 0.8 and _feed > 0.0 and _feed_yaw != INF: yaw = lerp_angle(yaw, _feed_yaw, minf(1.0, dt * 6.0))
 	if sprint: _feed = 0.0      # danger comes before dinner
-	if _feed > 0.0 or _roll > 0.0: top = 0.0
+	if _feed > 0.0 or _roll > 0.0 or game.dangers.stun > 0.0: top = 0.0
 	if not tongue.is_empty(): top *= 0.15       # you aim with your whole body
 	if _leap >= 0.0: _in_leap(dt)
 	else: vel = vel.lerp(wish * top, minf(1.0, dt * (5.0 if sprint else 9.0)))
 	var arc := 0.0
+	_drifted = Vector3.ZERO
+	if swimming:            # a fish holds its place with little work; whoever paddles is carried along
+		var c := game.world.river.at(pos) * (0.35 if is_fish() else 0.8) * minf(dt, 0.2)
+		_drifted = Vector3(c.x, 0, c.y)
 	if is_fish(): _swim(dt)
 	else:
-		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2), body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, _go[3]))
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) + _drifted, body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, _go[3]))
 		var nh := game.world.ground(next)
 		if nh - h > 1.1 * maxf(0.12, Vector2(next.x - pos.x, next.z - pos.z).length()) and _leap < 0.0: next = pos.lerp(next, 0.3)  # steep banks slow you
 		pos = next
@@ -900,7 +905,7 @@ func _in_leap(dt: float) -> void:
 ## A fish moves where it looks, and the river holds it on every side.
 func _swim(dt: float) -> void:
 	var w := game.world
-	var next := pos + vel * minf(dt, 0.2)
+	var next := pos + vel * minf(dt, 0.2) + _drifted
 	if w.ground(next) > -0.3:
 		var along_x := Vector3(next.x, next.y, pos.z)
 		var along_z := Vector3(pos.x, next.y, next.z)

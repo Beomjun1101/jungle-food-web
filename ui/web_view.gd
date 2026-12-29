@@ -7,7 +7,7 @@ const COLORS := {
 	"plant": Color("7dbb63"), "dead": Color("9a8672"), "decomposer": Color("cbb489"), "invertebrate": Color("e3a94f"),
 	"fish": Color("5aa7e0"), "amphibian": Color("3fd0b0"), "reptile": Color("b9cf3f"), "bird": Color("c79bf0"), "mammal": Color("f0805f"),
 }
-const NAMES := {"plant": "Plants", "dead": "Dead matter", "decomposer": "Fungi", "invertebrate": "Insects and other small life", "fish": "Fish",
+const NAMES := {"plant": "Plants", "dead": "Dead matter", "decomposer": "Fungi and bacteria", "invertebrate": "Insects and other small life", "fish": "Fish",
 	"amphibian": "Amphibians", "reptile": "Reptiles", "bird": "Birds", "mammal": "Mammals"}
 ## A dot that holds many species is named for all of them.
 const MANY := {"piranha": "Piranhas", "tambaqui": "Fruit-eating fish", "catfish": "Catfish", "arapaima": "Arapaima and arowana", "eel": "Electric and swamp eels", "stingray": "River stingrays",

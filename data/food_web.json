@@ -92,17 +92,31 @@
   },
   {
    "id": "waterplants",
-   "name": "Water plants and algae",
-   "sci": "Victoria, Eichhornia, algae",
+   "name": "Water plants",
+   "sci": "Victoria, Pontederia and others",
    "kind": "producer",
    "group": "plant",
    "habitats": [
     "water"
    ],
-   "capacity_kg": 800,
+   "capacity_kg": 700,
    "regrow": 0.36,
    "eats": [],
-   "fact": "Algae grow quickly but are eaten quickly, so there never seems to be much."
+   "fact": "Floating meadows shelter young fish, prawns and insects among their roots."
+  },
+  {
+   "id": "algae",
+   "name": "Algae",
+   "sci": "Bacillariophyta, Chlorophyta and others",
+   "kind": "producer",
+   "group": "plant",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 420,
+   "regrow": 0.8,
+   "eats": [],
+   "fact": "Algae grow quickly but are eaten quickly, so there never seems to be much. Yet they feed most Amazon fish."
   },
   {
    "id": "litter",
@@ -118,6 +132,20 @@
    "regrow": 0,
    "eats": [],
    "fact": "Most of the forest's plant matter is never eaten alive. It falls, and feeds the decomposers."
+  },
+  {
+   "id": "riverbed",
+   "name": "Sunken leaves and mud",
+   "sci": "river detritus",
+   "kind": "dead",
+   "group": "dead",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 900,
+   "regrow": 0,
+   "eats": [],
+   "fact": "Rain washes the forest floor into the rivers. This brown soup of rotting leaves is the second base of river life."
   },
   {
    "id": "carrion",
@@ -159,6 +187,33 @@
     }
    ],
    "fact": "Fungal threads return nutrients to tree roots. Without them the forest would starve."
+  },
+  {
+   "id": "rivermicrobes",
+   "name": "Water fungi and bacteria",
+   "sci": "Hyphomycetes, Betaproteobacteria",
+   "kind": "decomposer",
+   "group": "decomposer",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 150,
+   "regrow": 0.6,
+   "eats": [
+    {
+     "food": "riverbed",
+     "pref": 1.0,
+     "note": "softens sunken leaves until others can eat them",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "They clean the river: what dies in it becomes food for algae again."
   },
   {
    "id": "worms",
@@ -494,8 +549,14 @@
    "regrow": 0.5,
    "eats": [
     {
-     "food": "waterplants",
+     "food": "algae",
      "pref": 0.5,
+     "note": "larvae",
+     "type": "eats"
+    },
+    {
+     "food": "rivermicrobes",
+     "pref": 0.2,
      "note": "larvae",
      "type": "eats"
     },
@@ -597,8 +658,8 @@
    "regrow": 0.4,
    "eats": [
     {
-     "food": "waterplants",
-     "pref": 0.6,
+     "food": "algae",
+     "pref": 0.5,
      "note": "",
      "type": "eats"
     },
@@ -609,8 +670,20 @@
      "type": "eats"
     },
     {
-     "food": "litter",
-     "pref": 0.3,
+     "food": "plankton",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "riverbed",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "waterplants",
+     "pref": 0.2,
      "note": "",
      "type": "eats"
     }
@@ -630,14 +703,20 @@
    "regrow": 0.3,
    "eats": [
     {
+     "food": "algae",
+     "pref": 0.8,
+     "note": "scraped off wood and stones",
+     "type": "eats"
+    },
+    {
      "food": "waterplants",
-     "pref": 1.0,
+     "pref": 0.7,
      "note": "",
      "type": "eats"
     },
     {
-     "food": "litter",
-     "pref": 0.2,
+     "food": "riverbed",
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     }
@@ -645,20 +724,104 @@
    "fact": "Apple snails can breathe with a gill in water and a lung in air."
   },
   {
-   "id": "crabs",
-   "name": "Forest crabs and shrimp",
-   "sci": "Trichodactylidae, Palaemonidae",
+   "id": "plankton",
+   "name": "Tiny water animals",
+   "sci": "Cladocera, Copepoda, Rotifera",
    "kind": "invertebrate",
    "group": "invertebrate",
    "habitats": [
     "water"
    ],
-   "capacity_kg": 160,
-   "regrow": 0.3,
+   "capacity_kg": 130,
+   "regrow": 0.75,
+   "eats": [
+    {
+     "food": "algae",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "rivermicrobes",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "riverbed",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Most are smaller than a grain of sand. Almost every fish eats them in its first weeks."
+  },
+  {
+   "id": "prawns",
+   "name": "Prawns",
+   "sci": "Palaemonidae",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 150,
+   "regrow": 0.42,
+   "eats": [
+    {
+     "food": "riverbed",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "algae",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "plankton",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "Prawns turn dead leaves into fish food, and swarm over anything that dies in the river."
+  },
+  {
+   "id": "crabs",
+   "name": "Forest and river crabs",
+   "sci": "Trichodactylidae, Pseudothelphusidae",
+   "kind": "invertebrate",
+   "group": "invertebrate",
+   "habitats": [
+    "water"
+   ],
+   "capacity_kg": 120,
+   "regrow": 0.28,
    "eats": [
     {
      "food": "litter",
-     "pref": 0.6,
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "riverbed",
+     "pref": 0.5,
      "note": "",
      "type": "eats"
     },
@@ -675,8 +838,8 @@
      "type": "eats"
     },
     {
-     "food": "waterplants",
-     "pref": 0.4,
+     "food": "prawns",
+     "pref": 0.2,
      "note": "",
      "type": "eats"
     },
@@ -702,20 +865,32 @@
    "regrow": 0.4,
    "eats": [
     {
-     "food": "waterplants",
+     "food": "algae",
+     "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "plankton",
      "pref": 0.7,
      "note": "",
      "type": "eats"
     },
     {
-     "food": "fruit",
-     "pref": 0.4,
-     "note": "falls in when the forest floods",
+     "food": "aquatic",
+     "pref": 0.7,
+     "note": "",
      "type": "eats"
     },
     {
-     "food": "aquatic",
-     "pref": 0.8,
+     "food": "riverbed",
+     "pref": 0.4,
+     "note": "curimatas suck mud and clean the river",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     },
@@ -726,15 +901,21 @@
      "type": "eats"
     },
     {
-     "food": "ants",
-     "pref": 0.2,
-     "note": "insects that fall in",
+     "food": "waterplants",
+     "pref": 0.3,
+     "note": "",
      "type": "eats"
     },
     {
-     "food": "crabs",
+     "food": "fruit",
+     "pref": 0.4,
+     "note": "falls in when the forest floods",
+     "type": "eats"
+    },
+    {
+     "food": "ants",
      "pref": 0.2,
-     "note": "",
+     "note": "insects that fall in",
      "type": "eats"
     }
    ],
@@ -787,6 +968,12 @@
      "type": "eats"
     },
     {
+     "food": "prawns",
+     "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
      "food": "snails",
      "pref": 0.3,
      "note": "",
@@ -794,7 +981,7 @@
     },
     {
      "food": "crabs",
-     "pref": 0.4,
+     "pref": 0.3,
      "note": "",
      "type": "eats"
     },
@@ -845,6 +1032,12 @@
      "food": "fruit",
      "pref": 1.0,
      "note": "crushes seeds with teeth like ours",
+     "type": "eats"
+    },
+    {
+     "food": "plankton",
+     "pref": 0.4,
+     "note": "strained with fine gill combs",
      "type": "eats"
     },
     {
@@ -899,6 +1092,12 @@
     {
      "food": "crabs",
      "pref": 0.8,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.6,
      "note": "",
      "type": "eats"
     },
@@ -959,7 +1158,13 @@
     },
     {
      "food": "crabs",
-     "pref": 0.3,
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.4,
      "note": "",
      "type": "eats"
     },
@@ -1003,7 +1208,13 @@
     },
     {
      "food": "crabs",
-     "pref": 0.5,
+     "pref": 0.3,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.7,
      "note": "",
      "type": "eats"
     },
@@ -1053,6 +1264,12 @@
     },
     {
      "food": "crabs",
+     "pref": 0.7,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
      "pref": 0.9,
      "note": "",
      "type": "eats"
@@ -1526,6 +1743,12 @@
      "type": "eats"
     },
     {
+     "food": "algae",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
+    },
+    {
      "food": "snails",
      "pref": 0.2,
      "note": "",
@@ -1891,6 +2114,12 @@
     {
      "food": "crabs",
      "pref": 0.5,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.4,
      "note": "",
      "type": "eats"
     },
@@ -2343,7 +2572,13 @@
     },
     {
      "food": "crabs",
-     "pref": 0.3,
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.4,
      "note": "",
      "type": "eats"
     },
@@ -3023,9 +3258,9 @@
     "forest"
    ],
    "mass_kg": 35,
-   "start": 4,
-   "min": 1,
-   "max": 8,
+   "start": 5,
+   "min": 2,
+   "max": 10,
    "active": "any",
    "traits": [
     "claws"
@@ -4084,7 +4319,13 @@
     },
     {
      "food": "crabs",
-     "pref": 0.3,
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
+     "pref": 0.2,
      "note": "",
      "type": "eats"
     },
@@ -4145,6 +4386,12 @@
     },
     {
      "food": "crabs",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "prawns",
      "pref": 0.3,
      "note": "",
      "type": "eats"

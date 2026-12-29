@@ -27,6 +27,7 @@ var _done: Array = []
 var _lock := Mutex.new()
 var _ground := ShaderMaterial.new()
 var _water: MeshInstance3D
+var river := River.new()
 var _patch := FastNoiseLite.new()
 
 func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
@@ -59,6 +60,8 @@ func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
 	_water.material_override = wm
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_water)
+	add_child(river)
+	river.setup(self, wm)
 
 func radius() -> int: return ([4, 5, 7] if Plain.light() else [5, 7, 8])[quality]
 func plant_factor() -> float: return [0.45, 0.8, 1.15][quality]
@@ -130,6 +133,7 @@ func recentre(p: Vector3) -> Vector3:
 	origin += s
 	var move := Vector3(-s.x * SHIFT, 0, -s.y * SHIFT)
 	for c: Dictionary in _chunks.values(): c.node.position += move
+	river.shift(move)
 	_seen_from = Vector3.INF
 	return move
 
@@ -579,7 +583,7 @@ func _plant_floor(o: Dictionary, group: String, part: int, tries: int) -> void:
 		if group == "waterplants":
 			var h := soil_in(o, x, z)
 			var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(o.ox + x, o.oz + z, l.noise))
-			if h > -0.12 or h < -1.7 or rng.randf() > lerpf(1.0, p * p, l.patchy): continue
+			if h > -0.12 or h < -1.7 or land.flow(o.ox + x, o.oz + z).length() > 0.34 or rng.randf() > lerpf(1.0, p * p, l.patchy): continue
 			_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, Land.WATER, z)), own)
 			continue
 		if l.grows != "" and _on_wood(o, rng, id, l, vi, s, own, reach): continue

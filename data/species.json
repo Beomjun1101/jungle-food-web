@@ -1049,6 +1049,174 @@
 "n": 1.0
 },
 {
+"id": "aulacoseira_granulata",
+"group": "algae",
+"name": "Chain diatom",
+"sci": "Aulacoseira granulata",
+"difference": "Glass-walled cells joined in long chains, common in white muddy rivers",
+"n": 1.6
+},
+{
+"id": "staurastrum",
+"group": "algae",
+"name": "Star desmid",
+"sci": "Staurastrum",
+"difference": "A green cell with arms, at home in clear, poor blackwater",
+"n": 1.2
+},
+{
+"id": "spirogyra",
+"group": "algae",
+"name": "Water silk",
+"sci": "Spirogyra",
+"difference": "Slippery green threads that children pull from quiet pools",
+"n": 1.2
+},
+{
+"id": "eunotia",
+"group": "algae",
+"name": "Slender diatom",
+"sci": "Eunotia",
+"difference": "Coats sunken wood in acid water with a brown film",
+"n": 1.3
+},
+{
+"id": "botryococcus_braunii",
+"group": "algae",
+"name": "Oil alga",
+"sci": "Botryococcus braunii",
+"difference": "Floats because it is full of oil",
+"n": 0.8
+},
+{
+"id": "dolichospermum",
+"group": "algae",
+"name": "Bloom bacterium",
+"sci": "Dolichospermum",
+"difference": "Not a true alga: a bacterium that takes nitrogen from the air",
+"n": 0.6
+},
+{
+"id": "triscelophorus_monosporus",
+"group": "rivermicrobes",
+"name": "Four-armed water fungus",
+"sci": "Triscelophorus monosporus",
+"difference": "Its spores have arms, to catch on to a drifting leaf",
+"n": 1.2
+},
+{
+"id": "campylospora_chaetocladia",
+"group": "rivermicrobes",
+"name": "Anchor water fungus",
+"sci": "Campylospora chaetocladia",
+"difference": "Grows inside sunken leaves of tropical streams",
+"n": 1.0
+},
+{
+"id": "saprolegnia",
+"group": "rivermicrobes",
+"name": "Water mould",
+"sci": "Saprolegnia",
+"difference": "Covers dead fish and insects with white threads",
+"n": 1.0
+},
+{
+"id": "chromobacterium_violaceum",
+"group": "rivermicrobes",
+"name": "Violet bacterium",
+"sci": "Chromobacterium violaceum",
+"difference": "A violet dot on dead matter, found all along the Rio Negro",
+"n": 1.0
+},
+{
+"id": "polynucleobacter",
+"group": "rivermicrobes",
+"name": "Freshwater bacterium",
+"sci": "Polynucleobacter",
+"difference": "Lives on the brown stain of rotting leaves",
+"n": 1.6
+},
+{
+"id": "daphnia_gessneri",
+"group": "plankton",
+"name": "Gessner's water flea",
+"sci": "Daphnia gessneri",
+"difference": "A clear shell in which you can see its heart beat",
+"n": 1.4
+},
+{
+"id": "moina_reticulata",
+"group": "plankton",
+"name": "Netted water flea",
+"sci": "Moina reticulata",
+"difference": "Swarms when the flood fills new lakes",
+"n": 1.2
+},
+{
+"id": "notodiaptomus_amazonicus",
+"group": "plankton",
+"name": "Amazon copepod",
+"sci": "Notodiaptomus amazonicus",
+"difference": "Rows through floodplain lakes with two long feelers",
+"n": 1.5
+},
+{
+"id": "bosmina_hagmanni",
+"group": "plankton",
+"name": "Ice-cream-cone water flea",
+"sci": "Bosmina hagmanni",
+"difference": "A round body with a trunk like an elephant",
+"n": 1.0
+},
+{
+"id": "brachionus_zahniseri",
+"group": "plankton",
+"name": "Crown wheel animal",
+"sci": "Brachionus zahniseri",
+"difference": "Spins a crown of hairs to pull in algae",
+"n": 1.1
+},
+{
+"id": "macrobrachium_amazonicum",
+"group": "prawns",
+"name": "Amazon river prawn",
+"sci": "Macrobrachium amazonicum",
+"difference": "Grazes and scavenges in huge numbers",
+"n": 1.8
+},
+{
+"id": "macrobrachium_brasiliense",
+"group": "prawns",
+"name": "Long-armed prawn",
+"sci": "Macrobrachium brasiliense",
+"difference": "One claw longer than its body",
+"n": 0.8
+},
+{
+"id": "macrobrachium_surinamicum",
+"group": "prawns",
+"name": "Surinam prawn",
+"sci": "Macrobrachium surinamicum",
+"difference": "Climbs wet rocks in fast water",
+"n": 0.8
+},
+{
+"id": "euryrhynchus_amazoniensis",
+"group": "prawns",
+"name": "Leaf-litter prawn",
+"sci": "Euryrhynchus amazoniensis",
+"difference": "Thumbnail long, and lives between sunken leaves",
+"n": 1.0
+},
+{
+"id": "palaemon_carteri",
+"group": "prawns",
+"name": "Carter's glass prawn",
+"sci": "Palaemon carteri",
+"difference": "So clear that only its eyes and its last meal can be seen",
+"n": 1.1
+},
+{
 "id": "pleurotus_djamor",
 "group": "fungi",
 "name": "Pink oyster mushroom",
@@ -1883,22 +2051,6 @@
 "sci": "Dilocarcinus pagei",
 "difference": "Red shell, and hides among floating plants",
 "n": 1.3
-},
-{
-"id": "macrobrachium_amazonicum",
-"group": "crabs",
-"name": "Amazon river prawn",
-"sci": "Macrobrachium amazonicum",
-"difference": "Grazes and scavenges in huge numbers",
-"n": 1.8
-},
-{
-"id": "macrobrachium_brasiliense",
-"group": "crabs",
-"name": "Long-armed prawn",
-"sci": "Macrobrachium brasiliense",
-"difference": "One claw longer than its body",
-"n": 0.8
 },
 {
 "id": "paracheirodon_innesi",

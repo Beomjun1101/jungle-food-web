@@ -7,6 +7,9 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform vec4 wind;
 global uniform vec4 canopy_light;
 global uniform float rainfall;
+uniform sampler2D current_map : filter_linear, repeat_disable, hint_default_black;
+uniform vec2 current_at = vec2(0.0);
+uniform float force = 0.0;         // metres per second for a full step of the map
 // rings that open where drops fall: every small square of water has its own beat
 vec2 rings(vec2 p, float size, float off) {
 	vec2 c = floor(p / size);
@@ -23,13 +26,25 @@ varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	float t = TIME * 0.02;
-	vec3 n = mix(texture(ripples, wp.xz * 0.125 + vec2(t, t * 0.6)).rgb, texture(ripples, wp.zx * 0.3125 - vec2(t * 1.4, t)).rgb, 0.5);
+	// the current carries the ripples along. Two copies take turns, so nothing is ever stretched
+	vec2 flow = (texture(current_map, (wp.xz - current_at) / 240.0 + 0.5).rg * (255.0 / 254.0) * 2.0 - 1.0) * force;
+	float swift = length(flow);
+	float beat = TIME * 0.22 + texture(grain, wp.xz * 0.011).r * 0.6;
+	vec2 half_ = fract(vec2(beat, beat + 0.5));
+	vec2 a = wp.xz - flow * (half_.x - 0.5) * 4.545;
+	vec2 b = wp.xz - flow * (half_.y - 0.5) * 4.545;
+	float turn = abs(half_.x * 2.0 - 1.0);
+	vec3 n = mix(texture(ripples, a * 0.125).rgb, texture(ripples, b * 0.125 + 0.37).rgb, turn);
+	n = mix(n, mix(texture(ripples, a.yx * 0.3125).rgb, texture(ripples, b.yx * 0.3125 + 0.61).rgb, turn), 0.45);
+	n = mix(n, texture(ripples, wp.zx * 0.21 - vec2(t * 1.4, t)).rgb, 0.22 + 0.3 * (1.0 - smoothstep(0.0, 0.3, swift)));
+	// pollen and foam gather in lines on moving water
+	float scum = mix(texture(grain, a * 0.47).r * texture(grain, a * 1.6).r, texture(grain, b * 0.47 + 0.4).r * texture(grain, b * 1.6 + 0.2).r, turn);
 	if (rainfall > 0.02 && length(VERTEX) < 22.0) {
 		vec2 ring = rings(wp.xz, 0.42, 0.0) + rings(wp.xz + 3.7, 0.29, 5.0) + rings(wp.xz + 9.1, 0.61, 9.0);
 		n.xy = clamp(n.xy + ring * 0.42 * (1.0 - smoothstep(12.0, 22.0, length(VERTEX))), 0.0, 1.0);
 	}
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = 0.22 + 0.2 * wind.z;
+	NORMAL_MAP_DEPTH = 0.20 + 0.16 * wind.z + 0.34 * smoothstep(0.05, 0.9, swift);
 	vec2 suv = SCREEN_UV + (n.xy - 0.5) * 0.03;
 	float d = texture(depth_tex, suv).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -54,7 +69,9 @@ void fragment() {
 	float gaps = smoothstep(0.30, 0.85, texture(grain, (wp.xz + (n.xy - 0.5) * 3.0) * 0.03125).r);
 	ALBEDO = vec3(0.012, 0.009, 0.004);
 	EMISSION = through * (1.0 - fres) * 0.85 + canopy_light.rgb * (0.22 + 0.38 * gaps) * (fres * 1.7 + 0.04);
-	ROUGHNESS = 0.05;
+	float foam = smoothstep(0.24, 0.42, scum) * (smoothstep(0.12, 0.6, swift) * 0.42 + smoothstep(0.5, 0.05, deep) * 0.18) * (1.0 - smoothstep(18.0, 40.0, length(VERTEX)));
+	EMISSION = mix(EMISSION, canopy_light.rgb * vec3(0.95, 0.88, 0.70) * 0.8, foam);
+	ROUGHNESS = 0.05 + foam * 0.5;
 	SPECULAR = 0.5;
 	ALPHA = clamp(deep * 14.0, 0.0, 1.0);
 	if (!FRONT_FACING) {

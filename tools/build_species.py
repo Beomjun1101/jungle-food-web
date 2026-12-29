@@ -105,6 +105,31 @@ Water cabbage|Limnobium laevigatum|size=.08 hue=.28|Spongy leaves float like sma
 Fanwort|Cabomba aquatica|size=.3 hue=.24|Fine underwater leaves shelter young fish
 Amazon sword plant|Echinodorus grisebachii|size=.4 hue=.27|Lives both under and above water
 Mosquito fern|Azolla filiculoides|size=.02 hue=.04|Takes nitrogen from the air with help from bacteria
+@algae
+Chain diatom|Aulacoseira granulata|n=1.6|Glass-walled cells joined in long chains, common in white muddy rivers
+Star desmid|Staurastrum|n=1.2|A green cell with arms, at home in clear, poor blackwater
+Water silk|Spirogyra|n=1.2|Slippery green threads that children pull from quiet pools
+Slender diatom|Eunotia|n=1.3|Coats sunken wood in acid water with a brown film
+Oil alga|Botryococcus braunii|n=.8|Floats because it is full of oil
+Bloom bacterium|Dolichospermum|n=.6|Not a true alga: a bacterium that takes nitrogen from the air
+@rivermicrobes
+Four-armed water fungus|Triscelophorus monosporus|n=1.2|Its spores have arms, to catch on to a drifting leaf
+Anchor water fungus|Campylospora chaetocladia|n=1|Grows inside sunken leaves of tropical streams
+Water mould|Saprolegnia|n=1|Covers dead fish and insects with white threads
+Violet bacterium|Chromobacterium violaceum|n=1|A violet dot on dead matter, found all along the Rio Negro
+Freshwater bacterium|Polynucleobacter|n=1.6|Lives on the brown stain of rotting leaves
+@plankton
+Gessner's water flea|Daphnia gessneri|n=1.4|A clear shell in which you can see its heart beat
+Netted water flea|Moina reticulata|n=1.2|Swarms when the flood fills new lakes
+Amazon copepod|Notodiaptomus amazonicus|n=1.5|Rows through floodplain lakes with two long feelers
+Ice-cream-cone water flea|Bosmina hagmanni|n=1|A round body with a trunk like an elephant
+Crown wheel animal|Brachionus zahniseri|n=1.1|Spins a crown of hairs to pull in algae
+@prawns
+Amazon river prawn|Macrobrachium amazonicum|n=1.8|Grazes and scavenges in huge numbers
+Long-armed prawn|Macrobrachium brasiliense|n=.8|One claw longer than its body
+Surinam prawn|Macrobrachium surinamicum|n=.8|Climbs wet rocks in fast water
+Leaf-litter prawn|Euryrhynchus amazoniensis|n=1|Thumbnail long, and lives between sunken leaves
+Carter's glass prawn|Palaemon carteri|n=1.1|So clear that only its eyes and its last meal can be seen
 @fungi
 Pink oyster mushroom|Pleurotus djamor|hue=.97 size=1.2|Breaks down dead logs and is bright pink
 Cup fungus|Cookeina speciosa|hue=.04 size=.9|A tiny orange cup that holds rain
@@ -213,8 +238,6 @@ Giant land snail|Megalobulimus|n=.7|Lives on land and lays eggs like a small bir
 @crabs
 Forest crab|Fredius denticulatus|n=1|Walks on land on rainy nights
 River crab|Dilocarcinus pagei|n=1.3|Red shell, and hides among floating plants
-Amazon river prawn|Macrobrachium amazonicum|n=1.8|Grazes and scavenges in huge numbers
-Long-armed prawn|Macrobrachium brasiliense|n=.8|One claw longer than its body
 @smallfish
 Neon tetra|Paracheirodon innesi|kg=.0002 hue=.5 n=1.6|A glowing blue line guides the school in dark water
 Cardinal tetra|Paracheirodon axelrodi|kg=.0003 hue=.0 n=1.5|Red from head to tail
