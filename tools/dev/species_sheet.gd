@@ -5,6 +5,10 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	var a := OS.get_cmdline_user_args()
 	var ids := a.slice(1)
+	var known: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/coats.json"))
+	for id in ids:
+		if not known.has(id) and not TinyShapes.has(id):
+			print("ERROR: no animal with the id ", id, " (ids are in data/species.json; plants: tools/plant_sheet.gd)"); quit(1); return
 	var rows := ceili(ids.size() / 5.0)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1550, rows * 540)
