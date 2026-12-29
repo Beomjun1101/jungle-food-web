@@ -107,6 +107,9 @@ func center_on(id: String) -> void:
 	pan = Vector2.ZERO
 	pan = _middle() - _at(id, _pos)
 
+## Whether a name holds these words, in English or in the language on the screen.
+static func _holds(name_: String, words: String) -> bool: return name_.to_lower().contains(words) or Say.t(name_).contains(words)
+
 func typing() -> bool: return _search.has_focus()
 
 ## Groups whose own name, or the name of one of their species, holds these words: [group, words].
@@ -114,9 +117,9 @@ func find(words: String) -> Array:
 	var out := []
 	if words == "": return out
 	for id: String in web.species:
-		if MANY.get(id, web.species[id].name).to_lower().contains(words): out.append([id, MANY.get(id, web.species[id].name)])
+		if _holds(MANY.get(id, web.species[id].name), words): out.append([id, MANY.get(id, web.species[id].name)])
 	for k: Dictionary in web.kinds.values():
-		if (k.name.to_lower().contains(words) or k.sci.to_lower().contains(words)) and not out.any(func(o: Array) -> bool: return o[1] == k.name): out.append([k.group, k.name])
+		if (_holds(k.name, words) or k.sci.to_lower().contains(words)) and not out.any(func(o: Array) -> bool: return o[1] == k.name): out.append([k.group, k.name])
 	return out
 
 ## Everything tied to one group: {id: "food" / "hunter" / "both"}.
@@ -365,8 +368,8 @@ func _node(id: String, on: bool) -> void:
 	if m[0] > 0: draw_arc(p, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * m[0] / maxf(1.0, m[1]), 32, Color(1, 1, 1, 0.75 * a), 1.6, true)
 
 func _match(id: String) -> bool:
-	if MANY.get(id, web.species[id].name).to_lower().contains(query): return true
-	return web.kinds_of(id).any(func(k: Dictionary) -> bool: return k.name.to_lower().contains(query) or k.sci.to_lower().contains(query))
+	if _holds(MANY.get(id, web.species[id].name), query): return true
+	return web.kinds_of(id).any(func(k: Dictionary) -> bool: return _holds(k.name, query) or k.sci.to_lower().contains(query))
 
 ## Names never lie on top of each other: the ones that matter most are written first, and the
 ## others appear when you zoom in.
@@ -381,8 +384,9 @@ func _names(focus: String, tied: Dictionary) -> void:
 		if _seen_part.get(id, 1.0) < 0.5: continue
 		var on: bool = id in [you, focus, _hover] or tied.has(id)
 		var label := "You (%s)" % Roles.ALL[you].name if id == you else _short(id)
+		label = Say.t(label)
 		var fs := 13 if on else 11
-		var w := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := _font.get_string_size(Say.t(label), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p := _at(id)
 		var r := _radius(id) + (9.0 if id == focus else (5.0 if id == you else 0.0))
 		for below: bool in [true, false]:
@@ -409,7 +413,7 @@ func _tip(id: String) -> void:
 		if not web.link(you, id).is_empty(): lines.append("You can eat it")
 		if not web.link(id, you).is_empty(): lines.append("It hunts you")
 	var w := 0.0
-	for t: String in lines: w = maxf(w, _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	for t: String in lines: w = maxf(w, _font.get_string_size(Say.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 	var at := _at(id) + Vector2(18, 18)
 	at.x = minf(at.x, size.x - PANEL - 40 - w)
 	at.y = minf(at.y, size.y - 90 - lines.size() * 18)
@@ -436,6 +440,7 @@ func _found() -> void:
 		_hits.append([box, all[i][0], all[i][1]])
 
 func _short(id: String) -> String:
+	if Say.korean(): return Say.t(MANY.get(id, web.species[id].name))
 	if MANY.has(id): return MANY[id]
 	var n: String = web.species[id].name
 	for cut: String in [" (jungle rabbit)", "White-throated ", "Yellow-spotted ", "Yellow-footed ", "White-plumed ", "Nine-banded ", "Red-rumped ", "Razor-billed ", "Fork-tailed ",
@@ -444,9 +449,10 @@ func _short(id: String) -> String:
 	return n.substr(0, 1).to_upper() + n.substr(1)
 
 func _text(p: Vector2, t: String, fs: int, c: Color) -> void:
-	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	draw_string(_font, p, Say.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
 func _para(p: Vector2, t: String, w: float, fs: int, c: Color) -> float:
+	t = Say.t(t)
 	draw_multiline_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, w, fs, -1, c)
 	return _font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
 
@@ -455,7 +461,7 @@ func _legend() -> void:
 	var x := 28.0
 	var y := size.y - 40.0
 	for g: String in NAMES:
-		var w := _font.get_string_size(NAMES[g], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var w := _font.get_string_size(Say.t(NAMES[g]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		if x + w + 24 > size.x - PANEL - 30:
 			x = 28.0
 			y += 0.0
@@ -470,7 +476,7 @@ func _legend() -> void:
 	for l: Array in [[FOOD, "what it eats"], [DANGER, "what eats it"], [Color.WHITE, "white ring: species you have met"], [Color("8b9a86"), "empty: not living here now"]]:
 		draw_line(Vector2(line, size.y - 16), Vector2(line + 18, size.y - 16), l[0], 2.0)
 		_text(Vector2(line + 24, size.y - 11), l[1], 12, DIM)
-		line += 46 + _font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		line += 46 + _font.get_string_size(Say.t(l[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	if line + 230 < size.x - PANEL: _text(Vector2(line, size.y - 11), "Click a colour to hide or show it", 12, Color(DIM, 0.7))
 
 func _panel(id: String) -> void:
@@ -494,7 +500,7 @@ func _panel(id: String) -> void:
 		var tx := x
 		for i in 2:
 			var label: String = ["Food links", "%d species" % all.size()][i]
-			var tw := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var tw := _font.get_string_size(Say.t(label), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			_tabs[i] = Rect2(tx - 8, y - 20, tw + 16, 30)
 			var on := show_kinds == (i == 1)
 			_text(Vector2(tx, y), label, 15, INK if on else DIM)
@@ -521,12 +527,12 @@ var _tall := 0.0
 func _kinds(x: float, y: float, w: float, rows: Array, counted: bool) -> void:
 	var top := y
 	var tall := 0.0
-	for r: Array in rows: tall += 28.0 + _font.get_multiline_string_size(r[0].difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
+	for r: Array in rows: tall += 28.0 + _font.get_multiline_string_size(Say.t(r[0].difference), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
 	_scroll = clampf(_scroll, 0.0, maxf(0.0, tall - (size.y - top - 40.0)))
 	y -= _scroll
 	for r: Array in rows:
 		var k: Dictionary = r[0]
-		var h := 28.0 + _font.get_multiline_string_size(k.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
+		var h := 28.0 + _font.get_multiline_string_size(Say.t(k.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12).y
 		if y > top - 6.0 and y + h < size.y - 14.0:
 			var here: bool = r[1] > 0
 			var c: Color = COLORS[web.species[k.group].group]
@@ -534,8 +540,8 @@ func _kinds(x: float, y: float, w: float, rows: Array, counted: bool) -> void:
 			else: draw_arc(Vector2(x + 5, y - 5), 3.5, 0, TAU, 16, Color(c, 0.6), 1.0, true)
 			_text(Vector2(x + 16, y), k.name, 14, INK if here else DIM)
 			var n := "elsewhere" if not here else ("%d here" % r[1] if counted else "%d%%" % maxi(1, roundi(r[1] * 100.0)))
-			_text(Vector2(x + w - _font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y), n, 12, DIM)
-			draw_multiline_string(_font, Vector2(x + 16, y + 16), k.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, -1, DIM)
+			_text(Vector2(x + w - _font.get_string_size(Say.t(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y), n, 12, DIM)
+			draw_multiline_string(_font, Vector2(x + 16, y + 16), Say.t(k.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, -1, DIM)
 		y += h
 
 func _list(x: float, y: float, w: float, top: float, title: String, rows: Array) -> float:
@@ -556,6 +562,6 @@ func _list(x: float, y: float, w: float, top: float, title: String, rows: Array)
 			_rows.append([Rect2(x - 6, y - 16, w + 12, 22), r[0]])
 		if r[2] != "":
 			y += 16.0
-			if show.call(y): draw_string(_font, Vector2(x + 16, y), r[2], HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, DIM)
+			if show.call(y): draw_string(_font, Vector2(x + 16, y), Say.t(r[2]), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 12, DIM)
 		y += 20.0
 	return y + 14.0

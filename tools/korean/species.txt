@@ -1,0 +1,410 @@
+Bitter grass|쓴풀잔디|땅 위를 기며 마디마다 뿌리를 내린다
+Carpet grass|카펫잔디|짧고 넓은 잎이라 뜯어 먹혀도 잘 견딘다
+Broad-leaf forest grass|넓은잎숲풀|작은 대나무처럼 생겼고 깊은 그늘에서 자란다
+Shade bamboo grass|그늘대나무풀|대부분의 풀과 달리 땅 높이에서 꽃을 피워 곤충을 부른다
+Giant cut grass|큰갈대|깃털 같은 이삭을 가진 강가의 갈대
+Floating meadow grass|떠다니는풀|속이 빈 줄기가 강물이 불면 물에 뜬다
+Thorny bamboo|가시대나무|한 번 꽃을 피우고 죽는 거대한 나무질 대나무
+Razor sedge|면도날사초|잎 가장자리가 칼날처럼 피부를 벤다
+Flat sedge|납작사초|세모난 줄기에 별 모양 이삭이 달린다
+Wild rice|야생벼|물에 잠기는 가장자리에서 자라는 벼의 친척
+Hanging panic grass|늘어진기장풀|덤불을 타고 오르며 새들이 먹는 검고 기름진 씨를 맺는다
+Dumb cane|디펜바키아|바늘 같은 결정이 씹는 동물의 입을 태우듯 아프게 한다
+Swiss cheese plant|스위스치즈풀|잎에 저절로 구멍이 난다
+Prayer plant|기도하는풀|밤이면 잎을 위로 접는다
+Round-leaf calathea|둥근잎칼라테아|줄무늬 둥근 잎으로 희미한 빛을 모은다
+Arrowhead vine|화살촉덩굴|기어오르면서 잎 모양이 바뀐다
+Ant plant|개미후추나무|박쥐가 촛불 같은 열매를 먹고 씨를 퍼뜨린다
+Pothos-leaf anthurium|손바닥안스리움|손가락처럼 갈라진 거대한 잎
+Bird's nest anthurium|새둥지안스리움|바구니 같은 잎으로 낙엽을 받아 스스로 거름을 만든다
+Tree fern|나무고사리|오래된 집안에서 온 나무만 한 고사리
+Maidenhair fern|공작고사리|잎이 젖지 않고 물이 굴러떨어진다
+Spikemoss|부처손|이끼가 아니라 초기 육상 식물의 친척
+Devil's garden tree|악마의정원나무|안에 사는 개미가 주변의 다른 식물을 모두 독으로 죽인다
+Glory bush|미코니아|깊은 나란한 잎맥이 있는 털 난 잎
+Mardi gras ginger|마디그라생강|생강 냄새가 나고 열매가 밑동에 열린다
+Money tree sapling|파키라묘목|씨가 물에 떠서 새 강가로 간다
+Kapok|케이폭나무|벽 같은 뿌리로 서서 숲 위로 솟는 거목
+Brazil nut tree|브라질너트나무|곧은 줄기. 무거운 열매를 쉽게 여는 건 아구티뿐이다
+Rubber tree|고무나무|하얀 수액이 자신을 무는 곤충을 가둔다
+Trumpet tree|세크로피아|속이 빈 줄기. 친척 여럿에 개미가 산다
+Big-leaf mahogany|큰잎마호가니|귀한 목재라서 드물어졌다
+Walking palm|걷는야자|키 큰 버팀뿌리 위에 서 있다
+Strangler fig|교살무화과|다른 나무에서 싹터 천천히 감싸 버린다
+Capirona|카피로나|껍질을 벗어 금속처럼 매끈하다
+Pink trumpet tree|분홍트럼펫나무|잎을 떨구고 온통 분홍색이 된다
+Balsa|발사나무|빨리 자라며 지구에서 가장 가벼운 목재 중 하나다
+Cannonball tree|포탄나무|무겁고 둥근 열매가 줄기에 바로 달린다
+Dragon's blood tree|용혈수|상처를 아물게 하는 검붉은 수액을 흘린다
+Copaiba|코파이바|줄기에 기름진 수지를 품고 있다
+Tonka bean tree|통카콩나무|향기로운 씨가 박쥐와 쥐를 먹인다
+Angelim|안젤림|80미터가 넘는, 아마존에서 가장 키 큰 나무
+Andiroba|안디로바|쓴 씨앗 기름이 곤충을 쫓는다
+Virola|비롤라|큰부리새가 붉은 껍질의 씨를 삼킨다
+Inga|잉가|잎의 꿀로 개미를 먹이고 개미는 나무를 지킨다
+Breu tree|브레우나무|수지에서 향냄새가 난다
+Matamata|마타마타|아마존에서 가장 흔한 나무 중 하나
+Acariquara|아카리콰라|줄기에 깊은 구멍이 가득하고 나무가 거의 썩지 않는다
+Sandbox tree|샌드박스나무|가시로 덮였다. 열매가 터지며 씨를 쏘아 보낸다
+Ant tree|개미나무|사납게 쏘는 개미가 안에 산다
+Jatoba|자토바|화석이 된 수지가 호박이 된다
+Ucuuba swamp tree|늪우쿠우바|물에 잠긴 흙에서 숨쉬는 뿌리가 솟는다
+Acai palm|아사이야자|검은 열매가 수십 종의 새와 포유류를 먹인다
+Aguaje palm|아구아헤야자|늪의 야자. 금강앵무가 죽은 줄기에 둥지를 튼다
+Peach palm|복숭아야자|줄기에 검은 가시가 고리처럼 둘러 있다
+Ungurahui palm|웅구라우이야자|큰부리새가 좋아하는 기름진 보라색 열매
+Murumuru palm|무루무루야자|온통 가시지만 페커리는 그래도 열매를 깨 먹는다
+Amazon grape|아마존포도|원숭이가 먹는 포도 같은 열매
+Wild cacao|야생카카오|초콜릿의 원료. 열매가 줄기에 달린다
+Cupuacu|쿠푸아수|크고 털 많고 향이 강한 열매
+Hog plum|호그플럼|노란 열매가 무더기로 떨어져 맥과 사슴을 먹인다
+Red fig|붉은무화과|물고기와 박쥐가 기대어 사는 강가 무화과
+Abiu|아비우|끈적한 즙이 나는 달콤한 열매
+Mountain soursop|산가시여지|딱정벌레가 꽃가루를 옮기는 가시 돋은 초록 열매
+Brazil nuts|브라질너트|아구티가 묻어 둔다. 잊힌 것은 거목이 된다
+Fallen figs|떨어진 무화과|부드럽고 달아서 몇 시간 안에 먹힌다
+Aguaje fruit|아구아헤 열매|뱀 비늘 같은 붉은 껍질
+Hog plums|호그플럼 열매|시고 노랗고 딱정벌레 애벌레가 가득하다
+Tucuma nuts|투쿠마 열매|너무 단단해 강한 턱만 열 수 있다
+Rubber seeds|고무나무 씨|나무에서 물로 튀어 떨어지고 물고기가 기다린다
+Star apple|별사과|속에 별이 있는 보라색 열매
+Sapucaia nuts|사푸카이아 열매|뚜껑이 떨어지는 나무 항아리 속에서 자란다
+Lobster claw|헬리코니아|벌새를 위해 늘어진 붉고 노란 꽃
+False bird of paradise|가짜극락조화|애벌레가 사는 물웅덩이를 품는다
+Hot lips|핫립스|붉은 잎 두 장이 칠한 입술 같다
+Red passionflower|붉은시계꽃|애벌레가 잎을 먹어서 가짜 나비 알을 만든다
+Giant pelican flower|큰펠리컨꽃|썩은 냄새로 파리를 하룻밤 가둔다
+Cattleya orchid|카틀레야|가지에 살며 흙에 닿지 않는다
+Vanilla orchid|바닐라난초|씨 꼬투리를 말리면 달콤한 향이 난다
+Bucket orchid|양동이난초|벌이 양동이에 빠졌다가 꽃가루를 지고 나온다
+Tank bromeliad|물통브로멜리아드|빗물이 고인 컵은 개구리의 집이다
+Flaming sword bromeliad|불꽃브로멜리아드|높은 붉은 칼날 하나가 벌새를 이끈다
+Jungle flame costus|정글불꽃코스투스|잎이 줄기를 나선으로 감아 오른다
+Angel's trumpet|천사의나팔|밤에 나방을 위해 피며 독이 매우 강하다
+Monkey brush vine|원숭이솔덩굴|잉꼬가 꿀을 마시는 주황색 솔 꽃
+Scarlet ginger bush|주홍생강덤불|벌새 부리에 딱 맞는 붉은 꽃대
+Giant water lily|큰가시연꽃|지름 2미터가 넘는 잎이 아이 무게를 버틴다
+Water hyacinth|부레옥잠|공기가 찬 줄기로 물에 뜬다
+Water lettuce|물상추|고운 털로 덮여 떠다니는 장미 모양 풀
+Floating fern|생이가래|거품기 같은 털이 공기를 붙잡아 젖지 않는다
+Water cabbage|물양배추|스펀지 같은 잎이 작은 배처럼 뜬다
+Fanwort|카봄바|가는 물속 잎이 어린 물고기를 숨겨 준다
+Amazon sword plant|아마존소드|물속에서도 물 위에서도 산다
+Mosquito fern|물개구리밥|세균의 도움으로 공기에서 질소를 얻는다
+Chain diatom|사슬돌말|유리 벽을 가진 세포가 긴 사슬로 이어지며 흐린 강에 흔하다
+Star desmid|별먼지말|팔이 달린 초록 세포로 맑고 척박한 검은 강에 산다
+Water silk|해캄|고요한 웅덩이에서 건져지는 미끈한 초록 실
+Slender diatom|가는돌말|산성 물에 가라앉은 나무를 갈색 막으로 덮는다
+Oil alga|기름말|몸에 기름이 가득해 물에 뜬다
+Bloom bacterium|녹조세균|진짜 조류가 아니라 공기에서 질소를 얻는 세균
+Four-armed water fungus|네팔물곰팡이|홀씨에 팔이 있어 떠내려가는 잎에 걸린다
+Anchor water fungus|닻물곰팡이|열대 개울에 가라앉은 잎 속에서 자란다
+Water mould|물곰팡이|죽은 물고기와 곤충을 하얀 실로 덮는다
+Violet bacterium|보라색세균|죽은 것 위의 보라색 점. 네그루강 전체에서 발견된다
+Freshwater bacterium|민물세균|썩는 잎이 물들인 갈색 물을 먹고 산다
+Gessner's water flea|게스너물벼룩|투명한 껍데기 속으로 뛰는 심장이 보인다
+Netted water flea|그물물벼룩|홍수가 새 호수를 채우면 떼로 불어난다
+Amazon copepod|아마존요각류|긴 더듬이 두 개로 범람원 호수를 저어 다닌다
+Ice-cream-cone water flea|아이스크림물벼룩|둥근 몸에 코끼리 같은 코가 달렸다
+Crown wheel animal|왕관윤충|털 왕관을 돌려 조류를 빨아들인다
+Amazon river prawn|아마존강새우|엄청난 떼로 뜯어 먹고 청소한다
+Long-armed prawn|긴팔새우|한쪽 집게가 몸보다 길다
+Surinam prawn|수리남새우|빠른 물의 젖은 바위를 기어오른다
+Leaf-litter prawn|낙엽새우|손톱만 하고 가라앉은 잎 사이에 산다
+Carter's glass prawn|카터유리새우|너무 투명해서 눈과 마지막 식사만 보인다
+Pink oyster mushroom|분홍느타리|죽은 통나무를 분해하는 선명한 분홍 버섯
+Cup fungus|술잔버섯|빗물을 담는 작은 주황색 잔
+Bridal veil stinkhorn|망태말뚝버섯|몇 시간 만에 하얀 레이스 치마를 펴 파리를 부른다
+Zombie-ant fungus|좀비개미곰팡이|개미의 마지막 걸음을 조종한 뒤 몸에서 자라난다
+Turkey tail|구름버섯|죽은 나무에 줄무늬 선반처럼 난다
+Coral fungus|산호버섯|파란 끝을 가진 산호 모양 버섯
+Glowing mushroom|빛나는버섯|어둠 속에서 희미한 초록빛을 낸다
+Leafcutter's garden fungus|잎꾼개미버섯|잎꾼개미가 기르는 곳에서만 산다
+Horsehair fungus|말총버섯|검은 실이 그물처럼 떨어지는 잎을 붙잡는다
+Yellow parasol|노란우산버섯|기름진 낙엽 위의 샛노란 버섯
+Giant earthworm|큰지렁이|약 2미터까지 자랄 수 있다
+Tropical earthworm|열대지렁이|숲이 망가진 곳에서도 살아남는다
+Litter worm|낙엽지렁이|낙엽과 썩은 나무, 때로는 나무 위에서도 산다
+Leafcutter ant|잎꾼개미|수백만 마리의 도시에서 자른 잎에 버섯을 기른다
+Hairy-headed leafcutter|털머리잎꾼개미|여왕은 10년 넘게 살 수 있다
+Bullet ant|총알개미|곤충 중에서도 가장 아픈 침을 가졌다
+Trap-jaw ant|덫턱개미|턱이 눈 깜빡이는 것보다 빨리 닫힌다
+Azteca ant|아즈테카개미|세크로피아 속에 살며 나무를 지킨다
+Lemon ant|레몬개미|집으로 삼은 나무 말고는 모든 식물을 산으로 죽인다
+Turtle ant|거북개미|떨어지면 납작한 몸으로 줄기에 미끄러져 돌아온다
+Giant hunting ant|큰사냥개미|가장 큰 개미 중 하나. 일개미가 여왕이 되기도 한다
+Ant-garden ant|개미정원개미|나무 꼭대기에 꽃밭을 가꾼다
+Big-headed ant|큰머리개미|병정개미가 커다란 머리로 씨를 부순다
+Fire ant|불개미|홍수가 오면 몸으로 뗏목을 만든다
+Flat-topped tree ant|납작나무개미|구멍 뚫린 덫을 만들어 큰 곤충을 덮친다
+Swarm-raiding army ant|떼습격군대개미|수십만 마리가 넓은 양탄자처럼 습격한다
+Hooked army ant|갈고리군대개미|가는 줄로 행진해 다른 개미의 집을 턴다
+Blind army ant|눈먼군대개미|주로 땅속에서 사냥하고 비 온 뒤 나타난다
+Tree-nest termite|나무집흰개미|병정이 뾰족한 머리에서 끈끈이를 쏜다
+Mound termite|흙무덤흰개미|단단한 흙무덤은 나중에 여러 동물의 집이 된다
+Snapping termite|딱턱흰개미|늙은 일꾼은 집을 지키려고 스스로 터진다
+Soil-eating termite|흙먹는흰개미|흙을 먹고 벽이 두꺼운 집을 짓는다
+Alkaloid soil mite|독흙진드기|독개구리가 다시 쓰는 독을 만든다
+Armoured mite|갑옷진드기|작은 아르마딜로처럼 껍데기를 만다
+Globular springtail|공톡토기|몸 아래 용수철로 튀어 달아난다
+Titan beetle|타이탄하늘소|가장 큰 곤충 중 하나. 턱으로 연필을 부러뜨린다
+Hercules beetle|헤라클레스장수풍뎅이|수컷은 몸보다 긴 뿔로 싸운다
+Harlequin beetle|광대하늘소|칠한 듯한 몸에 몸보다 긴 앞다리
+Rainbow scarab|무지개소똥구리|똥을 묻는 반짝이는 소똥구리
+Carrion beetle|송장벌레|냄새로 몇 시간 안에 사체를 찾는다
+Fire beetle|불빛방아벌레|등에서 초록빛 두 개가 빛난다
+Palm weevil|야자바구미|통통한 애벌레가 야자 줄기 속에 산다
+Tortoise beetle|남생이잎벌레|작은 거북처럼 가장자리가 투명한 껍데기
+Jewel beetle|비단벌레|금속빛 날개는 장신구로 쓰인다
+Rhinoceros beetle|장수풍뎅이|자기 몸무게의 몇 배를 민다
+Leaf-mimic katydid|나뭇잎여치|가짜 잎맥과 벌레 먹은 자국이 있다
+Spiny devil katydid|가시악마여치|온몸이 가시로 덮였다
+Peacock katydid|공작여치|공격받으면 눈알 무늬 두 개를 번쩍인다
+Giant monkey grasshopper|큰원숭이메뚜기|다리를 헬리콥터처럼 납작하게 벌린다
+Giant grasshopper|큰메뚜기|날개를 펴면 손보다 넓다
+Forest cricket|숲귀뚜라미|낙엽 속에서 밤새 노래한다
+Blue morpho|푸른모르포나비|파랗게 번쩍이다 날개를 접으면 사라진다
+Owl butterfly|올빼미나비|올빼미 같은 눈알 무늬. 해 질 녘에 난다
+Postman butterfly|집배원나비|붉은 경고색은 맛없다는 뜻이다
+Sara longwing|사라독나비|애벌레가 시계꽃 덩굴에 모여 먹는다
+Glasswing|유리날개나비|투명한 날개 덕에 거의 보이지 않는다
+Eighty-eight|팔십팔나비|날개마다 숫자 88이 그려져 있다
+Sulphur butterfly|노랑나비|강가에 구름처럼 모여 소금을 마신다
+Green urania moth|초록우라니아나방|수천 마리가 낮에 이동하는 나방
+White witch moth|흰마녀나방|곤충 중 날개폭이 가장 넓은 편이다
+Malachite|공작석나비|옥 같은 초록 날개
+Cracker butterfly|딱딱나비|수컷은 날 때 딱딱 소리를 낸다
+Zebra-striped leafwing|얼룩줄무늬나비|쉴 때는 마른 잎처럼 보인다
+Orchid bee|난초벌|금속빛 초록 수컷이 난초에서 향기를 모은다
+Stingless bee|안쏘는벌|쏘지 못하고 신맛 나는 꿀을 만든다
+Giant carpenter bee|큰어리호박벌|브라질너트 꽃을 열 만큼 힘이 세다
+Little angel bee|작은천사벌|밀랍 대롱으로 대문을 만든다
+Vulture bee|독수리벌|꽃가루 대신 죽은 고기를 먹는다
+Black orchid bee|검은난초벌|드문 난초 사이를 멀리 날아다닌다
+Forest mosquito|숲모기|파랗게 빛나며 낮에 나무 위에서 문다
+Night mosquito|밤모기|느린 물가에서 밤에 문다
+Horsefly|말파리|물면 살이 베여서 맥은 물속으로 피한다
+Hoverfly|꽃등에|꽃을 찾아다니는 초록 파리
+Sand fly|모래파리|아주 작고 조용하며 해 질 녘에 움직인다
+Goliath birdeater|골리앗버드이터|가려운 털을 던지고 쉭쉭거린다
+Pink-toed tarantula|분홍발타란툴라|분홍 발로 나무에서 산다
+Golden silk orb-weaver|황금무당거미|작은 새도 막을 만큼 질긴 금빛 그물을 친다
+Wandering spider|떠돌이거미|강한 독을 지니고 밤에 걸어 다니며 사냥한다
+Social spider|사회성거미|수천 마리가 몇 미터짜리 그물 하나를 함께 쓴다
+Decoy spider|미끼거미|찌꺼기로 가짜 거미를 만든다
+Black Amazon scorpion|검은아마존전갈|자외선을 받으면 청록색으로 빛난다
+Whip spider|채찍거미|몸보다 훨씬 긴 더듬이 다리를 가졌지만 해롭지 않다
+Giant centipede|큰지네|동굴 벽을 타고 박쥐를 잡는다
+Giant water bug|큰물장군|접는 앞다리로 물고기를 잡는다
+Helicopter damselfly|헬리콥터실잠자리|거미를 그물에서 낚아챈다
+Whirligig beetle|물맴이|눈 두 쌍으로 물 위와 아래를 함께 본다
+Water strider|소금쟁이|물 위를 걷는다
+Mayfly|하루살이|어른벌레는 몇 시간만 산다
+Apple snail|사과우렁이|물 위쪽에 분홍 알을 낳는다
+Ramshorn snail|또아리물달팽이|납작하게 감긴 껍데기
+Giant land snail|큰땅달팽이|땅에 살며 작은 새알 같은 알을 낳는다
+Forest crab|숲게|비 오는 밤에 땅 위를 걷는다
+River crab|강게|붉은 껍데기를 가졌고 물풀 사이에 숨는다
+Neon tetra|네온테트라|빛나는 파란 줄이 어두운 물에서 무리를 이끈다
+Cardinal tetra|카디널테트라|머리부터 꼬리까지 붉다
+River hatchetfish|강도끼고기|물 밖으로 뛰어올라 달아난다
+Marbled hatchetfish|마블도끼고기|마른 잎 같은 무늬
+Freshwater angelfish|에인절피시|물풀 사이를 지나도록 높고 납작하다
+Discus|디스커스|자기 피부의 점액으로 새끼를 먹인다
+Oscar|오스카|꼬리의 가짜 눈이 피라냐를 헷갈리게 한다
+Splash tetra|스플래시테트라|물 위 잎에 알을 낳고 물을 튀겨 준다
+Pencilfish|연필고기|코를 들고 비스듬히 헤엄친다
+Bluntnose knifefish|뭉툭코칼고기|약한 전기로 길을 찾는다
+Leaf fish|나뭇잎고기|마른 잎처럼 떠다니다 물고기를 삼킨다
+Silver dollar|은화고기|풀을 먹는 피라냐의 친척
+Curimata|쿠리마타|바닥의 진흙을 빨아들여 강을 깨끗하게 한다
+Banded cichlid|세베룸|입속에 새끼를 품는다
+Red-bellied piranha|붉은배피라냐|잡히면 짖는 소리를 낸다
+Black piranha|검은피라냐|가장 큰 피라냐로 보통 혼자 다닌다
+White piranha|흰피라냐|지느러미를 뜯어 먹는 데 뛰어나다
+Wimpel piranha|윔플피라냐|주로 다른 물고기의 비늘을 먹는다
+Tambaqui|탐바키|이빨로 고무나무 씨를 부순다
+Pirapitinga|피라피팅가|어릴 때 배가 붉어 피라냐를 흉내 낸다
+Matrincha|마트린샤|뛰어올라 열매와 곤충을 먹는다
+Redtail catfish|붉은꼬리메기|주황 꼬리와 큰 꿀꿀 소리
+Tiger shovelnose|호랑이메기|호랑이 줄무늬에 납작한 주둥이
+Goliath catfish|골리앗메기|알려진 민물고기 중 가장 멀리 이동한다
+Armoured pleco|갑옷플레코|뼈 갑옷을 입고 조류를 긁어 먹는다
+Banjo catfish|밴조메기|마른 잎처럼 납작하게 눕는다
+Candiru|칸디루|물고기 아가미로 들어가 피를 빠는 작은 메기
+Arapaima|피라루쿠|갑옷 비늘이 피라냐의 이빨을 막는다
+Silver arowana|은빛아로와나|몇 미터나 뛰어올라 곤충과 작은 새를 잡는다
+Southern electric eel|볼타전기뱀장어|살아 있는 동물 중 가장 센 전기, 최대 860볼트
+Lowland electric eel|저지대전기뱀장어|흐린 저지대 강에 산다
+Marbled swamp eel|마블드렁허리|전기는 없다. 땅 위를 기고 성별을 바꾼다
+Ocellate river stingray|모토로가오리|등에 주황색 고리 무늬가 있다
+Discus ray|원반가오리|폭이 1미터가 넘는 크고 납작한 원반
+Dyeing poison frog|염색독개구리|크고 파랑, 노랑, 검정이 섞였다. 수컷이 올챙이를 나른다
+Three-striped poison frog|세줄독개구리|검은 몸에 초록 줄 두 개
+Brazil-nut poison frog|브라질너트독개구리|올챙이가 물 찬 브라질너트 껍데기에서 자란다
+Splash-back poison frog|물감독개구리|물감을 쏟은 듯한 주황 등
+Reticulated poison frog|그물무늬독개구리|브로멜리아드 웅덩이에서 새끼를 기른다
+Mimic poison frog|흉내독개구리|다른 독개구리를 흉내 내며 부모가 함께 지낸다
+Zaparo's poison frog|자파로개구리|해롭지 않지만 독개구리의 색을 입었다
+Brilliant-thighed frog|빛나는허벅지개구리|갈색이고 독이 없다. 노래로 작은 영역을 지킨다
+Yellow-banded poison frog|노란띠독개구리|가장 건조한 몇 주를 잠으로 보낸다
+Giant monkey frog|큰원숭이개구리|스스로 만든 왁스 자외선 차단제를 바른다
+Tiger-leg monkey frog|호랑이다리개구리|초록 아래에 주황과 검정 줄무늬를 숨긴다
+Clown tree frog|광대나무개구리|기린 같은 얼룩무늬
+Map tree frog|지도나무개구리|올챙이가 빽빽한 검은 공처럼 헤엄친다
+Milk frog|우유개구리|나무 구멍의 물속에서 운다
+Glass frog|유리개구리|피부 너머로 심장이 보인다
+Polka-dot tree frog|물방울무늬개구리|희미한 푸른빛 아래 초록으로 빛난다
+Gladiator frog|검투사개구리|수컷은 엄지 가시로 모래 둥지를 두고 싸운다
+Cane toad|수수두꺼비|눈 뒤에 독샘이 있다
+Leaf litter toad|낙엽두꺼비|모양도 색도 마른 잎 같다
+Surinam toad|피파두꺼비|새끼가 어미 등의 주머니에서 자란다
+Amazon horned frog|아마존뿔개구리|온통 입뿐이다. 묻혀 있다가 지나가는 것을 삼킨다
+Smoky jungle frog|연기정글개구리|잡히면 비명을 지른다
+Giant ameiva|큰아메이바도마뱀|햇빛 드는 틈을 질주하는 초록 등
+Diving lizard|잠수도마뱀|개울가에 앉았다가 물로 뛰어든다
+Collared tree runner|목걸이나무도마뱀|납작한 몸을 나무껍질에 붙이고 개미를 먹는다
+Bridled forest gecko|굴레숲도마뱀붙이|작고, 다른 도마뱀붙이와 달리 낮에 움직인다
+Banded tree anole|띠무늬아놀|파란 눈에 노란 목 부채
+Turnip-tailed gecko|순무꼬리도마뱀붙이|꼬리에 지방을 모으고 밤에 사냥한다
+Gold tegu|황금테구|대담한 둥지 도둑
+Northern caiman lizard|카이만도마뱀|헤엄치며 납작한 이빨로 달팽이를 부순다
+Crocodile tegu|악어테구|납작한 볏 꼬리로 헤엄친다
+Green iguana|초록이구아나|높은 가지에서 강으로 떨어진다
+Amazon forest dragon|아마존숲용|가는 줄기에서 자는 가시 볏 도마뱀
+Yellow-footed tortoise|노란발땅거북|울창한 숲을 좋아한다
+Red-footed tortoise|붉은발땅거북|숲 가장자리를 좋아하고 다리에 붉은 비늘이 있다
+Yellow-spotted river turtle|노란점강거북|통나무에 줄지어 햇볕을 쬔다
+Giant river turtle|큰강거북|어미가 소리로 새끼를 부른다
+Matamata|마타마타|썩은 잎처럼 생겼고 물고기를 빨아들인다
+Twist-necked turtle|목비틀이거북|납작하고 비가 오면 숲 바닥을 걷는다
+Royal ground snake|로열땅뱀|낮에 작은 개구리를 먹는다
+Giant false coral snake|큰가짜산호뱀|산호뱀의 색을 입고 다른 뱀을 먹는다
+Brown-banded water snake|갈색띠물뱀|밤에 물고기를 사냥한다
+Common lancehead|창머리독사|자라면서 나무에서 땅으로 옮겨 산다
+South American bushmaster|부시마스터|아메리카에서 가장 긴 살무사로 알을 지킨다
+Two-striped forest pitviper|두줄숲살무사|초록색이고 나무에 산다
+Aquatic coral snake|물산호뱀|강한 독으로 드렁허리와 물고기를 사냥한다
+Boa constrictor|보아뱀|먹이의 심장 박동을 느끼고 멈추면 놓는다
+Emerald tree boa|에메랄드나무보아|붉거나 주황으로 태어나 초록이 된다
+Amazon tree boa|아마존나무보아|같은 색을 가진 둘이 없다
+Rainbow boa|무지개보아|피부가 무지갯빛으로 빛난다
+Green anaconda|초록아나콘다|살아 있는 가장 무거운 뱀
+Spectacled caiman|안경카이만|두 눈 사이에 안경 같은 뼈가 있다
+Cuvier's dwarf caiman|퀴비에난쟁이카이만|무리 중 가장 작고 눈꺼풀까지 갑옷이다
+Smooth-fronted caiman|매끈이마카이만|작은 숲 개울에 살며 땅 위를 걷는다
+Black caiman|검은카이만|어두운 피부가 아침에 몸을 빨리 데운다
+Fork-tailed woodnymph|갈래꼬리숲요정벌새|보라와 초록. 꽃을 사납게 지킨다
+Black-throated mango|검은목망고벌새|꽃 핀 나무 꼭대기를 돈다
+Crimson topaz|진홍토파즈벌새|가장 큰 벌새 중 하나로 긴 꼬리깃 둘이 엇갈린다
+Great-billed hermit|큰부리은둔벌새|길고 굽은 부리가 헬리코니아에 꼭 맞는다
+Rufous-breasted hermit|붉은가슴은둔벌새|꽃 사이로 꽃진드기를 옮긴다
+Blue-tailed emerald|푸른꼬리에메랄드벌새|아주 작고 남의 꽃에서 꿀을 훔친다
+White-necked jacobin|흰목자코뱅벌새|일부 암컷은 공격을 피하려고 수컷 색을 입는다
+White-plumed antbird|흰깃개미새|군대개미 곁을 떠나지 않는다
+Black-spotted bare-eye|검은점맨눈새|눈가가 붉고 개미 떼 앞에서 으뜸이다
+Bicolored antbird|두색개미새|아침마다 군대개미 집을 살핀다
+Screaming piha|비명피하새|아마존 영화마다 들리는 그 큰 소리
+Thrush-like antpitta|지빠귀개미피타|땅에서 울리는 휘파람. 보기 어렵다
+Blue-crowned manakin|푸른관마나킨|수컷은 암컷을 얻으려고 춤춘다
+Scarlet macaw|주홍금강앵무|평생 한 짝과 산다
+Blue-and-yellow macaw|청황금강앵무|죽은 야자 줄기에 둥지를 튼다
+Red-and-green macaw|홍록금강앵무|붉은 금강앵무 중 가장 크고 진흙 절벽을 찾는다
+Hyacinth macaw|히아신스금강앵무|가장 긴 앵무새로 야자 열매를 깬다
+Mealy amazon|가루아마존앵무|밀가루를 뒤집어쓴 듯하다
+Blue-headed parrot|푸른머리앵무|빠르고 시끄럽게 떼 지어 난다
+Cobalt-winged parakeet|코발트날개잉꼬|살아 있는 흰개미 집에 둥지를 튼다
+Red-fan parrot|붉은부채앵무|흥분하면 붉고 파란 목깃을 세운다
+White-throated toucan|흰목큰부리새|해 질 녘 가장 높은 나무에서 짖듯 운다
+Channel-billed toucan|골부리큰부리새|개구리처럼 꺽꺽거린다
+Curl-crested aracari|곱슬볏아라카리|머리 깃이 플라스틱처럼 말린다
+Lettered aracari|글씨아라카리|부리에 글씨 같은 무늬가 있다
+Golden-collared toucanet|황금목큰부리새|작고 낮은 나무에서 곤충을 잡는다
+Hoatzin|호아친|잎을 발효시켜 냄새가 나서 냄새새라 불린다
+Razor-billed curassow|면도날부리봉관조|귀보다 몸으로 느껴지는 낮은 울음
+Spix's guan|스픽스구안|동트기 전 날개로 북소리를 낸다
+Grey-winged trumpeter|회색날개나팔새|가족끼리 걸어 다니며 뱀을 죽인다
+Great tinamou|큰티나무|반짝이는 청록 알. 수컷이 새끼를 기른다
+Ringed kingfisher|고리무늬물총새|이곳에서 가장 큰 물총새
+Amazon kingfisher|아마존물총새|높은 횃대에서 뛰어든다
+Green-and-rufous kingfisher|녹적갈색물총새|그늘진 숲 개울에서 물고기를 잡는다
+American pygmy kingfisher|난쟁이물총새|참새만 하다
+Agami heron|아가미왜가리|창 같은 부리를 가진 수줍은 왜가리
+Sunbittern|해오라기해새|날개를 펴면 큰 눈 두 개가 나타난다
+Spectacled owl|안경올빼미|안경 같은 흰 무늬
+Crested owl|볏올빼미|긴 흰 눈썹
+Tropical screech owl|열대소쩍새|주로 큰 곤충을 먹는다
+Great potoo|큰포투쏙독새|꼼짝 않고 부러진 나뭇가지가 된다
+King vulture|왕대머리수리|강한 부리로 질긴 가죽을 열어 준다
+Greater yellow-headed vulture|큰노랑머리대머리수리|잎 사이로 냄새를 맡아 사체를 찾는다
+Black vulture|검은대머리수리|다른 수리를 따라가 떼로 차지한다
+Harpy eagle|부채머리수리|두세 해에 새끼 한 마리를 기른다
+Crested eagle|볏수리|작은 원숭이와 뱀을 잡는 더 가벼운 사냥꾼
+Ornate hawk-eagle|화려한뿔매|주황 목과 높은 볏
+Black hawk-eagle|검은뿔매|숲 위를 돌며 휘파람 소리를 낸다
+Jamaican fruit bat|자메이카과일박쥐|자기만큼 무거운 무화과를 나른다
+Short-tailed fruit bat|짧은꼬리과일박쥐|빈터마다 후추 덤불을 심는다
+Tent-making bat|천막박쥐|잎을 접어 천막을 만들고 잔다
+Long-tongued bat|긴혀박쥐|공중에 멈춰 꿀을 마신다
+Northern ghost bat|북방유령박쥐|나무 높이 곤충을 잡는 하얀 유령
+Spectral bat|유령큰박쥐|아메리카에서 가장 큰 박쥐로 새와 쥐를 먹는다
+Greater bulldog bat|큰불독박쥐|발톱으로 물고기를 잡는다
+Common vampire bat|흡혈박쥐|땅에서 달리고 뛸 수 있다
+Hairy-legged vampire bat|털다리흡혈박쥐|새의 피를 더 좋아한다
+Common opossum|주머니쥐|갓 난 새끼는 벌만 하다
+Brown four-eyed opossum|갈색네눈주머니쥐|흰 점이 두 번째 눈처럼 보인다
+Water opossum|물주머니쥐|물갈퀴 발과 방수 주머니
+Woolly mouse opossum|털복숭이생쥐주머니쥐|감는 꼬리로 기어오른다
+Bare-tailed woolly opossum|민꼬리주머니쥐|꿀을 마시고 꽃가루를 옮긴다
+Cuvier's spiny rat|퀴비에가시쥐|낮에는 통나무 밑에서 쉰다
+Simon's spiny rat|시몬가시쥐|강에서 먼 마른 땅을 좋아한다
+Bristle-spined tree rat|가시나무쥐|가시가 있고 나무에 산다
+Bamboo rat|대나무쥐|밤에 강가 대나무에서 크게 운다
+Rice rat|쌀쥐|작고 해마다 여러 번 새끼를 낳는다
+Neotropical water rat|신열대물쥐|헤엄을 잘 치고 물속 곤충을 먹는다
+Tapeti|타페티|숲 가장자리의 토끼
+Red-rumped agouti|붉은엉덩이아구티|놀라면 주황 엉덩이 털을 세운다
+Black agouti|검은아구티|서아마존의 어두운 털
+Green acouchi|초록아쿠시|작고 하얀 꼬리 끝을 흔든다
+Lowland paca|파카|흰 점이 줄지어 있고 아주 크게 으르렁댄다
+Capybara|카피바라|최대 5분 동안 숨을 참는다
+Nine-banded armadillo|아홉띠아르마딜로|놀라면 똑바로 뛰어오른다
+Giant armadillo|왕아르마딜로|깊은 굴을 파고 여러 종이 그 굴을 쓴다
+Southern naked-tailed armadillo|남방민꼬리아르마딜로|거대한 발톱 다섯 개로 개미집을 연다
+Giant anteater|큰개미핥기|발톱을 지키려고 주먹으로 걷는다
+Southern tamandua|남방작은개미핥기|나무를 타고 스컹크보다 냄새가 심하다
+Silky anteater|비단개미핥기|손안에 들어오며 금빛 공처럼 잔다
+Brown-throated sloth|갈색목세발가락나무늘보|머리를 거의 한 바퀴 돌린다
+Pale-throated sloth|창백목세발가락나무늘보|우기에는 조류로 초록색이 된다
+Linnaeus's two-toed sloth|린네두발가락나무늘보|앞발톱이 두 개이고 밤에 더 깨어 있다
+Common squirrel monkey|다람쥐원숭이|무리가 백 마리를 넘기도 한다
+Saddle-back tamarin|안장등타마린|보통 쌍둥이를 낳고 아비가 업고 다닌다
+Emperor tamarin|황제타마린|길고 하얀 콧수염
+Pygmy marmoset|피그미마모셋|가장 작은 원숭이. 나무 수액을 마신다
+Night monkey|올빼미원숭이|밤에 활동하는 유일한 원숭이 무리
+Brown capuchin|갈색꼬리감는원숭이|나뭇가지를 망치로 쓴다
+White-fronted capuchin|흰이마꼬리감는원숭이|몸이 가볍고 날마다 멀리 다닌다
+Monk saki|수도사사키|털이 덥수룩하고 조용하며 단단한 씨를 먹는다
+Red-faced uakari|붉은얼굴우아카리|맨 붉은 얼굴은 건강하다는 표시다
+Red howler|붉은고함원숭이|새벽에 포효한다
+Black spider monkey|검은거미원숭이|다섯 번째 손 같은 꼬리로 매달린다
+Woolly monkey|양털원숭이|가장 큰 나무의 씨를 퍼뜨린다
+South American coati|남아메리카코아티|암컷은 무리로, 수컷은 혼자 산다
+Kinkajou|킨카주|아주 긴 혀로 꿀을 마신다
+Red brocket|붉은마자마사슴|빽빽한 풀숲을 낮게 달린다
+Amazonian brown brocket|아마존갈색마자마사슴|더 작고 회갈색이며 낮에 움직인다
+Collared peccary|목도리페커리|작은 가족 무리
+White-lipped peccary|흰입페커리|백 마리가 넘는 무리로 다니며 이를 딱딱거린다
+Lowland tapir|아메리카맥|코가 짧은 코끼리 코 같다
+Tayra|타이라|땅처럼 쉽게 가지 위를 달린다
+Crab-eating raccoon|게잡이라쿤|예민한 손으로 게를 더듬어 찾는다
+Short-eared dog|짧은귀개|물갈퀴 발을 가진 드문 들개
+Margay|마게이|새끼 원숭이 소리를 흉내 내 원숭이를 꾄다
+Jaguarundi|재규어런디|무늬 없는 털, 긴 몸. 낮에 사냥한다
+Ocelot|오셀롯|털 무늬가 저마다 다르다
+Puma|퓨마|이곳 고양이 중 가장 높이 뛴다
+Jaguar|재규어|무늬 안에 작은 점이 있다
+Giant otter|큰수달|모든 수달 중 가장 길다
+Neotropical otter|신열대수달|혼자 조용히 사냥한다
+Amazon river dolphin|아마존강돌고래|나이가 들수록 분홍색이 된다
+Tucuxi|투쿠쉬돌고래|작고 회색이며 물 위로 높이 뛰어오른다

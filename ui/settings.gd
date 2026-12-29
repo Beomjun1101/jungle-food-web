@@ -9,6 +9,7 @@ var calm := false                 ## less motion: no turning, shaking or bobbing
 var dot := false                  ## a small dot in the middle of the view, to aim with
 var journal: Dictionary = {}
 var progress: Dictionary = {}     ## the climb: see Progress
+var language := ""                ## "en" or "ko"; empty: what the computer speaks
 var checked := ""                 ## result of the speed check; empty until it has run
 var taught: Array = []            ## animals whose first lessons you have had
 var _path: String
@@ -39,6 +40,8 @@ func _more(c: ConfigFile) -> void:
 	if p is Dictionary: progress = p
 	var r: Variant = c.get_value("play", "checked", "")
 	if r is String: checked = r
+	var l: Variant = c.get_value("play", "language", "")
+	if l is String and l in ["en", "ko"]: language = l
 	var t: Variant = c.get_value("play", "taught", [])
 	if t is Array: taught = t.filter(func(x: Variant) -> bool: return x is String and Roles.ALL.has(x))
 
@@ -49,7 +52,7 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 
 func save() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["quality", "mouse", "volume", "calm", "dot", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
+	for k: String in ["quality", "mouse", "volume", "calm", "dot", "language", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
 	if c.save(_path + ".new") != OK: return false
 	var now := ConfigFile.new()
 	if FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play"): DirAccess.rename_absolute(_path, _path + ".old")

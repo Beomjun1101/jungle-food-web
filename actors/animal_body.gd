@@ -295,6 +295,8 @@ func animate(delta: float) -> void:
 	if dead > 0.0:
 		dead = minf(1.0, dead + delta * 1.8)
 		rotation.z = lerpf(0.0, 1.45, smoothstep(0.0, 1.0, dead))
+		# it falls over where it stood, not a body's height beside it
+		(get_child(0) as Node3D).position = Vector3(cos(rotation.z), -sin(rotation.z), 0.0) * _height * 0.62 * smoothstep(0.0, 1.0, dead)
 		speed = 0.0
 	match plan:
 		Plan.SNAKE: _slither(delta)

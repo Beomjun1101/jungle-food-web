@@ -142,7 +142,7 @@ func rows() -> Array:
 		var met := known(k.id)
 		if group != "" and _life(k) != group: continue
 		if only == "met" and not met or only == "eaten" and _note(k.id, "eaten") == 0 or only == "secret" and met: continue
-		if words != "" and not (met and (k.name.to_lower().contains(words) or k.sci.to_lower().contains(words))) and not _many(k.group).to_lower().contains(words): continue
+		if words != "" and not (met and (WebView._holds(k.name, words) or k.sci.to_lower().contains(words))) and not WebView._holds(_many(k.group), words): continue
 		out.append(k)
 	var when := {}
 	for id: String in journal: when[id] = when.size() + 1
@@ -157,8 +157,8 @@ func rows() -> Array:
 		var x: float = worth.call(a)
 		var y: float = worth.call(b)
 		if x != y: return x > y
-		var m: String = a.name if known(a.id) else _many(a.group)
-		var n: String = b.name if known(b.id) else _many(b.group)
+		var m := Say.t(a.name if known(a.id) else _many(a.group))
+		var n := Say.t(b.name if known(b.id) else _many(b.group))
 		return m < n if m != n else a.id < b.id)
 	return out
 

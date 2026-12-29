@@ -29,7 +29,7 @@ func _letters(t) -> void:
 	var missing := {}
 	var files: Array = ["main.gd", "game.gd"]
 	for d: String in ["ui", "actors", "sim"]:
-		for n: String in DirAccess.get_files_at("res://" + d): if n.ends_with(".gd"): files.append(d + "/" + n)
+		for n: String in DirAccess.get_files_at("res://" + d): if n.ends_with(".gd") and n != "say.gd": files.append(d + "/" + n)
 	for n: String in files:
 		for line: String in FileAccess.get_file_as_string("res://" + n).split("\n"):
 			if line.strip_edges().begins_with("#"): continue

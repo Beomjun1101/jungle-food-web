@@ -150,6 +150,7 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _words(p: Vector2, t: String, fs: int, c: Color) -> void:
+	t = Say.t(t)
 	draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.55 * c.a))
 	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
@@ -169,10 +170,10 @@ func _draw() -> void:
 	_draw_senses()
 	_draw_status()
 	if game.progress.practice:
-		var w := font.get_string_size("Practice mode", HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var w := font.get_string_size(Say.t("Practice mode"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		_words(Vector2(maxf((size.x - w) * 0.5, _box.end.x + 14.0), 38), "Practice mode", 17, Color("6db7e0"))
 	if waiting:
-		var w := font.get_string_size("Click to go on", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+		var w := font.get_string_size(Say.t("Click to go on"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.5), "Click to go on", 28, INK)
 	_draw_middle()
 	_draw_lesson()
@@ -180,22 +181,22 @@ func _draw() -> void:
 	_draw_skill()
 	_draw_meal()
 	if _left > 0.0:
-		var w := font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var w := font.get_string_size(Say.t(_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		_words(Vector2((size.x - w) * 0.5, size.y - 92), _text, 19, Color(INK, minf(1.0, _left * 2.0)))
 	if not _news.is_empty():
-		var w := font.get_string_size(_news[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var w := font.get_string_size(Say.t(_news[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.2), _news[0], 22, Color(Color("f0c46a"), clampf(minf(_news_left, 5.0 - _news_left) * 3.0, 0.0, 1.0)))
 	if _card_left > 0.0:
 		var a := minf(1.0, minf(_card_left, (6.0 - _card_left) * 2.5))
 		var w := 330.0
 		var x := size.x - w - 30.0
-		var lines := font.get_multiline_string_size(_card.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14).y
+		var lines := font.get_multiline_string_size(Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14).y
 		var top := 30.0 if not _lesson_box.intersects(Rect2(x - 8, 30, w, 78 + lines)) else _lesson_box.end.y + 10.0
 		draw_rect(Rect2(x, top, w, 78 + lines), Color(0.035, 0.055, 0.045, 0.78 * a))
 		draw_rect(Rect2(x, top, 3, 78 + lines), Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		_plain(Vector2(x + 18, top + 30), _card.name, 19, Color(INK, a))
 		_plain(Vector2(x + 18, top + 50), _card.sci, 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
-		draw_multiline_string(font, Vector2(x + 18, top + 72), _card.difference, HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
+		draw_multiline_string(font, Vector2(x + 18, top + 72), Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
 
 ## Middle of the view: an aiming dot if wanted, what your strike did, and whether your prey knows.
 func _draw_middle() -> void:
@@ -214,12 +215,12 @@ func _draw_middle() -> void:
 		var knows: bool = _prey.brain.state not in [AnimalBrain.CALM, AnimalBrain.STALK] or _prey.brain.alarm > 0.35
 		var c := Color(GOLD if knows else GREEN, 0.95)
 		var text := "It has noticed you" if knows else "It has not noticed you"
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var w := font.get_string_size(Say.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		Icons.draw(self, "seen" if knows else "hidden", Vector2(mid.x - w * 0.5 - 14.0, mid.y + 56.0), 8.0, c)
 		_words(Vector2(mid.x - w * 0.5, mid.y + 61.0), text, 13, c)
 	elif not _trail.is_empty():
 		var text := game.trails.words(_trail)
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var w := font.get_string_size(Say.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		var c := Color(RED if _trail.blood else GOLD, 0.75 + 0.25 * game.trails.strength(_trail))
 		_words(Vector2(mid.x - w * 0.5, mid.y + 61.0), text, 13, c)
 		# a small arrow: the way it went, seen from where you look
@@ -259,10 +260,10 @@ func _draw_lesson() -> void:
 	var s := lessons.current()
 	if s.is_empty(): return
 	var lines: Array = [s.text]
-	var w := font.get_string_size(s.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var w := font.get_string_size(Say.t(s.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var key := 0.0
-	if s.key != "": key = font.get_string_size(s.key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0
-	var more := font.get_string_size(s.more, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	if s.key != "": key = font.get_string_size(Say.t(s.key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0
+	var more := font.get_string_size(Say.t(s.more), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var wide := maxf(w + key, more) + 44.0
 	var tall := 92.0 if s.more != "" else 68.0
 	var at := Vector2((size.x - wide) * 0.5, 58.0)
@@ -280,7 +281,7 @@ func _draw_lesson() -> void:
 	_plain(Vector2(x + key, at.y + 32), s.text, 20, GREEN if lessons.ticked() else INK)
 	if s.more != "": _plain(Vector2(at.x + (wide - more) * 0.5, at.y + 57), s.more, 15, Color(INK, 0.75))
 	var hint := "X skips the lessons"
-	_plain(Vector2(at.x + (wide - font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) * 0.5, at.y + tall - 11), hint, 12, Color(INK, 0.5))
+	_plain(Vector2(at.x + (wide - font.get_string_size(Say.t(hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) * 0.5, at.y + tall - 11), hint, 12, Color(INK, 0.5))
 
 ## Something dark behind a sign, so it can be read in front of bright leaves.
 func _dim(at: Vector2, r: float, a: float) -> void: draw_circle(at, r + 1.0, Color(0.02, 0.035, 0.03, 0.5 * a), true, -1.0, true)
@@ -297,8 +298,8 @@ func _draw_skill() -> void:
 	elif s.ready < 1.0:
 		draw_arc(at, 26.0, 0, TAU, 44, Color(0, 0, 0, 0.4 * a), 2.8, true)
 		draw_arc(at, 26.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 44, Color(GOLD, a), 2.8, true)
-	var word := "Q  " + str(s.name)
-	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var word := "Q  " + Say.t(s.name)
+	var w := font.get_string_size(Say.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(Vector2(minf(at.x - w * 0.5, size.x - w - 14.0), at.y + 44.0), word, 13, Color(INK, a * 0.95))
 
 ## Over a dead body: a ring with E in its middle. While you hold E its rim fills, and then you have eaten.
@@ -323,10 +324,10 @@ func _draw_meal() -> void:
 	var e := font.get_string_size("E", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	_plain(at + Vector2(-e * 0.5, 10.0), "E", 28, Color(INK, (0.4 if full else 1.0) * a))
 	var text := "You are full" if full else ("Eating" if eating else "Hold E to eat")
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := font.get_string_size(Say.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_words(at + Vector2(-w * 0.5, r + 26.0), text, 16, Color(INK, a))
 	var what := "%s, %d%% left" % [game.web.kinds[_over.kind].name, clampi(ceili(_over.kg / _over.full * 100.0), 1, 100)]
-	w = font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	w = font.get_string_size(Say.t(what), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(at + Vector2(-w * 0.5, r + 45.0), what, 13, Color(INK, 0.8 * a))
 
 ## Growth or quests, small, in the corner.
@@ -335,7 +336,7 @@ func _draw_status() -> void:
 	var name_: String = Roles.ALL[p.role].name
 	var lines: Array = [name_] if p.growth < 1.0 else p.quests.map(func(q: Dictionary) -> String: return p.line(q))
 	var wide := 0.0
-	for l: String in lines: wide = maxf(wide, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+	for l: String in lines: wide = maxf(wide, font.get_string_size(Say.t(l), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 	var high := 46.0 if p.growth < 1.0 else 38.0 + lines.size() * 19.0 + (22.0 if not p.options().is_empty() else 0.0)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.03, 0.05, 0.04, 0.55)
@@ -379,4 +380,4 @@ func _draw_senses() -> void:
 			var edge := mid + way * minf(mid.x / maxf(absf(way.x), 0.01), mid.y / maxf(absf(way.y), 0.01)) * 0.95
 			draw_arc(edge, 20.0, way.angle() + PI - 0.9, way.angle() + PI + 0.9, 12, Color(c, a * 0.9), 3.0, true)
 
-func _plain(p: Vector2, t: String, fs: int, c: Color) -> void: draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+func _plain(p: Vector2, t: String, fs: int, c: Color) -> void: draw_string(font, p, Say.t(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)

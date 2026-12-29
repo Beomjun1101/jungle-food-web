@@ -50,6 +50,7 @@ var _result: Label
 var _marks: Array = []
 var _death: Label
 var _death_text: Label
+var _tongues := HBoxContainer.new()
 var _held := false                ## the mouse belongs to the game now
 var _tries := 0                   ## clicks that did not catch the mouse
 var _page_calls: Array = []
@@ -57,6 +58,7 @@ var _check_was := 1
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	Say.speak(settings.language if settings.language != "" else Say.guess())
 	add_child(_ui)
 	_ui.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -79,6 +81,7 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
 	_fit()
 	_build_screens()
+	_build_language()
 	_go(Mode.LOADING)
 	_grow()
 
@@ -107,7 +110,7 @@ func _grow() -> void:
 func _stage(what: String, part: float) -> void:
 	_load_text.text = what
 	_load_bar.value = part
-	if OS.has_feature("web"): JavaScriptBridge.eval("window.forestStage && forestStage(%s, %.3f)" % [JSON.stringify(what), part])
+	if OS.has_feature("web"): JavaScriptBridge.eval("window.forestStage && forestStage(%s, %.3f)" % [JSON.stringify(Say.t(what)), part])
 	await get_tree().process_frame
 
 func load_world() -> void:
@@ -243,6 +246,7 @@ func _build_screens() -> void:
 		settings.quality = i
 		game.set_quality(i)
 		_fit())
+	_choice(b, "Language", ["English", "Korean"], func() -> int: return int(Say.korean()), func(i: int) -> void: speak(["en", "ko"][i]))
 	_choice(b, "Camera motion", ["Full", "Less"], func() -> int: return int(settings.calm), func(i: int) -> void:
 		settings.calm = i == 1
 		game.player.calm = settings.calm
@@ -385,6 +389,7 @@ func _go(m: Mode) -> void:
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
+	_tongues.visible = m in [Mode.TITLE, Mode.PAUSE, Mode.SETTINGS, Mode.DEAD, Mode.RESULT]
 	web_view.visible = m == Mode.WEB
 	if session != null:
 		for c: Control in _only_practice: c.visible = session.away()
@@ -410,6 +415,32 @@ func _go(m: Mode) -> void:
 func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
 	else: _go(Mode.PLAY)
+
+## Eng / Kor: every word on the screen changes at once.
+func speak(language: String) -> void:
+	settings.language = language
+	settings.save()
+	Say.speak(language)
+	if OS.has_feature("web"): JavaScriptBridge.eval("try { localStorage.setItem('language', '%s') } catch (e) {}" % language)
+	_go(mode)
+
+## Two small buttons in the corner of every resting screen.
+func _build_language() -> void:
+	_tongues.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_tongues.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_tongues.offset_right = -24
+	_tongues.offset_top = 20
+	_tongues.add_theme_constant_override("separation", 4)
+	_root.add_child(_tongues)
+	var both := {"en": "Eng", "ko": "Kor"}
+	for l: String in both:
+		var b := Button.new()
+		b.text = both[l]
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(speak.bind(l))
+		_tongues.add_child(b)
+		_marks.append(func() -> void: b.modulate.a = 1.0 if (l == "ko") == Say.korean() else 0.5)
 
 ## Opens a screen that knows where to go back to.
 func _open(m: Mode) -> void:
@@ -631,7 +662,8 @@ func _on_died(why: String) -> void:
 		return
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
-	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "thirst": "You dried out." if game.player.role == "frog" else "You died of thirst.", "blood loss": "You bled to death.", "a rival": "You were killed by a rival.", "old age": "You died of old age."}.get(why, "You died: %s." % why)
+	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "thirst": "You dried out." if game.player.role == "frog" else "You died of thirst.", "blood loss": "You bled to death.", "a rival": "You were killed by a rival.", "old age": "You died of old age.",
+		"the river": "You drowned in the current.", "a falling branch": "You were killed by a falling branch."}.get(why, "You died: %s." % why)
 	_death.text = by
 	var names := {}
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1

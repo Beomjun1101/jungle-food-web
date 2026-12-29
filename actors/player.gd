@@ -72,6 +72,7 @@ var _snap := 0.0                  ## a quick bite at something close, without a 
 var _held := 0.0                  ## the head stays back a moment after the jaws shut
 var _sip := false                 ## the mouth is at the water, not at food
 var _chewed := 0.0
+var _feed_at := Vector3.INF       ## the body you eat from
 var _food := ""                   ## what you are eating: meat, grass, leaf or fruit
 var _fed := 1.0                   ## how long this meal takes
 var _feed_yaw := INF              ## where it lies
@@ -497,6 +498,12 @@ func _hold_meal(dt: float, sprint: bool) -> void:
 	_fed = maxf(_feed, 0.3)
 	_food = "meat"
 	_feed_yaw = atan2(-(c.pos.x - pos.x), -(c.pos.z - pos.z)) if Vector2(c.pos.x - pos.x, c.pos.z - pos.z).length() > 0.1 else yaw
+	_feed_at = c.pos
+	var gap := Vector3(c.pos.x - pos.x, 0, c.pos.z - pos.z)
+	var near: float = body.length * 0.6 + c.body.length * 0.12       # step up to it, so your mouth reaches it
+	if not is_fish() and gap.length() > near:
+		var step_ := pos + gap.normalized() * minf(dt * 1.2 * maxf(body.length, 0.1), gap.length() - near)
+		if game.world.push_out(step_, body.length * 0.3).distance_to(step_) < 0.01: pos = step_
 	if meal_part >= 1.0:
 		meal_part = 0.0
 		_eat_carcass(c)
@@ -956,7 +963,13 @@ func _draw_body(dt: float, arc: float) -> void:
 		body.position = pos + ahead * (eye.z + forth)   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
 		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (0.0 if calm else sin(_bob) * 0.007 * tall * minf(v, 5.0)), 0) + shake)
-		camera.rotation = Vector3(pitch - body.feed * 0.5, yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
+		# over a body your eyes stay on it; at the ground they look down
+		var low := pitch - 0.5
+		if _feed_at != Vector3.INF:
+			var to := _feed_at - camera.position
+			low = clampf(atan2(to.y, maxf(0.01, Vector2(to.x, to.z).length())), -0.9, 0.0)
+			if body.feed < 0.02 and meal_part <= 0.0: _feed_at = Vector3.INF
+		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
 	var fast: bool = v > r.run * 0.55
 	camera.fov = lerpf(camera.fov, r.fov + (9.0 if (fast or frenzy > 0.0) and not calm else 0.0), minf(1.0, dt * 5.0))
 
