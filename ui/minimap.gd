@@ -18,6 +18,7 @@ var _tex: ImageTexture
 var _has: Array = []                ## which square of the world each dot of the picture holds
 var _from := 0
 var _mid := Vector2i(1 << 30, 0)
+var fruit: Array[Vector3] = []     ## places the agouti can smell while its skill lasts
 var _marks: Array = []              ## [place, colour, size]
 var _trunks: Array = []
 var _wait := 0.0
@@ -46,8 +47,9 @@ func step(dt: float) -> void:
 	var p := game.player
 	if _role != p.role:
 		_role = p.role
-		_cell = {"frog": 0.5, "piranha": 1.4, "tapeti": 1.2}.get(_role, 2.2)
+		_cell = {"frog": 0.5, "piranha": 1.4, "tapeti": 1.2, "agouti": 1.2, "otter": 1.6}.get(_role, 2.2)
 		_has.fill(null)
+		_wait = 0.0
 		_mid = Vector2i(1 << 30, 0)
 	_paint(110)
 	if _origin != game.world.origin: _origin = game.world.origin; _wait = 0.0      # all places have moved
@@ -135,6 +137,11 @@ func _draw() -> void:
 		if q.length() > R - 3.0: continue
 		draw_circle(mid + q, m[2] + 1.2, Color(0, 0, 0, 0.6), true, -1.0, true)
 		draw_circle(mid + q, m[2], m[1], true, -1.0, true)
+	for place: Vector3 in fruit:
+		var q := at(place)
+		if q.length() > R - 5.0: continue
+		draw_circle(mid + q, 5.0, Color(0.02, 0.05, 0.03, 0.9), true, -1.0, true)
+		draw_circle(mid + q, 3.6, Color("dcf59a"), true, -1.0, true)
 	draw_colored_polygon([mid + Vector2(0, -8), mid + Vector2(5.5, 6), mid + Vector2(0, 3), mid + Vector2(-5.5, 6)], Hud.INK)
 	draw_arc(mid, R, 0, TAU, 72, Color(Hud.INK, 0.35), 1.5, true)
 	var north := Vector2(0, -R).rotated(game.player.yaw)

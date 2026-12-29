@@ -78,11 +78,12 @@ func home() -> void:
 		game.journal = settings.journal
 		game.progress = climb if climb.role != "" else game.practise("ocelot")
 
-## A new life, after choosing.
+## A stale draw must not replace the current body or revive a fallen animal.
 func live_as(r: String) -> void:
 	home()
+	if r not in climb.choices(): return
 	if climb.stage() in ["ready", "legend"] and not climb.fallen: climb.rise(r)
-	elif r in climb.choices(): climb.begin(r)
+	else: climb.begin(r)
 	game.journal = settings.journal
 	game.progress = climb
 	game.live_again()

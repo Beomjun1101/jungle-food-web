@@ -10,6 +10,10 @@ extends Node3D
 const LOOK := {
 	"frog": {},
 	"piranha": {"hide": 1.6, "long": 1.9, "flat": 0.45, "slim": 0.8, "sink": 0.35, "low": 24.0, "back": 0.05, "open": 0.45, "jut": 0.45, "raise": 0.3, "broad": 1.5, "lift": 0.10, "teeth": {"many": 9, "long": 0.022, "thin": 0.36, "flat": 0.35, "fang": 0.9, "row": 0.9}},
+	"agouti": {"long": 1.60, "flat": 0.68, "slim": 0.61, "sink": 0.39, "low": 26.0, "back": 0.18, "open": 0.28, "jut": 0.73, "raise": 0.262, "broad": 1.4, "lift": 0.15, "teeth": {"incisors": true}},
+	"otter": {"long": 1.96, "flat": 0.58, "slim": 0.56, "sink": 0.40, "low": 23.5, "back": 0.24, "open": 0.36, "jut": 0.71, "raise": 0.39, "broad": 2.06, "lift": 0.14, "teeth": {"many": 7, "long": 0.0060, "thin": 0.20, "fang": 0.64, "more": 1.8, "row": 0.78, "chin": -3}},
+	"puma": {"long": 2.30, "flat": 0.56, "slim": 0.52, "sink": 0.41, "low": 22.5, "back": 0.22, "open": 0.41, "jut": 0.84, "raise": 0.42, "broad": 2.10, "lift": 0.16, "teeth": {"many": 7, "long": 0.0072, "thin": 0.16, "fang": 0.64, "more": 2.1, "row": 0.80, "chin": -4}},
+	"blackcaiman": {"low": 23.0, "back": 0.11, "behind": 0.10, "open": 0.27, "jut": 0.19, "raise": 0.10, "broad": 1.53, "lift": 0.235, "teeth": {"many": 18, "long": 0.009, "thin": 0.19, "fang": 0.64, "more": 0.9, "row": 0.87, "chin": 1}},
 	"tapeti": {"long": 1.7, "flat": 0.6, "slim": 0.5, "sink": 0.45, "low": 26.0, "back": 0.2, "open": 0.22, "jut": 0.3, "raise": 0.0, "broad": 1.2, "lift": 0.08},
 	"ocelot": {"long": 2.2, "flat": 0.55, "slim": 0.5, "sink": 0.45, "low": 23.0, "back": 0.2, "open": 0.45, "jut": 0.75, "raise": 0.45, "broad": 2.3, "lift": 0.15, "teeth": {"many": 8, "long": 0.0075, "thin": 0.26, "fang": 0.72, "more": 2.6, "row": 0.8}},
 	"caiman": {"low": 22.0, "back": 0.10, "behind": 0.1, "open": 0.24, "jut": 0.2, "raise": 0.2, "broad": 1.9, "lift": 0.24, "teeth": {"many": 17, "long": 0.0085, "thin": 0.24, "fang": 0.62, "more": 0.9, "row": 0.85}},
@@ -216,7 +220,7 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 	var reach_back := tip * (float(bite.back) + float(bite.get("behind", 1.2)))      # skin as far as under your own eye, so that it has no open end
 	var step: float = L * 0.006
 	for i in v.size():
-		if c[i].b > 0.62: continue           # eyes and fins
+		if c[i].b > 0.62 or (body.shape == "agouti" and c[i].b > 0.3): continue  # eyes, fins, edge-on whiskers
 		var j := 0.0; var h := 0.0
 		for k in per:
 			if jaw.has(bones[i * per + k]): j += weights[i * per + k]
@@ -273,11 +277,17 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bool, L: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ways: Array = rim.keys().filter(func(k: int) -> bool: return k > 0 and rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]))
+	# Short muzzles have only one or two rows of chin in front of the eyes.
+	var start: int = t.get("chin", 1) if lower else 1
+	var ways: Array = rim.keys().filter(func(k: int) -> bool: return k >= start and rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]))
 	ways.sort()
 	if ways.is_empty(): return st.commit()
 	var last: int = ways[-1]
-	var from := int(last * (1.0 - float(t.get("row", 0.8))))
+	if t.has("incisors"):
+		var at: int = last if lower else ways[roundi((ways.size() - 1) * 0.82)]
+		var base := Vector3(0, rim[at][1 if lower else 3], eye.z - at * step)
+		return _incisors(base, lower, L)
+	var from := start if start < 0 else int(last * (1.0 - float(t.get("row", 0.8))))
 	var up := 1.0 if lower else -1.0
 	for i in int(t.many):
 		var f := (i + 0.5) / float(t.many)
@@ -285,16 +295,51 @@ func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bo
 		var near: int = ways[0]
 		for k: int in ways: if absf(k - want) < absf(near - want): near = k
 		var e: Array = rim[near]
+		var along := float(near)
+		if t.has("chin") and ways.size() > 1:
+			# Interpolate the gum line so consecutive teeth never share a root on a sparse jaw.
+			var j := clampi(ways.bsearch(want), 1, ways.size() - 1)
+			var a: int = ways[j - 1]; var b: int = ways[j]
+			along = clampf(want, a, b)
+			var u := inverse_lerp(a, b, along)
+			e = rim[a].duplicate()
+			for k: int in ([0, 1] if lower else [2, 3]): e[k] = lerpf(e[k], rim[b][k], u)
 		var fang := exp(-pow((f - float(t.fang)) / 0.07, 2.0))
 		var long: float = L * t.long * (0.55 + 0.45 * sin(i * 2.7) * 0.5 + 0.2 + fang * float(t.get("more", 0.0)))
 		for side: float in [-1.0, 1.0]:
 			var x: float = (e[0] if lower else e[2]) * lerpf(0.90, 0.55, pow(f, 6.0)) * (1.0 + (0.0 if lower else 0.35) * fang) * side
 			var y: float = e[1] if lower else e[3]
-			cone(st, Vector3(x, y - up * L * 0.002, eye.z - near * step), Vector3(-side * long * 0.12, up * long, -long * 0.10), long * float(t.thin) * (1.0 + 0.5 * fang), t.get("flat", 1.0))
+			cone(st, Vector3(x, y - up * L * 0.002, eye.z - along * step), Vector3(-side * long * 0.12, up * long, -long * 0.10), long * float(t.thin) * (1.0 + 0.5 * fang), t.get("flat", 1.0))
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.86, 0.82, 0.70)
 	m.roughness = 0.22
 	m.metallic_specular = 0.7
+	st.set_material(m)
+	return st.commit()
+
+## The agouti cuts with two curved blades at the front of each jaw.
+func _incisors(base: Vector3, lower: bool, L: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up := 1.0 if lower else -1.0
+	var width := L * 0.0058
+	for side: float in [-1.0, 1.0]:
+		var tooth := PackedVector3Array()
+		for i in 5:
+			var f := i / 4.0
+			var center := base + Vector3(side * width * 1.08, up * L * (f * 0.028 - 0.005), -L * 0.012 * f * (2.0 - f))
+			var depth := width * (0.77 - 0.64 * f * f)
+			for p: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
+				tooth.append(center + Vector3(p.x * width, 0, p.y * depth))
+		for i in 16:
+			var j := i + 1 if i % 4 != 3 else i - 3
+			for k: int in [i, j, i + 4, i + 4, j, j + 4]: st.add_vertex(tooth[k])
+		for k: int in [16, 17, 18, 16, 18, 19]: st.add_vertex(tooth[k])
+	st.generate_normals()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.90, 0.65, 0.35)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.28
 	st.set_material(m)
 	return st.commit()
 

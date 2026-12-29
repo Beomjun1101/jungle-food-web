@@ -16,7 +16,7 @@ var upcoming: Array = []        ## known at birth, inactive until full growth
 var foods: Array = []           ## groups eaten lately, newest last
 var best := 0
 var legends := 0
-var fallen := false             ## this animal is dead: choose where to live next
+var fallen := false             ## this animal is dead: draw another at the bottom
 var practice := false           ## trying an animal: nothing is won or lost
 var _dark := 0.0
 var _hours := 0.0
@@ -209,4 +209,10 @@ func load_dict(d: Dictionary) -> void:
 			var seen: Array = q.seen.filter(func(x: Variant) -> bool: return x is String) if q.get("seen") is Array else []
 			var c := _num(q.get("count"), t.goal)
 			quests.append({"id": q.id, "count": c, "seen": seen, "done": c >= t.goal})
-	if growth >= 1.0 and quests.is_empty(): open_quests()
+	if quests.is_empty(): open_quests()
+	elif rank() == 4:
+		# Every final animal has its own complete legend path. A missing entry in
+		# an old or damaged save must not grant the legend or erase earned progress.
+		for goal: Dictionary in Roles.ALL[role].quests:
+			if not quests.any(func(q: Dictionary) -> bool: return q.id == goal.id):
+				quests.append(_empty_quest(goal.id))

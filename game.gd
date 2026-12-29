@@ -97,17 +97,34 @@ func _suits(r: Dictionary, x: float, z: float) -> float:
 	var open := land.clearing(x, z)
 	match r.moves:
 		"fish": return -INF if h > -0.9 else -absf(h + 1.5) * 0.3 + (0.8 if open > 0.35 else 0.0) + (0.5 if land.height(x + 7.0, z) > h + 0.5 or land.height(x - 7.0, z) > h + 0.5 or land.height(x, z + 7.0) > h + 0.5 or land.height(x, z - 7.0) > h + 0.5 else 0.0)        # near a bank, where weeds stand
-		"both": return -INF if h < -0.1 or h > 0.35 else 1.0 - open * 0.3
+		"both":
+			if h < -0.1 or h > 0.35: return -INF
+			# A flooded hollow can have the same height as a bank but no fish or swimming room.
+			var depth := _river_side(Vector2(x, z))
+			return (3.0 if depth != Vector2.ZERO else 1.0) - open * 0.3
 	if h < 0.5: return -INF
 	var near_water := 0.0
 	for k in 8: if land.height(x + cos(k * 0.785) * 28.0, z + sin(k * 0.785) * 28.0) < world.tide: near_water = 1.0
 	return near_water + (open * 0.6 if r.kind == "sylvilagus_brasiliensis" else -open) - absf(h - 1.4) * 0.3
+
+## Look for a short route into water deep enough for a school of fish.
+func _river_side(spot: Vector2) -> Vector2:
+	for k in 12:
+		var way := Vector2.from_angle(k * TAU / 12.0)
+		var q := spot + way * 9.0
+		if land.height(q.x, q.y) - world.tide >= -0.9: continue
+		var mid := spot.lerp(q, 0.5)
+		if land.height(mid.x, mid.y) - world.tide < -0.25: return way
+	return Vector2.ZERO
 
 ## Finds a fitting place and starts a life there.
 func begin() -> void:
 	var role: Dictionary = Roles.ALL[progress.role]
 	_find_home(role)
 	player.yaw = rng.randf() * TAU
+	if role.moves == "both":
+		var way := _river_side(world.global_xz(player.pos))
+		if way != Vector2.ZERO: player.yaw = atan2(-way.x, -way.y)
 	var a := eco().add_animal(progress.role, true)
 	a.kind = role.kind
 	a.energy = 0.62
@@ -118,7 +135,7 @@ func _find_home(role: Dictionary) -> void:
 	var spot := Vector2.ZERO
 	var best := -INF
 	for i in 1200:
-		if i > 260 and best > -INF: break
+		if i > 260 and best > -INF and (role.moves != "both" or best >= 2.0): break
 		var p := Vector2(rng.randf_range(-220, 220), rng.randf_range(-220, 220)) * (1.0 + i / 260) + world.global_xz(player.pos)
 		var v := _suits(role, p.x, p.y) + rng.randf() * 0.3
 		if v > best:

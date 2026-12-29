@@ -10,7 +10,8 @@ const GOLD := Color("e3a94f")
 const GREEN := Color("a9d17e")
 const BLUE := Color("6db7e0")
 ## The sign for the skill of each animal.
-const SKILLS := {"frog": "poison", "piranha": "frenzy", "tapeti": "strength", "ocelot": "claw", "caiman": "roll", "jaguar": "roar"}
+const SKILLS := {"frog": "poison", "piranha": "frenzy", "tapeti": "strength", "ocelot": "claw", "caiman": "roll", "jaguar": "roar",
+	"agouti": "sniff", "otter": "rush", "puma": "bound", "blackcaiman": "surge"}
 var game: Game
 var font: Font
 var waiting := false              ## the page has let go of the mouse
@@ -42,6 +43,7 @@ func setup(g: Game, f: Font) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(map)
+	map.fruit = _nearby.fruit
 	map.setup(g)
 	g.said.connect(say)
 	g.player.struck.connect(func(what: String, _n: Variant) -> void: mark = what; _mark_left = {"miss": 0.35, "hit": 0.35, "kill": 0.8}[what])
@@ -102,8 +104,14 @@ static func effects(g: Game) -> Array:
 ## Your skill and how ready it is, 0..1.
 static func skill(g: Game) -> Dictionary:
 	var p := g.player
-	return {"name": p.r.skill[0], "key": "Q", "icon": SKILLS[p.role], "ready": clampf(1.0 - p.rest_special / maxf(p.rest_full, p.rest_special + 0.001), 0.0, 1.0),
-		"tired": p.stamina.value < (p.r.dash[2] if not p.r.dash.is_empty() else 0.12), "on": p.frenzy > 0.0 or p.slick > 0.0}
+	var active: bool = p.frenzy > 0.0 or p.slick > 0.0 or p.sniff > 0.0 or (p._leap >= 0.0 and p._kind == p.r.special)
+	var busy: bool = g.dangers.stun > 0.0 or (p.r.special in ["rush", "bound", "surge"] and (p._leap >= 0.0 or p.cool > 0.0))
+	var cost: float = p.r.dash[2] if not p.r.dash.is_empty() else (0.06 if p.r.special == "sniff" else 0.12)
+	var need := ""
+	if p.r.special in ["rush", "surge"] and not p.swimming: need = "Swim first"
+	if p.r.special == "bound" and p.swimming: need = "Go ashore"
+	return {"name": p.r.skill[0], "key": "Q", "icon": SKILLS[p.role], "ready": clampf(1.0 - p.rest_special / maxf(p.rest_full, 0.001), 0.0, 1.0),
+		"tired": p.stamina.exhausted or p.stamina.value < cost, "on": active, "busy": busy, "need": need}
 
 ## The prey you look at, if you hunt for it, and whether it knows about you.
 func _watched() -> Wildlife.Actor:
@@ -261,7 +269,7 @@ func _edge(way: Vector2) -> Vector2:
 	else:
 		var top := quests.y if way.x < 0 else chart
 		if way.x > 0 and _card_left > 0.0: top = maxf(top, _lesson_box.end.y + 30.0) + 148.0
-		var low := size.y - (302.0 if way.x < 0 else 120.0)
+		var low := size.y - (302.0 if way.x < 0 else 138.0)
 		if top > low: # Short window with no space between the two corner panels.
 			if way.x > 0: return Vector2(size.x - 156.0, size.y - 26.0)
 			return Vector2(quests.x, 26.0) if way.y < 0 else Vector2(304.0, size.y - 26.0)
@@ -270,12 +278,12 @@ func _edge(way: Vector2) -> Vector2:
 
 ## The highest warning gets its place first. A trail of ants or a herd should read
 ## as one direction, including where distinct bearings meet at the same corner.
-func _place_sign(signs: Array, at: Vector3, danger: Dictionary) -> bool:
+func _place_sign(signs: Array, at: Vector3, danger: Dictionary, scent := false) -> bool:
 	var way := _way(at)
 	var point := _edge(way)
 	for other: Dictionary in signs:
 		if way.dot(other.way) > 0.94 or point.distance_squared_to(other.point) < 44.0 * 44.0: return false
-	signs.append({"way": way, "point": point, "danger": danger})
+	signs.append({"way": way, "point": point, "danger": danger, "scent": scent})
 	return true
 
 func _edge_signs() -> Array:
@@ -288,6 +296,9 @@ func _edge_signs() -> Array:
 		_place_sign(signs, e.d.at, e)
 		if signs.size() == 4: break
 	var meals := 0
+	for at: Vector3 in _nearby.fruit:
+		if _place_sign(signs, at, {}, true): meals += 1
+		if meals == 3: return signs
 	for at: Vector3 in _nearby.food:
 		if _place_sign(signs, at, {}): meals += 1
 		if meals == 3: break
@@ -302,17 +313,17 @@ func _draw_sign(point: Vector2, way: Vector2, icon: String, color: Color) -> voi
 	Icons.draw(self, icon, point, 9.5, color)
 
 ## A single caption explains the food icon, in the same language as the warning.
-func _food_caption(point: Vector2, signs: Array) -> void:
-	var width := font.get_string_size(Say.t("Food"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+func _food_caption(point: Vector2, signs: Array, label: String) -> void:
+	var width := _width(label, 13)
 	var start := point + Vector2(21.0 if point.x < size.x * 0.5 else -width - 21.0, 5.0)
 	var box := Rect2(start - Vector2(4, 16), Vector2(width + 8, 21))
 	for other: Dictionary in signs:
 		if other.point != point and box.grow(22.0).has_point(other.point): return
 	draw_rect(box, Color(0.025, 0.05, 0.04, 0.72))
-	_words(start, "Food", 13, GREEN)
+	_words(start, label, 13, GREEN)
 
 func _draw_dangers() -> void:
-	if waiting or not game.alive or (_dangers.is_empty() and _nearby.food.is_empty()): return
+	if waiting or not game.alive or (_dangers.is_empty() and _nearby.food.is_empty() and _nearby.fruit.is_empty()): return
 	var mid := size * 0.5
 	var worst: Dictionary = {}
 	var signs := _edge_signs()
@@ -321,8 +332,9 @@ func _draw_dangers() -> void:
 		var way: Vector2 = sign_.way
 		var e: Dictionary = sign_.danger
 		if e.is_empty():
-			_draw_sign(sign_.point, way, "food", Color("a9e68e"))
-			if not labelled: _food_caption(sign_.point, signs)
+			var icon := "growth" if game.player.role in ["agouti", "tapeti"] else "food"
+			_draw_sign(sign_.point, way, "sniff" if sign_.scent else icon, Color("dcf59a") if sign_.scent else Color("a9e68e"))
+			if not labelled: _food_caption(sign_.point, signs, "Fruit" if sign_.scent else "Food")
 			labelled = true
 			continue
 		if worst.is_empty(): worst = e
@@ -453,15 +465,22 @@ func _dim(at: Vector2, r: float, a: float) -> void: draw_circle(at, r + 1.0, Col
 ## Lower right: your one skill. It is faint until it matters.
 func _draw_skill() -> void:
 	var s := skill(game)
-	var a := _lit
+	var a := maxf(_lit, 0.80 if s.need != "" else 0.70)
 	var at := Vector2(size.x - 58.0 + sin(shake * 60.0) * shake * 14.0, size.y - 66.0)
-	var ready: bool = s.ready >= 1.0 and not s.tired
+	var ready: bool = s.on or (s.ready >= 1.0 and not s.tired and not s.busy and s.need == "")
 	_dim(at, 24.0, a * 1.5)
-	Icons.draw(self, s.icon, at, 13.0, Color(INK if ready else INK.darkened(0.45), a if ready else a * 0.75))
+	Icons.draw(self, s.icon, at, 13.0, Color(INK if ready else INK.darkened(0.32), a if ready else a * 0.82))
 	if s.on: draw_arc(at, 26.0, 0, TAU, 44, Color(GREEN, a), 2.4, true)
 	elif s.ready < 1.0:
 		draw_arc(at, 26.0, 0, TAU, 44, Color(0, 0, 0, 0.4 * a), 2.8, true)
-		draw_arc(at, 26.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 44, Color(GOLD, a), 2.8, true)
+		if s.ready > 0.0: draw_arc(at, 26.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 44, Color(GOLD, a), 2.8, true)
+	if game.player.sniff > 0.0 or (not s.on and s.ready < 1.0):
+		var seconds := str(ceili(game.player.sniff if s.on else game.player.rest_special))
+		var badge := at + Vector2(17, 14)
+		_dim(badge, 10.0, a * 1.8)
+		_words(badge + Vector2(-_width(seconds, 12) * 0.5, 4.0), seconds, 12, Color(GREEN if s.on else GOLD, a))
+	elif not s.on and s.need != "":
+		_words(at + Vector2(-_width(s.need, 12) * 0.5, -34.0), s.need, 12, Color(INK, 0.85))
 	var word := "Q  " + Say.t(s.name)
 	var w := font.get_string_size(Say.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(Vector2(minf(at.x - w * 0.5, size.x - w - 14.0), at.y + 44.0), word, 13, Color(INK, a * 0.95))
@@ -508,6 +527,11 @@ func _draw_meal() -> void:
 
 ## Compact versions of the full instructions on J. Targets always come from Roles.
 const TASKS := {
+	"sniffed": "Fruit found by scent",
+	"rushfish": "Fish caught in a rush",
+	"swim": "Distance swum (m)",
+	"bound": "Ambush leap kills",
+	"surge": "Shore ambush kills",
 	"insects": "Small prey types eaten",
 	"tadpole": "Take tadpole to a pool",
 	"poison": "Survive a bite with poison",
@@ -602,6 +626,17 @@ const SENSE := {"move": Color("e8f0c0"), "blood": Color("e0503c"), "sound": Colo
 func _draw_senses() -> void:
 	var cam := game.player.camera
 	if not cam.is_inside_tree(): return
+	# Mark the actual fallen fruit while the agouti follows its scent. The border
+	# already shows which way to turn when the fruit is behind the player.
+	for fruit: Vector3 in _nearby.fruit:
+		if cam.is_position_behind(fruit): continue
+		var spot := cam.unproject_position(fruit)
+		if not Rect2(Vector2.ZERO, size).grow(-45.0).has_point(spot) or spot.distance_to(size * 0.5) < 24.0: continue
+		if _box.grow(16.0).has_point(spot) or _lesson_box.grow(16.0).has_point(spot): continue
+		if map.visible and map.get_rect().grow(16.0).has_point(spot): continue
+		var radius := 9.0 + 2.0 * sin(_pulse * 4.0)
+		draw_arc(spot, radius, 0, TAU, 24, Color(0.02, 0.05, 0.03, 0.65), 4.0, true)
+		draw_arc(spot, radius, 0, TAU, 24, Color("dcf59a"), 1.8, true)
 	var all: Array = game.player.sensed.duplicate()
 	if not game.errand.is_empty(): all.append({"pos": game.errand.pos, "power": 1.0, "kind": "goal"})
 	var mid := size * 0.5

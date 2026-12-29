@@ -73,6 +73,46 @@ const ALL := {
 		"quests": [
 			{"id": "species", "text": "Hunt 5 different species", "goal": 5, "on": "kill", "distinct": "kind"},
 			{"id": "days", "text": "Live 7 days as a jaguar", "goal": 7, "on": "day", "unit": "days"}]},
+	"agouti": {
+		"kind": "dasyprocta_leporina", "grow": 0.80, "rank": 2, "name": "Red-rumped agouti", "moves": "walk",
+		"text": "Listen for footsteps as you search the forest floor for fallen fruit. A sharp bite can buy time to run.",
+		"stalk": 0.4, "walk": 1.2, "run": 7.8, "swim": 0.9, "hit": [2.4, 0.17, 0.08, 0.04], "jump": [6.0, 0.46, 0.12, 0.56], "dash": [], "grip": 0.0,
+		"night": 0.55, "colour": 0.93, "fov": 86.0, "search": 1.4, "near": 14.0, "far": 50.0, "click": "bite", "special": "sniff",
+		"strike": ["Incisors", "Bite a nearby hunter to break its grip."], "leap": ["Leap", "Spring over roots and away from a hunter."], "skill": ["Sniff", "Find fallen fruit by scent for 12 seconds. Get close and press E."], "sense": ["Alert ears", "Listen for animals moving or feeding nearby."],
+		"quests": [
+			{"id": "sniffed", "text": "Find and eat 2 fallen fruits by scent", "goal": 2, "on": "ate", "need": {"scented": true}},
+			{"id": "plants", "text": "Eat 6 species of plants", "goal": 6, "on": "ate", "distinct": "kind", "need": {"class": "plant"}},
+			{"id": "hunters", "text": "Escape a hunter 2 times", "goal": 2, "on": "escaped"},
+			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
+	"otter": {
+		"kind": "pteronura_brasiliensis", "grow": 0.65, "rank": 3, "name": "Giant otter", "moves": "both",
+		"text": "Follow ripples along the bank. In the river a stroke of your tail sends you racing after fish.",
+		"stalk": 0.45, "walk": 1.4, "run": 5.6, "swim": 3.5, "hit": [5.3, 0.26, 0.11, 0.06], "jump": [4.9, 0.45, 0.13, 0.48], "dash": [7.6, 0.50, 0.20, 0.0], "grip": 0.78,
+		"night": 0.65, "colour": 0.95, "fov": 74.0, "search": 3.0, "near": 16.0, "far": 52.0, "click": "bite", "special": "rush",
+		"strike": ["Snap", "Catch a fish or grab prey between your teeth."], "leap": ["Push off", "Leap out of the water onto the bank."], "skill": ["River rush", "While swimming, aim at a school of fish and dash through it to catch one."], "sense": ["Feeling ripples", "You feel everything that moves in or beside the water."],
+		"quests": [
+			{"id": "rushfish", "text": "Catch 3 small fish with River rush", "goal": 3, "on": "ate", "need": {"rush": true}},
+			{"id": "swim", "text": "Swim 120 metres", "goal": 120, "on": "swam", "unit": "m"},
+			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"},
+			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
+	"puma": {
+		"kind": "puma_concolor", "grow": 0.72, "rank": 4, "name": "Puma", "moves": "walk",
+		"text": "Creep downwind of prey and close the last few metres in one long leap.",
+		"stalk": 0.8, "walk": 2.3, "run": 11.8, "swim": 1.3, "hit": [6.1, 0.29, 0.12, 0.09], "jump": [6.8, 0.65, 0.16, 1.15], "dash": [9.0, 0.74, 0.26, 1.4], "grip": 0.86,
+		"night": 1.0, "colour": 0.88, "fov": 65.0, "search": 10.0, "near": 22.0, "far": 62.0, "click": "bite", "special": "bound",
+		"strike": ["Claw and bite", "A quick grab at something close."], "leap": ["Jump", "Far and high. Click in the air to strike."], "skill": ["Ambush leap", "Spring forward from land and seize prey as you land. C muffles your approach."], "sense": ["Scent trails", "You smell animals that the wind passes on its way to you."],
+		"quests": [
+			{"id": "bound", "text": "Hunt 3 animals with Ambush leap", "goal": 3, "on": "kill", "need": {"move": "bound"}},
+			{"id": "days", "text": "Live 7 days as a puma", "goal": 7, "on": "day", "unit": "days"}]},
+	"blackcaiman": {
+		"kind": "melanosuchus_niger", "grow": 0.45, "rank": 4, "name": "Black caiman", "moves": "both",
+		"text": "Float still with just your eyes above the water. Drive up the bank when prey comes to drink.",
+		"stalk": 0.2, "walk": 0.55, "run": 2.7, "swim": 2.7, "hit": [7.1, 0.40, 0.22, 0.12], "jump": [3.9, 0.42, 0.19, 0.35], "dash": [8.8, 0.48, 0.30, 0.25], "grip": 0.96,
+		"night": 0.95, "colour": 0.9, "fov": 69.0, "search": 16.0, "near": 18.0, "far": 58.0, "click": "bite", "special": "surge",
+		"strike": ["Lunge", "Jaws first, over a short way. Strongest from the water."], "leap": ["Push off", "A strike of the tail that lifts you up a bank."], "skill": ["Shore ambush", "While swimming, surge forward with open jaws to grab prey at the bank."], "sense": ["Feeling ripples", "You feel everything that moves in or beside the water."],
+		"quests": [
+			{"id": "surge", "text": "Hunt 3 animals with Shore ambush", "goal": 3, "on": "kill", "need": {"move": "surge"}},
+			{"id": "days", "text": "Live 7 days as a black caiman", "goal": 7, "on": "day", "unit": "days"}]},
 }
 
 static func of_rank(rank: int) -> Array:

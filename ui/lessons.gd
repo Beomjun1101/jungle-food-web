@@ -7,6 +7,10 @@ const EAT := {
 	"frog": ["Click at an insect close to you", "Creep closer. Click when the cross turns gold."],
 	"piranha": ["Hold E over a dead animal to eat, or press E for small food", "Small fish, seeds and the dead feed you."],
 	"tapeti": ["Press E beside green plants", "You eat leaves, grass and fallen fruit. Keep listening."],
+	"agouti": ["Press E to forage near fallen fruit", "Use Q to find fruit and seeds. You can also eat leaves and fungi."],
+	"otter": ["Press E for small prey or hold E over a kill", "Swim towards a fish and press Q to catch it."],
+	"puma": ["Hold E over prey you have killed", "Press C to creep closer before you pounce."],
+	"blackcaiman": ["Hold E over a carcass to eat", "Press E for small fish and snails in the shallows."],
 	"ocelot": ["Kill a small animal, then hold E over its body", "Rats, lizards and frogs are small enough for you."],
 	"caiman": ["Kill what comes near, then hold E over its body", "A short press of E finds crabs and small fish."],
 	"jaguar": ["Follow a trail, kill, then hold E over the body", "What you leave feeds vultures, beetles and the trees."]}
@@ -41,8 +45,10 @@ func begin(g: Game, known: Array) -> void:
 	var fish: bool = d.moves == "fish"
 	if first:
 		_add("look", "Mouse", "Move the mouse to look around", "")
-		_add("move", "W A S D", "Swim: W goes where you look" if fish else "Walk with W A S D", "")
-		_add("run", "Shift", "Hold Shift to %s" % ("swim fast" if fish else ("hop fast" if d.moves == "hop" else "run")), "It costs strength. Strength comes back when you go slowly.")
+		var move := "Walk or swim with W A S D" if d.moves == "both" else "Walk with W A S D"
+		_add("move", "W A S D", "Swim: W goes where you look" if fish else move, "")
+		var run := {"both": "run or swim faster", "hop": "hop fast", "fish": "swim fast"}
+		_add("run", "Shift", "Hold Shift to %s" % run.get(d.moves, "run"), "It costs strength. Strength comes back when you go slowly.")
 		if not fish: _add("crouch", "C", "Press C to go low and quiet", "Others see and hear you less. Press C again to stand up.")
 	elif fish: _add("move", "W", "Swim: W goes where you look", "")
 	if who != "frog": _add("strike", "Click", "Click to attack: %s" % d.strike[0].to_lower(), d.strike[1])
@@ -110,7 +116,7 @@ func step(dt: float) -> void:
 			if gone < 5.0: _sum += gone
 			part = _sum / maxf(0.35, p.body.length * 3.0)
 		"run":
-			if p.input.get("sprint", false) and p.vel.length() > float(p.r.walk if p.r.moves != "fish" else p.r.swim) * 0.8: _sum += dt
+			if p.input.get("sprint", false) and p.vel.length() > float(p.r.swim if p.swimming else p.r.walk) * 0.8: _sum += dt
 			part = _sum / 1.0
 		"crouch":
 			if p.crouched > 0.6: _sum += dt
