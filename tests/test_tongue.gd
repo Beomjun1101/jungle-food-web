@@ -24,12 +24,17 @@ func run(t) -> void:
 	for x: String in found: t.check(not g.web.link("frog", x).is_empty() and g.eco().biomass(x) > 0.0, "%s are frog food that really lives here" % x)
 	# --- a good shot
 	var b := _face(0.7)
+	var resting: Vector3 = b.p
 	var pool: float = g.eco().pools[b.group]
 	p.animal().energy = 0.4
 	var meals := g.meals.size()
+	var sounds := []
+	g.made_sound.connect(func(n: String) -> void:
+		if n in ["tongue", "tongue_touch", "gulp"]: sounds.append(n))
 	p.attack()
-	t.check(not p.tongue.is_empty(), "E sends out the tongue")
+	t.check(not p.tongue.is_empty(), "a click sends out the tongue")
 	var far := 0.0
+	var held := 0
 	var early := false
 	var touched := false
 	var time := 0.0
@@ -39,9 +44,12 @@ func run(t) -> void:
 		if p.tongue.is_empty(): break
 		far = maxf(far, p.tongue.long)
 		if b.state == "stuck": touched = true
+		if b.state == "stuck" and p.tongue.tip.is_equal_approx(p.tongue.aim) and resting.distance_to(b.p) < 0.0001: held += 1
 		if touched and b.state == "stuck" and b.p.distance_to(p.tongue.tip) < 0.004: shown += 1
 		if p.animal().energy > 0.4001 and p.tongue.t < Player.TONGUE[3]: early = true
 	t.check(far > 0.01, "it is a real length (%.3f m)" % far)
+	t.check(held >= 4 and held <= 5, "the pad holds the catch for about 45 ms without lifting it early")
+	t.check(sounds == ["tongue", "tongue_touch", "gulp"], "one launch, one contact and one swallow")
 	t.check(touched and shown > 3, "the insect sticks to the tip and rides back (%d pictures)" % shown)
 	t.check(not early, "food comes only after the mouth has closed")
 	t.check(b.state == "gone" and p.animal().energy > 0.4, "then it is swallowed (%.3f)" % p.animal().energy)
@@ -56,11 +64,15 @@ func run(t) -> void:
 	g.bugs.step(0.01)
 	t.check(g.bugs.all.any(func(x: Dictionary) -> bool: return x.cell == b.cell and x.i == b.i), "later another takes its place")
 	# --- nothing there
+	sounds.clear()
 	p.animal().energy = 0.4
 	p.pitch = 0.9
 	meals = g.meals.size()
 	p.attack()
+	for i in 16: g.step(0.01)
+	t.check(p.tongue.tip.distance_to(p.tongue.aim) > 0.0001, "a miss comes straight back")
 	_wait()
+	t.check(sounds == ["tongue"], "a miss makes only the launch sound")
 	t.check(p.animal().energy <= 0.4 and g.meals.size() == meals, "a tongue in the air brings nothing")
 	# --- too far
 	b = _face(3.0)

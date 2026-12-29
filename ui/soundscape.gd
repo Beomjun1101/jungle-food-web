@@ -64,7 +64,13 @@ func setup(g: Game) -> void:
 	add_child(_jaws)
 	g.player.struck.connect(_teeth)
 	g.wildlife.happened.connect(func(what: String, d: Dictionary) -> void: if what == "attacked": _bitten(d))
-	g.made_sound.connect(func(n: String) -> void: own(n, -1.0))
+	g.made_sound.connect(_own_sound)
+
+func _own_sound(n: String) -> void:
+	match n:
+		"tongue": own(n, -10.0)
+		"tongue_touch": own(n, -4.0)
+		_: own(n, -1.0)
 
 func _clip(n: String) -> AudioStream:
 	if not _sounds.has(n): _sounds[n] = load("res://assets/sounds/%s.ogg" % n)

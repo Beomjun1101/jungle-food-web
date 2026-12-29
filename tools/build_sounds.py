@@ -148,7 +148,9 @@ S['leap'] = lambda: band(noise(.4), 300, 2200) * np.sin(np.pi * T(.4) / .4) ** 2
 S['land'] = lambda: at([(0, low(noise(.2), 160) * np.exp(-T(.2) * 22) * 6), (0, step()), (.04, step())], .35)
 S['bite'] = lambda: at([(0, band(noise(.05), 900, 5000) * env(.05, .002, .03)), (.03, low(noise(.14), 500) * env(.14, .01, .08) * 2.5)], .25)
 S['eat'] = lambda: at([(k * .38 + rng.uniform(0, .08), band(noise(.12), 400, 2600) * env(.12, .01, .06) * rng.uniform(.5, 1)) for k in range(6)], 2.5)
-S['tongue'] = lambda: at([(0, band(noise(.05), 1400, 7000) * env(.05, .002, .035) * .5), (.10, band(noise(.03), 600, 3000) * env(.03, .001, .02)), (.11, low(noise(.05), 700) * env(.05, .002, .03) * 2.0)], .22)
+# The air rush belongs to the flick. The short, wet tap only comes with a catch.
+S['tongue'] = lambda: band(noise(.054), 1400, 7000) * env(.054, .002, .035)
+S['tongue_touch'] = lambda: at([(0, band(noise(.03), 600, 3000) * env(.03, .001, .02)), (.006, low(noise(.05), 700) * env(.05, .002, .03) * 2.0)], .064)
 S['gulp'] = lambda: at([(0, tone([(0, 210), (.5, 120), (1, 260)], .16, (1, .5, .25)) * env(.16, .02, .08)), (.05, low(noise(.12), 600) * env(.12, .03, .06))], .24)
 S['heart'] = lambda: at([(0, tone([(0, 62), (1, 42)], .13) * env(.13, .01, .08)), (.24, tone([(0, 52), (1, 38)], .15) * env(.15, .01, .1) * .7)], .5)
 S['splash'] = lambda: band(noise(.8), 400, 6000) * np.exp(-T(.8) * 6) + at([(rng.uniform(.1, .7), tone([(0, 500), (1, 1100)], .04) * env(.04, .004, .02) * .5) for i in range(14)], .8)

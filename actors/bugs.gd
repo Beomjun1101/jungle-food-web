@@ -144,12 +144,13 @@ func step(dt: float) -> void:
 		var b: Dictionary = all[i]
 		if b.state == "gone": continue
 		if b.state != "stuck": _live(b, dt, p, (i + _n) % 5 == 0)
-		var k: Dictionary = KINDS[b.group]
-		if count.get(b.kind, 0) >= MOST: continue
+		# Even in a dense column of ants the insect on the tongue stays visible.
+		var caught: bool = b.state == "stuck"
+		if count.get(b.kind, 0) >= MOST and not caught: continue
 		var s: float = TinyShapes.size_of(b.kind) * b.big
-		var trip := Vector3(0, s * 0.02 * sin(_t * 30.0 + i), 0) if b.v > 0.0 else Vector3.ZERO
+		var trip := Vector3(0, s * 0.02 * sin(_t * 30.0 + i), 0) if b.v > 0.0 and not caught else Vector3.ZERO
 		var mm := _mesh(b.kind)
-		var at: int = count.get(b.kind, 0)
+		var at := mini(count.get(b.kind, 0), MOST - 1)
 		mm.set_instance_transform(at, Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * s), b.p + trip))
 		mm.set_instance_color(at, Color(b.tone, b.tone, b.tone))
 		count[b.kind] = at + 1

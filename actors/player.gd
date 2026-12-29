@@ -11,7 +11,7 @@ signal refused(what: int)           ## you asked for a strike or jump (1) or you
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const WIDE := 1.35                 ## how much more your attack catches than your body alone would touch
 const FRONT := 1.15                ## how far from the middle of your view you can still strike, in radians
-const TONGUE := [0.06, 0.13, 0.16, 0.28, 0.48]     ## seconds: mouth open, tongue at the insect, stuck, back in the mouth, swallowed
+const TONGUE := [0.06, 0.13, 0.175, 0.28, 0.48]     ## seconds: mouth open, tongue at the insect, stuck, back in the mouth, swallowed
 const PAWS := {"frog": 0.75, "tapeti": 0.35, "ocelot": 0.30, "caiman": 0.45, "jaguar": 0.30}    ## how far, as part of the way from chest to eyes
 const ROAR := 1.5                 ## seconds your mouth stays open for it
 const BITE := 0.15                ## a crab or a few insects, as part of a day's food
@@ -602,7 +602,10 @@ func _flick() -> void:
 	var at: Vector3 = bug.p if not bug.is_empty() else mouth_eye() + aim() * reach() * 0.9
 	if bug.is_empty(): at.y = maxf(at.y, game.world.ground(at) + 0.001)
 	tongue = {"t": 0.0, "bug": bug, "aim": at, "tip": mouth(), "long": 0.0, "got": false, "state": "out"}
-	game.made_sound.emit("tongue")
+	# Insect models stand with their feet at y = 0. Catch the body and
+	# keep that same point on the pad during the return.
+	if not bug.is_empty():
+		tongue.grip = Vector3.UP * (TinyShapes.size_of(bug.kind) * bug.big * 0.23)
 
 ## An insect that is not yet swallowed goes free again.
 func _let_go() -> void:
@@ -620,13 +623,17 @@ func _lap(dt: float) -> void:
 	var bug: Dictionary = tongue.bug
 	var from := mouth()
 	if tongue.state == "out":
-		if not bug.is_empty(): tongue.aim = bug.p + Vector3(0, 0.0012, 0)
+		if t >= TONGUE[0] and not tongue.has("launched"):
+			tongue.launched = true
+			game.made_sound.emit("tongue")
+		if not bug.is_empty(): tongue.aim = bug.p + tongue.grip
 		if t >= TONGUE[1]:             # the pad arrives
 			tongue.state = "back"
 			var near: bool = not bug.is_empty() and bug.state == "" and bug.p.distance_to(mouth_eye()) < reach() * 1.2 and game.world.clear_way(mouth_eye(), bug.p + Vector3(0, 0.004, 0))
 			if near and game.rng.randf() >= Bugs.KINDS[bug.group].slip * lerpf(1.4, 0.7, growth()):
 				tongue.got = true
 				bug.state = "stuck"
+				game.made_sound.emit("tongue_touch")
 				struck.emit("hit", null)
 			elif not bug.is_empty():
 				said.emit("It got away.", 1.2)
@@ -646,10 +653,13 @@ func _lap(dt: float) -> void:
 		_swallowed()
 		tongue = {}
 		return
-	var part := smoothstep(TONGUE[0], TONGUE[1], t) if t < TONGUE[2] else 1.0 - smoothstep(TONGUE[2], TONGUE[3], t)
+	# Only a successful shot lingers on the insect. The rest of the forest
+	# keeps moving, and the return and swallow deadlines stay the same.
+	var release: float = TONGUE[2] if tongue.got else TONGUE[1]
+	var part := smoothstep(TONGUE[0], TONGUE[1], t) if t < TONGUE[1] else 1.0 - smoothstep(release, TONGUE[3], t)
 	tongue.tip = from.lerp(tongue.aim, part)
 	tongue.long = from.distance_to(tongue.tip)
-	if tongue.got and bug.state == "stuck": bug.p = tongue.tip
+	if tongue.got and bug.state == "stuck": bug.p = tongue.tip - tongue.grip
 
 ## Only now have you eaten.
 func _swallowed() -> void:
@@ -758,11 +768,15 @@ func _draw_face(dt: float) -> void:
 		var up := Vector3.UP if absf(to.normalized().y) < 0.95 else fwd()
 		_lick.transform = Transform3D(Basis.looking_at(to, up), from)
 		var m: ShaderMaterial = _lick.material_override
-		var back: bool = tongue.state != "out"
+		var t: float = tongue.t
+		var back := smoothstep(TONGUE[1], TONGUE[2], t)
+		var press := back * (1.0 - smoothstep(TONGUE[2], TONGUE[3], t)) if tongue.got else 0.0
+		var pull := smoothstep(TONGUE[2] if tongue.got else TONGUE[1], TONGUE[3], t)
 		m.set_shader_parameter("length_m", to.length())
 		m.set_shader_parameter("wide", body.length * 0.032)
-		m.set_shader_parameter("bend", to.length() * (0.10 if not back else -0.06))
-		m.set_shader_parameter("whip", 0.8 if back else 0.0)
+		m.set_shader_parameter("bend", to.length() * lerpf(0.10, -0.025 if tongue.got else -0.065, back))
+		m.set_shader_parameter("whip", sin(PI * pull) * (0.42 if tongue.got else 0.72))
+		m.set_shader_parameter("press", press)
 	_lap_water()
 
 ## A cat or a rabbit drinks with quick laps: the tongue goes down to the water, and draws some up.
@@ -783,6 +797,7 @@ func _lap_water() -> void:
 	m.set_shader_parameter("wide", L * 0.016)
 	m.set_shader_parameter("bend", from.distance_to(to) * 0.3)
 	m.set_shader_parameter("whip", 0.0)
+	m.set_shader_parameter("press", 0.0)
 
 func _likes_dead(c: Dictionary) -> bool:
 	return not game.web.link(role, "carrion").is_empty() or not game.web.link(role, c.species).is_empty()
