@@ -41,11 +41,10 @@ func _run() -> void:
 	key(KEY_ESCAPE)
 	check(m.mode == M.TITLE, "Escape goes back from settings to the start screen")
 	press("Begin")
-	check(m.mode == M.CHOOSE, "a newcomer chooses an animal")
-	key(KEY_ESCAPE)
-	check(m.mode == M.TITLE, "Escape leaves the choice")
-	press("Begin")
-	press("Poison dart frog")
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.PLAY and Roles.ALL[m.game.player.role].rank == 1, "nobody chooses: you are born as one of the lowest animals")
+	m._live_as("frog")
+	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and m.game.player.role == "frog", "life begins")
 	for i in 3: m._process(0.03)
 	key(KEY_C)
@@ -77,7 +76,6 @@ func _run() -> void:
 	press("Jaguar")
 	check(m.mode == M.PLAY and m.game.player.role == "jaguar" and m.game.progress.practice and not m._crouch, "practice begins standing")
 	key(KEY_ESCAPE)
-	check(press("Night"), "in practice you may choose the hour")
 	check(press("Restart practice") and m.mode == M.PLAY and m.game.player.role == "jaguar", "practice can start again")
 	key(KEY_ESCAPE)
 	press("Try another animal")
@@ -91,7 +89,7 @@ func _run() -> void:
 	check(press("Return to normal game") and m.mode == M.PLAY and m.game.player.role == "frog" and absf(m.game.player.animal().health - 0.5) < 0.01, "your own life goes on, wounds and all")
 	m.game.eco_of(m.game.player.id).kill(m.game.player.id, "viper")
 	m._process(0.03)
-	check(m.mode == M.DEAD and press("Return to the start screen") and m.mode == M.TITLE and m._begin.text == "Choose your next life", "after death you can go to the start screen")
+	check(m.mode == M.DEAD and press("Return to the start screen") and m.mode == M.TITLE and m._begin.text == "Be born again", "after death you can go to the start screen")
 	# the speed check, and leaving it
 	press("Settings")
 	press("Check speed again")

@@ -41,7 +41,7 @@ func _run() -> void:
 		await m._enter()
 		m.lessons.skip()
 		g.skip_to(a.hour)
-		g.forest.sky.settle("heavy rain" if a.rain > 0.6 else ("light rain" if a.rain > 0.3 else "some cloud"))
+		g.forest.sky.settle("heavy rain" if a.rain > 0.6 else ("light rain" if a.rain > 0.3 else "clear"))
 		var p := g.player
 		if a.make > 0.0: spots[who[row]] = _place(g, role)
 		var s: Dictionary = spots[who[row]]

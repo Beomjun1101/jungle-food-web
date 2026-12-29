@@ -73,19 +73,19 @@ func _warnings(t) -> void:
 
 func _skills(t) -> void:
 	var p := _start(t, "jaguar")
-	var s := Hud.skills(g)
-	t.check(s.size() == 2 and s.all(func(x: Dictionary) -> bool: return x.ready == 1.0 and Icons.SHAPES.has(x.icon)), "two skills, both ready")
+	var s := Hud.skill(g)
+	t.check(s.ready == 1.0 and s.key == "Q" and Icons.SHAPES.has(s.icon), "one skill, on Q, and ready")
 	p.stamina.value = 1.0
 	p.special()
-	t.check(Hud.skills(g)[1].ready < 0.05, "after a roar the second one is empty")
-	var before: float = Hud.skills(g)[1].ready
+	t.check(Hud.skill(g).ready < 0.05, "after a roar it is empty")
+	var before: float = Hud.skill(g).ready
 	for i in 100: g.step(0.05)
-	t.check(Hud.skills(g)[1].ready > before + 0.1, "and fills again")
+	t.check(Hud.skill(g).ready > before + 0.1, "and fills again")
 	p.stamina.value = 1.0
-	p.attack()
-	t.check(Hud.skills(g)[0].ready < 1.0, "a pounce cannot be repeated in the air")
 	p = _start(t, "frog")
-	t.check(Hud.skills(g)[1].always, "toxic skin always works")
+	p.special()
+	t.check(Hud.skill(g).on and "slick" in _ids(), "poison on your skin is shown while it lasts")
+	for r: String in Roles.ALL: t.check(Hud.SKILLS.has(r) and Roles.ALL[r].skill.size() == 2 and not Roles.ALL[r].has("skill2"), r + " has exactly one skill")
 
 func _marks(t) -> void:
 	var p := _start(t, "jaguar")
@@ -98,7 +98,7 @@ func _marks(t) -> void:
 	p.struck.emit("kill", null)
 	t.check(h.mark == "kill", "and a kill too")
 	p.stamina.value = 1.0
-	p.attack()
-	p.attack()
-	t.check(h.shake[0] > 0.0, "a click that comes too soon shakes the sign of that skill")
+	p.special()
+	p.special()
+	t.check(h.shake > 0.0, "a Q that comes too soon shakes the sign of that skill")
 	h.free()

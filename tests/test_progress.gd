@@ -88,7 +88,7 @@ func run(t) -> void:
 	p.rise("tapeti")
 	t.check(p.role == "tapeti" and p.growth == 0.0 and p.stage() == "growing" and p.best == 2, "you are a young tapeti")
 	p.growth = 0.7
-	t.check(p.died() == ["frog", "piranha"], "death drops you one rank")
+	t.check(p.died() == ["frog", "piranha"], "death takes you back to the lowest animals")
 	var f := Progress.new(1)
 	t.check(f.choices() == ["frog", "piranha"], "a newcomer begins at rank 1")
 	f.load_dict(p.to_dict())

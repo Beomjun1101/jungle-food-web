@@ -25,9 +25,10 @@ func run(tt) -> void:
 		t.check(a > 0.0 and b > a * 1.4, "%s runs faster than it walks (%.2f, %.2f m/s)" % [r, a, b])
 		var s: float = p.stamina.value
 		p.cool = 0.0
-		p.attack()
+		p.jump()
+		t.check(p._leap >= 0.0 and p._kind == "jump", r + ": Space jumps")
 		for i in 30: g.step(0.03)
-		t.check(p.stamina.value < 1.0 and p.pos.is_finite(), r + ": its skill costs strength")
+		t.check(p.stamina.value < 1.0 and p.pos.is_finite(), r + ": and that costs strength")
 		if r == "piranha":
 			for i in 200:
 				p.yaw += 0.05
@@ -38,6 +39,8 @@ func run(tt) -> void:
 			p.input = {}
 	_growth()
 	_poison()
+	_burst()
+	_kick()
 	_zigzag()
 	_freeze()
 	_jaguar()
@@ -128,6 +131,28 @@ func _chase(sp: String, d: float) -> Wildlife.Actor:
 	n.brain.state = AnimalBrain.CHARGE
 	return n
 
+func _burst() -> void:
+	_be("frog")
+	g.progress.growth = 1.0
+	var owl := _chase("owl", 0.6)
+	var hp: float = owl.a.health
+	g.player.special()
+	t.check(owl.a.health < hp and owl.brain.state != AnimalBrain.CHARGE and g.player.slick > 0.0, "a burst of poison makes a hunter let go %s" % str([hp, owl.a.health, owl.brain.state, g.player.slick, owl.pos.distance_to(g.player.pos), g.player.rest_special]))
+	hp = owl.a.health
+	g.player.special()
+	t.check(owl.a.health == hp, "and it has to rest before the next one")
+
+func _kick() -> void:
+	var lost := 0
+	for i in 12:
+		_be("tapeti")
+		g.progress.growth = 1.0
+		g.rng.seed = i
+		var cat := _chase("ocelot", 0.6)
+		g.player.attack()
+		if cat.brain.state != AnimalBrain.CHARGE: lost += 1
+	t.check(lost >= 4 and lost <= 12, "a kick can make a hunter let go (%d of 12)" % lost)
+
 func _zigzag() -> void:
 	_be("tapeti")
 	g.progress.growth = 1.0
@@ -138,7 +163,8 @@ func _zigzag() -> void:
 		g.player.cool = 0.0
 		g.player._leap = -1.0
 		var cat := _chase("puma", 3.0)
-		g.player.attack()
+		g.player.rest_special = 0.0
+		g.player.special()
 		if cat.brain.state != AnimalBrain.CHARGE: lost += 1
 	t.check(lost >= 5 and lost <= 12, "a zigzag often shakes off a hunter (%d of 12)" % lost)
 
@@ -176,11 +202,13 @@ func _jaguar() -> void:
 		g.player._feed = 0.0
 		g.player.animal().energy = 0.4
 		g.player.animal().health = 1.0
-		var x := _put("capybara", 2.8)
+		var x := _put("capybara", 1.9)
+		x.think = 99.0
 		g.player.attack()
 		for i in 40: g.step(0.03)
 		got = not e.animals.has(x.id)
 	t.check(got, "a jaguar can bring down a capybara (try %d)" % tries)
+	t.check(g.wildlife.carcasses.size() == 1 and g.wildlife.carcasses[0].kg > 20.0 and g.player.animal().energy < 0.41, "all of it lies there, and you have not eaten yet")
 
 func _caiman() -> void:
 	_be("caiman")

@@ -4,6 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform float wetness;
 global uniform vec4 canopy_light;
+global uniform float clear_near;
 varying vec3 tint;
 varying float own;
 void vertex() {
@@ -14,6 +15,7 @@ void vertex() {
 	BINORMAL = cross(NORMAL, TANGENT);
 }
 void fragment() {
+	if (smoothstep(clear_near * 0.8, clear_near * 1.6, length(VERTEX)) < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard;      // never a wall before your eye
 	float side = abs(UV.x);
 	float rib = 1.0 - smoothstep(0.02, 0.07, side);
 	float vein = smoothstep(0.80, 1.0, sin((UV.y * 11.0 - side * 1.6) * 6.283)) * (1.0 - side) * (1.0 - rib);

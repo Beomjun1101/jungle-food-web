@@ -9,8 +9,8 @@ const RED := Color("e06a55")
 const GOLD := Color("e3a94f")
 const GREEN := Color("a9d17e")
 const BLUE := Color("6db7e0")
-## Signs for the two skills of each animal.
-const SKILLS := {"frog": ["paw", "poison"], "piranha": ["frenzy", "bleeding"], "tapeti": ["strength", "hidden"], "ocelot": ["claw", "paw"], "caiman": ["frenzy", "roll"], "jaguar": ["claw", "roar"]}
+## The sign for the skill of each animal.
+const SKILLS := {"frog": "poison", "piranha": "frenzy", "tapeti": "strength", "ocelot": "claw", "caiman": "roll", "jaguar": "roar"}
 var game: Game
 var font: Font
 var waiting := false              ## the page has let go of the mouse
@@ -27,8 +27,10 @@ var _pain := 0.0
 var _last := 1.0
 var mark := ""                    ## how your last strike ended: miss, hit or kill
 var _mark_left := 0.0
-var shake := [0.0, 0.0]           ## a skill that is not ready shakes its sign
-var _lit := [0.0, 0.0]
+var shake := 0.0                  ## a skill that is not ready shakes its sign
+var _lit := 0.0
+var _over := {}                   ## the dead body you stand over
+var _ring := 0.0
 var dot := false                  ## the player wants a dot in the middle of the view
 
 func setup(g: Game, f: Font) -> void:
@@ -38,7 +40,7 @@ func setup(g: Game, f: Font) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	g.said.connect(say)
 	g.player.struck.connect(func(what: String, _n: Variant) -> void: mark = what; _mark_left = {"miss": 0.35, "hit": 0.35, "kill": 0.8}[what])
-	g.player.refused.connect(func(skill: int) -> void: shake[skill - 1] = 0.35)
+	g.player.refused.connect(func(what: int) -> void: if what == 2: shake = 0.35)
 	g.news.connect(func(t: String) -> void: if t not in _news: _news.append(t))
 	g.met.connect(func(k: String, first: bool) -> void:
 		if first and _queue.size() < 4: _queue.append(k))
@@ -79,25 +81,23 @@ static func effects(g: Game) -> Array:
 	if p.water < 0.25: add.call("thirst", "water", ("Your skin is drying out" if p.role == "frog" else "Dying of thirst") if p.water < 0.1 else ("Dry skin" if p.role == "frog" else "Thirsty"), BLUE, p.water < 0.1)
 	if p.stamina.value < 0.15: add.call("tired", "strength", "Exhausted", GREEN, false)
 	if p.frenzy > 0.0: add.call("frenzy", "frenzy", "Frenzy", RED, false, p.frenzy / p.frenzy_full)
+	if p.slick > 0.0: add.call("slick", "poison", "Your skin is deadly", GREEN, false, p.slick / 10.0)
 	if p.frozen: add.call("hidden", "hidden", "Frozen: almost invisible", INK, false)
 	elif p.role == "tapeti" and p.crouched > 0.9 and p._still > 0.1: add.call("still", "hidden", "Keep still", INK, false, clampf(p._still / lerpf(2.5, 1.0, p.growth()), 0.0, 1.0))
 	elif p.crouched > 0.5 and p.cover() > 0.6: add.call("hidden", "hidden", "Hidden", INK, false)
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.urgent and not y.urgent)
 	return out
 
-## Your two skills and how ready they are, 0..1.
-static func skills(g: Game) -> Array:
+## Your skill and how ready it is, 0..1.
+static func skill(g: Game) -> Dictionary:
 	var p := g.player
-	var signs: Array = SKILLS[p.role]
-	var wait := 1.0 - p.cool / 0.9 if p._leap < 0.0 else 0.0
-	return [{"name": p.r.skill1[0], "key": "Click", "icon": signs[0], "ready": clampf(wait, 0.0, 1.0), "tired": p.stamina.value < p.r.leap_cost, "always": false},
-		{"name": p.r.skill2[0], "key": "" if p.role == "frog" else ("C" if p.r.special == "" else "Q"), "icon": signs[1], "ready": 1.0 if p.r.special == "" else clampf(1.0 - p.rest_special / maxf(p.rest_full, p.rest_special + 0.001), 0.0, 1.0), "tired": false, "always": p.role == "frog",
-			"on": p.frozen or p.frenzy > 0.0 or p.role == "ocelot" and p.crouched > 0.5}]
+	return {"name": p.r.skill[0], "key": "Q", "icon": SKILLS[p.role], "ready": clampf(1.0 - p.rest_special / maxf(p.rest_full, p.rest_special + 0.001), 0.0, 1.0),
+		"tired": p.stamina.value < (p.r.dash[2] if not p.r.dash.is_empty() else 0.12), "on": p.frenzy > 0.0 or p.slick > 0.0}
 
 ## The prey you look at, if you hunt for it, and whether it knows about you.
 func _watched() -> Wildlife.Actor:
 	var p := game.player
-	if p.r.attack not in ["pounce", "lunge", "bite"]: return null
+	if p.r.hit.is_empty(): return null
 	var from := p.pos
 	var best: Wildlife.Actor = null
 	var least := 0.22
@@ -133,9 +133,12 @@ func _process(dt: float) -> void:
 	_pain = maxf(0.0, _pain - dt * 0.7)
 	_pulse += dt
 	_mark_left = maxf(0.0, _mark_left - dt)
-	for i in 2: shake[i] = maxf(0.0, shake[i] - dt)
-	var s := skills(game)
-	for i in 2: _lit[i] = move_toward(_lit[i], 1.0 if s[i].ready < 1.0 or shake[i] > 0.0 or s[i].get("on", false) else 0.38, dt * 2.5)
+	shake = maxf(0.0, shake - dt)
+	var s := skill(game)
+	_lit = move_toward(_lit, 1.0 if s.ready < 1.0 or shake > 0.0 or s.on else 0.6, dt * 2.5)
+	var c := game.player.near_body() if game.alive else {}
+	if not c.is_empty(): _over = c
+	_ring = move_toward(_ring, 0.0 if c.is_empty() else 1.0, dt * 5.0)
 	_look_wait -= dt
 	if _look_wait <= 0.0:
 		_look_wait = 0.15
@@ -174,7 +177,8 @@ func _draw() -> void:
 	_draw_middle()
 	_draw_lesson()
 	_draw_needs(v)
-	_draw_skills()
+	_draw_skill()
+	_draw_meal()
 	if _left > 0.0:
 		var w := font.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		_words(Vector2((size.x - w) * 0.5, size.y - 92), _text, 19, Color(INK, minf(1.0, _left * 2.0)))
@@ -281,23 +285,49 @@ func _draw_lesson() -> void:
 ## Something dark behind a sign, so it can be read in front of bright leaves.
 func _dim(at: Vector2, r: float, a: float) -> void: draw_circle(at, r + 1.0, Color(0.02, 0.035, 0.03, 0.5 * a), true, -1.0, true)
 
-## Lower right: your two skills. They stay faint until you use them.
-func _draw_skills() -> void:
-	var list := skills(game)
-	for i in 2:
-		var s: Dictionary = list[i]
-		var a: float = _lit[i]
-		var at := Vector2(size.x - 104.0 + i * 62.0 + sin(shake[i] * 60.0) * shake[i] * 14.0, size.y - 58.0)
-		var ready: bool = s.ready >= 1.0 and not s.tired
-		_dim(at, 19.0, a * 1.5)
-		Icons.draw(self, s.icon, at, 10.5, Color(INK if ready else INK.darkened(0.45), a if ready else a * 0.75))
-		if s.get("on", false): draw_arc(at, 21.0, 0, TAU, 40, Color(GREEN, a), 2.0, true)
-		elif s.ready < 1.0:
-			draw_arc(at, 21.0, 0, TAU, 40, Color(0, 0, 0, 0.4 * a), 2.4, true)
-			draw_arc(at, 21.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 40, Color(GOLD, a), 2.4, true)
-		var word: String = s.key if s.key != "" else "always"
-		var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		_words(Vector2(at.x - w * 0.5, at.y + 37.0), word, 12, Color(INK, a * 0.9))
+## Lower right: your one skill. It is faint until it matters.
+func _draw_skill() -> void:
+	var s := skill(game)
+	var a := _lit
+	var at := Vector2(size.x - 58.0 + sin(shake * 60.0) * shake * 14.0, size.y - 66.0)
+	var ready: bool = s.ready >= 1.0 and not s.tired
+	_dim(at, 24.0, a * 1.5)
+	Icons.draw(self, s.icon, at, 13.0, Color(INK if ready else INK.darkened(0.45), a if ready else a * 0.75))
+	if s.on: draw_arc(at, 26.0, 0, TAU, 44, Color(GREEN, a), 2.4, true)
+	elif s.ready < 1.0:
+		draw_arc(at, 26.0, 0, TAU, 44, Color(0, 0, 0, 0.4 * a), 2.8, true)
+		draw_arc(at, 26.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 44, Color(GOLD, a), 2.8, true)
+	var word := "Q  " + str(s.name)
+	var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_words(Vector2(minf(at.x - w * 0.5, size.x - w - 14.0), at.y + 44.0), word, 13, Color(INK, a * 0.95))
+
+## Over a dead body: a ring with E in its middle. While you hold E its rim fills, and then you have eaten.
+func _draw_meal() -> void:
+	if _ring <= 0.01 or _over.is_empty(): return
+	var p := game.player
+	var cam := p.camera
+	var at := Vector2(size.x * 0.5, size.y * 0.62)
+	if cam.is_inside_tree() and _over in game.wildlife.carcasses:
+		var spot: Vector3 = _over.pos + Vector3(0, 0.05, 0)
+		if not cam.is_position_behind(spot):
+			at = cam.unproject_position(spot)
+			at.x = clampf(at.x, size.x * 0.30, size.x * 0.70)
+			at.y = clampf(at.y, size.y * 0.36, size.y * 0.66)
+	var a := _ring
+	var full: bool = p.animal().energy > 0.97
+	var eating := p.meal_part > 0.0
+	var r := 30.0
+	draw_circle(at, r + 5.0, Color(0.02, 0.035, 0.03, 0.62 * a), true, -1.0, true)
+	draw_arc(at, r, 0, TAU, 56, Color(INK, (0.18 if full else 0.34) * a), 4.0, true)
+	if eating: draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(p.meal_part, 0.0, 1.0), 56, Color(GREEN, a), 5.5, true)
+	var e := font.get_string_size("E", HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	_plain(at + Vector2(-e * 0.5, 10.0), "E", 28, Color(INK, (0.4 if full else 1.0) * a))
+	var text := "You are full" if full else ("Eating" if eating else "Hold E to eat")
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_words(at + Vector2(-w * 0.5, r + 26.0), text, 16, Color(INK, a))
+	var what := "%s, %d%% left" % [game.web.kinds[_over.kind].name, clampi(ceili(_over.kg / _over.full * 100.0), 1, 100)]
+	w = font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_words(at + Vector2(-w * 0.5, r + 45.0), what, 13, Color(INK, 0.8 * a))
 
 ## Growth or quests, small, in the corner.
 func _draw_status() -> void:

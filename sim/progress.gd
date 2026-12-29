@@ -58,16 +58,21 @@ func rise(r: String) -> void:
 	if stage() == "legend": legends += 1
 	begin(r)
 
-## You lose one rank. Returns the animals you may live as next.
+## Your climb begins again at the bottom. Returns the animals you may be born as.
 func died() -> Array:
 	if not practice: fallen = true
 	return choices()
 
-## Animals you may begin as: rank 1 for a newcomer, one rank down after death.
+## Which animal you are born as: chance decides, among the lowest of the web.
+func lot() -> String:
+	var all := Roles.of_rank(1)
+	return all[_rng.randi() % all.size()]
+
+## Animals you may live as now: the lowest at birth and after every death, the next rank when you rise.
 func choices() -> Array:
 	if practice: return Roles.ALL.keys()
 	if role == "": return Roles.of_rank(1)
-	return Roles.of_rank(maxi(1, rank() - 1)) if fallen else options()
+	return Roles.of_rank(1) if fallen else options()
 
 ## data: group, kind, class, pref, share (part of a day's food) and what made this meal special.
 func ate(data: Dictionary) -> void:

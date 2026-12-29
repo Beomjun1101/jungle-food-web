@@ -25,7 +25,7 @@ func run(t) -> void:
 	var pool: float = g.eco().pools[b.group]
 	p.animal().energy = 0.4
 	var meals := g.meals.size()
-	p.eat()
+	p.attack()
 	t.check(not p.tongue.is_empty(), "E sends out the tongue")
 	var far := 0.0
 	var early := false
@@ -57,21 +57,21 @@ func run(t) -> void:
 	p.animal().energy = 0.4
 	p.pitch = 0.9
 	meals = g.meals.size()
-	p.eat()
+	p.attack()
 	_wait()
 	t.check(p.animal().energy <= 0.4 and g.meals.size() == meals, "a tongue in the air brings nothing")
 	# --- too far
 	b = _face(3.0)
-	p.eat()
+	p.attack()
 	_wait()
 	t.check(b.state != "gone" and g.meals.size() == meals, "nor does one that is too far away")
 	# --- a leap breaks it off
 	b = _face(0.7)
 	p.animal().energy = 0.4
-	p.eat()
+	p.attack()
 	while p.tongue.t < Player.TONGUE[2] + 0.02 if not p.tongue.is_empty() else false: g.step(0.01)
 	p.stamina.value = 1.0; p.cool = 0.0
-	p.attack()
+	p.jump()
 	t.check(p.tongue.is_empty() and b.state == "" and p.animal().energy <= 0.4 and g.meals.size() == meals, "jumping away lets the insect go, and feeds nobody")
 	# --- the same at any speed of the computer
 	var gains := []
@@ -81,7 +81,7 @@ func run(t) -> void:
 		b.group = "mites"
 		p.animal().energy = 0.4
 		var n := g.meals.size()
-		p.eat()
+		p.attack()
 		for i in 400: if not p.tongue.is_empty(): g.step(dt)
 		gains.append(g.meals.size() - n)
 	t.check(gains == [1, 1, 1, 1], "slow or fast pictures give the same meal %s" % str(gains))

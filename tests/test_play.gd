@@ -31,23 +31,28 @@ func run(t) -> void:
 	var rabbit := _put(g, "tapeti", 2.6)
 	p.stamina.value = 1.0
 	p.animal().energy = 0.4
-	p.attack()
+	p.special()
 	for i in 40: g.step(0.03)
 	t.check(not eco.animals.has(rabbit.id), "the rabbit is caught")
+	_eat(g)
 	t.check(p.animal().energy > 0.45, "eating it feeds you (%.2f)" % p.animal().energy)
 	t.check(g.journal.has("sylvilagus_brasiliensis"), "the field guide remembers the rabbit")
 	t.check(g.wildlife.carcasses.size() > 0, "remains are left for scavengers")
 	# danger comes before dinner
-	t.check(p._feed > 0.0, "you are still eating")
-	p.input = {"forward": 1.0, "sprint": true}
+	p.animal().energy = 0.4
+	p.input = {"eat": true}
 	g.step(0.03)
-	t.check(p._feed == 0.0, "running breaks off a meal")
+	t.check(p._feed > 0.0, "you are still eating")
+	p.input = {"forward": 1.0, "sprint": true, "eat": true}
+	for i in 12: g.step(0.03)
+	t.check(p._feed == 0.0 and p.meal_part == 0.0, "running breaks off a meal")
 	p.input = {}
 	# a pounce that misses costs strength
 	g.wildlife.leave_all()
 	p.stamina.value = 1.0
 	p.cool = 0.0
-	p.attack()
+	p.rest_special = 0.0
+	p.special()
 	for i in 30: g.step(0.03)
 	t.check(p.stamina.value < 0.85, "a missed pounce costs strength (%.2f)" % p.stamina.value)
 	# poison
@@ -57,8 +62,12 @@ func run(t) -> void:
 	p.cool = 0.0
 	p.animal().health = 1.0
 	if frog != null and not g.web.link("ocelot", "frog").is_empty():
-		p.attack()
+		p.rest_special = 0.0
+		p.special()
 		for i in 40: g.step(0.03)
+		t.check(p.animal().health > 0.95 or g.wildlife.carcasses.is_empty(), "a dead poison frog hurts nobody yet")
+		p.animal().energy = 0.4
+		_eat(g)
 		t.check(p.animal().health < 0.9, "a poison frog hurts you")
 	# hunger is a real clock: a full stomach lasts about one day in the forest, less if you run
 	p.animal().energy = 0.9
@@ -132,6 +141,17 @@ func run(t) -> void:
 	g.skip_to(22.0)
 	t.check(absf(g.cycle.hour - 22.0) < 0.01 and g.eco().is_night() and g.cycle.darkness() > 0.5, "skipping to night makes it night for every animal")
 	g.free()
+
+## Goes to the newest body and holds E.
+func _eat(g: Game) -> void:
+	var p := g.player
+	if g.wildlife.carcasses.is_empty(): return
+	p.input = {}
+	for i in 12: g.step(0.03)
+	p.pos = g.wildlife.carcasses[-1].pos + Vector3(0.25, 0, 0)
+	p.input = {"eat": true}
+	for i in int(p.meal_time() / 0.03) + 3: g.step(0.03)
+	p.input = {}
 
 func _go(g: Game, input: Dictionary, secs: float) -> float:
 	var p := g.player

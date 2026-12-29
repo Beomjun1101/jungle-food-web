@@ -50,35 +50,65 @@ func _light(t) -> void:
 	t.check(late.amb.b > late.amb.r and late.fill < noon.fill * 0.5, "night is blue and dim")
 
 func _weather(t) -> void:
-	var w := Weather.new(5)
-	var kinds := {}
+	# the odds the game promises, over a whole year and in each season
+	var mean := {}
+	for i in 240:
+		var o := Weather.odds(i * Weather.YEAR / 240.0)
+		var sum := 0.0
+		for k: String in o:
+			mean[k] = mean.get(k, 0.0) + o[k] / 240.0
+			sum += o[k]
+			if o[k] < 0.0: t.check(false, "%s has no odds below nothing" % k)
+		if absf(sum - 1.0) > 1e-6: t.check(false, "the odds of a day add up to one")
+	for x: Array in [["clear", 0.60], ["light rain", 0.20], ["heavy rain", 0.025], ["windy", 0.10]]: t.check(absf(mean[x[0]] - x[1]) < 0.001, "%s: %.1f%% of the year" % [x[0], mean[x[0]] * 100.0])
+	t.check(absf(mean["overcast"] + mean["mist"] + mean["storm"] - 0.075) < 0.001, "everything else: 7.5%")
+	var wet_day := Weather.odds(Weather.YEAR * 0.25)
+	var dry_day := Weather.odds(Weather.YEAR * 0.75)
+	t.check(wet_day["light rain"] > 2.0 * dry_day["light rain"] and dry_day.windy > wet_day.windy and dry_day.clear > wet_day.clear, "the wet season brings rain, the dry one wind and sun")
+	t.check(Weather.season(Weather.YEAR * 0.25) == "Wet season" and Weather.season(Weather.YEAR * 0.75) == "Dry season", "the seasons have their names")
+	# and what really happens, minute by minute
+	var share := {}
+	var starts := {}
+	var lengths := []
 	var jump := 0.0
-	var rain_at := []
-	var wet := 0.0
 	var total := 0.0
-	var rains := 0.0
-	var old: float = w.now.rain
-	var hours := 24.0 * 40.0
-	var h := 0.0
-	while h < hours:
-		w.step(0.05, fposmod(6.0 + h, 24.0))
-		h += 0.05
-		kinds[w.kind] = kinds.get(w.kind, 0.0) + 0.05
-		jump = maxf(jump, absf(w.now.rain - old))
-		if w.now.rain > 0.2 and old <= 0.2: rain_at.append(snappedf(fposmod(6.0 + h, 24.0), 0.5))
-		old = w.now.rain
-		wet += w.now.wet * 0.05
-		rains += 0.05 if old > 0.1 else 0.0
-		total += 0.05
-		for k: String in ["rain", "cloud", "wet", "storm", "mist", "warmth"]:
-			if w.now[k] < 0.0 or w.now[k] > 1.0: t.check(false, "%s leaves 0..1" % k)
-	t.check(kinds.size() == Weather.KINDS.size(), "in forty days there is every kind of weather %s" % [kinds])
-	t.check(jump < 0.12, "rain comes and goes slowly (%.2f in 3 minutes)" % jump)
-	t.check(rains / total > 0.08 and rains / total < 0.35, "it rains %d%% of the time" % (rains / total * 100.0))
-	var hours_seen := {}
-	for r: float in rain_at: hours_seen[r] = true
-	t.check(hours_seen.size() > 8, "not always at the same hour (%d different)" % hours_seen.size())
-	t.check(wet / total > 0.25 and wet / total < 0.6, "the ground is moist %.2f on average" % (wet / total))
+	var since := 0.0
+	for luck in 12:
+		var w := Weather.new(luck)
+		var kind := w.kind
+		var old: float = w.now.rain
+		var h := 0.0
+		while h < Weather.YEAR * 24.0 * 2.0:
+			w.step(0.1, fposmod(6.0 + h, 24.0))
+			h += 0.1
+			total += 0.1
+			since += 0.1
+			share[w.kind] = share.get(w.kind, 0.0) + 0.1
+			if w.kind != kind:
+				kind = w.kind
+				lengths.append(since)
+				since = 0.0
+				starts[int(fposmod(6.0 + h, 24.0))] = true
+			jump = maxf(jump, absf(w.now.rain - old))
+			old = w.now.rain
+			for k: String in ["rain", "cloud", "wet", "storm", "mist", "warmth"]:
+				if w.now[k] < 0.0 or w.now[k] > 1.0: t.check(false, "%s leaves 0..1" % k)
+	for x: Array in [["clear", 0.60, 0.04], ["light rain", 0.20, 0.035], ["heavy rain", 0.025, 0.015], ["windy", 0.10, 0.025]]: t.check(absf(share[x[0]] / total - x[1]) < x[2], "%s in %.1f%% of all hours, wanted %.1f%%" % [x[0], share[x[0]] / total * 100.0, x[1] * 100.0])
+	t.check(share.size() == Weather.KINDS.size(), "every kind of weather comes")
+	t.check(jump < 0.2, "rain comes and goes slowly (%.2f)" % jump)
+	t.check(starts.size() == 24 and lengths.max() > 4.0 * lengths.min(), "at any hour, and for as long as it likes")
+	# mist: none in clear weather, some after rain, and then it goes
+	var m := Weather.new(3)
+	m.settle("clear")
+	m._steam = 0.0
+	for i in 30: m.force("clear"); m.step(0.1, 6.0)
+	t.check(m.now.mist < 0.01, "clear weather has no mist, not even at dawn")
+	m.settle("light rain")
+	for i in 10: m.force("light rain"); m.step(0.1, 12.0)
+	for i in 14: m.force("clear"); m.step(0.1, 12.0)
+	var risen: float = m.now.mist
+	for i in 60: m.force("clear"); m.step(0.1, 12.0)
+	t.check(risen > 0.08 and m.now.mist < 0.01, "when rain stops a light mist rises (%.2f), and later it is gone" % risen)
 	var a := Weather.new(9)
 	var b := Weather.new(9)
 	for i in 300:

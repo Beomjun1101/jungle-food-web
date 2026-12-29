@@ -15,7 +15,7 @@ func run(t) -> void:
 		var l := Lessons.new()
 		l.begin(g, [])
 		var ids: Array = l.steps.map(func(s: Dictionary) -> String: return s.id)
-		t.check(["look", "move", "run", "strike", "eat", "web", "die"].all(func(x: String) -> bool: return x in ids), "%s: learns to look, move, run, strike, eat, read the web, and what death costs %s" % [r, ids])
+		t.check(["look", "move", "run", "jump", "special", "eat", "web", "die"].all(func(x: String) -> bool: return x in ids), "%s: learns to look, move, run, jump, use its skill, eat, read the web, and what death costs %s" % [r, ids])
 		t.check(("drink" in ids) == (r in ["tapeti", "ocelot", "jaguar"]) , "%s: learns to drink only if it must" % r)
 		t.check(l.steps.all(func(s: Dictionary) -> bool: return s.text.length() < 130 and s.text != ""), "%s: every lesson is short" % r)
 	# doing it

@@ -19,7 +19,6 @@ func _run() -> void:
 	m.life_path = "user://measure_tool.sav"
 	m.settings = Settings.new("user://measure_tool.cfg")
 	m.settings.quality = int(a.q)
-	m.settings.fog = a.mist > 0.0
 	m.settings.checked = "done"
 	m.seed_value = int(a.seed)
 	root.add_child(m)

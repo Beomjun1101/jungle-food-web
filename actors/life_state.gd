@@ -30,7 +30,7 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 		if n.eco.animals.has(n.id): actors.append({"id": n.id, "x": w.gx(n.pos.x), "y": n.pos.y, "z": w.gz(n.pos.z), "yaw": n.yaw, "life": n.life, "state": n.brain.state, "alarm": n.brain.alarm, "breath": n.brain._breath,
 			"hunting": n.hunting, "you": n.other is String, "cool": n.cool, "bleed": n.bleed, "feeding": n.feeding})
 	var dead := []
-	for c: Dictionary in g.wildlife.carcasses: dead.append({"species": c.species, "kind": c.kind, "kg": c.kg, "x": w.gx(c.pos.x), "y": c.pos.y, "z": w.gz(c.pos.z), "yaw": c.body.rotation.y, "age": c.age, "own": c.get("own", false), "counted": c.get("counted", false), "coat": c.get("coat", 0.5)})
+	for c: Dictionary in g.wildlife.carcasses: dead.append({"species": c.species, "kind": c.kind, "kg": c.kg, "full": c.full, "bones": c.bones, "x": w.gx(c.pos.x), "y": c.pos.y, "z": w.gz(c.pos.z), "yaw": c.body.rotation.y, "age": c.age, "own": c.get("own", false), "counted": c.get("counted", false), "coat": c.get("coat", 0.5)})
 	out["wild"] = {"actors": actors, "carcasses": dead}
 	if with_forest: out["forest"] = g.forest.to_dict()
 	return out

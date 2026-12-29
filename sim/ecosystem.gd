@@ -241,23 +241,42 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 	var eater: Dictionary = animals[eater_id]
 	var prey: Dictionary = animals[prey_id]
 	var kg := _swallow(eater, prey.species, mass(prey) * 0.75)
-	var toxic := is_toxic(prey) and not web.has_trait(eater.species, "toxin_resistant")
 	_remove(prey, eater.species, mass(prey) - kg)
-	if toxic:
+	taste(eater_id, prey.kind)
+	return true
+
+## Some animals carry poison in their skin or flesh. Whoever eats of them suffers for it.
+func taste(eater_id: int, kind: String) -> void:
+	if not animals.has(eater_id): return
+	var eater: Dictionary = animals[eater_id]
+	if web.kinds[kind].toxic and not web.has_trait(eater.species, "toxin_resistant"):
 		var dose := rng.randf_range(0.3, 0.55)
 		if eater.player: eater["dose"] = dose * 0.6      # for you the rest burns slowly: see Player
 		hurt(eater_id, dose * (0.4 if eater.player else 1.0), "poison")
-	return true
 
 ## Eating from a body that lies here: left_kg of it is there. Returns what was eaten.
-func eat_remains(eater_id: int, left_kg: float) -> float:
+## species: whose body it is. most: the largest meal, as a part of a full stomach.
+func eat_remains(eater_id: int, left_kg: float, species := "", most := 0.35) -> float:
 	var a: Dictionary = animals[eater_id]
 	var full := daily_need(a) * float(web.species[a.species].reserve_days)
-	var kg := maxf(0.0, minf(minf(left_kg, full * (1.0 - a.energy)), full * 0.35))
+	var kg := maxf(0.0, minf(minf(left_kg, full * (1.0 - a.energy)), full * most))
 	a.energy = minf(1.0, a.energy + kg / full)
 	pools["carrion"] = maxf(0.0, pools["carrion"] - kg)
-	_add_flow(a.species, "carrion", kg)
+	_add_flow(a.species, species if not web.link(a.species, species).is_empty() else "carrion", kg)
 	return kg
+
+## Flies, beetles, ants and fungi take a body apart: a little of it becomes more of them, and the
+## rest goes back into the soil, where the plants find it again.
+func decompose(kg: float, wet := false) -> void:
+	kg = minf(kg, pools["carrion"])
+	if kg <= 0.0: return
+	pools["carrion"] -= kg
+	var eaters := (["crabs"] if wet else ["flies", "beetles", "ants", "fungi"]).filter(func(id: String) -> bool: return pools.has(id) and capacity[id] > 0.0)
+	for id: String in eaters:
+		var part := kg / eaters.size()
+		_add_flow(id, "carrion", part)
+		pools[id] = minf(maxf(pools[id], capacity[id]), pools[id] + part * 0.1)
+	soil = clampf(soil + kg * 0.0006, 0.3, 1.6)
 
 ## most: largest meal, as a part of what the animal needs in a day.
 func eat_pool(eater_id: int, food: String, most := 0.5) -> bool:

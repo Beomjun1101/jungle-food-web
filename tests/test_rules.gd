@@ -69,8 +69,10 @@ func run(t) -> void:
 	var d := DayCycle.new(12.0)
 	t.check(d.darkness() == 0.0 and d.sun_elevation() > 0.9, "noon is bright")
 	var dark := 0.0
+	var down := 0.0
 	for i in int(DayCycle.DAY_SECONDS):
 		d.step(1.0)
 		if d.darkness() > 0.6: dark += 1.0
-	t.check(absf(d.hour - 12.0) < 0.01, "a day lasts 24 minutes")
-	t.check(absf(dark - 540.0) <= 40.0, "about 9 of them are dark (%.0f s)" % dark)
+		if d.sun_elevation() <= 0.0: down += 1.0
+	t.check(absf(d.hour - 12.0) < 0.01, "day and night together last 20 minutes")
+	t.check(absf(down - 600.0) <= 5.0 and dark > 420.0, "the sun is up for 10 and down for 10 (%.0f s, truly dark for %.0f)" % [down, dark])

@@ -21,6 +21,8 @@ func run(t) -> void:
 	_vulture(t)
 	_harpy(t)
 	_border(t)
+	_rot(t)
+	_kill(t)
 	g.free()
 
 func _grown(e: Ecosystem, sp: String, energy := 0.4) -> Dictionary:
@@ -125,3 +127,45 @@ func _border(t) -> void:
 		hunter.a.health = 1.0
 		g.wildlife._try_catch(hunter, 0.2)
 	t.check(prey not in g.wildlife.actors and not there.animals.has(prey.id), "a hunter can catch across a region border")
+
+## The forest cleans itself: a body is taken apart, bones stay a while, and nothing is lost.
+func _rot(t) -> void:
+	_start(t)
+	var at := _place(14.0)
+	var e := g.eco()
+	e.pools["carrion"] += 12.0
+	var c := _dead(at)
+	var soil: float = e.soil
+	var looks := {}
+	_steps(20.0, func() -> bool: return false)
+	t.check(c.decay != null and c.decay.flies.visible, "flies are there first")
+	for i in 1500:
+		_steps(0.5, func() -> bool: return c not in g.wildlife.carcasses)
+		if c not in g.wildlife.carcasses: break
+		if c.decay.crawl.visible: looks["beetles"] = true
+		if c.decay.fungi.visible: looks["fungi"] = true
+		if c.decay.bones.visible: looks["bones"] = true
+		if not Wildlife.meat(c): looks["clean"] = c.age if not looks.has("clean") else looks.clean
+	t.check(looks.has("beetles") and looks.has("fungi") and looks.has("bones"), "beetles, fungi and bones follow %s" % str(looks))
+	t.check(looks.get("clean", 0.0) > 60.0 and looks.get("clean", 9999.0) < 600.0, "in minutes the flesh is gone (%.0f s)" % looks.get("clean", 0.0))
+	t.check(c not in g.wildlife.carcasses, "and at last the bones too")
+	t.check(e.soil > soil or is_equal_approx(e.soil, 1.6), "the soil is richer for it (%.4f to %.4f)" % [soil, e.soil])
+	for id: String in ["flies", "beetles", "ants", "fungi"]: t.check(e.flow(id, "carrion") > 0.0, "the food web shows that %s ate of it" % id)
+
+## An animal that kills leaves a body too, and comes back to it.
+func _kill(t) -> void:
+	_start(t)
+	var e := g.eco()
+	var at := _place(14.0)
+	var cat: Wildlife.Actor = g.wildlife.add(e, _grown(e, "ocelot", 0.2), at)
+	var prey: Wildlife.Actor = g.wildlife.add(e, _grown(e, "agouti"), at + Vector3(0.3, 0, 0))
+	for i in 60:
+		if prey not in g.wildlife.actors: break
+		cat.other = prey
+		cat.a.health = 1.0
+		cat.feeding = 0.0
+		g.wildlife._try_catch(cat, 0.2)
+	t.check(prey not in g.wildlife.actors and g.wildlife.carcasses.size() == 1, "an ocelot kills an agouti, and the body lies there")
+	if g.wildlife.carcasses.is_empty(): return
+	t.check(cat.a.energy > 0.2 and e.flow("ocelot", "agouti") > 0.0, "it eats from it (%.2f), and the web shows what it ate" % cat.a.energy)
+	t.check(g.wildlife.carcasses[0].kg > 0.0, "and something is left for others")

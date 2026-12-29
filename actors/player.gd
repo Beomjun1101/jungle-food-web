@@ -6,7 +6,7 @@ extends Node3D
 signal said(text: String, seconds: float)
 signal struck(what: String, n: Wildlife.Actor)      ## "miss", "hit" or "kill"; n is null for a miss
 signal wounded
-signal refused(skill: int)          ## you asked for skill 1 or 2 too soon, or without the strength for it
+signal refused(what: int)           ## you asked for a strike or jump (1) or your skill (2) too soon, or without the strength
 
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const FRONT := 0.95                ## how far from the middle of your view you can still strike, in radians
@@ -23,12 +23,14 @@ var pos := Vector3.ZERO           ## your feet; for a fish, your eyes
 var yaw := 0.0
 var pitch := 0.0
 var vel := Vector3.ZERO
-var input: Dictionary = {}        ## forward, side, sprint, crouch
+var input: Dictionary = {}        ## forward, side, sprint, crouch, eat (held down)
+var slick := 0.0                  ## seconds that a frog's skin still pours out poison
+var meal_part := 0.0              ## how much of the next bite from a body is done, 0..1
 var stamina := Stamina.new()
 var water := 1.0                  ## thirst; for a frog, how wet its skin is
 var swimming := false
 var cool := 0.0
-var rest_special := 0.0           ## seconds until skill 2 is ready again
+var rest_special := 0.0           ## seconds until your skill is ready again
 var rest_full := 1.0              ## and how long that was at first
 var frenzy := 0.0
 var frenzy_full := 7.5
@@ -39,7 +41,9 @@ var sensed: Array = []            ## what your special sense shows: {pos, power,
 var body: AnimalBody
 var camera := Camera3D.new()
 var crouched := 0.0
-var _leap := -1.0                 ## seconds into a leap or bite, -1 when not
+var _leap := -1.0                 ## seconds into a strike or jump, -1 when not
+var _kind := ""                   ## which one: hit, jump, pounce or zigzag
+var _go: Array = [1.0, 0.3, 0.1, 0.0]     ## and how it moves you: see Roles
 var _leap_dir := Vector3.FORWARD
 var _hit := false
 var _want: Wildlife.Actor         ## the animal you leapt at
@@ -113,7 +117,8 @@ func dress(a: Dictionary) -> void:
 		camera.far = 420
 		camera.current = true
 	camera.fov = r.fov
-	camera.near = clampf(body.length * 0.02, 0.001, 0.02)
+	camera.near = clampf(eye_in_body().y * 0.12, 0.0025, 0.03)      # far trees need the rest of the depth, or they blink through each other
+	if game.atmosphere != null: game.atmosphere.see_from(1.0 if is_fish() else eye_in_body().y)
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(eye_in_body().y * 0.4, 0.004, 0.14) if not is_fish() else 0.03)
 	stamina = Stamina.new()
 	water = 0.9
@@ -126,6 +131,8 @@ func dress(a: Dictionary) -> void:
 	cool = 0.0
 	rest_special = 0.0
 	frenzy = 0.0
+	slick = 0.0
+	meal_part = 0.0
 	bleeding = 0.0
 	poison = 0.0
 	crouched = 0.0
@@ -185,36 +192,79 @@ func target(reach: float, filter := Callable()) -> Wildlife.Actor:
 			best = n
 	return best
 
-## Skill 1, on the mouse button.
+## The mouse button: always your attack.
 func attack() -> void:
+	if r.click == "tongue":
+		if _leap >= 0.0 or not tongue.is_empty() or _feed > 0.0: refused.emit(1)
+		elif animal().energy > 0.97: said.emit("You are full. Hunger comes back as you move.", 2.0)
+		else: _flick()
+		return
+	if _leap >= 0.0 and _kind == "jump" and _hit and not r.hit.is_empty():        # out of a jump, on to your prey
+		if not stamina.spend(r.hit[2]):
+			refused.emit(1)
+			return
+		_kind = "hit"
+		_hit = false
+		_want = target(_go[0] * _go[1] + body.length)
+		return
 	if _leap >= 0.0 or cool > 0.0:
 		refused.emit(1)
 		return
-	_let_go()
-	if swimming and r.attack in ["pounce", "zigzag"] and r.swim < 1.5:
+	if r.click == "kick": _kick()
+	else: _spring("hit", r.hit, 1)
+
+## Space: always a jump. For a fish, a dart through the water.
+func jump() -> void:
+	if _leap >= 0.0 or cool > 0.0:
+		refused.emit(1)
+		return
+	if swimming and r.moves == "walk":
 		said.emit("You cannot jump while you swim.", 1.5)
 		refused.emit(1)
-		return   # jaguars do hunt in water
-	if not stamina.spend(r.leap_cost):
-		refused.emit(1)
-		said.emit("Too tired. Rest a moment.", 2.0)
 		return
+	_spring("jump", r.jump, 1)
+
+## Begins a strike or jump. m: metres per second, seconds, strength, height.
+func _spring(kind: String, m: Array, slot: int) -> bool:
+	if not stamina.spend(m[2]):
+		refused.emit(slot)
+		said.emit("Too tired. Rest a moment.", 2.0)
+		return false
+	_let_go()
 	_leap = 0.0
-	_hit = r.attack in ["leap", "zigzag"]     # these are for getting away, not for catching
+	_kind = kind
+	_go = m
+	_hit = kind in ["jump", "zigzag"]     # these are for getting away, not for catching
 	_feed = 0.0
 	_leap_dir = aim() if is_fish() else fwd()
 	_want = null
 	if not _hit:
-		_want = target(r.leap * r.leap_time + body.length)
+		_want = target(m[0] * m[1] + body.length)
 		if _want != null:      # paws find what the eyes hold, but only a little
 			var to := (_want.pos - pos) * (Vector3.ONE if is_fish() else Vector3(1, 0, 1))
 			if to.length() > 0.05: _leap_dir = _leap_dir.slerp(to.normalized(), minf(1.0, 0.2 / maxf(_leap_dir.angle_to(to), 0.001))).normalized() if _leap_dir.angle_to(to) < 3.0 else _leap_dir
-	if r.attack == "zigzag":
-		var side: float = input.get("side", 0.0)
-		if side == 0.0: side = 1.0 if game.rng.randf() < 0.5 else -1.0
-		_leap_dir = fwd().rotated(Vector3.UP, -signf(side) * 1.15)
-		for n: Wildlife.Actor in game.wildlife.actors:
-			if n.other is String and n.brain.state == AnimalBrain.CHARGE and n.pos.distance_to(pos) < 14.0 and game.rng.randf() < lerpf(0.35, 0.75, growth()): _shake_off(n)
+	return true
+
+## A rabbit kicks backwards and sideways, hard enough to make a hunter think again.
+func _kick() -> void:
+	if not stamina.spend(0.12):
+		refused.emit(1)
+		said.emit("Too tired. Rest a moment.", 2.0)
+		return
+	cool = 0.7
+	_leap = -1.0
+	body.air = 0.6
+	var n := game.wildlife.nearest(pos, body.length * 1.7 + 0.5)
+	if n == null:
+		struck.emit("miss", null)
+		return
+	n.brain.alarm = 1.0
+	n.vel = (n.pos - pos).normalized() * 2.0
+	n.eco.hurt(n.id, 0.04 * power(), role)
+	struck.emit("hit", n)
+	if n.other is String and game.rng.randf() < lerpf(0.4, 0.8, growth()) / maxf(1.0, sqrt(n.kind.kg / 12.0)):
+		_shake_off(n)
+		said.emit("You kick the %s. It lets go." % n.kind.name.to_lower(), 2.5)
 
 func _shake_off(n: Wildlife.Actor) -> void:
 	n.brain.state = AnimalBrain.ALERT
@@ -224,10 +274,37 @@ func _shake_off(n: Wildlife.Actor) -> void:
 	n.sig = 0.0
 	n.think = 4.0
 
-## Skill 2, on Q.
+## Q: the one skill of your animal.
 func special() -> void:
 	match r.special:
-		"": said.emit("%s: %s" % [r.skill2[0], r.skill2[1]], 4.0)
+		"burst":
+			if not _ready_for(0.12, 32.0): return
+			slick = lerpf(5.0, 10.0, growth())
+			water = maxf(0.0, water - 0.10)
+			said.emit("Poison pours from your skin.", 2.0)
+			for n: Wildlife.Actor in game.wildlife.actors:
+				if n.pos.distance_to(pos) > 1.2 + n.body.length or (not n.other is String and game.web.link(n.a.species, role).is_empty()) or game.web.has_trait(n.a.species, "toxin_resistant"): continue
+				n.eco.hurt(n.id, lerpf(0.08, 0.2, growth()), "poison")
+				if n in game.wildlife.actors and n.eco.animals.has(n.id):
+					_shake_off(n)
+					n.brain._start_flee(Vector2(pos.x - n.pos.x, pos.z - n.pos.z).normalized())
+		"zigzag":
+			if _leap >= 0.0: return
+			if swimming:
+				said.emit("You cannot jump while you swim.", 1.5)
+				return
+			if not _ready_for(0.0, 3.5) or not _spring("zigzag", r.dash, 2): return
+			var side: float = input.get("side", 0.0)
+			if side == 0.0: side = 1.0 if game.rng.randf() < 0.5 else -1.0
+			_leap_dir = fwd().rotated(Vector3.UP, -signf(side) * 1.15)
+			for n: Wildlife.Actor in game.wildlife.actors:
+				if n.other is String and n.brain.state == AnimalBrain.CHARGE and n.pos.distance_to(pos) < 14.0 and game.rng.randf() < lerpf(0.35, 0.75, growth()): _shake_off(n)
+		"pounce":
+			if _leap >= 0.0: return
+			if swimming:
+				said.emit("You cannot jump while you swim.", 1.5)
+				return
+			if _ready_for(0.0, 3.0): _spring("pounce", r.dash, 2)
 		"roar":
 			if not _ready_for(0.15, 25.0): return
 			_roar = lerpf(4.0, 9.0, growth())
@@ -259,13 +336,7 @@ func special() -> void:
 			_roll = 1.2
 			n.eco.hurt(n.id, game.rng.randf_range(0.35, 0.6) * power(), role)
 			n.brain.alarm = 1.0
-			if not n.eco.animals.has(n.id):
-				game.wildlife.struck(n)
-				game.wildlife.carcasses[-1]["own"] = true
-				_killed(n, false)
-				game.meet(n.a.kind)
-				struck.emit("kill", n)
-				said.emit("You drowned: %s. Eat with E." % n.kind.name, 4.0)
+			if not n.eco.animals.has(n.id): _took(n, false)
 			elif n.a.health < 0.55 and game.eco_of(id).can_eat(id, n.id): _strike(n, true)
 			else:
 				struck.emit("hit", n)
@@ -313,30 +384,24 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 		hurt()
 		said.emit("The %s fights back!" % n.kind.name.to_lower(), 3.0)
 		if not e.animals.has(id): return
-	var chance: float = 0.9 * power() * animal().quick / n.a.quick + (0.25 if unseen else 0.0) + (0.2 if frenzy > 0.0 else 0.0)
-	if r.attack == "lunge" and not swimming: chance *= 0.6
+	var chance: float = (1.0 if _kind == "pounce" else float(r.grip)) * power() * animal().quick / n.a.quick + (0.25 if unseen else 0.0) + (0.2 if frenzy > 0.0 else 0.0)
+	if role == "caiman" and not swimming: chance *= 0.6
 	if held or game.rng.randf() < clampf(chance, 0.15, 0.97):
-		var before: float = animal().health
-		var had: float = animal().energy
-		if e.eat_animal(id, n.id):
-			game.wildlife.struck(n)
-			game.wildlife.carcasses[-1]["own"] = true
-			_feed = 3.0
-			game.wildlife.carcasses[-1]["counted"] = true
-			_killed(n, unseen)
-			struck.emit("kill", n)
-			_meal(n.a.species, n.a.kind, had)
-			poison += float(animal().get("dose", 0.0))
-			animal().erase("dose")
-			if animal().health < before - 0.05:
-				hurt()
-				said.emit("Poison! The %s carries toxins in its skin." % n.kind.name.to_lower(), 5.0)
-			else: said.emit("You caught: %s" % n.kind.name, 4.0)
+		if e.kill(n.id, role): _took(n, unseen)
 	else:
 		n.brain.alarm = 1.0
 		struck.emit("miss", n)
 		n.vel = -fwd().rotated(Vector3.UP, game.rng.randf_range(-1, 1)) * n.fast * 0.7
 		said.emit("It slipped away.", 2.0)
+
+## It is dead, and its body lies there. Eating is another matter.
+func _took(n: Wildlife.Actor, unseen: bool) -> void:
+	game.wildlife.struck(n)
+	game.wildlife.carcasses[-1]["own"] = true
+	_killed(n, unseen)
+	game.meet(n.a.kind)
+	struck.emit("kill", n)
+	said.emit("You caught: %s" % n.kind.name, 3.0)
 
 ## Piranhas really do live partly on fins, scales and small bites from fish much larger than they are.
 func _nip(n: Wildlife.Actor) -> void:
@@ -353,10 +418,8 @@ func _nip(n: Wildlife.Actor) -> void:
 	_tasted[n.id] = true
 	_meal(n.a.species, n.a.kind, had, {"larger": n.kind.kg > game.web.kinds[a.kind].kg}, first)
 	struck.emit("hit", n)
-	if not n.eco.animals.has(n.id):
-		game.wildlife.struck(n)
-		_killed(n, false)
 	said.emit("You bite a piece from: %s" % n.kind.name, 2.5)
+	if not n.eco.animals.has(n.id): _took(n, false)
 
 func _killed(n: Wildlife.Actor, unseen: bool) -> void:
 	var wet := _water_near(n.pos, 3.0)
@@ -384,7 +447,7 @@ func _water_near(p: Vector3, d: float) -> bool:
 	for k in 8: if game.world.ground(p + Vector3(cos(k * 0.785), 0, sin(k * 0.785)) * d) < 0.05: return true
 	return false
 
-## E: drink, eat remains, take what is close, or search the ground for small food.
+## E, pressed once: drink, or search the ground for small food. Held down over a body it eats: see _hold_meal.
 func eat() -> void:
 	if _feed > 0.0 or _leap >= 0.0 or not tongue.is_empty(): return
 	if swimming and r.moves in ["walk", "hop"]:
@@ -402,16 +465,40 @@ func eat() -> void:
 	if role == "frog":
 		_flick()
 		return
+	if near_body().is_empty(): _search()
+
+## The dead body you stand over, if you would eat of it.
+func near_body() -> Dictionary:
+	var best := {}
+	var least := INF
 	for c: Dictionary in game.wildlife.carcasses:
-		if c.pos.distance_to(pos) < 0.6 + body.length + c.body.length * 0.3 and _likes_dead(c):
-			_eat_carcass(c)
-			return
-	var close := target(body.length * 1.1, func(n: Wildlife.Actor) -> bool: return n.pos.y < pos.y + body.length and _can_eat(n))
-	if close != null:
-		_snap = 0.14
-		_strike(close)
+		if not Wildlife.meat(c): continue
+		var to: Vector3 = c.pos - pos
+		if not is_fish() and absf(to.y) < 1.0 + body.length: to.y = 0.0
+		var d: float = to.length() - body.length - c.body.length * 0.3
+		if d < 0.6 and d < least and _likes_dead(c):
+			least = d
+			best = c
+	return best
+
+## Seconds of holding E for one meal: big mouths tear off big pieces, and that takes longer.
+func meal_time() -> float: return 1.6 + 0.4 * r.rank
+
+func can_eat_now() -> bool: return animal().energy <= 0.97 and _leap < 0.0 and _roll <= 0.0 and not _sip and tongue.is_empty()
+
+func _hold_meal(dt: float, sprint: bool) -> void:
+	var c := near_body() if input.get("eat", false) and not sprint and can_eat_now() else {}
+	if c.is_empty():
+		meal_part = 0.0
 		return
-	_search()
+	meal_part += dt / meal_time()
+	_feed = maxf(_feed, 0.2)
+	_fed = maxf(_feed, 0.3)
+	_food = "meat"
+	_feed_yaw = atan2(-(c.pos.x - pos.x), -(c.pos.z - pos.z)) if Vector2(c.pos.x - pos.x, c.pos.z - pos.z).length() > 0.1 else yaw
+	if meal_part >= 1.0:
+		meal_part = 0.0
+		_eat_carcass(c)
 
 ## The same rule as in the ecosystem, also for an animal on the other side of a region border.
 func _can_eat(n: Wildlife.Actor) -> bool:
@@ -554,8 +641,8 @@ func _mouth_wants(dt: float) -> Vector2:
 	_held = maxf(0.0, _held - dt)
 	if not tongue.is_empty(): return Vector2(smoothstep(0.0, TONGUE[0], tongue.t) * (1.0 - smoothstep(TONGUE[3], TONGUE[3] + 0.05, tongue.t)), 0.0)
 	if _call > 0.0: return Vector2(smoothstep(0.0, 0.25, ROAR - _call) * smoothstep(0.0, 0.2, _call) * (0.62 + 0.07 * sin(_call * 34.0)), 1.55 * smoothstep(0.0, 0.3, _call))
-	if _leap >= 0.0 and r.attack in ["pounce", "bite", "lunge"]:
-		if _hit or _leap >= r.leap_time:
+	if _leap >= 0.0 and _kind in ["pounce", "hit"]:
+		if _hit or _leap >= _go[1]:
 			_held = 0.16
 			return Vector2(0.0, 1.0)
 		return Vector2(smoothstep(0.0, 0.08, _leap), 1.0)
@@ -661,14 +748,22 @@ func _search() -> void:
 func _eat_carcass(c: Dictionary) -> void:
 	var a := animal()
 	var had: float = a.energy
-	var kg := game.eco_of(id).eat_remains(id, c.kg)
+	var before: float = a.health
+	var e := game.eco_of(id)
+	var kg := e.eat_remains(id, minf(c.kg - c.full * 0.02, c.full * 0.5), c.species)      # never all of it: bones and skin are for the others
 	if kg <= 0.0: return
-	c.kg -= kg
-	_feed = 3.0
-	_feed_yaw = atan2(-(c.pos.x - pos.x), -(c.pos.z - pos.z)) if Vector2(c.pos.x - pos.x, c.pos.z - pos.z).length() > 0.1 else yaw
+	c.kg = maxf(0.0, c.kg - kg)
+	_feed = 0.3
 	_meal(c.species, c.kind, had, {"larger": game.web.kinds[c.kind].kg > game.web.kinds[a.kind].kg, "own": c.get("own", false) and c.age > 60.0}, not c.get("counted", false))
+	game.made_sound.emit("gulp")
+	if not c.get("counted", false): e.taste(id, c.kind)
 	c["counted"] = true
-	said.emit("You eat from the %s." % game.web.kinds[c.kind].name.to_lower(), 3.0)
+	poison += float(a.get("dose", 0.0))
+	a.erase("dose")
+	if a.health < before - 0.05:
+		hurt()
+		said.emit("Poison! The %s carries toxins in its skin." % game.web.kinds[c.kind].name.to_lower(), 5.0)
+	else: said.emit("You eat from the %s." % game.web.kinds[c.kind].name.to_lower(), 2.0)
 
 func hurt() -> void:
 	_hurt = 1.0
@@ -681,11 +776,13 @@ func step(dt: float) -> void:
 	cool = maxf(0.0, cool - dt)
 	rest_special = maxf(0.0, rest_special - dt)
 	frenzy = maxf(0.0, frenzy - dt)
+	slick = maxf(0.0, slick - dt)
 	_roar = maxf(0.0, _roar - dt)
 	_roll = maxf(0.0, _roll - dt)
 	_hurt = maxf(0.0, _hurt - dt * 1.3)
 	_feed = maxf(0.0, _feed - dt)
 	if _feed <= 0.0: _sip = false
+	_hold_meal(dt, input.get("sprint", false) and input.get("forward", 0.0) > 0.1)
 	var a := animal()
 	_grow(a)
 	var eye := eye_in_body()
@@ -717,11 +814,11 @@ func step(dt: float) -> void:
 	var arc := 0.0
 	if is_fish(): _swim(dt)
 	else:
-		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2), body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, r.leap_up))
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2), body.length * 0.2, eye.y * 0.5 if _leap < 0.0 else maxf(eye.y * 0.5, _go[3]))
 		var nh := game.world.ground(next)
 		if nh - h > 1.1 * maxf(0.12, Vector2(next.x - pos.x, next.z - pos.z).length()) and _leap < 0.0: next = pos.lerp(next, 0.3)  # steep banks slow you
 		pos = next
-		if _leap >= 0.0: arc = sin(clampf(_leap / r.leap_time, 0.0, 1.0) * PI) * r.leap_up
+		if _leap >= 0.0: arc = sin(clampf(_leap / _go[1], 0.0, 1.0) * PI) * _go[3]
 		elif r.moves == "hop" and vel.length() > 0.04: arc = maxf(0.0, sin(body._phase * TAU)) * 0.02
 		var floor_ := maxf(game.world.ground(pos), -eye.y * 0.72)
 		if _y - floor_ > maxf(eye.y * 0.45, 0.04) and _y - floor_ < 6.0:       # stepped off a log: it falls
@@ -774,8 +871,8 @@ func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
 
 func _in_leap(dt: float) -> void:
 	_leap += dt
-	var t: float = _leap / r.leap_time
-	vel = _leap_dir * r.leap * lerpf(0.8, 1.0, growth()) * (1.0 if t < 1.0 else 0.0)
+	var t: float = _leap / _go[1]
+	vel = _leap_dir * _go[0] * lerpf(0.8, 1.0, growth()) * (1.0 if t < 1.0 else 0.0)
 	if not _hit:
 		# paws reach down to the ground as well as up to the height of the leap
 		var L := body.length
@@ -791,14 +888,14 @@ func _in_leap(dt: float) -> void:
 		if n != null:
 			_hit = true
 			_strike(n)
-			_leap = maxf(_leap, r.leap_time * 0.8)
+			_leap = maxf(_leap, _go[1] * 0.8)
 	if t >= 1.0:
 		if not _hit:
 			struck.emit("miss", null)
 			said.emit("You missed.", 1.2)
 		_leap = -1.0
 		_want = null
-		cool = 0.35 if r.attack in ["bite", "leap", "zigzag"] else 0.9
+		cool = 0.35 if is_fish() or _kind in ["jump", "zigzag"] else (0.9 if _kind == "pounce" else 0.55)
 
 ## A fish moves where it looks, and the river holds it on every side.
 func _swim(dt: float) -> void:
@@ -820,11 +917,11 @@ func _draw_body(dt: float, arc: float) -> void:
 	_body_yaw = lerp_angle(_body_yaw, face, minf(1.0, dt * (3.0 if v < 0.1 else 10.0)))
 	var swing := 0.25 if is_fish() else 0.7
 	_body_yaw = yaw - clampf(angle_difference(_body_yaw, yaw), -swing, swing)   # shoulders follow the eyes
-	var high := clampf(arc / maxf(0.01, r.leap_up) * 1.6, 0.0, 1.0) if _leap >= 0.0 else 0.0
+	var high := clampf(arc / maxf(0.01, _go[3]) * 1.6, 0.0, 1.0) if _leap >= 0.0 else 0.0
 	body.speed = v
 	body.crouch = crouched
 	body.air = high
-	body.reach = high if r.attack == "pounce" else (0.6 if _leap >= 0.0 else 0.0)
+	body.reach = high if _kind == "pounce" or role == "jaguar" else (0.6 if _leap >= 0.0 else 0.0)
 	body.feed = move_toward(body.feed, 1.0 if _feed > 0.0 else 0.0, dt * 3.0)
 	body.turn = clampf(angle_difference(_body_yaw, yaw), -1.0, 1.0)
 	# when you look down your head bends back over your paws; in a leap the paws go first

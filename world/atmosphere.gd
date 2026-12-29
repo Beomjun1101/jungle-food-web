@@ -5,8 +5,10 @@ extends Node3D
 
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
-var fog_on := true
+var fog_on := true                ## only the tools that take pictures turn it off
 var _sky := ShaderMaterial.new()
+var _far := 40.0                  ## how far shadows reach for a large animal
+var _eye := 1.0
 var _plain := Plain.light()      ## no light shafts here: thicker simple fog and softer sun take their place
 
 func setup(quality: int) -> void:
@@ -47,8 +49,16 @@ func set_quality(q: int) -> void:
 	env.ssao_enabled = q > 0 and not _plain
 	env.volumetric_fog_enabled = q > 0 and not _plain
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 and not _plain else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = ([26.0, 42.0, 58.0] if _plain else [36.0, 55.0, 80.0])[q]
+	_far = ([26.0, 42.0, 58.0] if _plain else [36.0, 55.0, 80.0])[q]
+	see_from(_eye)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048 if _plain else 4096, 4096][q], true)
+
+## Shadows are drawn from small squares. For eyes a finger high these squares must be small as well,
+## or the edge of a shadow jumps over a whole leaf with every step. tall: height of the eyes in metres.
+func see_from(tall: float) -> void:
+	_eye = tall
+	sun.directional_shadow_max_distance = _far * lerpf(0.30, 1.0, smoothstep(0.02, 0.35, tall))
+	sun.directional_shadow_blend_splits = true
 
 ## The colours of a whole day: hour, high sky, low sky, light from all sides and its strength.
 const DAY := [
@@ -90,9 +100,9 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	var cloud: float = weather.get("cloud", lerpf(0.15, 0.85, rain))
 	var wet: float = weather.get("wet", rain)
 	var c := look(cycle.hour)
-	# mist lies low before dawn, is thickest at sunrise and gone by mid-morning; rain hangs a curtain
+	# mist comes from the weather alone: rain hangs a curtain, and steam rises after it. It is thickest at sunrise
 	var dawn := exp(-pow((cycle.hour - 6.3) / (1.1 if cycle.hour < 6.3 else 1.7), 2.0))
-	var mist: float = 0.009 + 0.026 * rain + dawn * lerpf(0.012, 0.075, weather.mist) + dark * lerpf(0.004, 0.012, weather.mist) + 0.006 * wet * day
+	var mist: float = 0.006 + 0.026 * rain + weather.mist * (0.034 + 0.030 * dawn)
 	if not fog_on: mist = 0.002 + 0.010 * rain
 
 	var to := cycle.to_sun()

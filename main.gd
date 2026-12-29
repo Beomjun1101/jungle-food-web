@@ -53,7 +53,7 @@ var _death_text: Label
 var _held := false                ## the mouse belongs to the game now
 var _tries := 0                   ## clicks that did not catch the mouse
 var _page_calls: Array = []
-var _check_was := [1, true]
+var _check_was := 1
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -118,7 +118,6 @@ func load_world() -> void:
 	game.atmosphere = Atmosphere.new()
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
-	game.atmosphere.fog_on = settings.fog
 	game.player.calm = settings.calm
 	session = Session.new(game, settings, life_path)
 	session.open()
@@ -235,9 +234,6 @@ func _build_screens() -> void:
 	_only_practice.append(_button(b, "Return to normal game", leave_practice))
 	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
 	_only_practice.append(_button(b, "Restart practice", func() -> void: try_out(game.player.role)))
-	_only_practice.append(_choice(b, "Hour", ["Dawn", "Noon", "Dusk", "Night"], func() -> int: return -1, func(i: int) -> void:
-		game.skip_to([6.4, 12.0, 17.6, 21.5][i])
-		_sky()))
 	_only_life.append(_button(b, "Save and go to the start screen", to_title))
 	if not Plain.page(): _button(b, "Save and quit", _quit)
 	b = _screen(Mode.SETTINGS, 0.86)
@@ -247,10 +243,6 @@ func _build_screens() -> void:
 		settings.quality = i
 		game.set_quality(i)
 		_fit())
-	_choice(b, "Mist", ["Off", "On"], func() -> int: return int(settings.fog), func(i: int) -> void:
-		settings.fog = i == 1
-		game.atmosphere.fog_on = settings.fog
-		_sky())
 	_choice(b, "Camera motion", ["Full", "Less"], func() -> int: return int(settings.calm), func(i: int) -> void:
 		settings.calm = i == 1
 		game.player.calm = settings.calm
@@ -277,9 +269,9 @@ func _build_screens() -> void:
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
 	_space(b, 18)
-	_next_life = _button(b, "Choose your next life", func() -> void:
+	_next_life = _button(b, "Be born again", func() -> void:
 		if game.progress.practice: try_out(game.progress.role)
-		else: _choose(false))
+		else: be_born())
 	_only_practice.append(_button(b, "Try another animal", func() -> void: _choose(true)))
 	_only_practice.append(_button(b, "Return to normal game", leave_practice))
 	_button(b, "Food web", func() -> void: _open(Mode.WEB))
@@ -334,8 +326,8 @@ func _build_screens() -> void:
 	_button(b, "Copy the result to send it", func() -> void: DisplayServer.clipboard_set(settings.checked))
 	_space(b, 10)
 	_label(b, "How to play", 24)
-	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click and Q", "your two skills"],
-			["E", "eat or drink"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
+	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
+			["Hold E", "eat from a dead body; a short press drinks or finds small food"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
 	_button(b, "Go to the start screen", to_title)
@@ -406,7 +398,7 @@ func _go(m: Mode) -> void:
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
 		var climb := session.climb
-		_begin.text = "Begin" if climb.role == "" else ("Choose your next life" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
+		_begin.text = "Begin" if climb.role == "" else ("Be born again" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 		_notice.text = {"old": "Your newest save was damaged, so the one before it was used.", "broken": "Your save could not be read. Your rank and quests are safe, but this life begins in a new place.",
 			"full": "This computer does not let the game save. Your life will be lost when you close it."}.get(session.trouble, "")
 	if m == Mode.GUIDE: guide.open(game.journal)
@@ -464,27 +456,25 @@ func _watch_page() -> void:
 ## Walks through the real forest with each picture setting until one is smooth.
 func check_speed() -> void:
 	_save()
-	_check_was = [settings.quality, settings.fog]
+	_check_was = settings.quality
 	session.practise("ocelot")   # your own animal is not touched
 	life._home = Vector3.INF
 	lessons.skip()
 	_speed = SpeedCheck.new(1 if Plain.page() else 0)
-	_picture(_speed.quality, _speed.mist)
+	_picture(_speed.quality)
 	await _plant("Planting the forest around you", 0.6)
 	_go(Mode.CHECK)
 
 ## Leave the check. The picture stays as it was, or becomes a safe one if none was ever chosen.
 func skip_check() -> void:
 	var first := settings.checked == ""
-	_picture(0 if first and Plain.page() else _check_was[0], _check_was[1])
+	_picture(0 if first and Plain.page() else _check_was)
 	if first: settings.checked = "skipped"
 	to_title()
 
-func _picture(q: int, mist: bool) -> void:
+func _picture(q: int) -> void:
 	settings.quality = q
-	settings.fog = mist
 	game.set_quality(q)
-	game.atmosphere.fog_on = mist
 	_fit()
 
 func check_step(dt: float) -> void:
@@ -502,7 +492,7 @@ func check_step(dt: float) -> void:
 		_save()
 		_go(Mode.RESULT)
 		return
-	if _speed.round_ != was: _picture(_speed.quality, _speed.mist)
+	if _speed.round_ != was: _picture(_speed.quality)
 	if get_window().has_focus() or DisplayServer.get_name() == "headless": _check_text.text = "Picture: %s. This takes about %d seconds or less." % [SpeedCheck.ROUNDS[_speed.round_][0], 6 * (SpeedCheck.ROUNDS.size() - _speed.round_)]
 	_check_bar.value = _speed.part()
 	game.player.yaw += dt * 0.35
@@ -524,7 +514,7 @@ func _soon() -> void: _since_save = maxf(_since_save, 29.0)
 func go_climb() -> void:
 	session.home()
 	if session.has_life(): _enter()
-	else: _choose(false)
+	else: be_born()
 
 ## Practice with any animal, fully grown. Nothing is won or lost.
 func try_out(r: String) -> void:
@@ -578,16 +568,26 @@ func _choose(practice: bool) -> void:
 	if mode == Mode.CHOOSE: _go(Mode.CHOOSE)
 	else: _open(Mode.CHOOSE)
 
+## Nobody chooses what to be born as. It is one of the lowest animals of the web.
+func be_born() -> void:
+	var r := session.climb.lot()
+	await _live_as(r)
+	hud.say("You are born: %s." % Roles.ALL[r].name.to_lower(), 6.0)
+
 func _live_as(r: String) -> void:
 	session.live_as(r)
-	_enter()
+	await _enter()
 
 func _describe(r: String) -> void:
 	var d: Dictionary = Roles.ALL[r]
 	_portrait.show_role(r)
 	var t := "[font_size=26]%s[/font_size]  [color=#8fa088]%s[/color]\n[color=#b5c2ad]%s[/color]\n" % [d.name, game.web.kinds[d.kind].sci, d.text]
-	for s: Array in [d.skill1, d.skill2, d.sense]: t += "\n[b]%s[/b]  [color=#b5c2ad]%s[/color]" % s
+	for s: Array in _abilities(d): t += "\n[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]" % s
 	_about.text = t
+
+## The keys are the same for every animal; what they do is its own.
+static func _abilities(d: Dictionary) -> Array:
+	return [["Q", d.skill[0], d.skill[1]], ["Click", d.strike[0], d.strike[1]], ["Space", d.leap[0], d.leap[1]], ["Always", d.sense[0], d.sense[1]]]
 
 func _write_status() -> void:
 	var p := game.progress
@@ -606,12 +606,14 @@ func _write_status() -> void:
 		t += "[b]Quests[/b]\n"
 		for q: Dictionary in p.quests: t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
 	t += "\n"
-	for s: Array in [d.skill1, d.skill2, d.sense]: t += "[b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
+	for s: Array in _abilities(d): t += "[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
 	_status.text = t
 	for c: Node in _rise.get_children():
 		_rise.remove_child(c)
 		c.queue_free()
-	if not p.options().is_empty(): _button(_rise, "Rise: choose your next animal" if p.rank() < 4 else "Begin a new life, as a legend", func() -> void: _choose(false))
+	if not p.options().is_empty(): _button(_rise, "Rise: choose your next animal" if p.rank() < 4 else "Begin a new life, as a legend", func() -> void:
+		if p.rank() < 4: _choose(false)
+		else: be_born())
 
 func _quit() -> void:
 	_save()
@@ -635,7 +637,7 @@ func _on_died(why: String) -> void:
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1
 	var ate := ", ".join(names.keys().map(func(x: String) -> String: return x if names[x] == 1 else "%s ×%d" % [x, names[x]]))
 	_death_text.text = "You lived %s.\n%s\n\nNothing is wasted here. Your body now feeds vultures, beetles and fungi, and they feed the trees." % [_span(game.lived), "You ate: " + ate + "." if ate != "" else "You ate nothing."]
-	_next_life.text = "Live again" if game.progress.practice else "Choose your next life"
+	_next_life.text = "Live again" if game.progress.practice else "Be born again"
 	_save()
 	_go(Mode.DEAD)
 
@@ -672,6 +674,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					lessons.skip()
 					_learned()
 			KEY_E: if mode == Mode.PLAY: game.player.eat()
+			KEY_SPACE: if mode == Mode.PLAY: game.player.jump()
 			KEY_Q: if mode == Mode.PLAY: game.player.special()
 			KEY_J:
 				if mode == Mode.STATUS: _return()
@@ -703,7 +706,7 @@ func _process(dt: float) -> void:
 	hud.waiting = Plain.page() and not held and _tries <= 2
 	if hud.waiting: return     # the forest waits until you hold the mouse again
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
-		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch}
+		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch, "eat": Input.is_physical_key_pressed(KEY_E)}
 	advance(dt)
 
 func _learned() -> void:

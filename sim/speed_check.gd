@@ -2,7 +2,7 @@ class_name SpeedCheck
 extends RefCounted
 ## Tries the pictures from best to simplest and stops at the first one that runs smoothly.
 
-const ROUNDS := [["High", 2, true], ["Medium", 1, true], ["Low", 0, true], ["Low, no mist", 0, false]]
+const ROUNDS := [["High", 2], ["Medium", 1], ["Low", 0]]
 const WARM := 2.5              ## seconds that do not count: shaders are built and plants arrive
 const LONG := 3.0
 const GOOD := 50.0             ## frames per second on average
@@ -10,7 +10,6 @@ const STEADY := 28.0           ## and in the slowest moments
 
 var round_ := 0
 var quality := 2
-var mist := true
 var done := false
 var lines: Array = []
 var _time := 0.0
@@ -23,7 +22,6 @@ func _init(first := 0) -> void:
 	round_ = first
 	_first = first
 	quality = ROUNDS[first][1]
-	mist = ROUNDS[first][2]
 
 func step(dt: float) -> void:
 	if done: return
@@ -42,7 +40,6 @@ func step(dt: float) -> void:
 		return
 	round_ += 1
 	quality = ROUNDS[round_][1]
-	mist = ROUNDS[round_][2]
 	again()
 
 ## Measure this picture again from the start.

@@ -4,13 +4,12 @@ extends RefCounted
 ## it. They step aside in danger, can be skipped, and never come twice.
 
 const EAT := {
-	"frog": ["Look closely at an insect and press E", "Your tongue is short. Creep up, aim at it, then flick."],
-	"piranha": ["Press E near food, or bite a fish", "Small fish, seeds and dead animals feed you."],
+	"frog": ["Click at an insect close to you", "Your tongue is short. Creep up, aim at it, then flick."],
+	"piranha": ["Hold E over a dead animal to eat, or press E for small food", "Small fish, seeds and the dead feed you."],
 	"tapeti": ["Press E beside green plants", "You eat leaves, grass and fallen fruit. Keep listening."],
-	"ocelot": ["Catch a small animal, or press E near one", "Rats, lizards and frogs are small enough for you."],
-	"caiman": ["Wait in the water, then lunge at what comes near", "E eats dead animals and small food near you."],
-	"jaguar": ["Follow a trail and make a kill", "E eats what you killed, and remains."]}
-const STRIKE := {"frog": "Click to leap away from danger", "tapeti": "Click to dart sideways", "piranha": "Click to bite", "ocelot": "Click to pounce", "caiman": "Click to lunge", "jaguar": "Click to pounce"}
+	"ocelot": ["Kill a small animal, then hold E over its body", "Rats, lizards and frogs are small enough for you."],
+	"caiman": ["Kill what comes near, then hold E over its body", "A short press of E finds crabs and small fish."],
+	"jaguar": ["Follow a trail, kill, then hold E over the body", "What you leave feeds vultures, beetles and the trees."]}
 
 var game: Game
 var steps: Array = []            ## {id, key, text, more}
@@ -46,11 +45,11 @@ func begin(g: Game, known: Array) -> void:
 		_add("run", "Shift", "Hold Shift to %s" % ("swim fast" if fish else ("hop fast" if d.moves == "hop" else "run")), "It costs strength. Strength comes back when you go slowly.")
 		if not fish: _add("crouch", "C", "Press C to go low and quiet", "Others see and hear you less. Press C again to stand up.")
 	elif fish: _add("move", "W", "Swim: W goes where you look", "")
-	_add("strike", "Click", STRIKE[who], "It costs strength, so rest between leaps." if who == "frog" else d.skill1[1].trim_prefix("Click. "))
-	if d.special != "": _add("special", "Q", "%s: press Q" % d.skill2[0], d.skill2[1].trim_prefix("Q. ").trim_prefix("Q, "))
-	else: _add("tell", "", d.skill2[0], d.skill2[1])
+	if who != "frog": _add("strike", "Click", "Click to attack: %s" % d.strike[0].to_lower(), d.strike[1])
+	_add("jump", "Space", "Press Space: %s" % d.leap[0].to_lower(), d.leap[1])
+	_add("special", "Q", "Q is your skill: %s" % d.skill[0].to_lower(), d.skill[1])
 	_add("tell", "", d.sense[0], d.sense[1])
-	_add("eat", "E", EAT[who][0], EAT[who][1])
+	_add("eat", "Click" if who == "frog" else "E", EAT[who][0], EAT[who][1])
 	if d.moves == "walk": _add("drink", "E", "Press E at the edge of the water to drink", "Rivers lie in the low ground.")
 	elif who == "frog": _add("tell", "", "Keep your skin wet", "Sun dries you out. Shade, rain and water make you moist again.")
 	var hunters := g.web.eaten_by(who).map(func(l: Dictionary) -> String: return WebView.MANY.get(l.eater, g.web.species[l.eater].name).to_lower())
@@ -58,7 +57,7 @@ func begin(g: Game, known: Array) -> void:
 	if first:
 		_add("web", "Tab", "Press Tab to see the food web", "Green lines go to your food, red lines to your hunters.")
 		_add("tell", "J", "Eat different foods to grow up", "When you are fully grown your quests open. Finish them and you rise to a stronger animal.")
-		_add("die", "", "You have one life", "If you die, that life is over, and you begin again one rank lower. J shows your rank.")
+		_add("die", "", "You have one life", "If you die, that life is over, and you are born again at the bottom of the web. J shows your rank.")
 
 func _add(id: String, key: String, text: String, more: String) -> void:
 	if id == "web" or id == "die" or id == "look" or id == "move" or not steps.any(func(s: Dictionary) -> bool: return s.id == id and s.text == text):
@@ -117,6 +116,7 @@ func step(dt: float) -> void:
 			if p.crouched > 0.6: _sum += dt
 			part = _sum / 1.0
 		"strike": if p.cool > 0.0 or p._leap >= 0.0: part = 1.0
+		"jump": if p._leap >= 0.0 and p._kind == "jump": part = 1.0
 		"special": if p.rest_special > 0.0 or p._roll > 0.0 or _since > 25.0: part = 1.0
 		"eat": if game.meals.size() > _meals: part = 1.0
 		"drink": if p.water > _water + 0.05 or p.water > 0.97: part = 1.0

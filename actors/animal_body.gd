@@ -140,6 +140,12 @@ func _from_parent(bone: int) -> Vector3:
 	if p < 0: return _rest[bone]
 	return skeleton.get_bone_global_pose(p) * (_rest[bone] - _rest[p])
 
+## A dead body turns brown and dull as it is taken apart, 0..1.
+func soil(gone: float) -> void:
+	var o: Vector4 = mesh.get_instance_shader_parameter("own")
+	o.w = maxf(o.w, 1.0 + gone * 1.2)
+	mesh.set_instance_shader_parameter("own", o)
+
 ## Changes the size of a living body: 1 is its own full size.
 func grow(part: float) -> void:
 	size = _full * part

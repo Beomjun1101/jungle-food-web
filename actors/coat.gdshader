@@ -81,7 +81,8 @@ void fragment() {
 	col *= 0.80 + 0.40 * grainy;
 	col *= 0.86 + 0.28 * own.y;
 	col = mix(col, col * vec3(1.14, 0.97, 0.80), own.z);
-	col = mix(col, vec3(0.13, 0.085, 0.05), own.w * smoothstep(0.5, 0.9, COLOR.g + low * 0.4) * 0.5);
+	col = mix(col, vec3(0.13, 0.085, 0.05), min(own.w, 1.0) * smoothstep(0.5, 0.9, COLOR.g + low * 0.4) * 0.5);
+	col = mix(col, vec3(0.10, 0.075, 0.045), clamp(own.w - 1.0, 0.0, 1.0) * 0.75);      // the dead turn to soil
 	float rough = mix(0.86, 0.32, wetlook);
 	float spec = mix(0.25, 0.55, wetlook);
 	NORMAL = normalize(NORMAL);

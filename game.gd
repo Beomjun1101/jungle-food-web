@@ -233,7 +233,7 @@ func _on_wild(what: String, d: Dictionary) -> void:
 		var words := "A %s attacks you! Get away!" % n.kind.name.to_lower()
 		if player.role == "frog" and not web.has_trait(n.a.species, "toxin_resistant"):
 			# one bite is a lesson: the poison burns, and the hunter lets go
-			force *= lerpf(0.7, 0.3, progress.growth)
+			force *= lerpf(0.7, 0.3, progress.growth) * (0.4 if player.slick > 0.0 else 1.0)
 			n.eco.hurt(n.id, lerpf(0.2, 0.45, progress.growth), "poison")
 			player._shake_off(n)
 			words = "Your poison burns the %s. It lets go." % n.kind.name.to_lower()

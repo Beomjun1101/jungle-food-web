@@ -55,22 +55,24 @@ func _init() -> void:
 		if prey != null: tally["prey near"] += 0.1
 		p.pitch = 0.0
 		if hunted:
-			if p.r.attack in ["leap", "zigzag"]: p.attack()
+			if not p.r.dash.is_empty() and p.rest_special <= 0.0: p.special()
+			elif p.r.hit.is_empty(): p.jump()
 		elif prey != null and p.animal().energy < 0.9:
 			var to := prey.pos - p.pos
 			way = atan2(-to.x, -to.z)
 			if p.is_fish(): p.pitch = asin(clampf(to.normalized().y, -1, 1))
-			p.input = {"forward": 1.0, "crouch": near > p.r.leap * p.r.leap_time and near < 14.0}
-			if near < p.r.leap * p.r.leap_time * 0.8 + p.body.length * 0.5:
+			p.input = {"forward": 1.0, "crouch": near > _far(p) and near < 14.0}
+			if near < _far(p) * 0.8 + p.body.length * 0.5:
 				if p._leap < 0.0 and p.cool <= 0.0: tally.tries += 1
-				p.attack()
+				if role == "ocelot" and p.rest_special <= 0.0: p.special()
+				else: p.attack()
 		# a caiman does not chase: it floats still at the bank and turns towards what comes to drink
 		if role == "caiman" and not hunted and prey != null and p.swimming:
 			var to := prey.pos - p.pos
 			way = atan2(-to.x, -to.z)
 			pass
 			p.input = {"forward": 1.0, "crouch": near < 8.0}
-			if near < p.r.leap * p.r.leap_time * 0.9 + p.body.length * 0.5 and p._leap < 0.0 and p.cool <= 0.0:
+			if near < _far(p) * 0.9 + p.body.length * 0.5 and p._leap < 0.0 and p.cool <= 0.0:
 				tally.tries += 1
 				p.attack()
 		if role == "caiman" and not hunted and prey == null and not p.swimming:
@@ -90,7 +92,7 @@ func _init() -> void:
 			p.input = {"forward": 0.0 if to.length() < p.reach() * 0.9 else 1.0}
 			if to.length() < p.reach() and p.tongue.is_empty() and p._feed <= 0.0 and p._leap < 0.0:
 				tally.tries += 1
-				p.eat()
+				p.attack()
 		elif role != "frog" and p._feed <= 0.0 and p._leap < 0.0 and int(time * 10) % 12 == 0 and not hunted: p.eat()
 		if p.swimming and p.r.moves == "walk" and prey == null:   # swim to the nearest shore
 			for k in 48:
@@ -98,6 +100,15 @@ func _init() -> void:
 				if g.world.ground(q) > 0.1:
 					way = atan2(p.pos.x - q.x, p.pos.z - q.z)
 					break
+		# a dead body is food: go to it and hold E
+		if not hunted and p.can_eat_now() and p.animal().energy < 0.9:
+			if not p.near_body().is_empty(): p.input = {"eat": true}
+			else:
+				for c: Dictionary in g.wildlife.carcasses:
+					if Wildlife.meat(c) and c.pos.distance_to(p.pos) < 6.0 and p._likes_dead(c):
+						way = atan2(p.pos.x - c.pos.x, p.pos.z - c.pos.z)
+						p.input = {"forward": 1.0}
+						break
 		p.yaw = way
 		if g.world.ground(p.pos + p.fwd() * 2.0) < (-0.2 if p.r.moves == "walk" else -9.0) and not hunted: way += 1.3
 		g.step(0.1)
@@ -110,6 +121,11 @@ func _init() -> void:
 	if args.size() > 3: print(said)
 	g.free()
 	quit()
+
+## How far its strike or pounce carries it.
+func _far(p: Player) -> float:
+	var m: Array = p.r.dash if p.role == "ocelot" and p.rest_special <= 0.0 else p.r.hit
+	return m[0] * m[1] if not m.is_empty() else 1.0
 
 ## The closest insect that is not taken yet.
 func _nearest(g: Game, p: Player) -> Dictionary:

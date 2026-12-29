@@ -1,46 +1,56 @@
 class_name Weather
 extends RefCounted
-## The weather over the forest. It is always on its way from one kind to the next: clouds build
-## up through the afternoon, rain comes, and the leaves stay wet long after it. Every value moves
-## slowly, so nothing you see or hear jumps. Known by its seed, so all players of a world share it.
+## The weather over the forest. Now and then the weather turns: what comes, for how long, and when,
+## is left to chance. The seasons change the odds: a wet half of the year and a dry one, as in the
+## real Amazon. Every value moves slowly, so nothing you see or hear jumps. Known by its seed, so
+## all players of a world share it.
 
+## share: part of all time over a whole year. season: how much more of it the wettest day brings.
 const KINDS := {
-	"clear": {"cloud": 0.06, "rain": 0.0, "storm": 0.0, "wind": 0.45, "long": [2.0, 6.0]},
-	"some cloud": {"cloud": 0.38, "rain": 0.0, "storm": 0.0, "wind": 0.6, "long": [1.5, 5.0]},
-	"overcast": {"cloud": 0.82, "rain": 0.0, "storm": 0.0, "wind": 0.7, "long": [1.0, 3.5]},
-	"light rain": {"cloud": 0.85, "rain": 0.35, "storm": 0.0, "wind": 0.6, "long": [0.6, 2.5]},
-	"heavy rain": {"cloud": 0.97, "rain": 0.92, "storm": 0.1, "wind": 1.0, "long": [0.5, 1.8]},
-	"storm": {"cloud": 1.0, "rain": 1.0, "storm": 1.0, "wind": 1.5, "long": [0.5, 1.4]},
-	"after rain": {"cloud": 0.5, "rain": 0.0, "storm": 0.0, "wind": 0.3, "long": [0.8, 2.0]},
+	"clear": {"share": 0.60, "season": 0.0, "cloud": 0.10, "rain": 0.0, "storm": 0.0, "wind": 0.45, "mist": 0.0},      # takes what the others leave
+	"light rain": {"share": 0.20, "season": 0.6, "cloud": 0.85, "rain": 0.35, "storm": 0.0, "wind": 0.6, "mist": 0.12},
+	"heavy rain": {"share": 0.025, "season": 0.9, "cloud": 0.97, "rain": 0.92, "storm": 0.25, "wind": 1.0, "mist": 0.2},
+	"windy": {"share": 0.10, "season": -0.5, "cloud": 0.35, "rain": 0.0, "storm": 0.0, "wind": 1.75, "mist": 0.0},
+	"overcast": {"share": 0.04, "season": 0.3, "cloud": 0.82, "rain": 0.0, "storm": 0.0, "wind": 0.6, "mist": 0.05},
+	"mist": {"share": 0.02, "season": 0.4, "cloud": 0.5, "rain": 0.0, "storm": 0.0, "wind": 0.15, "mist": 1.0},
+	"storm": {"share": 0.015, "season": 0.9, "cloud": 1.0, "rain": 1.0, "storm": 1.0, "wind": 1.6, "mist": 0.1},
 }
-## What may follow, and how likely: [calm hours, hot afternoon hours].
-const NEXT := {
-	"clear": {"some cloud": [3.0, 3.0], "overcast": [0.4, 1.2]},
-	"some cloud": {"clear": [2.6, 0.9], "overcast": [1.1, 2.6]},
-	"overcast": {"some cloud": [2.0, 0.8], "light rain": [1.1, 1.3], "heavy rain": [0.35, 1.3], "storm": [0.1, 0.8]},
-	"light rain": {"after rain": [2.0, 1.4], "heavy rain": [0.4, 1.2], "overcast": [0.7, 0.4]},
-	"heavy rain": {"after rain": [1.6, 1.4], "light rain": [1.2, 1.0], "storm": [0.1, 0.8]},
-	"storm": {"light rain": [1.4, 1.4], "after rain": [1.0, 1.0]},
-	"after rain": {"clear": [1.6, 0.9], "some cloud": [1.4, 1.4]},
-}
+const LONG := [1.2, 7.5]          ## hours one weather lasts: one game hour is 50 seconds
+const YEAR := 12.0                ## days in a year of this forest: four hours of play
+const SEASONS := ["The water rises", "Wet season", "The water falls", "Dry season"]
 
-var now := {"rain": 0.0, "cloud": 0.2, "storm": 0.0, "wet": 0.4, "warmth": 0.5, "mist": 0.4, "wind": Vector2(0.5, 0.2)}
+## -1 in the middle of the dry season, 1 in the middle of the wet one.
+static func wetness_of_year(day: float) -> float: return sin(fposmod(day, YEAR) / YEAR * TAU)
+static func season(day: float) -> String: return SEASONS[int(fposmod(day / YEAR + 0.125, 1.0) * 4.0) % 4]
+
+## How likely each weather is at this time of the year. All together 1.
+static func odds(day: float) -> Dictionary:
+	var out := {}
+	var rest := 1.0
+	for k: String in KINDS:
+		if k == "clear": continue
+		out[k] = float(KINDS[k].share) * (1.0 + float(KINDS[k].season) * wetness_of_year(day))
+		rest -= out[k]
+	out["clear"] = rest
+	return out
+
+var now := {"rain": 0.0, "cloud": 0.2, "storm": 0.0, "wet": 0.4, "warmth": 0.5, "mist": 0.0, "wind": Vector2(0.5, 0.2)}
 var kind := "clear"
 var _left := 3.0                  ## hours until it changes
 var _turn := 0.0                  ## where the wind is going
-var _dawn := 0.5                  ## how thick the next morning mist will be
+var _steam := 0.0                 ## mist that rises from the wet forest when rain stops
+var day := 0.0                    ## of the year, with its hours
 var _rng := RandomNumberGenerator.new()
 
 func _init(luck := 1) -> void:
 	_rng.seed = hash([luck, "weather"])
-	kind = ["clear", "some cloud", "clear", "overcast"][_rng.randi() % 4]
-	_left = _rng.randf_range(2.0, 5.0)
+	day = _rng.randf() * YEAR
+	_change()
 	_turn = _rng.randf() * TAU
-	_dawn = _rng.randf()
 	now.wind = Vector2.from_angle(_turn) * 0.5
 	now.cloud = KINDS[kind].cloud
 	now.wet = _rng.randf_range(0.3, 0.55)
-	now.mist = _dawn
+	now.mist = 0.0
 
 func step(hours: float, at_hour: float) -> void:
 	while hours > 1e-9:
@@ -50,8 +60,9 @@ func step(hours: float, at_hour: float) -> void:
 		at_hour = fposmod(at_hour + h, 24.0)
 
 func _small(h: float, at: float) -> void:
+	day = fposmod(day + h / 24.0, YEAR)
 	_left -= h
-	if _left <= 0.0: _change(at)
+	if _left <= 0.0: _change()
 	var k: Dictionary = KINDS[kind]
 	now.cloud = move_toward(now.cloud, k.cloud, h * 0.8)
 	# rain waits for its clouds
@@ -63,23 +74,21 @@ func _small(h: float, at: float) -> void:
 	var dry: float = (0.09 + 0.28 * sun * (1.0 - 0.7 * now.cloud))
 	var dew := 0.10 if at > 2.0 and at < 6.5 else 0.0
 	now.wet = clampf(now.wet + h * (now.rain * 1.5 + dew - dry * (now.wet - 0.12)), 0.0, 1.0)
-	if at > 14.0 and at < 14.0 + h * 1.5: _dawn = _rng.randf()
-	var steam: float = 0.25 * now.wet if kind == "after rain" else 0.0
-	now.mist = move_toward(now.mist, clampf(_dawn * 0.75 + steam + 0.15 * now.wet, 0.0, 1.0), h * 0.35)
+	# while it rains the forest soaks; when the rain stops, a thin mist rises and is gone in some hours
+	if k.rain > 0.0: _steam = maxf(_steam, minf(1.0, now.rain * 2.0) * 0.25 + 0.5 * now.rain)
+	else: _steam = maxf(0.0, _steam - h * (0.04 + 0.3 * _steam))
+	now.mist = move_toward(now.mist, clampf(float(k.mist) + (_steam if now.rain < 0.15 else 0.0), 0.0, 1.0), h * 1.5)
 	_turn += _rng.randfn(0.0, 0.25) * sqrt(h)
 	now.wind = now.wind.lerp(Vector2.from_angle(_turn) * float(k.wind), minf(1.0, h * 1.5))
 
-func _change(at: float) -> void:
-	var hot := smoothstep(11.5, 14.5, at) * (1.0 - smoothstep(18.0, 21.0, at))
-	var total := 0.0
-	var next: Dictionary = NEXT[kind]
-	for k: String in next: total += lerpf(next[k][0], next[k][1], hot)
-	var r := _rng.randf() * total
-	for k: String in next:
+func _change() -> void:
+	var r := _rng.randf()
+	var all := odds(day)
+	for k: String in all:
 		kind = k
-		r -= lerpf(next[k][0], next[k][1], hot)
+		r -= all[k]
 		if r <= 0.0: break
-	_left = _rng.randf_range(KINDS[kind].long[0], KINDS[kind].long[1])
+	_left = _rng.randf_range(LONG[0], LONG[1])
 
 ## For practice, tests and pictures.
 func force(k: String) -> void:
@@ -89,12 +98,12 @@ func force(k: String) -> void:
 ## All of it at once, without waiting.
 func settle(k: String) -> void:
 	force(k)
-	for x: String in ["cloud", "rain", "storm"]: now[x] = KINDS[k][x]
+	for x: String in ["cloud", "rain", "storm", "mist"]: now[x] = KINDS[k][x]
 	if KINDS[k].rain > 0.0: now.wet = maxf(now.wet, 0.5 + 0.5 * KINDS[k].rain)
 
 func to_dict() -> Dictionary:
 	var out := now.duplicate()
-	out.merge({"kind": kind, "left": _left, "turn": _turn, "dawn": _dawn, "luck": _rng.state})
+	out.merge({"kind": kind, "left": _left, "turn": _turn, "steam": _steam, "day": day, "luck": _rng.state})
 	return out
 
 func load_dict(d: Dictionary) -> void:
@@ -103,5 +112,6 @@ func load_dict(d: Dictionary) -> void:
 	if d.get("kind") is String and KINDS.has(d.kind): kind = d.kind
 	_left = LifeState.num(d, "left", 1.0, 0.0, 12.0)
 	_turn = LifeState.num(d, "turn", _turn)
-	_dawn = LifeState.num(d, "dawn", _dawn, 0.0, 1.0)
+	_steam = LifeState.num(d, "steam", 0.0, 0.0, 1.0)
+	day = LifeState.num(d, "day", day, 0.0, YEAR)
 	if d.get("luck") is int: _rng.state = d.luck

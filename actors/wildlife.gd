@@ -48,7 +48,7 @@ var world: World
 var forest: Forest
 var web: FoodWeb
 var actors: Array = []
-var carcasses: Array = []          ## {pos, species, kind, kg, body, age}
+var carcasses: Array = []          ## {pos, species, kind, kg, full, body, age, by, bones, decay}: see _rot
 var limit := 30
 var appear := Vector2(20.0, 58.0)  ## how far away animals come into the picture
 var invite: Array = []             ## groups that matter to you: your hunters and your prey
@@ -87,6 +87,7 @@ func shift(move: Vector3) -> void:
 	for c: Dictionary in carcasses:
 		c.pos += move
 		c.body.position += move
+		if c.decay != null: c.decay.position += move
 
 func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 	_frame += 1
@@ -96,7 +97,7 @@ func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 		_arrange(eye, facing)
 	for n: Actor in actors.duplicate():
 		if not n.eco.animals.has(n.id):   # died of hunger, age or an accident
-			_fall(n, "")
+			_fall(n)
 			continue
 		_live(n, dt)
 		if n not in actors: continue
@@ -107,11 +108,7 @@ func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 			n.body.animate(dt * every)
 			n.body.set_detail(d)
 	for c: Dictionary in carcasses.duplicate():
-		c.age += dt
-		if c.body.dead < 1.0: c.body.animate(dt)
-		if c.kg <= 0.02 or c.age > 240.0:
-			c.body.queue_free()
-			carcasses.erase(c)
+		_rot(c, dt)
 
 # ------------------------------------------------------------------ who is here
 
@@ -353,9 +350,11 @@ func _together(n: Actor) -> void:
 
 ## The nearest dead body that this animal would eat and can reach. A big hunter beside it keeps others away.
 func _find_remains(n: Actor, far: float) -> Dictionary:
-	if n.a.energy > 0.85 or web.link(n.a.species, "carrion").is_empty(): return {}
+	if n.a.energy > 0.85: return {}
+	var likes := not web.link(n.a.species, "carrion").is_empty()
 	var best := {}
 	for c: Dictionary in carcasses:
+		if not likes and c.by != n.id: continue          # a hunter comes back to its own kill
 		var d := Vector2(c.pos.x - n.pos.x, c.pos.z - n.pos.z).length()
 		if d > far or c.body.dead < 1.0 or not _still_there(c): continue
 		if (world.ground(c.pos) < -0.3) != (n.life == Life.SWIM): continue
@@ -364,11 +363,16 @@ func _find_remains(n: Actor, far: float) -> Dictionary:
 	return best
 
 func _still_there(c: Dictionary) -> bool:
-	return c.kg > 0.02 and c in carcasses and not (player.on and player.mass > 5.0 and player.pos.distance_to(c.pos) < 8.0)
+	return meat(c) and c in carcasses and not (player.on and player.mass > 5.0 and player.pos.distance_to(c.pos) < 8.0)
 
 func _eat_remains(n: Actor) -> void:
-	n.remains.kg -= n.eco.eat_remains(n.id, n.remains.kg)
+	var c: Dictionary = n.remains
+	c.kg -= n.eco.eat_remains(n.id, c.kg, c.species, 0.6 if c.by == n.id else 0.35)
 	n.feeding = _rng.randf_range(7.0, 13.0)
+	if not c.get("tasted", {}).has(n.id):
+		if not c.has("tasted"): c["tasted"] = {}
+		c.tasted[n.id] = true
+		n.eco.taste(n.id, c.kind)
 
 ## A calm animal does not only wander: it goes to remains, to drink, or to what falls from the trees.
 func _go_for(n: Actor, dt: float) -> void:
@@ -636,10 +640,12 @@ func _try_catch(n: Actor, dist: float) -> void:
 	var prey: Actor = o
 	if _rng.randf() < n.eco.attack_risk(n.a.species, prey.a.species) * 0.5:
 		n.eco.hurt(n.id, _rng.randf_range(0.1, 0.3), prey.a.species)
-	elif _rng.randf() < 0.62 * n.a.quick / prey.a.quick * n.eco.size_ease(n.a, prey.a) and _same_region(n, prey) and n.eco.eat_animal(n.id, prey.id):
-		n.feeding = 9.0
+	elif _rng.randf() < 0.62 * n.a.quick / prey.a.quick * n.eco.size_ease(n.a, prey.a) and _same_region(n, prey) and n.eco.can_eat(n.id, prey.id) and n.eco.kill(prey.id, n.a.species):
 		happened.emit("hunt", {"by": n, "prey": prey})
-		_fall(prey, n.a.species)
+		_fall(prey, n.id)
+		n.remains = carcasses[-1]
+		_eat_remains(n)
+		n.idle = minf(n.idle, 12.0)          # hungry still: it comes back to its kill
 	else: prey.brain.alarm = 1.0
 
 ## Prey that stands across a region border belongs, for its last moment, where its hunter lives.
@@ -649,18 +655,19 @@ func _same_region(n: Actor, prey: Actor) -> bool:
 		prey.eco = n.eco
 	return true
 
-## The body stays as food for scavengers.
-func _fall(n: Actor, by: String) -> void:
+## The whole body stays, for whoever eats from it. by: the number of the animal that killed it.
+func _fall(n: Actor, by := 0) -> void:
 	n.body.dead = 0.05
 	n.body.flying = false
 	var g := world.ground(n.pos)
 	n.pos.y = maxf(g, 0.0) + n.body.length * 0.05
 	n.body.position = n.pos
-	carcasses.append({"pos": n.pos, "species": n.a.species, "kind": n.a.kind, "kg": n.eco.mass(n.a) * (0.45 if by != "" else 0.9), "body": n.body, "age": 0.0, "eco": n.eco, "coat": n.a.coat, "own": false})
+	var kg := n.eco.mass(n.a)
+	carcasses.append({"pos": n.pos, "species": n.a.species, "kind": n.a.kind, "kg": kg, "full": kg, "body": n.body, "age": 0.0, "eco": n.eco, "coat": n.a.coat, "own": false, "by": by, "bones": 0.0, "decay": null})
 	actors.erase(n)
 
 ## The player's bite or pounce.
-func struck(n: Actor) -> void: _fall(n, player.species)
+func struck(n: Actor) -> void: _fall(n, player.id)
 
 ## Remains that were already lying here.
 func lay_dead(d: Dictionary, at: Vector3, eco: Ecosystem) -> void:
@@ -670,11 +677,56 @@ func lay_dead(d: Dictionary, at: Vector3, eco: Ecosystem) -> void:
 	body.animate(3.0)
 	body.position = at
 	body.rotation.y = LifeState.num(d, "yaw", 0.0)
-	carcasses.append({"pos": at, "species": d.species, "kind": d.kind, "kg": LifeState.num(d, "kg", 0.0, 0.0, web.kinds[d.kind].kg * 1.4), "body": body, "age": LifeState.num(d, "age", 0.0, 0.0), "eco": eco, "coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "own": d.get("own") is bool and d.own, "counted": d.get("counted") is bool and d.counted})
+	var kg := LifeState.num(d, "kg", 0.0, 0.0, web.kinds[d.kind].kg * 1.4)
+	carcasses.append({"pos": at, "species": d.species, "kind": d.kind, "kg": kg, "full": LifeState.num(d, "full", maxf(kg, 0.001), maxf(kg, 0.001), web.kinds[d.kind].kg * 1.4 + 0.001), "by": 0, "bones": LifeState.num(d, "bones", 0.0, 0.0, 100.0), "decay": null, "body": body, "age": LifeState.num(d, "age", 0.0, 0.0), "eco": eco, "coat": LifeState.num(d, "coat", 0.5, 0.0, 1.0), "own": d.get("own") is bool and d.own, "counted": d.get("counted") is bool and d.counted})
 
 func forget_dead() -> void:
-	for c: Dictionary in carcasses: c.body.queue_free()
+	for c: Dictionary in carcasses:
+		c.body.queue_free()
+		if c.decay != null: c.decay.queue_free()
 	carcasses.clear()
+
+## Is there still something to eat on it?
+static func meat(c: Dictionary) -> bool: return c.kg > float(c.full) * 0.03
+
+const BONES := 70.0                ## seconds that clean bones lie before the ground has them
+const MANY := 16                   ## more bodies than this, and the oldest are finished faster
+
+## Flies find a body at once, beetles, ants and fungi follow. In some minutes only bones are left, and
+## then they too go back into the soil. Everything a body was made of is somewhere in the forest again.
+func _rot(c: Dictionary, dt: float) -> void:
+	c.age += dt
+	if c.body.dead < 1.0: c.body.animate(dt)
+	var bed := world.ground(c.pos)
+	var wet := bed < -0.3
+	if wet and c.age > 40.0 and c.pos.y > bed + 0.06:          # it floats for a while, then sinks
+		c.pos.y = maxf(bed + 0.05, c.pos.y - dt * 0.12)
+		c.body.position.y = c.pos.y
+	if c.decay == null and c.age > 4.0:
+		c.decay = Decay.new()
+		add_child(c.decay)
+		c.decay.setup(c.body, wet)
+	var gone: float = 1.0 - clampf(c.kg / float(c.full), 0.0, 1.0)
+	if meat(c):
+		if c.age > 25.0:
+			var time := clampf(230.0 * pow(float(c.full), 0.12), 120.0, 420.0) * lerpf(1.25, 0.8, float(forest.weather.get("wet", 0.5)))
+			if carcasses.size() > MANY and c == carcasses[0]: time *= 0.2
+			var kg := minf(c.kg, c.full * dt / time)
+			c.kg -= kg
+			c.eco.decompose(kg, wet)
+	else:
+		if c.kg > 0.0: c.eco.decompose(c.kg, wet)
+		c.kg = 0.0
+		c.bones += dt
+	if c.body.dead >= 1.0:
+		c.body.scale = Vector3(lerpf(1.0, 0.45, gone), 1.0, 1.0)        # it lies on its side, and sinks in
+		c.body.visible = gone < 0.86
+		c.body.soil(gone)
+	if c.decay != null: c.decay.show_stage(c.pos, c.body.rotation.y, gone, c.bones / BONES)
+	if c.bones > BONES:
+		c.body.queue_free()
+		if c.decay != null: c.decay.queue_free()
+		carcasses.erase(c)
 
 func _place(n: Actor, dt: float) -> void:
 	var b := n.body

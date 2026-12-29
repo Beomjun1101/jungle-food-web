@@ -19,12 +19,27 @@ func run(t) -> void:
 	var n := _prey("tapeti", 2.2)
 	_pounce()
 	t.check(n.eco == null or not g.eco().animals.has(n.id), "the rabbit is caught")
+	t.check(kills.size() == 1 and fed.is_empty() and p.animal().energy < 0.41, "it is dead, and nothing is eaten yet")
+	# --- eating is a matter of holding E, for some seconds
+	var c: Dictionary = g.wildlife.carcasses[-1]
+	p.cool = 0.0; p._leap = -1.0; p._feed = 0.0
+	p.pos = c.pos + Vector3(0.3, 0, 0)
+	t.check(p.near_body() == c, "you stand over the body")
+	p.input = {"eat": true}
+	for i in 30: g.step(0.03)
+	t.check(p.meal_part > 0.2 and p.meal_part < 0.8 and fed.is_empty(), "the ring fills while you hold E (%.2f)" % p.meal_part)
+	p.input = {}
+	g.step(0.03)
+	t.check(p.meal_part == 0.0 and fed.is_empty(), "letting go too soon gives nothing")
+	_hold()
+	t.check(fed.size() == 1 and p.animal().energy > 0.45, "held to the end it feeds you (%.2f)" % p.animal().energy)
 	t.check(g.journal.get(n.kind.id, {}).get("eaten", 0) == 1, "one caught animal is one record in the field guide (%s)" % str(g.journal.get(n.kind.id)))
-	t.check(g.meals.size() == 1 and kills.size() == 1 and fed.size() == 1, "one meal, one kill, one growth step (%d %d %d)" % [g.meals.size(), kills.size(), fed.size()])
+	t.check(g.meals.size() == 1, "one meal")
+	t.check(c in g.wildlife.carcasses and c.kg > 0.0, "and the rest of the body stays")
 	# --- eating on from the same body is a meal, but not another animal
-	p._feed = 0.0; p.animal().energy = 0.3
+	_wait_(); p.animal().energy = 0.3
 	p.pos = g.wildlife.carcasses[-1].pos + Vector3(0.3, 0, 0)
-	p.eat()
+	_hold()
 	t.check(fed.size() == 2, "eating from the body feeds you again")
 	t.check(g.meals.size() == 1 and g.journal[n.kind.id].eaten == 1, "but it is still the same animal")
 	t.check(kills.size() == 1, "and no second kill")
@@ -97,6 +112,19 @@ func run(t) -> void:
 	t.check(held.size() == 5, "lying in the river does (%d)" % held.size())
 	g.free()
 
+func _wait_() -> void:
+	g.player.input = {}
+	for i in 20: g.step(0.03)
+
+func _hold() -> void:
+	var p := g.player
+	var n: int = int(p.meal_time() / 0.03) + 3
+	p.input = {"eat": true}
+	for i in n:
+		if p.animal().energy > 0.97: break
+		g.step(0.03)
+	p.input = {}
+
 func _fresh() -> void:
 	g.wildlife.leave_all()
 	said.clear()
@@ -124,7 +152,8 @@ func _pounce() -> void:
 	var p := g.player
 	p.cool = 0.0; p._feed = 0.0; p.stamina.value = 1.0; p.animal().energy = 0.4
 	g.rng.seed = 3
-	p.attack()
+	p.rest_special = 0.0
+	p.special()
 	for i in 40: g.step(0.03)
 
 func _spot(good: Callable) -> Vector3:

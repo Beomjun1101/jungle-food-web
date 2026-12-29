@@ -2,7 +2,7 @@ class_name DayCycle
 extends RefCounted
 ## One clock for everything: sun, moon, light, weather, animals, plants and quests.
 
-const DAY_SECONDS := 1440.0        ## one day and night of the forest: 24 minutes
+const DAY_SECONDS := 1200.0        ## ten minutes of day and ten minutes of night
 const BODY_SECONDS := 2400.0       ## hunger, thirst and growth keep their own, slower time
 const PERIODS := [[4.5, "night"], [6.0, "before dawn"], [8.0, "sunrise"], [11.0, "morning"], [14.0, "midday"], [17.0, "afternoon"], [18.5, "sunset"], [20.0, "twilight"], [24.0, "night"]]
 var hour: float

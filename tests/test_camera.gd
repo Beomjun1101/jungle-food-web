@@ -85,7 +85,7 @@ func _live(t, g: Game, role: String, young: bool, rng: RandomNumberGenerator) ->
 		if i % 45 == 0 and p.is_fish(): p.pitch = rng.randf_range(-1.1, 1.1)
 		var phase := i / 60 % 6
 		p.input = {"forward": -1.0 if phase == 5 else 1.0, "side": 0.4 * (i % 3 - 1), "sprint": phase in [1, 3], "crouch": phase == 2}
-		if phase == 3 and i % 20 == 0: p.cool = 0.0; p.attack()
+		if phase == 3 and i % 20 == 0: p.cool = 0.0; p.jump()
 		if phase == 4 and i % 30 == 0: p._feed = 1.0
 		# a slow computer and a fast one
 		g.step([0.016, 0.033, 0.1][i / 30 % 3])
@@ -102,7 +102,7 @@ func _live(t, g: Game, role: String, young: bool, rng: RandomNumberGenerator) ->
 		elif h < 0.0 and cam.y < 0.2 * eye: under += 1
 		if last != Vector3.INF and not p.is_fish():
 			var gone := Vector2(cam.x - last.x, cam.z - last.z).length()
-			jump = maxf(jump, absf(cam.y - last.y) - gone * 1.6 - eye * 0.6 - p.r.leap_up)
+			jump = maxf(jump, absf(cam.y - last.y) - gone * 1.6 - eye * 0.6 - p.r.jump[3])
 		last = cam
 	var who := "%s %s" % ["young" if young else "grown", role]
 	t.check(low > (0.25 if not p.is_fish() else 0.03 / eye), "%s: the eyes stay above the ground (%.2f of eye height left, %s)" % [who, low, what])

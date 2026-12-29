@@ -85,7 +85,7 @@ func setup(g: Game) -> void:
 	for i in 34: _shafts.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), 0, randf()) * 9.0))
 	_shafts.custom_aabb = _specks.custom_aabb
 	for n: MultiMeshInstance3D in [_leaves, _twigs, _specks, _shafts, _weeds, _crumbs, _moss]:
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] and g.world.quality > 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in [_leaves, _twigs] and g.world.quality > 0 and not Plain.light() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 
 func _many(m: Mesh, n: int, colors: bool) -> MultiMesh:
@@ -194,11 +194,11 @@ func _tuft() -> Mesh:
 		var r := 0.5 * sqrt(dice.randf())
 		var foot := Vector3(cos(a) * r, -0.05, sin(a) * r)
 		var tip := foot * 1.25 + Vector3(dice.randfn(0, 0.06), 0.5 * (1.1 - r * 1.3) * dice.randf_range(0.7, 1.3), dice.randfn(0, 0.06))
-		var side := Vector3(-sin(a + i), 0, cos(a + i)) * 0.02
-		var own := dice.randf_range(0.6, 1.2)
-		for k: Array in [[foot - side, 0.4 * own], [tip, 1.3 * own], [foot + side, 0.4 * own]]:
+		var side := Vector3(-sin(a + i), 0, cos(a + i)) * 0.034
+		var own := dice.randf_range(0.8, 1.2)
+		for k: Array in [[foot - side, 0.72 * own], [tip, 1.3 * own], [foot + side, 0.72 * own]]:
 			st.set_color(Color(k[1], k[1], k[1]))
-			st.set_normal((Vector3(cos(a), 0, sin(a)) * r + Vector3.UP * 0.7).normalized())
+			st.set_normal((Vector3(cos(a), 0, sin(a)) * r * 0.5 + Vector3.UP).normalized())
 			st.add_vertex(k[0])
 	st.set_material(_stuff())
 	return st.commit()

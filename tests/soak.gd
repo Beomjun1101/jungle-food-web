@@ -47,9 +47,10 @@ func climbing() -> void:
 	m.game._end("puma")
 	await process_frame
 	check(m.mode == Main.Mode.DEAD and Settings.new("user://soak.cfg").progress.get("fallen") == true, "death is saved at once")
-	press(m._screens[Main.Mode.DEAD], "Choose your next life")
-	check(m._cards.get_child_count() == 2, "back to rank 1")
-	press(m._cards, "Red-bellied piranha")
+	press(m._screens[Main.Mode.DEAD], "Be born again")
+	await planted()
+	check(m.session.climb.rank() == 1 and m.game.alive, "back to rank 1, and nobody asks which animal")
+	m._live_as("piranha")
 	await planted()
 	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
 	m.try_out("jaguar")
@@ -98,11 +99,10 @@ func _run() -> void:
 	start.grab_focus()
 	key(KEY_ENTER)
 	await process_frame
-	check(m.mode == Main.Mode.CHOOSE, "a newcomer chooses an animal first")
-	check(m._cards.get_child_count() == 2, "two animals of rank 1 to choose from")
-	press(m._cards, "Poison dart frog")
 	while m.mode == Main.Mode.LOADING: await process_frame
-	check(m.mode == Main.Mode.PLAY and m.game.player.role == "frog" and m.session.climb.role == "frog", "you begin as the frog you chose")
+	check(m.mode == Main.Mode.PLAY and Roles.ALL[m.game.player.role].rank == 1 and m.session.climb.role == m.game.player.role, "you are born as one of the lowest animals")
+	m._live_as("frog")
+	while m.mode == Main.Mode.LOADING: await process_frame
 	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
 		key(t[0])
 		await process_frame
@@ -121,7 +121,7 @@ func _run() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	root.push_input(click)
-	check(m.game.player._leap >= 0.0, "a click uses your first skill")
+	check(m.game.player._leap >= 0.0, "a click attacks")
 	key(KEY_Q)
 	# a long restless life
 	var g := m.game
@@ -146,8 +146,9 @@ func _run() -> void:
 		await planted()
 		if i % 60 == 0: goal = rng.randf() * TAU
 		p.yaw = lerp_angle(p.yaw, goal, 0.1)
-		p.input = {"forward": 1.0, "side": rng.randf_range(-0.3, 0.3), "sprint": i % 200 > 60, "crouch": i % 200 < 20}
+		p.input = {"forward": 1.0, "side": rng.randf_range(-0.3, 0.3), "sprint": i % 200 > 60, "crouch": i % 200 < 20, "eat": i % 300 > 200}
 		if i % 37 == 0: p.attack()
+		if i % 41 == 0: p.jump()
 		if i % 53 == 0: p.eat()
 		if i % 71 == 0: p.special()
 		var from := p.pos

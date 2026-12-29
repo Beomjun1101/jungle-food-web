@@ -3,7 +3,7 @@ extends SceneTree
 ## With one sky, every hour has it; with several, they follow the hours one by one.
 func _initialize() -> void: _run.call_deferred()
 func _run() -> void:
-	var a := {"out": "day.png", "role": "ocelot", "hours": "5,6.5,9,12,15,17.5,19,22,0,3", "sky": "some cloud", "place": "bank", "w": "480", "h": "270", "q": "1", "cols": "5", "seed": "7", "pitch": "0.06", "turn": "0"}
+	var a := {"out": "day.png", "role": "ocelot", "hours": "5,6.5,9,12,15,17.5,19,22,0,3", "sky": "clear", "place": "bank", "w": "480", "h": "270", "q": "1", "cols": "5", "seed": "7", "pitch": "0.06", "turn": "0"}
 	for x in OS.get_cmdline_user_args():
 		var k := x.split("=", true, 1)
 		if k.size() == 2 and a.has(k[0]): a[k[0]] = k[1]

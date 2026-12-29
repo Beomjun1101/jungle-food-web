@@ -86,7 +86,8 @@ func _paws(t) -> void:
 		_start(role)
 		_prey("tapeti", 30.0)
 		g.wildlife.leave_all()
-		p.attack()
+		if role == "ocelot": p.special()
+		else: p.attack()
 		var seen := false
 		for i in 40:
 			g.step(0.01)
@@ -117,7 +118,7 @@ func _bite(t) -> void:
 	_prey("tapeti", 2.4)
 	var at := {"open": 0.0, "hit": -1.0, "shut": -1.0}
 	p.struck.connect(func(what: String, _n: Variant) -> void: if at.hit < 0.0: at.hit = p._clock; at["what"] = what)
-	p.attack()
+	p.special()
 	for i in 120:
 		g.step(0.01)
 		if at.hit < 0.0: at.open = maxf(at.open, p.gape)
@@ -154,13 +155,15 @@ func _chew(t) -> void:
 	n.eco.hurt(n.id, 5.0, "a test")
 	g.wildlife.struck(n)
 	p.pos = g.wildlife.carcasses[-1].pos + Vector3(0.2, 0, 0)
-	p.eat()
+	p.input = {"eat": true}
+	for i in 3: g.step(0.01)
 	t.check(p._feed > 0.0, "you eat from the body")
 	p.yaw = p._feed_yaw + 0.8
 	var turns := 0
 	var up := false
 	var held := false
 	for i in 500:
+		if i == 300: p.input = {}
 		g.step(0.01)
 		if i == 20: held = p.face.food == "meat" and p.face.left > 0.8
 		if i == 200: held = held and p.face.left < 0.5

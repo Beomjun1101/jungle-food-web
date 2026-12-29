@@ -31,7 +31,7 @@ func _run() -> void:
 	await m._enter()
 	m.lessons.skip()
 	g.skip_to(a.hour)
-	g.forest.sky.settle({0.0: "some cloud", 1.0: "light rain", 2.0: "heavy rain", 3.0: "storm", 4.0: "clear", 5.0: "overcast", 6.0: "after rain"}[a.get("sky", 0.0)])
+	g.forest.sky.settle({0.0: "clear", 1.0: "light rain", 2.0: "heavy rain", 3.0: "storm", 4.0: "clear", 5.0: "overcast", 6.0: "mist"}[a.get("sky", 0.0)])
 	g.wildlife.leave_all()
 	var p := g.player
 	p.animal().energy = a.energy
@@ -90,8 +90,10 @@ func _run() -> void:
 			n.eco.hurt(n.id, 5.0, "a test")
 			g.wildlife.struck(n)
 			for i in 60: g.step(0.02)
-			p.eat()
+			p.pos = g.wildlife.carcasses[-1].pos + Vector3(p.body.length * 0.5, 0, 0)
+			p.input = {"eat": true}
 		"attack": p.attack()
+		"jump": p.jump()
 		"special": p.special()
 	var times: PackedStringArray = a.times.split(",")
 	var sheet := Image.create(int(a.w * a.cols), int(a.h) * ceili(times.size() / a.cols), false, Image.FORMAT_RGB8)
