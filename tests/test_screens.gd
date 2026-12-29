@@ -62,7 +62,7 @@ func _web(t) -> void:
 	# in a small window nothing touches, nothing is cut off and nothing hides under the buttons
 	for s: Vector2 in [Vector2(1067, 667), Vector2(1280, 720), Vector2(1600, 900)]:
 		v.size = s
-		for i in 2: v._legend()
+		for i in 2: v._legend(false)
 		v._spread()
 		var touch := 0
 		var out := 0

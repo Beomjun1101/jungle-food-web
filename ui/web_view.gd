@@ -502,7 +502,7 @@ func _para(p: Vector2, t: String, w: float, fs: int, c: Color) -> float:
 	draw_multiline_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, w, fs, -1, c)
 	return _font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
 
-func _legend() -> void:
+func _legend(paint := true) -> void:
 	_marks.clear()
 	var edge := size.x - side_w() - 30.0
 	# two passes: count the rows, then draw them, so nothing is ever cut off
@@ -532,11 +532,13 @@ func _legend() -> void:
 	for m: Array in spots:
 		var g: String = m[0]
 		var at := Vector2(m[1], high - 24.0 - (tops - 1 - m[2]) * 22.0)
+		_marks.append([Rect2(at.x - 4, at.y - 11, m[3] + 24, 22), g])
+		if not paint: continue
 		var off := switched_off.has(g)
 		if off: draw_arc(at + Vector2(5, 0), 4.5, 0, TAU, 20, COLORS[g], 1.2, true)
 		else: draw_circle(at + Vector2(5, 0), 5, COLORS[g])
 		_text(at + Vector2(14, 5), NAMES[g], 12, Color(DIM, 0.45 if off else 1.0))
-		_marks.append([Rect2(at.x - 4, at.y - 11, m[3] + 24, 22), g])
+	if not paint: return
 	for k: Array in keys:
 		var at := Vector2(k[1], high + k[2] * 22.0)
 		draw_line(at, at + Vector2(18, 0), k[0][0], 2.0)

@@ -199,8 +199,11 @@ func _words(t) -> void:
 	var said := []
 	g.said.connect(func(x: String, _s: float) -> void: said.append(x))
 	var n := _actor("ocelot", g.player.pos + Vector3(1, 0, 0), Wildlife.Life.GROUND)
-	g._on_wild("attacked", {"by": n, "force": 0.01})
-	t.check(said.size() == 1 and said[0].begins_with("An ocelot"), "good English: %s" % [said])
-	Say.speak("ko")
-	t.check(Say.t(said[0]) == "오셀롯이 공격합니다! 달아나세요!", "good Korean: %s" % Say.t(said[0]))
+	for language: String in ["en", "ko"]:
+		Say.speak(language)
+		g.dangers.clear()
+		g._on_wild("attacked", {"by": n, "force": 0.01})
+		var cue := g.dangers.warning()
+		t.check(said.is_empty(), language + ": an attack shows no warning sentence")
+		t.check(cue.get("level") == Dangers.ATTACKS and cue.get("at") == n.pos and not cue.has("words"), language + ": one icon points at the attacker")
 	Say.speak("en")
