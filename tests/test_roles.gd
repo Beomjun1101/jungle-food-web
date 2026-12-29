@@ -19,14 +19,19 @@ func run(tt) -> void:
 		var eye := p.eye_in_body()
 		for v: Vector3 in p.body.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: nearest = minf(nearest, v.distance_to(eye / p.body.size) * p.body.size)
 		t.check(nearest > p.camera.near, "%s: nothing of you blocks your eyes (%.3f)" % [r, nearest])
+		var home := p.pos
 		var a := _pace(false)
 		p.stamina.value = 1.0
 		var b := _pace(true)
 		t.check(a > 0.0 and b > a * 1.4, "%s runs faster than it walks (%.2f, %.2f m/s)" % [r, a, b])
 		var s: float = p.stamina.value
 		p.cool = 0.0
+		if p.swimming and p.r.moves == "walk":       # its run ended in a river, where nobody jumps
+			p.pos = home
+			g.step(0.03)
+		var was := "leap %.2f, stun %.2f, swims %s, strength %.2f, at %s" % [p._leap, g.dangers.stun, p.swimming, p.stamina.value, p.pos]
 		p.jump()
-		t.check(p._leap >= 0.0 and p._kind == "jump", r + ": Space jumps")
+		t.check(p._leap >= 0.0 and p._kind == "jump", "%s: Space jumps (%s)" % [r, was])
 		for i in 30: g.step(0.03)
 		t.check(p.stamina.value < 1.0 and p.pos.is_finite(), r + ": and that costs strength")
 		if r == "piranha":

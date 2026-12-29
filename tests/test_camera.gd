@@ -49,6 +49,7 @@ func _falls(t, g: Game) -> void:
 	for i in 30: g.step(0.016)
 	p._y += 0.6
 	p.pos.y = p._y
+	p._view_y = p._y            # it stood up there already: being lifted is no part of the fall
 	var last := p.camera.position.y
 	var most := 0.0
 	var took := 0
