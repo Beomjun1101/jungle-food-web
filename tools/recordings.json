@@ -1,0 +1,902 @@
+{
+ "howler": {
+  "what": "Alouatta seniculus",
+  "by": "Paul Prior",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/154842675",
+  "url": "https://static.inaturalist.org/sounds/643079.m4a?1681492231",
+  "file": "raw/Alouatta_seniculus-2.m4a",
+  "cut": [
+   [
+    8.2,
+    14.5
+   ]
+  ],
+  "lo": 90,
+  "hi": 2600
+ },
+ "piha": {
+  "what": "Lipaugus vociferans",
+  "by": "Tommy Andriollo",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/44102123",
+  "url": "https://static.inaturalist.org/sounds/78724.m4a?1588065008",
+  "file": "raw/Lipaugus_vociferans-0.m4a",
+  "cut": [
+   [
+    2.4,
+    4.5
+   ]
+  ],
+  "lo": 700,
+  "hi": 9000
+ },
+ "piha2": {
+  "what": "Lipaugus vociferans",
+  "by": "Ian Adams",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/148123793",
+  "url": "https://static.inaturalist.org/sounds/593283.wav?1675627578",
+  "file": "raw/Lipaugus_vociferans-5.wav",
+  "cut": [
+   [
+    1.9,
+    4.2
+   ]
+  ],
+  "lo": 700,
+  "hi": 6200
+ },
+ "macaw": {
+  "what": "Ara ararauna",
+  "by": "Vincent Mia Edie Verheyen",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/357322387",
+  "url": "https://static.inaturalist.org/sounds/1918790.mp3?1777673003",
+  "file": "raw/Ara_ararauna-8.mp3",
+  "cut": [
+   [
+    2.2,
+    4.5
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "macaw2": {
+  "what": "Ara macao",
+  "by": "keesgroenendijk",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/411846948",
+  "url": "https://static.inaturalist.org/sounds/2214653.m4a?1793401033",
+  "file": "raw/Ara_macao-1.m4a",
+  "cut": [
+   [
+    0,
+    2.1
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "macaw3": {
+  "what": "Ara ararauna",
+  "by": "Christoph Moning",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/103315580",
+  "url": "https://static.inaturalist.org/sounds/338814.mp3?1639934465",
+  "file": "raw/Ara_ararauna-3.mp3",
+  "cut": [
+   [
+    2.3,
+    3.7
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "parrot": {
+  "what": "Amazona aestiva",
+  "by": "Donald Davesne",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/373889109",
+  "url": "https://static.inaturalist.org/sounds/2035751.wav?1782086936",
+  "file": "raw/Amazona-2.wav",
+  "cut": [
+   [
+    0.2,
+    3.1
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "parrot2": {
+  "what": "Amazona aestiva",
+  "by": "Donald Davesne",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/373889109",
+  "url": "https://static.inaturalist.org/sounds/2035751.wav?1782086936",
+  "file": "raw/Amazona-2.wav",
+  "cut": [
+   [
+    3.4,
+    6.7
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "toucan": {
+  "what": "Ramphastos tucanus",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/419847355",
+  "url": "https://static.inaturalist.org/sounds/2258803.wav?1797084960",
+  "file": "raw/Ramphastos_tucanus-3.wav",
+  "cut": [
+   [
+    8.6,
+    11.8
+   ]
+  ],
+  "lo": 500,
+  "hi": 0
+ },
+ "toucan2": {
+  "what": "Ramphastos tucanus",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/419847366",
+  "url": "https://static.inaturalist.org/sounds/2258804.wav?1797084966",
+  "file": "raw/Ramphastos_tucanus-5.wav",
+  "cut": [
+   [
+    7.2,
+    11.2
+   ]
+  ],
+  "lo": 500,
+  "hi": 0
+ },
+ "hoatzin": {
+  "what": "Opisthocomus hoazin",
+  "by": "Finni Ferni",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/147737112",
+  "url": "https://static.inaturalist.org/sounds/590961.wav?1675130603",
+  "file": "raw/Opisthocomus_hoazin-0.wav",
+  "cut": [
+   [
+    0.3,
+    2.0
+   ]
+  ],
+  "lo": 350,
+  "hi": 0
+ },
+ "hoatzin2": {
+  "what": "Opisthocomus hoazin",
+  "by": "Finni Ferni",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/147737112",
+  "url": "https://static.inaturalist.org/sounds/590961.wav?1675130603",
+  "file": "raw/Opisthocomus_hoazin-0.wav",
+  "cut": [
+   [
+    4.1,
+    5.7
+   ]
+  ],
+  "lo": 350,
+  "hi": 0
+ },
+ "tinamou": {
+  "what": "Tinamus major",
+  "by": "Tommy Andriollo",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/333843473",
+  "url": "https://static.inaturalist.org/sounds/1735080.wav?1767789156",
+  "file": "raw/Tinamus_major-4.wav",
+  "cut": [
+   [
+    0,
+    5
+   ]
+  ],
+  "lo": 350,
+  "hi": 1700,
+  "clean": 0.6
+ },
+ "kingfisher": {
+  "what": "Megaceryle torquata",
+  "by": "Miguel A. Paixão",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/315276191",
+  "url": "https://static.inaturalist.org/sounds/1642626.m4a?1758385186",
+  "file": "raw/Megaceryle_torquata-3.m4a",
+  "cut": [
+   [
+    0.3,
+    2.0
+   ]
+  ],
+  "lo": 900,
+  "hi": 0
+ },
+ "kingfisher2": {
+  "what": "Megaceryle torquata",
+  "by": "Eduardo Luis Beltrocco",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/163982037",
+  "url": "https://static.inaturalist.org/sounds/714212.m4a?1685193415",
+  "file": "raw/Megaceryle_torquata-1.m4a",
+  "cut": [
+   [
+    7.6,
+    11.2
+   ]
+  ],
+  "lo": 900,
+  "hi": 0
+ },
+ "owl": {
+  "what": "Pulsatrix perspicillata",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/249106977",
+  "url": "https://static.inaturalist.org/sounds/1238073.mp3?1729910436",
+  "file": "raw/Pulsatrix_perspicillata-2.mp3",
+  "cut": [
+   [
+    1.4,
+    3.1
+   ]
+  ],
+  "lo": 150,
+  "hi": 900
+ },
+ "potoo": {
+  "what": "Nyctibius grandis",
+  "by": "Hersson Ramírez",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/54123440",
+  "url": "https://static.inaturalist.org/sounds/123988.wav?1595559707",
+  "file": "raw/Nyctibius_grandis-1.wav",
+  "cut": [
+   [
+    0.2,
+    1.9
+   ]
+  ],
+  "lo": 150,
+  "hi": 3000
+ },
+ "nightjar": {
+  "what": "Nyctidromus albicollis",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/241205184",
+  "url": "https://static.inaturalist.org/sounds/1198878.wav?1726100985",
+  "file": "raw/Nyctidromus_albicollis-1.wav",
+  "cut": [
+   [
+    3.6,
+    5.2
+   ]
+  ],
+  "lo": 600,
+  "hi": 3600
+ },
+ "hawkeagle": {
+  "what": "Spizaetus tyrannus",
+  "by": "Rodrigo Paiva Lazaro",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/128910788",
+  "url": "https://static.inaturalist.org/sounds/511757.mp3?1659316611",
+  "file": "raw/Spizaetus-1.mp3",
+  "cut": [
+   [
+    0.9,
+    4.7
+   ]
+  ],
+  "lo": 900,
+  "hi": 0
+ },
+ "trumpeter": {
+  "what": "Psophia crepitans",
+  "by": "Jan Ebr & Ivana Ebrová",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/258655021",
+  "url": "https://static.inaturalist.org/sounds/1286781.mp3?1737039509",
+  "file": "raw/Psophia_crepitans-0.mp3",
+  "cut": [
+   [
+    0,
+    2.2
+   ]
+  ],
+  "lo": 100,
+  "hi": 3500
+ },
+ "curassow": {
+  "what": "Crax fasciolata",
+  "by": "Douglas",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/237852251",
+  "url": "https://static.inaturalist.org/sounds/1185129.mp3?1724592464",
+  "file": "raw/Crax-0.mp3",
+  "cut": [
+   [
+    3.6,
+    6.0
+   ]
+  ],
+  "lo": 500,
+  "hi": 0
+ },
+ "hummingbird": {
+  "what": "Phaethornis longirostris",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/201760921",
+  "url": "https://static.inaturalist.org/sounds/922685.wav?1709967526",
+  "file": "raw/Phaethornis-4.wav",
+  "cut": [
+   [
+    3,
+    5.6
+   ]
+  ],
+  "lo": 2500,
+  "hi": 0
+ },
+ "antbird": {
+  "what": "Pithys albifrons",
+  "by": "Guillaume Delaitre",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/204663005",
+  "url": "https://static.inaturalist.org/sounds/946645.wav?1711848833",
+  "file": "raw/Pithys_albifrons-0.wav",
+  "cut": [
+   [
+    0.05,
+    0.95
+   ]
+  ],
+  "lo": 1500,
+  "hi": 5200
+ },
+ "manakin": {
+  "what": "Chiroxiphia caudata",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/38281190",
+  "url": "https://static.inaturalist.org/sounds/56584.mp3?1580779429",
+  "file": "raw/Pipra-5.mp3",
+  "cut": [
+   [
+    3.3,
+    5.2
+   ]
+  ],
+  "lo": 900,
+  "hi": 6000
+ },
+ "spidermonkey": {
+  "what": "Ateles paniscus",
+  "by": "Thiago Bicudo",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/143643907",
+  "url": "https://static.inaturalist.org/sounds/569842.mp3?1670163919",
+  "file": "raw/Ateles-0.mp3",
+  "cut": [
+   [
+    10.2,
+    12.6
+   ]
+  ],
+  "lo": 400,
+  "hi": 0
+ },
+ "spidermonkey2": {
+  "what": "Ateles paniscus",
+  "by": "Thiago Bicudo",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/143643907",
+  "url": "https://static.inaturalist.org/sounds/569842.mp3?1670163919",
+  "file": "raw/Ateles-0.mp3",
+  "cut": [
+   [
+    1.2,
+    4.4
+   ]
+  ],
+  "lo": 400,
+  "hi": 0
+ },
+ "squirrelmonkey": {
+  "what": "Saimiri macrodon",
+  "by": "Thiago Bicudo",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/143643911",
+  "url": "https://static.inaturalist.org/sounds/569847.mp3?1670163946",
+  "file": "raw/Saimiri-0.mp3",
+  "cut": [
+   [
+    8.7,
+    11.8
+   ]
+  ],
+  "lo": 5200,
+  "hi": 0
+ },
+ "capuchin": {
+  "what": "Sapajus nigritus",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/144102735",
+  "url": "https://static.inaturalist.org/sounds/571762.mp3?1670706804",
+  "file": "raw/Cebus-0.mp3",
+  "cut": [
+   [
+    16.3,
+    18.3
+   ]
+  ],
+  "lo": 700,
+  "hi": 0
+ },
+ "capuchin2": {
+  "what": "Sapajus nigritus",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/144102737",
+  "url": "https://static.inaturalist.org/sounds/571765.mp3?1670707628",
+  "file": "raw/Cebus-1.mp3",
+  "cut": [
+   [
+    1.4,
+    7.4
+   ]
+  ],
+  "lo": 700,
+  "hi": 4000
+ },
+ "titi": {
+  "what": "Plecturocebus brunneus",
+  "by": "Márcia Martins",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/332744410",
+  "url": "https://static.inaturalist.org/sounds/1728347.m4a?1767110600",
+  "file": "raw/Plecturocebus-1.m4a",
+  "cut": [
+   [
+    6.0,
+    12.2
+   ]
+  ],
+  "lo": 600,
+  "hi": 7000
+ },
+ "kinkajou": {
+  "what": "Potos flavus",
+  "by": "Christoph Moning",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/145043312",
+  "url": "https://static.inaturalist.org/sounds/576276.mp3?1671975909",
+  "file": "raw/Potos_flavus-3.mp3",
+  "cut": [
+   [
+    3.6,
+    7.6
+   ]
+  ],
+  "lo": 900,
+  "hi": 0
+ },
+ "coati": {
+  "what": "Nasua nasua",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/142783815",
+  "url": "https://static.inaturalist.org/sounds/566719.mp3?1669333064",
+  "file": "raw/Nasua_nasua-0.mp3",
+  "cut": [
+   [
+    0.4,
+    3.1
+   ]
+  ],
+  "lo": 3500,
+  "hi": 0
+ },
+ "tayra": {
+  "what": "Eira barbara",
+  "by": "Jan Ebr & Ivana Ebrová",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/257852840",
+  "url": "https://static.inaturalist.org/sounds/1282867.wav?1736455752",
+  "file": "raw/Eira_barbara-1.wav",
+  "cut": [
+   [
+    0.4,
+    2.0
+   ]
+  ],
+  "lo": 300,
+  "hi": 0
+ },
+ "otter": {
+  "what": "Pteronura brasiliensis",
+  "by": "Jennifer Rycenga",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/129156886",
+  "url": "https://static.inaturalist.org/sounds/512952.wav?1659459567",
+  "file": "raw/Pteronura_brasiliensis-1.wav",
+  "cut": [
+   [
+    5.2,
+    9.2
+   ]
+  ],
+  "lo": 300,
+  "hi": 2600
+ },
+ "peccary": {
+  "what": "Tayassu pecari pecari",
+  "by": "Jan Ebr & Ivana Ebrová",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/257852814",
+  "url": "https://static.inaturalist.org/sounds/1284043.mp3?1736624493",
+  "file": "raw/Tayassu_pecari-0.mp3",
+  "cut": [
+   [
+    1.0,
+    6.5
+   ]
+  ],
+  "lo": 200,
+  "hi": 0
+ },
+ "puma": {
+  "what": "Puma concolor",
+  "by": "Martin Mortensen",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/238981410",
+  "url": "https://static.inaturalist.org/sounds/1189983.m4a?1725118588",
+  "file": "raw/Puma_concolor-4.m4a",
+  "cut": [
+   [
+    1.6,
+    4.2
+   ]
+  ],
+  "lo": 400,
+  "hi": 3600
+ },
+ "deer": {
+  "what": "Odocoileus virginianus (a relative of the brocket deer)",
+  "by": "Thomas Koffel",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/27847640",
+  "url": "https://static.inaturalist.org/sounds/42362.wav?1561770894",
+  "file": "raw/Odocoileus_virginianus-1.wav",
+  "cut": [
+   [
+    0.6,
+    2.8
+   ]
+  ],
+  "lo": 250,
+  "hi": 0
+ },
+ "capybara": {
+  "what": "Hydrochoerus hydrochaeris",
+  "by": "Stan Rullman",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/90187694",
+  "url": "https://static.inaturalist.org/sounds/288393.mp3?1628283217",
+  "file": "raw/Hydrochoerus_hydrochaeris-0.mp3",
+  "cut": [
+   [
+    0.9,
+    2.0
+   ]
+  ],
+  "lo": 150,
+  "hi": 5000
+ },
+ "caiman": {
+  "what": "Alligator mississippiensis (a near relative of the black caiman)",
+  "by": "aphaywood",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/116698784",
+  "url": "https://static.inaturalist.org/sounds/435419.m4a?1652367745",
+  "file": "raw/Alligator_mississippiensis-4.m4a",
+  "cut": [
+   [
+    4.9,
+    8.2
+   ]
+  ],
+  "lo": 50,
+  "hi": 900,
+  "clean": 0.7
+ },
+ "dolphin": {
+  "what": "Inia geoffrensis",
+  "by": "Amber M. King",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/151783208",
+  "url": "https://static.inaturalist.org/sounds/2145359.m4a?1788461154",
+  "file": "raw/Inia_geoffrensis-0.m4a",
+  "cut": [
+   [
+    3.3,
+    4.7
+   ]
+  ],
+  "lo": 300,
+  "hi": 0,
+  "clean": 0.6
+ },
+ "frog": {
+  "what": "Ameerega trivittata",
+  "by": "Kristof Zyskowski",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/149294906",
+  "url": "https://static.inaturalist.org/sounds/601536.wav?1676951346",
+  "file": "raw/Ameerega_trivittata-0.wav",
+  "cut": [
+   [
+    8.4,
+    14.0
+   ]
+  ],
+  "lo": 1800,
+  "hi": 5200
+ },
+ "frog2": {
+  "what": "Allobates fratisenescus",
+  "by": "Christoph Moning",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/103295760",
+  "url": "https://static.inaturalist.org/sounds/338651.mp3?1639901190",
+  "file": "raw/Allobates-2.mp3",
+  "cut": [
+   [
+    1.0,
+    4.4
+   ]
+  ],
+  "lo": 2000,
+  "hi": 0
+ },
+ "treefrog": {
+  "what": "Boana boans",
+  "by": "Guillaume Delaitre",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/103663703",
+  "url": "https://static.inaturalist.org/sounds/340439.mp3?1640483373",
+  "file": "raw/Boana_boans-0.mp3",
+  "cut": [
+   [
+    0,
+    2.95
+   ]
+  ],
+  "lo": 250,
+  "hi": 2000,
+  "clean": 0.6
+ },
+ "junglefrog": {
+  "what": "Leptodactylus pentadactylus",
+  "by": "Christoph Moning",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/103315584",
+  "url": "https://static.inaturalist.org/sounds/338817.mp3?1639934505",
+  "file": "raw/Leptodactylus_pentadactylus-0.mp3",
+  "cut": [
+   [
+    1.5,
+    6.8
+   ]
+  ],
+  "lo": 250,
+  "hi": 1000,
+  "clean": 0.6
+ },
+ "toad": {
+  "what": "Rhinella marina",
+  "by": "unnamed observer",
+  "licence": "CC0 1.0",
+  "page": "https://www.inaturalist.org/observations/197127769",
+  "url": "https://static.inaturalist.org/sounds/879893.m4a?1705744215",
+  "file": "raw/Rhinella_marina-2.m4a",
+  "cut": [
+   [
+    0,
+    5.4
+   ]
+  ],
+  "lo": 350,
+  "hi": 1300,
+  "clean": 0.5
+ },
+ "bed_frogs": {
+  "what": "Leptodactylus pentadactylus and the night around it",
+  "by": "Christoph Moning",
+  "licence": "CC BY 4.0",
+  "page": "https://www.inaturalist.org/observations/103315584",
+  "url": "https://static.inaturalist.org/sounds/338817.mp3?1639934505",
+  "file": "raw/Leptodactylus_pentadactylus-0.mp3",
+  "cut": [
+   [
+    0,
+    24
+   ]
+  ],
+  "lo": 100,
+  "hi": 0,
+  "loop": true
+ },
+ "bed_dawn": {
+  "what": "Dawn with titi monkeys, Tauary, Amazonas",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_47817_54335",
+  "url": "https://archive.org/download/aporee_47817_54335/SingeZogzogforetTauaryBR200215T12.mp3",
+  "file": "amb/aporee_47817_54335.mp3",
+  "cut": [
+   [
+    198,
+    238
+   ]
+  ],
+  "loop": true
+ },
+ "bed_day": {
+  "what": "Morning forest, Tauary, Amazonas",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_38140_43624",
+  "url": "https://archive.org/download/aporee_38140_43624/Picapauforetinondablelegerefeuillesarbrestombent7minABBR170909T02.ogg",
+  "file": "amb/aporee_38140_43624.ogg",
+  "cut": [
+   [
+    100,
+    143
+   ]
+  ],
+  "loop": true
+ },
+ "bed_noon": {
+  "what": "Forest with screaming pihas, Amazonas",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_38530_44041",
+  "url": "https://archive.org/download/aporee_38530_44041/ScreamingPihax2foretmatinABBR170913T02.ogg",
+  "file": "amb/aporee_38530_44041.ogg",
+  "cut": [
+   [
+    200,
+    243
+   ]
+  ],
+  "loop": true
+ },
+ "bed_night": {
+  "what": "Rainforest at night, Peten, Guatemala",
+  "by": "Anon6116",
+  "licence": "CC0 1.0",
+  "page": "https://archive.org/details/RainforestNight",
+  "url": "https://archive.org/download/RainforestNight/160328-001_Rainforest_Night.ogg",
+  "file": "amb/RainforestNight.ogg",
+  "cut": [
+   [
+    200,
+    240
+   ]
+  ],
+  "loop": true
+ },
+ "rain": {
+  "what": "Rain at night in a Brazilian forest",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_54335_62155",
+  "url": "https://archive.org/download/aporee_54335_62155/PluiependantlanuitSerrinhaORTF2239242044560264BR2108310248kHz20min.mp3",
+  "file": "amb/aporee_54335_62155.mp3",
+  "cut": [
+   [
+    200,
+    235
+   ]
+  ],
+  "loop": true
+ },
+ "stream": {
+  "what": "A small forest stream",
+  "by": "Kranhytt",
+  "licence": "CC BY 4.0",
+  "page": "https://archive.org/details/soundica-fs-671883-small-running-water-forest-stream-1-wav",
+  "url": "https://archive.org/download/soundica-fs-671883-small-running-water-forest-stream-1-wav/671883__kranhytt__small-running-water-forest-stream_1.mp3",
+  "file": "amb/soundica-fs-671883-small-running-water-forest-stream-1-wav.mp3",
+  "cut": [
+   [
+    20,
+    50
+   ]
+  ],
+  "loop": true
+ },
+ "bed_under": {
+  "what": "A stream, heard under water",
+  "by": "klankbeeld",
+  "licence": "CC BY 4.0",
+  "page": "https://archive.org/details/soundica-fs-251769-relaxing-stream-underwater-long-141015-0442-ogg",
+  "url": "https://archive.org/download/soundica-fs-251769-relaxing-stream-underwater-long-141015-0442-ogg/251769.mp3",
+  "file": "amb/soundica-fs-251769-relaxing-stream-underwater-long-141015-0442-ogg.mp3",
+  "cut": [
+   [
+    20,
+    50
+   ]
+  ],
+  "loop": true
+ },
+ "thunder_near": {
+  "what": "Thunder in Sao Paulo",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_42268_48196",
+  "url": "https://archive.org/download/aporee_42268_48196/ThunderandraininSaoPaulowithlightraininbackgroundBR180328T02.ogg",
+  "file": "amb/aporee_42268_48196.ogg",
+  "cut": [
+   [
+    66.0,
+    76
+   ]
+  ],
+  "loop": false,
+  "lo": 30,
+  "clean": 0.3
+ },
+ "thunder_far": {
+  "what": "Thunder in Minas Gerais",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_42979_49032",
+  "url": "https://archive.org/download/aporee_42979_49032/RainandthunderduringthenightBrasilMGORTFBR181224T01.ogg",
+  "file": "amb/aporee_42979_49032.ogg",
+  "cut": [
+   [
+    200.5,
+    212
+   ]
+  ],
+  "loop": false,
+  "lo": 30,
+  "hi": 1500,
+  "clean": 0.3
+ },
+ "thunder_near2": {
+  "what": "Thunder in a field",
+  "by": "Felix BLUME",
+  "licence": "Public domain",
+  "page": "https://archive.org/details/aporee_38612_44125",
+  "url": "https://archive.org/download/aporee_38612_44125/237242felixblumethunderstormandraininafieldinillinoisusa.ogg",
+  "file": "amb/aporee_38612_44125.ogg",
+  "cut": [
+   [
+    59.6,
+    70
+   ]
+  ],
+  "loop": false,
+  "lo": 30,
+  "clean": 0.3
+ }
+}

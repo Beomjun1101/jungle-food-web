@@ -1,5 +1,6 @@
-"""Makes every sound of the jungle from mathematics: no recordings, no licences. -> assets/sounds/*.ogg"""
-import numpy as np, subprocess, os, sys
+"""Makes from mathematics the sounds that no free recording was found for. -> assets/sounds/*.ogg
+Real recordings come from tools/build_recordings.py; what stands in tools/recordings.json is left alone here."""
+import numpy as np, subprocess, os, sys, json
 from scipy.signal import butter, sosfilt
 SR = 32000; OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sounds')
 rng = np.random.default_rng(11)
@@ -151,5 +152,19 @@ S['tongue'] = lambda: at([(0, band(noise(.05), 1400, 7000) * env(.05, .002, .035
 S['gulp'] = lambda: at([(0, tone([(0, 210), (.5, 120), (1, 260)], .16, (1, .5, .25)) * env(.16, .02, .08)), (.05, low(noise(.12), 600) * env(.12, .03, .06))], .24)
 S['heart'] = lambda: at([(0, tone([(0, 62), (1, 42)], .13) * env(.13, .01, .08)), (.24, tone([(0, 52), (1, 38)], .15) * env(.15, .01, .1) * .7)], .5)
 S['splash'] = lambda: band(noise(.8), 400, 6000) * np.exp(-T(.8) * 6) + at([(rng.uniform(.1, .7), tone([(0, 500), (1, 1100)], .04) * env(.04, .004, .02) * .5) for i in range(14)], .8)
-for n in (sys.argv[1:] or S): save(n, S[n](), .5 if n.startswith('bed') else .8)
+def wind():
+    d = 30; t = T(d); g = .45 + .3 * np.sin(2 * np.pi * t / 15) + .25 * np.sin(2 * np.pi * t / 6 + 1); x = band(noise(d), 120, 900) * g * .5      # gusts in the crowns
+    return loop(x + band(noise(d), 1500, 7000) * g ** 2 * .22)                    # and the leaves that answer
+S['wind'] = wind
+S['flap'] = lambda: at([(0, band(noise(.13), 180, 1500) * np.sin(np.pi * T(.13) / .13) ** 1.5), (.02, band(noise(.09), 1500, 6000) * np.sin(np.pi * T(.09) / .09) ** 2 * .35)], .17)
+S['buzz'] = lambda: rough(tone([(0, 205), (.3, 228), (.7, 212), (1, 196)], 1.6, [1 / (i + 1) ** .8 for i in range(14)], .02, 9), 31, .25) * np.sin(np.pi * T(1.6) / 1.6) ** 1.2
+S['rustle'] = lambda: at([(rng.uniform(0, .42), band(noise(q := rng.uniform(.02, .09)), rng.uniform(1200, 2600), rng.uniform(5000, 11000)) * env(q, .006, q * .7) * rng.uniform(.2, 1)) for i in range(16)], .55)
+S['crack'] = lambda: echo(at([(p, band(noise(.05), 500, 9000) * env(.05, .0008, .045) * a + low(noise(.05), 400) * env(.05, .001, .04) * a) for p, a in [(0, .6), (.11, .4), (.17, 1.), (.31, .5), (.36, .35)]], .5), .8, .3)
+S['crash'] = lambda: echo(at([(0, low(noise(.35), 130) * np.exp(-T(.35) * 12) * 7)] + [(rng.uniform(0, .5), band(noise(.06), 700, 7000) * env(.06, .002, .05) * rng.uniform(.2, .9)) for i in range(22)], .8), .6, .2)
+S['zap'] = lambda: rough(band(noise(.5), 300, 6000) + tone([(0, 120), (1, 100)], .5, [1] * 9) * .4, 95, .95) * env(.5, .003, .15)
+S['tapir'] = S['harpy']
+S['danger'] = lambda: at([(0, low(noise(.9), 90) * np.exp(-T(.9) * 5) * 7 + tone([(0, 58), (1, 44)], .9, (1, .5, .2)) * env(.9, .01, .6)), (.34, tone([(0, 52), (1, 40)], .9, (1, .5)) * env(.9, .01, .6) * .8)], 1.35)
+REAL = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'recordings.json')))
+S = {n: f for n, f in S.items() if n not in REAL}
+for n in (sys.argv[1:] or S): save(n, S[n](), .5 if n.startswith('bed') or n == 'wind' else .8)
 print(len(S), 'sounds')

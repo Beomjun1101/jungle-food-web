@@ -11,7 +11,12 @@ const DEFEND := {
 	"anteater": [0.8, 0.30, 0.0, 8.0, "The giant anteater slashes at you. Leave it alone."],
 	"peccary": [0.9, 0.22, 0.0, 8.0, "The peccaries defend their herd!"]}
 
+## How grave a danger is.
+enum {NEAR = 1, STALKS = 2, ATTACKS = 3}
+
 var game: Game
+var around: Array = []             ## what threatens you now: {id, at, level, name, words, far}, the worst first
+var _was := {}                     ## how far off each was, to know who comes closer
 var stun := 0.0                    ## seconds in which your muscles do not obey
 var branches: Array = []           ## {node, at, from, time, big}
 var _next := 25.0
@@ -26,6 +31,8 @@ func clear() -> void:
 	for b: Dictionary in branches: b.node.queue_free()
 	branches.clear()
 	_last.clear()
+	around.clear()
+	_was.clear()
 	stun = 0.0
 	_next = 40.0            # no dice here: a life that is put back must find its luck as it was
 
@@ -33,17 +40,58 @@ func shift(move: Vector3) -> void:
 	for b: Dictionary in branches:
 		b.at += move
 		b.node.position += move
+	for d: Dictionary in around: d.at += move
 
 func step(dt: float) -> void:
 	_clock += dt
 	stun = maxf(0.0, stun - dt)
 	_branches(dt)
-	if not game.alive: return
+	if not game.alive:
+		around.clear()
+		return
 	_tick -= dt
 	if _tick > 0.0: return
 	_tick = 0.15
 	_defence()
 	_current(0.15)
+	_watch()
+
+## How near a hunter must come before you feel it: far for a big one, near for a small one.
+static func alert(length: float) -> float: return clampf(7.0 + length * 7.0, 8.0, 24.0)
+
+## Who is dangerous to you, where, and how much. A hunter counts when it is after you, or awake and
+## coming closer; an animal that only defends itself counts when you are about to come too close.
+func _watch() -> void:
+	var p := game.player
+	var me: Dictionary = p.animal()
+	var now := {}
+	around = []
+	for n: Wildlife.Actor in game.wildlife.actors:
+		var far := n.pos.distance_to(p.pos)
+		if far > 45.0: continue
+		now[n.id] = lerpf(_was.get(n.id, far), far, 0.35)
+		var after: bool = n.hunting and n.other is String
+		var level := 0
+		var words := ""
+		if after and n.brain.state == AnimalBrain.CHARGE:
+			level = ATTACKS
+			words = "%s: it attacks! Run!"
+		elif after and n.brain.state == AnimalBrain.STALK:
+			level = STALKS
+			words = "%s: it is stalking you"
+		elif not n.asleep and _was.has(n.id) and far < alert(n.body.length) and not game.web.link(n.a.species, p.role).is_empty() and n.eco.may_eat(n.a, me):
+			if float(_was[n.id]) - far > 0.04 or far < alert(n.body.length) * 0.5:
+				level = NEAR
+				words = "%s: dangerous, and near you"
+		if level == 0 and DEFEND.has(n.a.species) and not (n.asleep and n.a.species != "stingray") and not (n.a.species == "peccary" and p.r.rank < 3):
+			if far < float(DEFEND[n.a.species][0]) + n.body.length * 0.5 + p.body.length * 0.3 + 2.0:
+				level = NEAR
+				words = "%s: do not go closer"
+		if level > 0: around.append({"id": n.id, "at": n.pos, "level": level, "name": n.kind.name, "words": words % n.kind.name, "far": far})
+	_was = now
+	for b: Dictionary in branches:
+		if not b.down and b.at.distance_to(p.pos) < 6.0: around.append({"id": -1, "at": b.at, "level": ATTACKS, "name": "branch", "words": "A branch falls! Get away!", "far": b.at.distance_to(p.pos)})
+	around.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.level > y.level or x.level == y.level and x.far < y.far)
 
 func _alive() -> bool: return game.alive and game.eco_of(game.player.id).animals.has(game.player.id)
 
@@ -70,7 +118,9 @@ func _defence() -> void:
 		game.meet(n.a.kind)
 		n.body.reach = 1.0
 		n.body.create_tween().tween_property(n.body, "reach", 0.0, 0.4).set_delay(0.25)
-		if n.a.species == "eel": stun = 0.9
+		if n.a.species == "eel":
+			stun = 0.9
+			game.made_sound.emit("zap")
 		p.poison += d[2] * (0.0 if game.web.has_trait(p.role, "toxin_resistant") else 1.0)
 		game.said.emit(d[4], 4.0)
 		_hurt(d[1], n.a.species)
@@ -106,7 +156,7 @@ func _branches(dt: float) -> void:
 			if b.node.position.y <= b.at.y + 0.09:
 				b.down = true
 				b.node.rotation.z = 0.0
-				game.made_sound.emit("land")
+				game.made_sound.emit("crash")
 				for n: Wildlife.Actor in game.wildlife.actors: if n.pos.distance_to(b.at) < 14.0: n.brain.alarm = maxf(n.brain.alarm, 0.8)
 				if _alive() and Vector2(game.player.pos.x - b.at.x, game.player.pos.z - b.at.z).length() < 0.55 + game.player.body.length * 0.3:
 					game.said.emit("A falling branch hits you.", 3.0)
@@ -126,7 +176,7 @@ func drop(at: Vector3) -> void:
 	n.visible = false
 	add_child(n)
 	branches.append({"node": n, "at": at, "time": 0.0, "down": false})
-	game.made_sound.emit("step2")
+	game.made_sound.emit("crack")
 	game.said.emit("A branch cracks above you!", 2.0)
 
 static func _grow() -> void:

@@ -27,7 +27,7 @@ tests/run_tests.gd -- remains
 tests/run_tests.gd -- river language
 tests/run_tests.gd -- mouth
 tests/run_tests.gd -- help
-tests/run_tests.gd -- small repairs
+tests/run_tests.gd -- small repairs signs
 tests/run_tests.gd -- footing
 tests/run_tests.gd -- drink
 tests/balance.gd -- 1 4

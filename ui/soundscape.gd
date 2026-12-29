@@ -5,12 +5,17 @@ extends Node3D
 
 const VOICES := {"macaw": "macaw", "toucan": "toucan", "antbird": "antbird", "hummingbird": "hummingbird", "kingfisher": "kingfisher", "owl": "owl", "harpy": "harpy",
 	"hoatzin": "hoatzin", "curassow": "curassow", "frog": "frog", "treefrog": "treefrog", "toad": "toad", "howler": "howler", "capuchin": "capuchin", "squirrelmonkey": "squirrelmonkey",
-	"jaguar": "jaguar", "puma": "cat", "margay": "cat", "peccary": "peccary", "caiman": "caiman", "blackcaiman": "caiman", "dolphin": "dolphin", "otter": "coati", "coati": "coati",
-	"tayra": "coati", "deer": "deer", "tapir": "harpy", "rat": "rat", "opossum": "rat", "bat": "rat", "viper": "hiss", "boa": "hiss", "agouti": "deer"}
+	"jaguar": "jaguar", "puma": "puma", "margay": "cat", "ocelot": "cat", "peccary": "peccary", "caiman": "caiman", "blackcaiman": "caiman", "dolphin": "dolphin", "otter": "otter", "coati": "coati",
+	"tayra": "tayra", "deer": "deer", "tapir": "tapir", "rat": "rat", "opossum": "rat", "bat": "rat", "viper": "hiss", "boa": "hiss", "anaconda": "hiss", "agouti": "deer", "capybara": "capybara"}
+## Species whose own voice differs from that of their group. The names are in docs/SOUNDS.md.
+const OWN := {"lipaugus_vociferans": "piha", "tinamus_major": "tinamou", "nyctibius_grandis": "potoo", "psophia_crepitans": "trumpeter", "lepidothrix_coronata": "manakin",
+	"spizaetus_ornatus": "hawkeagle", "spizaetus_tyrannus": "hawkeagle", "morphnus_guianensis": "hawkeagle", "potos_flavus": "kinkajou", "ateles_chamek": "spidermonkey", "lagothrix_lagothricha": "spidermonkey",
+	"anodorhynchus_hyacinthinus": "macaw", "amazona_farinosa": "parrot", "deroptyus_accipitrinus": "parrot", "pionus_menstruus": "parrot", "brotogeris_cyanoptera": "parrot",
+	"leptodactylus_pentadactylus": "junglefrog", "allobates_femoralis": "frog2", "allobates_zaparo": "frog2"}
 ## Far voices, by the hour they are truly heard: [from, to, who].
-const FAR := [[4.8, 8.5, ["howler", "macaw", "toucan", "piha", "tinamou", "antbird", "curassow", "howler"]], [8.5, 16.0, ["piha", "toucan", "macaw", "piha", "kingfisher"]],
-	[16.0, 19.2, ["tinamou", "macaw", "toucan", "howler", "tinamou"]], [19.2, 28.8, ["owl", "treefrog", "toad", "owl", "jaguar", "treefrog", "tinamou"]]]
-const BEDS := ["bed_day", "bed_night", "bed_dawn", "bed_noon", "bed_frogs", "bed_under", "rain", "stream", "drip"]
+const FAR := [[4.8, 8.5, ["howler", "macaw", "toucan", "piha", "tinamou", "titi", "curassow", "howler", "trumpeter", "parrot"]], [8.5, 16.0, ["piha", "toucan", "macaw", "piha2", "kingfisher", "hawkeagle", "spidermonkey", "parrot"]],
+	[16.0, 19.2, ["tinamou", "macaw", "toucan", "howler", "parrot", "hoatzin"]], [19.2, 28.8, ["owl", "treefrog", "toad", "potoo", "jaguar", "nightjar", "tinamou", "junglefrog", "nightjar"]]]
+const BEDS := ["bed_day", "bed_night", "bed_dawn", "bed_noon", "bed_frogs", "bed_under", "rain", "stream", "drip", "wind"]
 
 var game: Game
 var _beds: Dictionary = {}
@@ -65,6 +70,24 @@ func _clip(n: String) -> AudioStream:
 	if not _sounds.has(n): _sounds[n] = load("res://assets/sounds/%s.ogg" % n)
 	return _sounds[n]
 
+## One of the recordings of a voice: macaw, macaw2, macaw3 ...
+func _take(n: String) -> String:
+	if not _takes.has(n):
+		_takes[n] = [n]
+		for i in range(2, 5): if ResourceLoader.exists("res://assets/sounds/%s%d.ogg" % [n, i]): _takes[n].append("%s%d" % [n, i])
+	return _takes[n][_rng.randi() % _takes[n].size()]
+var _takes := {}
+
+static func voice_of(a: Dictionary) -> String: return OWN.get(a.get("kind", ""), VOICES.get(a.species, ""))
+
+## The call of one animal, from where it is. A voice recorded from this very species keeps its height;
+## one lent by a relative is higher for a smaller animal.
+func call_of(n: Wildlife.Actor, db: float, higher := 1.0) -> void:
+	var v := voice_of(n.a)
+	if v == "": return
+	var lent := 1.0 if OWN.has(n.a.get("kind", "")) else clampf(pow(float(game.web.species[n.a.species].mass_kg) / n.kind.kg, 0.15), 0.72, 1.45)
+	voice(_take(v), n.pos, higher * lent, db)
+
 func _bed(n: String, level: float, dt: float) -> void:
 	var p: AudioStreamPlayer = _beds[n]
 	p.volume_db = move_toward(p.volume_db, linear_to_db(maxf(level, 0.001)), dt * 14.0)
@@ -96,14 +119,13 @@ func _teeth(what: String, n: Wildlife.Actor) -> void:
 		return
 	heard = "bite"
 	own("bite", -5.0 if what == "hit" else -2.0, small * (1.0 if what == "hit" else 0.82))
-	if VOICES.has(n.a.species) and n.life != Wildlife.Life.SWIM:
-		voice(VOICES[n.a.species], n.pos, clampf(1.25 * pow(float(game.web.species[n.a.species].mass_kg) / n.kind.kg, 0.22), 0.7, 2.0), -3.0 if what == "hit" else -7.0)
+	if n.life != Wildlife.Life.SWIM: call_of(n, -3.0 if what == "hit" else -7.0, 1.2)
 
 func _bitten(d: Dictionary) -> void:
 	heard = "bitten"
 	own("bite", -1.0, 0.8)
 	var n: Wildlife.Actor = d.by
-	if n != null and VOICES.has(n.a.species): voice(VOICES[n.a.species], n.pos, 0.9, 0.0)
+	if n != null: call_of(n, 0.0, 0.9)
 
 ## Chewing and lapping last as long as the mouthful does.
 func _mouthful() -> void:
@@ -142,6 +164,49 @@ func _feet(dt: float) -> void:
 	if _steps.size() > 300: _steps.clear()
 var _steps: Dictionary = {}
 
+## A danger that grows is heard: a low beat, and the voice of the one that comes for you.
+func _peril(level: int) -> void:
+	if level > _fear and level >= 2 and game.alive:
+		var d: Dictionary = game.dangers.around[0]
+		heard = "danger"
+		own("danger", -13.0 if level == 2 else -6.0)
+		if level == 3: for n: Wildlife.Actor in game.wildlife.actors: if n.id == d.id: call_of(n, -2.0, 0.92)
+	_fear = level
+var _fear := 0
+
+## Wings near you, each beat from its own place, and insects that hum by your ear.
+func _wings(dt: float) -> void:
+	for n: Wildlife.Actor in game.wildlife.actors:
+		if not n.body.flying or n.pos.distance_to(game.player.pos) > 16.0: continue
+		var left: float = _beats.get(n.id, 0.0) - dt
+		if left <= 0.0:
+			var big := clampf(0.5 + 0.18 * log(maxf(n.kind.kg, 0.004) / 0.02), 0.15, 1.6)
+			left = 0.16 + 0.17 * big
+			voice("flap", n.pos, 1.7 - 0.6 * big, -27.0 + 11.0 * big, 3.0)
+		_beats[n.id] = left
+	if _beats.size() > 200: _beats.clear()
+	_hum -= dt
+	if _hum > 0.0: return
+	_hum = 0.5
+	for b: Dictionary in game.bugs.all:
+		if b.group not in ["bees", "flies"] or b.p.distance_to(game.player.camera.position) > 1.6: continue
+		_hum = _rng.randf_range(2.0, 6.0)
+		voice("buzz", b.p, 1.0 if b.group == "bees" else 1.45, -20.0, 0.5)
+		return
+var _beats := {}
+var _hum := 0.0
+
+## Leaves that brush along your sides when you push through plants.
+func _brush(dt: float) -> void:
+	var p := game.player
+	var v := Vector2(p.vel.x, p.vel.z).length()
+	if v < 0.3 or p.swimming or p.cover() < 0.35: return
+	_leaves += v * dt
+	if _leaves < 0.9 * clampf(p.body.length, 0.1, 1.2): return
+	_leaves = _rng.randf_range(-0.3, 0.0)
+	voice("rustle", p.pos, clampf(1.5 - 0.35 * p.body.length, 0.8, 1.6), lerpf(-30.0, -15.0, clampf(v / 6.0, 0.0, 1.0)), 2.0)
+var _leaves := 0.0
+
 ## How loud each layer is, from the hour, the weather, the nearness of water and who listens.
 static func mix(hour: float, weather: Dictionary, water: float, fish: bool) -> Dictionary:
 	var h := fposmod(hour, 24.0)
@@ -155,6 +220,7 @@ static func mix(hour: float, weather: Dictionary, water: float, fish: bool) -> D
 		"bed_noon": (0.50 * bell.call(13.0, 2.4) + 0.30 * bell.call(18.1, 0.6)) * (1.0 - 0.95 * rain),
 		"bed_night": dark * 0.55 * calm,
 		"bed_frogs": smoothstep(0.1, 0.8, dark) * (0.10 + 0.22 * smoothstep(0.3, 0.9, weather.wet) + 0.28 * water) * (1.0 - 0.25 * rain),
+		"wind": 0.55 * smoothstep(0.25, 1.7, Vector2(weather.get("wind", Vector2.ZERO)).length()),
 		"rain": 0.85 * pow(rain, 0.8), "stream": water * 0.4, "drip": 0.35 * smoothstep(0.55, 0.95, weather.wet) * (1.0 - rain), "bed_under": 0.0}
 	for k: String in out: if out[k] < 0.004: out[k] = 0.0
 	if fish:                                            # water shuts the forest out
@@ -173,35 +239,40 @@ func step(dt: float) -> void:
 		for r: float in [3.0, 8.0, 15.0]: for k in 6:
 			if game.world.ground(p.pos + Vector3(cos(k * 1.047), 0, sin(k * 1.047)) * r) < -0.1: _water = maxf(_water, 1.0 - r / 19.0)
 	# animals fall silent when a hunter is running through
-	var hush := (0.45 if p.vel.length() > 5.0 else 1.0) * (0.25 if p.is_fish() else 1.0)   # water shuts the forest out
+	var peril: int = 0 if game.dangers.around.is_empty() else int(game.dangers.around[0].level)
+	_peril(peril)
+	var hush := (0.45 if p.vel.length() > 5.0 or peril >= 2 else 1.0) * (0.25 if p.is_fish() else 1.0)   # water shuts the forest out
 	var soft := minf(0.0, linear_to_db(clampf(p.body.length, 0.04, 1.0))) * 0.8          # small feet make small sounds
 	var levels := mix(hour, game.forest.weather, _water, p.is_fish())
-	for n: String in levels: _bed(n, levels[n] * (1.0 if n in ["rain", "stream", "drip", "bed_under"] or p.is_fish() else hush), dt)
+	for n: String in levels: _bed(n, levels[n] * (1.0 if n in ["rain", "stream", "drip", "bed_under", "wind"] or p.is_fish() else hush), dt)
 	for b: Array in _bolts.duplicate():
 		b[0] -= dt
 		if b[0] > 0.0: continue
 		_bolts.erase(b)
 		var close: bool = b[1] < 900.0
-		_storm.stream = _clip("thunder_near" if close else "thunder_far")
+		_storm.stream = _clip(_take("thunder_near") if close else "thunder_far")
 		_storm.volume_db = lerpf(-3.0, -20.0, clampf(b[1] / 3500.0, 0.0, 1.0)) - (12.0 if p.is_fish() else 0.0)
 		_storm.pitch_scale = _rng.randf_range(0.8, 1.1)
 		_storm.play()
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = _rng.randf_range(1.2, 6.0) * (0.55 if hour > 5.2 and hour < 8.0 else 1.0) * (1.0 + 1.5 * game.forest.weather.rain)
-		var able := game.wildlife.actors.filter(func(n: Wildlife.Actor) -> bool: return VOICES.has(n.a.species) and not n.asleep and n.brain.state in [AnimalBrain.CALM, AnimalBrain.ALERT])
+		var able := game.wildlife.actors.filter(func(n: Wildlife.Actor) -> bool: return voice_of(n.a) != "" and not n.asleep and n.brain.state in [AnimalBrain.CALM, AnimalBrain.ALERT])
 		if not able.is_empty():
 			var n: Wildlife.Actor = able[_rng.randi() % able.size()]
-			voice(VOICES[n.a.species], n.pos, clampf(pow(float(game.web.species[n.a.species].mass_kg) / n.kind.kg, 0.22), 0.6, 1.7), -4.0)
+			call_of(n, -4.0)
 	_far -= dt
 	if _far <= 0.0:
 		_far = _rng.randf_range(6.0, 24.0) * (1.0 + game.forest.weather.rain)
 		var list: Array = FAR[3][2]
 		for f: Array in FAR: if hour >= f[0] and hour < f[1]: list = f[2]
 		var a := _rng.randf() * TAU
-		voice(list[_rng.randi() % list.size()], p.pos + Vector3(cos(a), 0.15, sin(a)) * _rng.randf_range(55.0, 110.0), 1.0, 2.0, 14.0)
+		voice(_take(list[_rng.randi() % list.size()]), p.pos + Vector3(cos(a), 0.15, sin(a)) * _rng.randf_range(55.0, 110.0), 1.0, 2.0, 14.0)
 	_mouthful()
-	if not p.is_fish(): _feet(dt)
+	if not p.is_fish():
+		_feet(dt)
+		_wings(dt)
+		_brush(dt)
 	# your own feet: quiet when you stalk
 	var v := Vector2(p.vel.x, p.vel.z).length()
 	var up := p._leap >= 0.0

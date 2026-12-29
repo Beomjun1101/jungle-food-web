@@ -65,6 +65,7 @@ func reset() -> void:
 	_pain = 0.0
 	_last = 1.0
 	_left = 0.0
+	_dangers.clear()
 	_queue.clear()
 	_news.clear()
 	_news_left = 5.0
@@ -140,6 +141,7 @@ func _process(dt: float) -> void:
 	_pulse += dt
 	_mark_left = maxf(0.0, _mark_left - dt)
 	shake = maxf(0.0, shake - dt)
+	_follow_dangers(dt)
 	var s := skill(game)
 	_lit = move_toward(_lit, 1.0 if s.ready < 1.0 or shake > 0.0 or s.on else 0.6, dt * 2.5)
 	var c := game.player.near_body() if game.alive else {}
@@ -185,6 +187,7 @@ func _draw() -> void:
 	if waiting:
 		var w := font.get_string_size(Say.t("Click to go on"), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 		_words(Vector2((size.x - w) * 0.5, size.y * 0.5 - 44.0), "Click to go on", 28, INK)
+	_draw_dangers()
 	_draw_middle()
 	_draw_cup()
 	_draw_lesson()
@@ -209,6 +212,68 @@ func _draw() -> void:
 		_plain(Vector2(x + 18, top + 30), _card.name, 19, Color(INK, a))
 		_plain(Vector2(x + 18, top + 50), _card.sci.replace(" ", "\u00a0"), 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		draw_multiline_string(font, Vector2(x + 18, top + 72), Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
+
+const AMBER := Color("f59a3c")
+var _dangers := {}                ## id -> {d: the danger, a: how clearly it shows}
+
+func _follow_dangers(dt: float) -> void:
+	for id: int in _dangers: _dangers[id].on = false
+	if game.alive and not waiting:
+		for d: Dictionary in game.dangers.around.slice(0, 4):
+			if not _dangers.has(d.id): _dangers[d.id] = {"d": d, "a": 0.0, "on": true}
+			_dangers[d.id].d = d
+			_dangers[d.id].on = true
+	for id: int in _dangers.keys():
+		var e: Dictionary = _dangers[id]
+		e.a = move_toward(e.a, 1.0 if e.on else 0.0, dt * (5.0 if e.on else 1.6))
+		if e.a <= 0.0: _dangers.erase(id)
+
+## Which way a place lies from where you look: up is ahead, down is behind you.
+func _way(at: Vector3) -> Vector2:
+	var d := Vector2(at.x - game.player.pos.x, at.z - game.player.pos.z)
+	return Vector2.UP if d.length() < 0.01 else d.rotated(game.player.yaw).normalized()
+
+## Dangers stand on a ring round the middle, on the side they come from: yellow when near, orange when
+## one stalks you, red and beating when it attacks. The worst one is also told in words.
+func _draw_dangers() -> void:
+	if _dangers.is_empty(): return
+	var mid := size * 0.5
+	var ring := size.y * 0.21
+	var worst: Dictionary = {}
+	for e: Dictionary in _dangers.values():
+		var d: Dictionary = e.d
+		if worst.is_empty() or e.on and (not worst.on or d.level > worst.d.level or d.level == worst.d.level and d.far < worst.d.far): worst = e
+		var c: Color = [GOLD, AMBER, RED][d.level - 1]
+		var beat := 0.5 + 0.5 * sin(_pulse * [2.5, 5.0, 12.0][d.level - 1])
+		var a: float = e.a * lerpf(0.75, 1.0, beat)
+		var near := clampf(1.0 - d.far / 24.0, 0.0, 1.0)
+		var turn := _way(d.at).angle()
+		var wide: float = lerpf(0.10, 0.34, near) + 0.05 * (d.level - 1)       # the nearer, the wider
+		draw_arc(mid, ring, turn - wide - 0.02, turn + wide + 0.02, 28, Color(0, 0, 0, 0.5 * a), 9.0, true)
+		draw_arc(mid, ring, turn - wide, turn + wide, 28, Color(c, a), 5.0, true)
+		var way := Vector2.from_angle(turn)
+		var tip := mid + way * (ring + 29.0 + (4.0 * beat if d.level == 3 else 0.0))
+		var side: Vector2 = way.orthogonal() * (9.0 + 1.0 * d.level)
+		var root := tip - way * 21.0
+		draw_colored_polygon([tip + way * 3.0, root + side * 1.25 - way * 2.0, root - side * 1.25 - way * 2.0], Color(0, 0, 0, 0.5 * a))
+		draw_colored_polygon([tip, root + side, root - side], Color(c, a))
+		if d.level == 3 and e.on:                                         # the edge of the view on that side glows
+			var glow := Color(0.75, 0.05, 0.02, e.a * (0.18 + 0.20 * beat))
+			var none := Color(glow, 0.0)
+			var m := size * Vector2(0.16, 0.20)
+			if way.x < -0.38: draw_polygon([Vector2.ZERO, Vector2(m.x, 0), Vector2(m.x, size.y), Vector2(0, size.y)], [glow, none, none, glow])
+			if way.x > 0.38: draw_polygon([Vector2(size.x, 0), Vector2(size.x - m.x, 0), size - Vector2(m.x, 0), size], [glow, none, none, glow])
+			if way.y > 0.38: draw_polygon([Vector2(0, size.y), Vector2(0, size.y - m.y), Vector2(size.x, size.y - m.y), size], [glow, none, none, glow])
+			if way.y < -0.38: draw_polygon([Vector2.ZERO, Vector2(0, m.y), Vector2(size.x, m.y), Vector2(size.x, 0)], [glow, none, none, glow])
+	var d: Dictionary = worst.d
+	var c: Color = [GOLD, AMBER, RED][d.level - 1]
+	var text: String = Say.t(d.words)
+	var fs: int = [17, 18, 21][d.level - 1]
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var y := maxf(mid.y - ring - 46.0, _lesson_box.end.y + 22.0)
+	draw_rect(Rect2(mid.x - w * 0.5 - 40.0, y - 19.0, w + 56.0, 30.0), Color(0.03, 0.02, 0.015, 0.62 * worst.a))
+	Icons.draw(self, "danger", Vector2(mid.x - w * 0.5 - 20.0, y - 4.0), 9.0, Color(c, worst.a))
+	_plain(Vector2(mid.x - w * 0.5, y + 3.0), text, fs, Color(c.lerp(INK, 0.35), worst.a))
 
 ## The aiming cross, always there: pale with a dark rim, so it shows on leaves, water and night.
 ## It turns gold and closes a little when a click would hit.
@@ -269,7 +334,7 @@ func _draw_needs(v: Array) -> void:
 		draw_rect(Rect2(124, y - 2, 150 * v[i], 4), Color(c, a))
 		y -= 24.0
 	y -= 8.0
-	for e: Dictionary in effects(game).slice(0, 5):
+	for e: Dictionary in effects(game).filter(func(x: Dictionary) -> bool: return x.id != "danger").slice(0, 5):      # who attacks stands in the middle
 		var a: float = 0.95 if not e.urgent else 0.7 + 0.3 * sin(_pulse * 7.0)
 		_dim(Vector2(41, y), 13.0, a)
 		Icons.draw(self, e.icon, Vector2(41, y), 9.0, Color(e.color, a))
