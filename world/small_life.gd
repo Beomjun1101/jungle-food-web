@@ -7,7 +7,6 @@ const ANTS := 150
 var game: Game
 var _b := Node3D.new()
 var _wing: Dictionary = {}       ## kind -> its MultiMeshInstance3D
-var _flutter := ShaderMaterial.new()
 var _f := MultiMeshInstance3D.new()
 var _ants := MultiMeshInstance3D.new()
 var _bits := MultiMeshInstance3D.new()
@@ -59,14 +58,15 @@ func _quad(r: float) -> Mesh:
 
 ## One kind of butterfly, with its own wings.
 func _wings(id: String) -> MultiMeshInstance3D:
-	_flutter.shader = preload("res://world/flutter.gdshader")
 	var m := MultiMeshInstance3D.new()
 	m.multimesh = MultiMesh.new()
 	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	m.multimesh.use_custom_data = true
 	m.multimesh.mesh = TinyShapes.of(id)
 	m.multimesh.instance_count = FLIES
-	m.material_override = _flutter
+	var moving: ShaderMaterial = m.multimesh.mesh.surface_get_material(0).duplicate()
+	moving.set_shader_parameter("flying", true)
+	m.material_override = moving
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
 	_b.add_child(m)

@@ -7,6 +7,7 @@ func run(t) -> void:
 	_tree = t
 	_shoals(t)
 	_small(t)
+	_wings(t)
 	g.free()
 
 func _start(role: String) -> void:
@@ -83,3 +84,23 @@ func _small(t) -> void:
 	g.journal.clear()
 	g.meet_in_water()
 	t.check(g.journal.size() == 1 and TinyShapes.place_of(g.journal.keys()[0]) == "lens", "the unseen life of the river is met with the water")
+
+## A folded triangle would swap the markings on the two sides of the wing.
+func _wings(t) -> void:
+	var bad := []
+	for id: String in TinyShapes.KINDS:
+		if TinyShapes.KINDS[id][0] != "butterfly": continue
+		var a := TinyShapes.of(id).surface_get_arrays(0)
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var parts := {}
+		for i in range(0, pos.size(), 3):
+			parts[roundi(uv[i].x / 2.0)] = true
+			if uv[i].x < 0.5: continue
+			var face := (pos[i + 2] - pos[i]).cross(pos[i + 1] - pos[i])
+			if face.dot(normals[i]) <= 0.0:
+				bad.append(id)
+				break
+		if parts.size() != 3: bad.append(id)
+	t.check(bad.is_empty(), "body and both pairs of wings are distinct, with consistent upper surfaces %s" % [bad])

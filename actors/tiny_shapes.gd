@@ -44,18 +44,18 @@ const KINDS := {
 	"eumastacidae": ["katydid", 0.025, "soil", ["4a7a2a", "c79a2a", "3a8a6a"], {"spread": true}],
 	"tropidacris_cristata": ["katydid", 0.120, "trunk", ["6a6a2a", "b04a20", "9a4a24"], {"hopper": true}],
 	"luzara": ["katydid", 0.018, "soil", ["4a3420", "6a4c2c", "5a4026"], {"feelers": 2.6, "wingless": true}],
-	"morpho_menelaus": ["butterfly", 0.060, "air", ["0f58c9", "0a0a12", "5a4632"], {}],
-	"caligo_idomeneus": ["butterfly", 0.070, "air", ["6a5a4a", "2a3a6a", "3a2a1c"], {"owl": true}],
-	"heliconius_melpomene": ["butterfly", 0.038, "air", ["120d0c", "d02a18", "120d0c"], {"long": true, "band": true}],
-	"heliconius_sara": ["butterfly", 0.034, "air", ["122a8a", "e8dc8a", "0c0c18"], {"long": true, "band": true}],
-	"haetera_piera": ["butterfly", 0.036, "air", ["c9c2a8", "a07840", "4a3a2a"], {"glass": true, "eyespot": true}],
-	"diaethria_clymena": ["butterfly", 0.022, "air", ["ece6da", "c8201c", "101010"], {"eighty": true}],
-	"phoebis_sennae": ["butterfly", 0.036, "air", ["f0d020", "d8b010", "b89a20"], {}],
-	"urania_leilus": ["butterfly", 0.045, "air", ["0a0c0c", "38c07a", "101414"], {"tails": true, "bars": true}],
-	"thysania_agrippina": ["butterfly", 0.130, "trunk", ["d8d0be", "5a4c3e", "8a7a66"], {"moth": true, "bars": true}],
-	"siproeta_stelenes": ["butterfly", 0.045, "air", ["2a1c10", "7ad84a", "2a1c10"], {"windows": true}],
-	"hamadryas_feronia": ["butterfly", 0.038, "trunk", ["8a96a0", "dcdcd4", "4a525a"], {"moth": true, "checks": true}],
-	"consul_fabius": ["butterfly", 0.040, "air", ["c8641a", "18100c", "2a1a10"], {"long": true, "bars": true}],
+	"morpho_menelaus": ["butterfly", 0.060, "air", ["1378dc", "101524", "5a4632"], {"pattern": 0, "round": true, "lift": 0.51}],
+	"caligo_idomeneus": ["butterfly", 0.070, "air", ["594632", "405899", "3a2a1c"], {"pattern": 1, "round": true, "lift": 0.95}],
+	"heliconius_melpomene": ["butterfly", 0.038, "air", ["120d0c", "d02a18", "120d0c"], {"pattern": 2, "long": true}],
+	"heliconius_sara": ["butterfly", 0.034, "air", ["153f88", "ece19d", "0c0c18"], {"pattern": 3, "long": true}],
+	"haetera_piera": ["butterfly", 0.036, "air", ["c9c2a8", "a07840", "4a3a2a"], {"pattern": 4, "round": true}],
+	"diaethria_clymena": ["butterfly", 0.022, "air", ["ece6da", "c8201c", "101010"], {"pattern": 5, "lift": 1.03}],
+	"phoebis_sennae": ["butterfly", 0.036, "air", ["f0d020", "d8b010", "b89a20"], {"pattern": 6, "point": true}],
+	"urania_leilus": ["butterfly", 0.045, "air", ["0a0c0c", "38c07a", "101414"], {"pattern": 7, "point": true, "moth": true, "tails": true}],
+	"thysania_agrippina": ["butterfly", 0.130, "trunk", ["d8d0be", "5a4c3e", "8a7a66"], {"pattern": 8, "moth": true, "wide": true, "scallops": true, "lift": 0.06}],
+	"siproeta_stelenes": ["butterfly", 0.045, "air", ["2a1c10", "7ad84a", "2a1c10"], {"pattern": 9, "scallops": true, "point": true}],
+	"hamadryas_feronia": ["butterfly", 0.038, "trunk", ["8a96a0", "dcdcd4", "4a525a"], {"pattern": 10, "scallops": true, "lift": 0.07}],
+	"consul_fabius": ["butterfly", 0.040, "air", ["c8641a", "18100c", "2a1a10"], {"pattern": 11, "point": true, "leaf": true}],
 	"euglossa_imperialis": ["bee", 0.014, "air", ["17a04a", "1fc06a", "0f5a2c"], {"shine": true, "tongue": true}],
 	"melipona_seminigra": ["bee", 0.010, "air", ["1c1410", "b8742a", "20160f"], {"stripes": true}],
 	"xylocopa_frontalis": ["bee", 0.032, "air", ["12100f", "2a1a10", "0c0b0b"], {"fat": 1.3}],
@@ -122,7 +122,7 @@ static func place_of(id: String) -> String: return KINDS[id][2]
 
 ## bare: without its web, for the field guide.
 static func of(id: String, bare := false) -> Mesh:
-	var key := id + ("*" if bare else "")
+	var key := id + ("*" if bare and KINDS[id][4].has("web") else "")
 	if not _made.has(key): _made[key] = TinyShapes.new()._make(id, bare)
 	return _made[key]
 
@@ -135,7 +135,15 @@ func _make(id: String, bare: bool) -> Mesh:
 	var c := []
 	for h: String in k[3]: c.append(Color(h).srgb_to_linear())
 	call("_" + str(k[0]), c, k[4])
-	st.set_material(_mat("shine" if k[4].has("shine") else "clear" if k[4].has("clear") or k[0] in ["waterflea", "copepod", "rotifer"] else "wet" if k[0] in ["worm", "snail", "crab", "prawn", "waterbug", "scorpion", "whirligig"] else "dull" if k[4].has("hair") or k[0] in ["butterfly", "threads", "scum"] else "shell"))
+	if k[0] == "butterfly":
+		var wings := ShaderMaterial.new()
+		wings.shader = preload("res://world/flutter.gdshader")
+		wings.set_shader_parameter("pattern", k[4].pattern)
+		wings.set_shader_parameter("base", Color(k[3][0]))
+		wings.set_shader_parameter("mark", Color(k[3][1]))
+		st.set_material(wings)
+		return st.commit()
+	st.set_material(_mat("shine" if k[4].has("shine") else "clear" if k[4].has("clear") or k[0] in ["waterflea", "copepod", "rotifer"] else "wet" if k[0] in ["worm", "snail", "crab", "prawn", "waterbug", "scorpion", "whirligig"] else "dull" if k[4].has("hair") or k[0] in ["threads", "scum"] else "shell"))
 	return st.commit()
 
 static func _mat(what: String) -> Material:
@@ -361,62 +369,65 @@ func _katydid(c: Array, o: Dictionary) -> void:
 	legs(c[2], 2, 0.06, 0.24, -0.27, -0.12, 0.28, 0.016)
 	feelers(c[2], Vector3(0.03, 0.38, -0.45), 0.22 if o.has("hopper") or o.has("spread") else o.get("feelers", 1.2), 0.009)
 
+## UV.x is zero on the body, 1..2 on the forewing and 3..4 on the hindwing.
+## The same geometry and two-sided markings are used at rest and in flight.
 func _butterfly(c: Array, o: Dictionary) -> void:
-	var L := 1.35 if o.has("long") else 1.0
-	ball(Vector3(0, 0.10, 0.02), Vector3(0.040, 0.045, 0.30), c[2], Basis(), 8)
-	ball(Vector3(0, 0.12, -0.18), Vector3(0.055, 0.060, 0.11), c[2], Basis(), 8)
-	ball(Vector3(0, 0.12, -0.32), Vector3(0.045, 0.045, 0.045), c[2], Basis(), 8)
-	eyes(Vector3(0.035, 0.13, -0.34), 0.022, Color(0.02, 0.01, 0.01))
+	st.set_uv(Vector2.ZERO)
+	var moth := o.has("moth")
+	var thick := 1.35 if moth else 0.85 if o.has("long") else 1.0
+	ball(Vector3(0, 0.10, 0.065), Vector3(0.035 * thick, 0.04 * thick, 0.25), c[2], Basis(), 8)
+	ball(Vector3(0, 0.12, -0.16), Vector3(0.052 * thick, 0.055 * thick, 0.11), c[2], Basis(), 8)
+	ball(Vector3(0, 0.12, -0.285), Vector3(0.045, 0.045, 0.045), c[2], Basis(), 8)
+	eyes(Vector3(0.035, 0.13, -0.30), 0.025, Color(0.02, 0.01, 0.01))
+	legs(c[2], 3, 0.02, 0.09, -0.225, -0.105, 0.12, 0.007)
 	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.02, 0.15, -0.35), Vector3(s * 0.14, 0.22, -0.62)], 0.006, 0.005, c[2], 3)
-		ball(Vector3(s * 0.14, 0.22, -0.63), Vector3(0.012, 0.012, 0.03), c[2], Basis(), 5)
-		for w in 2:       # fore wing, hind wing
-			var R := 14; var A := 14
-			var a0: float = [-1.05, 0.12][w]; var a1: float = [0.28, 1.35][w]
-			var root := Vector3(s * 0.03, 0.13 - w * 0.012, -0.16 + w * 0.08)
-			var p := func(i: int, j: int) -> Vector3:
-				var u := float(i) / R; var v := float(j) / A
-				var far: float = (0.98 * L if w == 0 else 0.72) * (0.62 + 0.38 * sin(PI * pow(1.0 - v if w == 0 else v, 0.7) * 0.92 + 0.12)) + 0.012 * sin(v * 40.0) * float(i == R)
-				if o.has("moth"): far *= 1.25
-				if w == 1 and o.has("tails") and v > 0.72 and v < 0.88: far *= 1.0 + 0.75 * (1.0 - absf(v - 0.8) / 0.08)
-				var a := lerpf(a0, a1, v)
-				return root + Vector3(s * cos(a), 0.22 * u * u + (0.10 if not o.has("moth") else -0.12) * u, sin(a)) * far * u
-			for i in R: for j in A:
-				var q := [p.call(i, j), p.call(i + 1, j), p.call(i, j + 1), p.call(i + 1, j + 1)]
-				var col := _wing_colour(c, o, w, (i + 0.5) / R, (j + 0.5) / A)
-				st.set_color(col.linear_to_srgb()); st.set_normal(Vector3(-s * 0.25, 1, 0).normalized())
-				for t: int in ([0, 1, 3, 0, 3, 2] if i > 0 else [0, 1, 3]): st.add_vertex(q[t])
-	legs(c[2], 3, 0.02, 0.09, -0.24, -0.12, 0.12, 0.007)
+		var tip := Vector3(s * 0.155, 0.206, -0.49 if moth else -0.625)
+		limb([Vector3(s * 0.02, 0.15, -0.31), Vector3(s * 0.06, 0.20, -0.42), tip], 0.006, 0.003, c[2], 4)
+		if not moth: ball(tip, Vector3(0.010, 0.009, 0.025), c[2], Basis(Vector3.UP, -s * 0.42), 6)
+	for s: float in [-1.0, 1.0]:
+		for w in 2:
+			var outline := _outline(o, w)
+			var hinge := Vector3(s * 0.025, 0.143 - w * 0.022, -0.18 + w * 0.08)
+			var angle: float = o.get("lift", 0.33)
+			var up := Vector3(-s * sin(angle), cos(angle), 0)
+			var ray := Vector3(s * cos(angle), sin(angle), 0)
+			var rim := PackedVector3Array()
+			var steps := 40
+			for j in steps + 1:
+				var v := float(j) / steps
+				var f := v * (outline.size() - 1)
+				var i := mini(int(f), outline.size() - 2)
+				var p := outline[i].cubic_interpolate(outline[i + 1], outline[maxi(0, i - 1)], outline[mini(i + 2, outline.size() - 1)], f - i)
+				if o.has("scallops"): p *= 1.0 - 0.024 * sin(v * PI * 9.0)
+				# Tails follow the vein, not the camera. Keep their bases broad.
+				if w == 1 and o.has("tails"):
+					p *= 1.0 + 0.48 * maxf(0, 1.0 - absf(v - 0.675) * 18.0) + 0.13 * maxf(0, 1.0 - absf(v - 0.55) * 22.0)
+				if w == 1 and o.has("leaf"): p *= 1.0 + 0.39 * maxf(0, 1.0 - absf(v - 0.75) * 14.0)
+				rim.append(ray * p.x + Vector3.BACK * p.y)
+			# Two rings let the wing arch gently. Reverse winding on the left so
+			# FRONT_FACING always means the upper surface, even at the low camera.
+			st.set_color(Color.WHITE)
+			for j in steps:
+				for i in 2:
+					var order := [0, 1, 3] if i == 0 else [0, 1, 3, 0, 3, 2]
+					if s < 0: order.reverse()
+					for k: int in order:
+						var u := (i + k % 2) * 0.5
+						var a := j + k / 2
+						st.set_uv(Vector2(1.0 + 2.0 * w + u, (a + (0.5 if u == 0 else 0.0)) / steps))
+						st.set_normal(up)
+						st.add_vertex(hinge + rim[a] * u + Vector3.UP * (0.025 if i + k % 2 == 1 else 0.0))
 
-func _wing_colour(c: Array, o: Dictionary, w: int, u: float, v: float) -> Color:
-	var main: Color = c[0]; var mark: Color = c[1]; var dark: Color = c[2]
-	var spot := func(a: float, b: float, r: float) -> bool: return Vector2(u - a, (v - b) * u * 1.2).length() < r
-	var col := main
-	var edge := u > 0.86
-	if o.has("glass"):
-		col = main * 0.75
-		if w == 1 and u > 0.55 and v > 0.4: col = mark
-		if spot.call(0.78, 0.6, 0.07) and w == 1: return Color(0.01, 0.01, 0.01)
-		return dark if edge else col
-	if o.has("eighty"):
-		if w == 0: return dark if v < 0.35 or u > 0.7 else mark
-		for m: Array in [[0.40, 0.45], [0.62, 0.45], [0.40, 0.72], [0.62, 0.72]]: if Vector2(u - m[0], v - m[1]).length() < 0.05: return main
-		if absf(v - 0.45) < 0.13 and u > 0.26 and u < 0.76 or absf(v - 0.72) < 0.13 and u > 0.26 and u < 0.76: return dark
-		return dark if u > 0.92 else main
-	if o.has("owl"):
-		if w == 1 and spot.call(0.62, 0.45, 0.10): return Color(0.01, 0.01, 0.01)
-		if w == 1 and spot.call(0.62, 0.45, 0.17): return Color(0.75, 0.55, 0.12)
-		if u > 0.72: return dark * 0.6
-		return main.lerp(mark, clampf(1.2 - u * 1.8, 0.0, 0.8))
-	if o.has("band") and w == 0 and u > 0.52 and u < 0.72 and v > 0.15 and v < 0.9: return mark
-	if o.has("bars"):
-		var b := sin(u * 24.0 + v * 6.0)
-		if b > (0.45 if not o.has("moth") else 0.62): return mark
-		return main
-	if o.has("windows"): return mark if (absf(u - 0.45) < 0.17 and v > 0.15 and v < 0.85) or (u > 0.72 and u < 0.82 and sin(v * 26.0) > 0.0) else main
-	if o.has("checks"): return mark if sin(u * 26.0) * sin(v * 24.0) > 0.35 else (dark if sin(u * 13.0 + 2.0) * sin(v * 17.0) > 0.6 else main)
-	if edge: col = mark
-	return col
+## Wing edge, leading to trailing, in the plane of a single wing.
+func _outline(o: Dictionary, w: int) -> PackedVector2Array:
+	if w == 1:
+		if o.has("long"): return PackedVector2Array([Vector2(0.60, -0.10), Vector2(0.70, 0.08), Vector2(0.68, 0.24), Vector2(0.52, 0.42), Vector2(0.29, 0.51), Vector2(0.14, 0.46), Vector2(0.02, 0.27)])
+		var span := 1.15 if o.has("round") else 0.82 if o.has("wide") else 1.0
+		return Transform2D.IDENTITY.scaled(Vector2(1.0, span)) * PackedVector2Array([Vector2(0.65, -0.10), Vector2(0.73, 0.12), Vector2(0.70, 0.30), Vector2(0.56, 0.49), Vector2(0.38, 0.58), Vector2(0.20, 0.55), Vector2(0.08, 0.44), Vector2(0.015, 0.25)])
+	if o.has("long"): return PackedVector2Array([Vector2(0.22, -0.23), Vector2(0.56, -0.48), Vector2(0.85, -0.58), Vector2(0.99, -0.53), Vector2(1.02, -0.40), Vector2(0.88, -0.20), Vector2(0.66, 0.03), Vector2(0.45, 0.14)])
+	if o.has("wide"): return PackedVector2Array([Vector2(0.32, -0.20), Vector2(0.72, -0.32), Vector2(1.08, -0.36), Vector2(1.0, -0.145), Vector2(0.83, 0.06), Vector2(0.68, 0.18), Vector2(0.40, 0.16)])
+	var peak := 0.59 if o.has("point") else 0.51
+	return PackedVector2Array([Vector2(0.18, -0.22), Vector2(0.42, -0.4), Vector2(0.72, -0.51), Vector2(0.96,-peak), Vector2(1.01, -0.35), Vector2(0.96, -0.14), Vector2(0.80, 0.075), Vector2(0.61, 0.18), Vector2(0.36, 0.17)])
 
 func _bee(c: Array, o: Dictionary) -> void:
 	var f: float = o.get("fat", 1.0)
