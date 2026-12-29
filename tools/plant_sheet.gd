@@ -30,6 +30,7 @@ func _run() -> void:
 			var pos := Vector2i(i % COLS, i / COLS) * TILE
 			var tris := 0
 			for model: MeshInstance3D in portrait._plant.get_children():
+				if not model.mesh is ArrayMesh: continue  # skip the guide-only piece of wood
 				for s in model.mesh.get_surface_count():
 					tris += maxi(model.mesh.surface_get_array_index_len(s), model.mesh.surface_get_array_len(s)) / 3
 			print("PLANT ", id, " ", tris)
