@@ -8,6 +8,9 @@ const GRID := 30                 ## ground squares per chunk side (0.8 m)
 const STEP := CHUNK / GRID
 const BLEND := 90.0             ## metres over which neighbouring regions mix
 const SHIFT := 4096.0            ## keep the player near the origin for precision
+const UPLOAD_SLICE := 1800       ## microseconds for a batch of finished mesh surfaces
+const PLANT_BATCH := 50          ## attempts per step, keeping the original random sequences
+const MELT_BATCH := 20           ## plants between pauses in the single-threaded build
 const SLICE := 5000              ## a web page has no helpers: work this many microseconds, then draw a picture
 
 var land: Land
@@ -21,7 +24,7 @@ var _chunks: Dictionary = {}     ## Vector2i -> {node, near, level, solid, hs, i
 var _jobs: Array = []            ## work begun but not finished, only when alone
 var _single: Dictionary = {}     ## plants close to the eye, drawn one by one: key -> MultiMeshInstance3D
 var _seen_from := Vector3.INF
-var _uploads: Array = []         ## finished meshes waiting for their turn, one in each picture
+var _uploads: Array = []         ## staged meshes, swapped only after their final surface
 var _busy: Dictionary = {}
 var _done: Array = []
 var _lock := Mutex.new()
@@ -198,9 +201,11 @@ func focus(p: Vector3, wait := false) -> void:
 			(_jobs[0].todo.pop_front() as Callable).call()
 			if _jobs[0].todo.is_empty(): _done.append(_jobs.pop_front())
 	if _uploads.is_empty() or wait: _finish(1000 if wait else 1)
+	var upload_until := Time.get_ticks_usec() + (1 << 40 if wait else UPLOAD_SLICE)
 	while not _uploads.is_empty():
-		(_uploads.pop_front() as Callable).call()
-		if not wait: break
+		if not (_uploads[0] as Callable).call(upload_until): break
+		_uploads.pop_front()
+		if Time.get_ticks_usec() >= upload_until: break
 	_come_close(p)
 
 ## Works for one picture's time on the squares around p. Returns how much of the view is there, 0..1.
@@ -259,28 +264,35 @@ func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true, f
 		var n := GRID if near else 8
 		o.hs.resize((n + 3) * (n + 3))
 		for j in range(0, n + 3, 4): todo.append(_heights.bind(o, n, j))
-	todo.append(_plant_trees.bind(o))
+	var trees := _dice(o, "plants")
+	#                       group, spacing m, chance, young, species side by side
+	for layer: Array in [["canopy", 6.0, 0.62, false, 5], ["treefruit", 8.0, 0.30, false, 3], ["canopy", 3.0, 0.36, true, 4], ["treefruit", 6.0, 0.22, true, 3]]:
+		todo.append(_plant_layer.bind(o, layer, trees))
 	if near:
 		todo.append(_dress_trees.bind(o))
 		for i in library.litter.size():
 			var many: int = maxi(1, int(library.litter[i].density * CHUNK * CHUNK))
-			for part in ceili(many / 150.0): todo.append(_lay_litter.bind(o, i, part, mini(150, many - part * 150)))
+			for part in ceili(many / 150.0): _queue_litter(o, i, part, mini(150, many - part * 150))
 		for group: String in PlantLibrary.GROUND:
 			var tries := int(PlantLibrary.GROUND[group][0] * CHUNK * CHUNK * (plant_factor() if PlantLibrary.GROUND[group][0] > 0.3 else 1.0))
-			for part in ceili(tries / 200.0): todo.append(_plant_floor.bind(o, group, part, mini(200, tries - part * 200)))
+			# Keep the original seed per 200 attempts, even when yielding within a group.
+			for part in ceili(tries / 200.0):
+				var rng := _dice(o, "%s %d" % [group, part])
+				var count := mini(200, tries - part * 200)
+				for start in range(0, count, PLANT_BATCH): todo.append(_plant_floor.bind(o, group, rng, mini(PLANT_BATCH, count - start)))
 		todo.append(func() -> void:
 			o.items = o.buf.values()
-			if draw: for it: Dictionary in o.items: for from in range(0, it.xf.size(), 60): todo.append(_melt.bind(o, it, from)))
+			if draw: for it: Dictionary in o.items: for from in range(0, it.xf.size(), MELT_BATCH): todo.append(_melt.bind(o, it, from)))
 	if draw and (near or level >= 0): todo.append(_ground_mesh.bind(o, GRID if near else 8))
 	if draw and level >= 0: todo.append(func() -> void:
-		for i in range(0, o.solid.size(), 6): todo.append(_melt_trees.bind(o, i))
+		for t: Dictionary in o.solid: todo.append(_melt_tree.bind(o, t))
 		for b: Bake in [o.bake_trees, o.bake_shade, o.bake_floor, o.bake_small, o.bake_float]: todo.append(b.pack))
 	return o
 
 ## The same plants of a square you now come near to, drawn better.
 func _finer(k: Vector2i) -> Dictionary:
 	var o := {"k": k, "level": -1, "near": false, "fine": true, "again": true, "items": _chunks[k].items, "solid": [], "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_float": Bake.new(), "todo": []}
-	for it: Dictionary in o.items: for from in range(0, it.xf.size(), 60): o.todo.append(_melt.bind(o, it, from))
+	for it: Dictionary in o.items: for from in range(0, it.xf.size(), MELT_BATCH): o.todo.append(_melt.bind(o, it, from))
 	for b: Bake in [o.bake_floor, o.bake_small, o.bake_float]: o.todo.append(b.pack)
 	return o
 
@@ -351,7 +363,7 @@ func _put(o: Dictionary, key: String, species: String, l: Dictionary, vi: int, r
 ## Region borders are blurred, so species fade into each other as you walk.
 func _place_at(rng: RandomNumberGenerator, here: Dictionary, x: float, z: float) -> Dictionary:
 	var key := Forest.key_at(Vector2(x + rng.randf_range(-BLEND, BLEND), z + rng.randf_range(-BLEND, BLEND)))
-	return here.get(key, here.values()[0])
+	return here[key] if here.has(key) else here.values()[0]
 
 func _choose(rng: RandomNumberGenerator, mix: Dictionary) -> String:
 	var r := rng.randf()
@@ -369,36 +381,33 @@ func _dice(o: Dictionary, what: String) -> RandomNumberGenerator:
 
 ## The same trees come out whatever the distance they are seen from. Every trunk keeps to its own
 ## square and leaves room for its neighbours, so no two ever grow through each other.
-func _plant_trees(o: Dictionary) -> void:
-	var rng := _dice(o, "plants")
-	#                       group, spacing m, chance, young, species side by side
-	for layer: Array in [["canopy", 6.0, 0.62, false, 5], ["treefruit", 8.0, 0.30, false, 3], ["canopy", 3.0, 0.36, true, 4], ["treefruit", 6.0, 0.22, true, 3]]:
-		var cell: float = layer[1]
-		var few := []
-		for i in layer[4]: few.append(_choose(rng, _place_at(rng, o.here, o.ox + CHUNK * 0.5, o.oz + CHUNK * 0.5).mix[layer[0]]))
-		for i in int(CHUNK / cell): for j in int(CHUNK / cell):
-			var own_dice := rng.randi()
-			if rng.randf() > layer[2]: continue
-			var dice := RandomNumberGenerator.new()
-			dice.seed = own_dice
-			var id: String = few[dice.randi() % few.size()]
-			var l: Dictionary = library.looks[id]
-			var small: bool = layer[3] and not l.palm
-			var tree: Dictionary = l.young[0] if small else l.trees[dice.randi() % l.trees.size()]
-			var s := dice.randf_range(l.scale.x, l.scale.y) * (dice.randf_range(0.22, 0.5) if layer[3] and l.palm else 1.0)
-			var b := Basis.from_euler(Vector3(dice.randfn(0, 0.03), dice.randf() * TAU, dice.randfn(0, 0.03))).scaled(Vector3(s * dice.randf_range(0.85, 1.15), s, s * dice.randf_range(0.85, 1.15)))
-			var foot := _foot(tree) * s * 1.2 + (0.45 * s if l.stilt else 0.0)
-			for go in 6:
-				var x := clampf((i + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
-				var z := clampf((j + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
-				var free := true
-				for t: Dictionary in o.solid:
-					if Vector2(t.at.x - x, t.at.z - z).length() < t.foot + foot + 0.12: free = false; break
-				if not free: continue
-				var h := land.height(o.ox + x, o.oz + z)
-				if h < 0.12 or dice.randf() < land.clearing(o.ox + x, o.oz + z) * 1.2: break
-				_stand(o, id, l, tree, small, Vector3(x, h, z), b, s, foot, _own(dice.randf() * dice.randf(), dice.randf(), dice.randf(), dice.randf()))
-				break
+func _plant_layer(o: Dictionary, layer: Array, rng: RandomNumberGenerator) -> void:
+	var cell: float = layer[1]
+	var few := []
+	for i in layer[4]: few.append(_choose(rng, _place_at(rng, o.here, o.ox + CHUNK * 0.5, o.oz + CHUNK * 0.5).mix[layer[0]]))
+	for i in int(CHUNK / cell): for j in int(CHUNK / cell):
+		var own_dice := rng.randi()
+		if rng.randf() > layer[2]: continue
+		var dice := RandomNumberGenerator.new()
+		dice.seed = own_dice
+		var id: String = few[dice.randi() % few.size()]
+		var l: Dictionary = library.looks[id]
+		var small: bool = layer[3] and not l.palm
+		var tree: Dictionary = l.young[0] if small else l.trees[dice.randi() % l.trees.size()]
+		var s := dice.randf_range(l.scale.x, l.scale.y) * (dice.randf_range(0.22, 0.5) if layer[3] and l.palm else 1.0)
+		var b := Basis.from_euler(Vector3(dice.randfn(0, 0.03), dice.randf() * TAU, dice.randfn(0, 0.03))).scaled(Vector3(s * dice.randf_range(0.85, 1.15), s, s * dice.randf_range(0.85, 1.15)))
+		var foot := _foot(tree) * s * 1.2 + (0.45 * s if l.stilt else 0.0)
+		for go in 6:
+			var x := clampf((i + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
+			var z := clampf((j + dice.randf()) * cell + dice.randfn(0.0, go * 0.9), foot + 0.05, CHUNK - foot - 0.05)
+			var free := true
+			for t: Dictionary in o.solid:
+				if Vector2(t.at.x - x, t.at.z - z).length() < t.foot + foot + 0.12: free = false; break
+			if not free: continue
+			var h := land.height(o.ox + x, o.oz + z)
+			if h < 0.12 or dice.randf() < land.clearing(o.ox + x, o.oz + z) * 1.2: break
+			_stand(o, id, l, tree, small, Vector3(x, h, z), b, s, foot, _own(dice.randf() * dice.randf(), dice.randf(), dice.randf(), dice.randf()))
+			break
 
 func _stand(o: Dictionary, id: String, l: Dictionary, tree: Dictionary, small: bool, at: Vector3, b: Basis, s: float, foot: float, own: Color) -> void:
 	var t := {"at": at, "r": tree.radius * s, "foot": foot, "species": id, "tree": tree, "xf": Transform3D(b, at), "own": own, "s": s, "perches": [], "small": small, "shape": PackedFloat32Array(), "palm": l.palm}
@@ -476,40 +485,43 @@ func _dress_trees(o: Dictionary) -> void:
 			_put(o, id, id, l, rng.randi() % l.variants.size(), 50.0, Transform3D(b, bark.origin - bark.basis.z * 0.02), _own(rng.randf() * 0.4, rng.randf() * 0.5, rng.randf(), rng.randf()), "bark")
 
 ## Fallen wood, roots, mounds and dead leaves lie along the ground they fell on.
-func _lay_litter(o: Dictionary, which: int, part: int, many: int) -> void:
+func _queue_litter(o: Dictionary, which: int, part: int, many: int) -> void:
 	var rng := _dice(o, "litter %d %d" % [which, part])
-	for l: Dictionary in [library.litter[which]]:
-		var place := _place_at(rng, o.here, o.ox, o.oz)
-		if l.has("needs") and place.full[l.needs] < 0.05: continue
-		var tries: float = l.density * CHUNK * CHUNK
-		var rest := fposmod(tries, 1.0) if tries >= 1.0 else tries
-		var n := many + (1 if part == 0 and tries >= 1.0 and rng.randf() < rest else 0)
-		if tries < 1.0: n = 1 if rng.randf() < rest else 0
-		for i in n:
-			var x := rng.randf() * CHUNK; var z := rng.randf() * CHUNK
-			if not _likes(o, rng, l, x, z): continue
-			var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
-			var vi: int = rng.randi() % l.variants.size()
-			var own := _own(l.age if l.age > 0.0 else pow(rng.randf(), 3.0), rng.randf() * rng.randf(), rng.randf(), rng.randf())
-			if not l.solid:
-				if _in_wood(o, x, z, 0.0): continue
-				_put(o, l.name, "", l, vi, l.reach, _flat_on(o, rng, x, z, s, 0.015, 0.065), own)
-				continue
-			var box: AABB = l.variants[vi][0][0].get_aabb()
-			var wide := Vector2(box.size.x, box.size.z).length() * 0.5 * s
-			for go in 8:
-				var fx := clampf(x + rng.randfn(0, go), wide, CHUNK - wide); var fz := clampf(z + rng.randfn(0, go), wide, CHUNK - wide)
-				if soil_in(o, fx, fz) < 0.10: continue
-				var at := _lay(o, fx, fz, rng.randf() * TAU, box, s, l.sink)
-				if at.origin.y == INF or not _room(o, at, box, s): continue
-				_put(o, l.name, "", l, vi, l.reach, at, own)
-				o.taken["wood %d" % o.taken.size()] = [at, box, s]
-				if l.has("tops"):
-					var mid := at * box.get_center()
-					var top := {"xf": at, "back": at.affine_inverse(), "map": l.tops[vi], "mid": Vector2(mid.x, mid.z), "reach": (wide + 0.3) * (wide + 0.3), "name": l.name}
-					o.tops.append(top)
-					if l.name == "dead_tree_trunk_02": o.logs.append(top)
-				break
+	var l: Dictionary = library.litter[which]
+	var place := _place_at(rng, o.here, o.ox, o.oz)
+	if l.has("needs") and place.full[l.needs] < 0.05: return
+	var tries: float = l.density * CHUNK * CHUNK
+	var rest := fposmod(tries, 1.0) if tries >= 1.0 else tries
+	var n := many + (1 if part == 0 and tries >= 1.0 and rng.randf() < rest else 0)
+	if tries < 1.0: n = 1 if rng.randf() < rest else 0
+	for start in range(0, n, PLANT_BATCH): o.todo.append(_scatter.bind(o, l, rng, mini(PLANT_BATCH, n - start)))
+
+func _scatter(o: Dictionary, l: Dictionary, rng: RandomNumberGenerator, n: int) -> void:
+	for i in n:
+		var x := rng.randf() * CHUNK; var z := rng.randf() * CHUNK
+		if not _likes(o, rng, l, x, z): continue
+		var s := lerpf(l.scale.x, l.scale.y, pow(rng.randf(), 1.6))
+		var vi: int = rng.randi() % l.variants.size()
+		var own := _own(l.age if l.age > 0.0 else pow(rng.randf(), 3.0), rng.randf() * rng.randf(), rng.randf(), rng.randf())
+		if not l.solid:
+			if _in_wood(o, x, z, 0.0): continue
+			_put(o, l.name, "", l, vi, l.reach, _flat_on(o, rng, x, z, s, 0.015, 0.065), own)
+			continue
+		var box: AABB = l.variants[vi][0][0].get_aabb()
+		var wide := Vector2(box.size.x, box.size.z).length() * 0.5 * s
+		for go in 8:
+			var fx := clampf(x + rng.randfn(0, go), wide, CHUNK - wide); var fz := clampf(z + rng.randfn(0, go), wide, CHUNK - wide)
+			if soil_in(o, fx, fz) < 0.10: continue
+			var at := _lay(o, fx, fz, rng.randf() * TAU, box, s, l.sink)
+			if at.origin.y == INF or not _room(o, at, box, s): continue
+			_put(o, l.name, "", l, vi, l.reach, at, own)
+			o.taken["wood %d" % o.taken.size()] = [at, box, s]
+			if l.has("tops"):
+				var mid := at * box.get_center()
+				var top := {"xf": at, "back": at.affine_inverse(), "map": l.tops[vi], "mid": Vector2(mid.x, mid.z), "reach": (wide + 0.3) * (wide + 0.3), "name": l.name}
+				o.tops.append(top)
+				if l.name == "dead_tree_trunk_02": o.logs.append(top)
+			break
 
 ## A long thing resting on the soil below its two ends and its two sides.
 func _lay(o: Dictionary, x: float, z: float, yaw: float, box: AABB, s: float, sink: float) -> Transform3D:
@@ -577,8 +589,7 @@ func _flat_on(o: Dictionary, rng: RandomNumberGenerator, x: float, z: float, s: 
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis.from_euler(Vector3(rng.randfn(0, tilt), rng.randf() * TAU, rng.randfn(0, tilt)))
 	return Transform3D(b.scaled_local(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s)), Vector3(x, soil_in(o, x, z), z))
 
-func _plant_floor(o: Dictionary, group: String, part: int, tries: int) -> void:
-	var rng := _dice(o, "%s %d" % [group, part])
+func _plant_floor(o: Dictionary, group: String, rng: RandomNumberGenerator, tries: int) -> void:
 	var reach: float = PlantLibrary.GROUND[group][1]
 	for i in tries:
 		var x := rng.randf() * CHUNK
@@ -652,25 +663,23 @@ func _melt(o: Dictionary, it: Dictionary, from: int) -> void:
 	if it.reach < 20.0 and not o.fine: return       # nobody sees a mushroom from there
 	var bake: Bake = o.bake_float if it.has("floats") else o.bake_small if it.reach < 20.0 else o.bake_floor
 	var shapes: Array = (l.mid if o.fine else l.sparse)[it.vi]
-	for i in range(from, mini(from + 60, it.xf.size())):
+	for i in range(from, mini(from + MELT_BATCH, it.xf.size())):
 		var x: Transform3D = it.xf[i]
 		for p: Array in shapes: bake.add(p[1], p[0], x, it.own[i], x.origin, _height_of(l, p[1]) * x.basis.y.length(), l.tone)
 
 func _height_of(l: Dictionary, kind: String) -> float:
 	return 0.45 if kind.begins_with("leaf") else maxf(l.tall, 0.1) if not l.flat else 9.0
 
-func _melt_trees(o: Dictionary, from: int) -> void:
-	for i in range(from, mini(from + 6, o.solid.size())):
-		var t: Dictionary = o.solid[i]
-		var l: Dictionary = library.looks[t.species]
-		var g: Dictionary = t.tree.levels[o.level]
-		o.bake_trees.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
-		o.bake_trees.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
-		if o.level > 0: continue
-		# near trees throw the shadow of their lighter shape: nobody can tell, and it is drawn twice in every picture
-		g = t.tree.levels[1]
-		o.bake_shade.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
-		o.bake_shade.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
+func _melt_tree(o: Dictionary, t: Dictionary) -> void:
+	var l: Dictionary = library.looks[t.species]
+	var g: Dictionary = t.tree.levels[o.level]
+	o.bake_trees.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
+	o.bake_trees.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
+	if o.level > 0: return
+	# near trees throw the shadow of their lighter shape: nobody can tell, and it is drawn twice in every picture
+	g = t.tree.levels[1]
+	o.bake_shade.add(l.bark, g.trunk, t.xf, t.own, t.at, t.tree.height * t.s, l.bark_tint)
+	o.bake_shade.add(l.crown, g.crown, t.xf, t.own, t.at, t.tree.height * t.s, l.tone)
 
 # ------------------------------------------------------------------ main thread
 
@@ -727,11 +736,19 @@ func _build(o: Dictionary) -> void:
 		c.small.visibility_range_end = [20.0, 30.0, 40.0][quality]
 		c.floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 and o.fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		c.small.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_seen_from = Vector3.INF
+		# A distant square cannot change which plants the close-up pass uses.
+		var q: Vector3 = _seen_from - c.node.position
+		var r := close_range()
+		if q.x >= -r and q.x < CHUNK + r and q.z >= -r and q.z < CHUNK + r:
+			_seen_from = Vector3.INF
 
 func _later(c: Dictionary, what: String, b: Bake) -> void:
-	_uploads.append(func() -> void:
-		if is_instance_valid(c.node) and (what in ["trees", "shade"] or c.near): _swap(c, what, b.mesh(library.surfaces)))
+	var m := ArrayMesh.new()
+	_uploads.append(func(until: int) -> bool:
+		if not is_instance_valid(c.node) or (what not in ["trees", "shade"] and not c.near): return true
+		if not b.upload(m, library.surfaces, until): return false
+		_swap(c, what, m)
+		return true)
 
 func _swap(c: Dictionary, what: String, m: Mesh) -> void:
 	if c[what] == null:

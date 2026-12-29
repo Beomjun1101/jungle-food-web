@@ -5,12 +5,18 @@ extends RefCounted
 ## (age, damage, phase, tint), CUSTOM0 = where it stands and how tall it is.
 
 const FORM := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+# One add_surface_from_arrays call cannot yield. Keep very large surfaces in
+# smaller batches of whole plants so streaming can pause between them.
+const VERTICES := 18000
 var parts: Dictionary = {}
+var _batches: Array = []
 
 func add(kind: String, a: Array, x: Transform3D, own: Color, at: Vector3, tall: float, tone: Color) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	if v.is_empty(): return
-	if not parts.has(kind): parts[kind] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+	if not parts.has(kind) or parts[kind][0].size() + v.size() > VERTICES:
+		parts[kind] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+		_batches.append([kind, parts[kind]])
 	var p: Array = parts[kind]
 	var n := v.size()
 	var base: int = p[0].size()
@@ -34,27 +40,35 @@ func add(kind: String, a: Array, x: Transform3D, own: Color, at: Vector3, tall: 
 		j += 1
 	p[6] = all
 
-var _sets: Dictionary = {}
+var _sets: Array = []
 
 ## The heavy half of making the mesh. A helper thread can do this.
 func pack() -> void:
-	for kind: String in parts:
-		var p: Array = parts[kind]
+	if not _sets.is_empty(): return
+	for batch: Array in _batches:
+		var p: Array = batch[1]
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = p[0]; a[Mesh.ARRAY_NORMAL] = p[1]; a[Mesh.ARRAY_COLOR] = p[2]; a[Mesh.ARRAY_TEX_UV] = p[3]; a[Mesh.ARRAY_TEX_UV2] = p[4]
 		a[Mesh.ARRAY_CUSTOM0] = p[5].to_byte_array().to_float32_array(); a[Mesh.ARRAY_INDEX] = p[6]
-		_sets[kind] = a
+		_sets.append([batch[0], a])
+
+## Upload into a detached mesh. Only show it once every surface is ready.
+func upload(m: ArrayMesh, surfaces: Dictionary, until: int) -> bool:
+	if _sets.is_empty(): pack()
+	while m.get_surface_count() < _sets.size():
+		var i := m.get_surface_count()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sets[i][1], [], {}, FORM)
+		m.surface_set_material(i, surfaces[_sets[i][0]])
+		if Time.get_ticks_usec() >= until: break
+	return m.get_surface_count() == _sets.size()
 
 func mesh(surfaces: Dictionary) -> ArrayMesh:
-	if _sets.is_empty(): pack()
 	var m := ArrayMesh.new()
-	for kind: String in _sets:
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sets[kind], [], {}, FORM)
-		m.surface_set_material(m.get_surface_count() - 1, surfaces[kind])
+	upload(m, surfaces, 1 << 62)
 	return m
 
 func size() -> int:
 	var n := 0
-	for p: Array in parts.values(): n += p[6].size() / 3
+	for batch: Array in _batches: n += batch[1][6].size() / 3
 	return n
