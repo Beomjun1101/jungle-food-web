@@ -19,7 +19,7 @@ Pothos-leaf anthurium|손바닥안스리움|손가락처럼 갈라진 거대한 
 Bird's nest anthurium|새둥지안스리움|바구니 같은 잎으로 낙엽을 받아 스스로 거름을 만든다
 Tree fern|나무고사리|오래된 집안에서 온 나무만 한 고사리
 Maidenhair fern|공작고사리|잎이 젖지 않고 물이 굴러떨어진다
-Spikemoss|부처손|이끼가 아니라 초기 육상 식물의 친척
+Spikemoss|아마존부처손|이끼가 아니라 초기 육상 식물의 친척
 Devil's garden tree|악마의정원나무|안에 사는 개미가 주변의 다른 식물을 모두 독으로 죽인다
 Glory bush|미코니아|깊은 나란한 잎맥이 있는 털 난 잎
 Mardi gras ginger|마디그라생강|생강 냄새가 나고 열매가 밑동에 열린다
@@ -35,7 +35,7 @@ Capirona|카피로나|껍질을 벗어 금속처럼 매끈하다
 Pink trumpet tree|분홍트럼펫나무|잎을 떨구고 온통 분홍색이 된다
 Balsa|발사나무|빨리 자라며 지구에서 가장 가벼운 목재 중 하나다
 Cannonball tree|포탄나무|무겁고 둥근 열매가 줄기에 바로 달린다
-Dragon's blood tree|용혈수|상처를 아물게 하는 검붉은 수액을 흘린다
+Dragon's blood tree|용혈크로톤|상처를 아물게 하는 검붉은 수액을 흘린다
 Copaiba|코파이바|줄기에 기름진 수지를 품고 있다
 Tonka bean tree|통카콩나무|향기로운 씨가 박쥐와 쥐를 먹인다
 Angelim|안젤림|80미터가 넘는, 아마존에서 가장 키 큰 나무
@@ -117,11 +117,11 @@ Cup fungus|술잔버섯|빗물을 담는 작은 주황색 잔
 Bridal veil stinkhorn|망태말뚝버섯|몇 시간 만에 하얀 레이스 치마를 펴 파리를 부른다
 Zombie-ant fungus|좀비개미곰팡이|개미의 마지막 걸음을 조종한 뒤 몸에서 자라난다
 Turkey tail|구름버섯|죽은 나무에 줄무늬 선반처럼 난다
-Coral fungus|산호버섯|파란 끝을 가진 산호 모양 버섯
+Coral fungus|푸른끝싸리버섯|파란 끝을 가진 산호 모양 버섯
 Glowing mushroom|빛나는버섯|어둠 속에서 희미한 초록빛을 낸다
 Leafcutter's garden fungus|잎꾼개미버섯|잎꾼개미가 기르는 곳에서만 산다
 Horsehair fungus|말총버섯|검은 실이 그물처럼 떨어지는 잎을 붙잡는다
-Yellow parasol|노란우산버섯|기름진 낙엽 위의 샛노란 버섯
+Yellow parasol|노란각시버섯|기름진 낙엽 위의 샛노란 버섯
 Giant earthworm|큰지렁이|약 2미터까지 자랄 수 있다
 Tropical earthworm|열대지렁이|숲이 망가진 곳에서도 살아남는다
 Litter worm|낙엽지렁이|낙엽과 썩은 나무, 때로는 나무 위에서도 산다
@@ -144,7 +144,7 @@ Tree-nest termite|나무집흰개미|병정이 뾰족한 머리에서 끈끈이�
 Mound termite|흙무덤흰개미|단단한 흙무덤은 나중에 여러 동물의 집이 된다
 Snapping termite|딱턱흰개미|늙은 일꾼은 집을 지키려고 스스로 터진다
 Soil-eating termite|흙먹는흰개미|흙을 먹고 벽이 두꺼운 집을 짓는다
-Alkaloid soil mite|독흙진드기|독개구리가 다시 쓰는 독을 만든다
+Alkaloid soil mite|독흙진드기|독화살개구리가 다시 쓰는 독을 만든다
 Armoured mite|갑옷진드기|작은 아르마딜로처럼 껍데기를 만다
 Globular springtail|공톡토기|몸 아래 용수철로 튀어 달아난다
 Titan beetle|타이탄하늘소|가장 큰 곤충 중 하나. 턱으로 연필을 부러뜨린다
@@ -176,14 +176,14 @@ Malachite|공작석나비|옥 같은 초록 날개
 Cracker butterfly|딱딱나비|수컷은 날 때 딱딱 소리를 낸다
 Zebra-striped leafwing|얼룩줄무늬나비|쉴 때는 마른 잎처럼 보인다
 Orchid bee|난초벌|금속빛 초록 수컷이 난초에서 향기를 모은다
-Stingless bee|안쏘는벌|쏘지 못하고 신맛 나는 꿀을 만든다
+Stingless bee|침없는벌|쏘지 못하고 신맛 나는 꿀을 만든다
 Giant carpenter bee|큰어리호박벌|브라질너트 꽃을 열 만큼 힘이 세다
 Little angel bee|작은천사벌|밀랍 대롱으로 대문을 만든다
 Vulture bee|독수리벌|꽃가루 대신 죽은 고기를 먹는다
 Black orchid bee|검은난초벌|드문 난초 사이를 멀리 날아다닌다
 Forest mosquito|숲모기|파랗게 빛나며 낮에 나무 위에서 문다
 Night mosquito|밤모기|느린 물가에서 밤에 문다
-Horsefly|말파리|물면 살이 베여서 맥은 물속으로 피한다
+Horsefly|등에|물면 살이 베여서 맥은 물속으로 피한다
 Hoverfly|꽃등에|꽃을 찾아다니는 초록 파리
 Sand fly|모래파리|아주 작고 조용하며 해 질 녘에 움직인다
 Goliath birdeater|골리앗버드이터|가려운 털을 던지고 쉭쉭거린다
@@ -239,15 +239,15 @@ Lowland electric eel|저지대전기뱀장어|흐린 저지대 강에 산다
 Marbled swamp eel|마블드렁허리|전기는 없다. 땅 위를 기고 성별을 바꾼다
 Ocellate river stingray|모토로가오리|등에 주황색 고리 무늬가 있다
 Discus ray|원반가오리|폭이 1미터가 넘는 크고 납작한 원반
-Dyeing poison frog|염색독개구리|크고 파랑, 노랑, 검정이 섞였다. 수컷이 올챙이를 나른다
-Three-striped poison frog|세줄독개구리|검은 몸에 초록 줄 두 개
-Brazil-nut poison frog|브라질너트독개구리|올챙이가 물 찬 브라질너트 껍데기에서 자란다
-Splash-back poison frog|물감독개구리|물감을 쏟은 듯한 주황 등
-Reticulated poison frog|그물무늬독개구리|브로멜리아드 웅덩이에서 새끼를 기른다
-Mimic poison frog|흉내독개구리|다른 독개구리를 흉내 내며 부모가 함께 지낸다
-Zaparo's poison frog|자파로개구리|해롭지 않지만 독개구리의 색을 입었다
+Dyeing poison frog|염색독화살개구리|크고 파랑, 노랑, 검정이 섞였다. 수컷이 올챙이를 나른다
+Three-striped poison frog|세줄독화살개구리|검은 몸에 초록 줄 두 개
+Brazil-nut poison frog|브라질너트독화살개구리|올챙이가 물 찬 브라질너트 껍데기에서 자란다
+Splash-back poison frog|물감독화살개구리|물감을 쏟은 듯한 주황 등
+Reticulated poison frog|그물무늬독화살개구리|브로멜리아드 웅덩이에서 새끼를 기른다
+Mimic poison frog|흉내독화살개구리|다른 독화살개구리를 흉내 내며 부모가 함께 지낸다
+Zaparo's poison frog|자파로개구리|해롭지 않지만 독화살개구리의 색을 입었다
 Brilliant-thighed frog|빛나는허벅지개구리|갈색이고 독이 없다. 노래로 작은 영역을 지킨다
-Yellow-banded poison frog|노란띠독개구리|가장 건조한 몇 주를 잠으로 보낸다
+Yellow-banded poison frog|노란띠독화살개구리|가장 건조한 몇 주를 잠으로 보낸다
 Giant monkey frog|큰원숭이개구리|스스로 만든 왁스 자외선 차단제를 바른다
 Tiger-leg monkey frog|호랑이다리개구리|초록 아래에 주황과 검정 줄무늬를 숨긴다
 Clown tree frog|광대나무개구리|기린 같은 얼룩무늬
@@ -330,11 +330,11 @@ Amazon kingfisher|아마존물총새|높은 횃대에서 뛰어든다
 Green-and-rufous kingfisher|녹적갈색물총새|그늘진 숲 개울에서 물고기를 잡는다
 American pygmy kingfisher|난쟁이물총새|참새만 하다
 Agami heron|아가미왜가리|창 같은 부리를 가진 수줍은 왜가리
-Sunbittern|해오라기해새|날개를 펴면 큰 눈 두 개가 나타난다
+Sunbittern|뱀눈새|날개를 펴면 큰 눈 두 개가 나타난다
 Spectacled owl|안경올빼미|안경 같은 흰 무늬
 Crested owl|볏올빼미|긴 흰 눈썹
 Tropical screech owl|열대소쩍새|주로 큰 곤충을 먹는다
-Great potoo|큰포투쏙독새|꼼짝 않고 부러진 나뭇가지가 된다
+Great potoo|큰포투|꼼짝 않고 부러진 나뭇가지가 된다
 King vulture|왕대머리수리|강한 부리로 질긴 가죽을 열어 준다
 Greater yellow-headed vulture|큰노랑머리대머리수리|잎 사이로 냄새를 맡아 사체를 찾는다
 Black vulture|검은대머리수리|다른 수리를 따라가 떼로 차지한다
@@ -359,7 +359,7 @@ Bare-tailed woolly opossum|민꼬리주머니쥐|꿀을 마시고 꽃가루를 �
 Cuvier's spiny rat|퀴비에가시쥐|낮에는 통나무 밑에서 쉰다
 Simon's spiny rat|시몬가시쥐|강에서 먼 마른 땅을 좋아한다
 Bristle-spined tree rat|가시나무쥐|가시가 있고 나무에 산다
-Bamboo rat|대나무쥐|밤에 강가 대나무에서 크게 운다
+Bamboo rat|아마존대나무쥐|밤에 강가 대나무에서 크게 운다
 Rice rat|쌀쥐|작고 해마다 여러 번 새끼를 낳는다
 Neotropical water rat|신열대물쥐|헤엄을 잘 치고 물속 곤충을 먹는다
 Tapeti|타페티|숲 가장자리의 토끼
@@ -373,7 +373,7 @@ Giant armadillo|왕아르마딜로|깊은 굴을 파고 여러 종이 그 굴을
 Southern naked-tailed armadillo|남방민꼬리아르마딜로|거대한 발톱 다섯 개로 개미집을 연다
 Giant anteater|큰개미핥기|발톱을 지키려고 주먹으로 걷는다
 Southern tamandua|남방작은개미핥기|나무를 타고 스컹크보다 냄새가 심하다
-Silky anteater|비단개미핥기|손안에 들어오며 금빛 공처럼 잔다
+Silky anteater|애기개미핥기|손안에 들어오며 금빛 공처럼 잔다
 Brown-throated sloth|갈색목세발가락나무늘보|머리를 거의 한 바퀴 돌린다
 Pale-throated sloth|창백목세발가락나무늘보|우기에는 조류로 초록색이 된다
 Linnaeus's two-toed sloth|린네두발가락나무늘보|앞발톱이 두 개이고 밤에 더 깨어 있다
@@ -398,13 +398,13 @@ White-lipped peccary|흰입페커리|백 마리가 넘는 무리로 다니며 �
 Lowland tapir|아메리카맥|코가 짧은 코끼리 코 같다
 Tayra|타이라|땅처럼 쉽게 가지 위를 달린다
 Crab-eating raccoon|게잡이라쿤|예민한 손으로 게를 더듬어 찾는다
-Short-eared dog|짧은귀개|물갈퀴 발을 가진 드문 들개
+Short-eared dog|작은귀개|물갈퀴 발을 가진 드문 들개
 Margay|마게이|새끼 원숭이 소리를 흉내 내 원숭이를 꾄다
 Jaguarundi|재규어런디|무늬 없는 털, 긴 몸. 낮에 사냥한다
 Ocelot|오셀롯|털 무늬가 저마다 다르다
-Puma|퓨마|이곳 고양이 중 가장 높이 뛴다
+Puma|퓨마|이곳 고양잇과 동물 중 가장 높이 뛴다
 Jaguar|재규어|무늬 안에 작은 점이 있다
 Giant otter|큰수달|모든 수달 중 가장 길다
 Neotropical otter|신열대수달|혼자 조용히 사냥한다
 Amazon river dolphin|아마존강돌고래|나이가 들수록 분홍색이 된다
-Tucuxi|투쿠쉬돌고래|작고 회색이며 물 위로 높이 뛰어오른다
+Tucuxi|투쿠시돌고래|작고 회색이며 물 위로 높이 뛰어오른다

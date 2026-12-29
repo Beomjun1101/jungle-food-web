@@ -370,7 +370,7 @@ func _still_there(c: Dictionary) -> bool:
 
 func _eat_remains(n: Actor) -> void:
 	var c: Dictionary = n.remains
-	c.kg -= n.eco.eat_remains(n.id, c.kg, c.species, 0.6 if c.by == n.id else 0.35)
+	c.kg -= n.eco.eat_remains(n.id, c.kg, c.species, 0.6 if c.by == n.id else 0.35, c.eco)
 	n.feeding = _rng.randf_range(7.0, 13.0)
 	if not c.get("tasted", {}).has(n.id):
 		if not c.has("tasted"): c["tasted"] = {}
@@ -668,7 +668,7 @@ func _fall(n: Actor, by := 0) -> void:
 	n.body.dead = 0.05
 	n.body.flying = false
 	var g := world.ground(n.pos)
-	n.pos.y = maxf(g, 0.0) + n.body.length * 0.05
+	n.pos.y = (maxf(g, minf(n.pos.y, 0.0)) if g < -0.3 else maxf(g, 0.0)) + n.body.length * 0.05
 	n.body.position = n.pos
 	var kg := n.eco.mass(n.a)
 	carcasses.append({"pos": n.pos, "species": n.a.species, "kind": n.a.kind, "kg": kg, "full": kg, "body": n.body, "age": 0.0, "eco": n.eco, "coat": n.a.coat, "own": false, "by": by, "bones": 0.0, "decay": null})
@@ -713,6 +713,9 @@ func _rot(c: Dictionary, dt: float) -> void:
 		if world.ground(to) < -0.3:
 			c.pos = to
 			c.body.position = Vector3(to.x, c.body.position.y, to.z)
+	if wet and c.age < 40.0 and c.pos.y < 0.0:                 # what dies under water rises slowly
+		c.pos.y = minf(0.0, c.pos.y + dt * 0.10)
+		c.body.position.y = c.pos.y
 	if wet and c.age > 40.0 and c.pos.y > bed + 0.06:          # it floats for a while, then sinks
 		c.pos.y = maxf(bed + 0.05, c.pos.y - dt * 0.12)
 		c.body.position.y = c.pos.y

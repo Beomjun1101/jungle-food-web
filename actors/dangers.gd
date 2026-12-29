@@ -52,7 +52,7 @@ func _hurt(harm: float, why: String) -> void:
 	var p := game.player
 	if not _alive(): return
 	var e := game.eco_of(p.id)
-	harm *= clampf(pow(10.0 / maxf(e.mass(p.animal()), 0.05), 0.22), 0.45, 1.9)
+	harm *= clampf(pow(10.0 / maxf(e.mass(p.animal()), 0.05), 0.22), 0.45, 1.4)
 	p.hurt()
 	e.hurt(p.id, harm, why)
 
@@ -63,11 +63,13 @@ func _defence() -> void:
 		var d: Array = DEFEND[n.a.species]
 		if n.a.species == "peccary" and (p.r.rank < 3 or n.brain.alarm < 0.3): continue        # they fear hunters, not a rabbit
 		if n.pos.distance_to(p.pos) > d[0] + n.body.length * 0.5 + p.body.length * 0.3: continue
-		if _clock - float(_last.get(n.id, -99.0)) < d[3]: continue
+		if _clock - float(_last.get(n.id, -99.0)) < d[3] or _clock - float(_last.get(n.a.species, -99.0)) < 2.0: continue
 		_last[n.id] = _clock
+		_last[n.a.species] = _clock            # a herd does not strike as one
 		game.last_attacker = {"group": n.a.species, "name": n.kind.name}
 		game.meet(n.a.kind)
 		n.body.reach = 1.0
+		n.body.create_tween().tween_property(n.body, "reach", 0.0, 0.4).set_delay(0.25)
 		if n.a.species == "eel": stun = 0.9
 		p.poison += d[2] * (0.0 if game.web.has_trait(p.role, "toxin_resistant") else 1.0)
 		game.said.emit(d[4], 4.0)
@@ -80,7 +82,7 @@ func _current(dt: float) -> void:
 	if not p.swimming or p.r.moves != "walk" and p.r.moves != "hop": return
 	var v := game.world.river.at(p.pos).length()
 	if v < 0.45: return
-	p.stamina.value = maxf(0.0, p.stamina.value - dt * (v - 0.35) * 0.16)
+	p.stamina.value = maxf(0.0, p.stamina.value - dt * (v - 0.35) * (0.30 if p.r.moves == "walk" else 0.20))      # rest gives back 0.085 a second
 	if p.stamina.value > 0.02: return
 	if fmod(_clock, 4.0) < dt: game.said.emit("The current pulls you under! Get to the bank.", 3.0)
 	_hurt(dt * 0.05, "the river")

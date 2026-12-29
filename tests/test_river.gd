@@ -1,6 +1,7 @@
 extends RefCounted
 ## The river moves, carries things along, and holds a food web of its own.
 func run(t) -> void:
+	_drift_meal(t)
 	var g := Game.new()
 	g.headless_setup(7)
 	var land := g.land
@@ -88,3 +89,29 @@ func _dangers(t, g: Game) -> void:
 	n.asleep = false; n.nap = 99.0
 	for i in 12: n.asleep = false; g.step(0.03)
 	t.check(p.animal().health < 0.95 and p.poison > 0.0, "a viper bites whoever steps on it (%.2f)" % p.animal().health)
+
+## A hungry piranha holds on to a body that the river carries, and can finish its bite.
+func _drift_meal(t) -> void:
+	var g := Game.new()
+	t.root.add_child(g)
+	g.set_process(false)
+	g.setup(7, 0, 3)
+	g.progress = g.practise("piranha")
+	g.begin()
+	g.wildlife.leave_all()
+	g.wildlife.limit = 0
+	var p := g.player
+	p.stamina.value = 1.0
+	p.animal().energy = 0.3
+	var best := p.pos
+	for i in 600:
+		var q := p.pos + Vector3(i * 0.3, 0, 0).rotated(Vector3.UP, i * 0.7)
+		if g.world.ground(q) < -1.4 and g.world.river.at(q).length() > g.world.river.at(best).length(): best = q
+	p.pos = Vector3(best.x, -0.3, best.z)
+	var at := p.pos + p.fwd() * 0.5
+	g.wildlife.lay_dead({"species": "catfish", "kind": g.web.kinds_of("catfish")[0].id, "kg": 2.0}, Vector3(at.x, 0.0, at.z), g.eco())
+	var c: Dictionary = g.wildlife.carcasses[-1]
+	p.input = {"eat": true}
+	for i in 200: g.step(0.05)
+	t.check(c.kg < 1.99 and p.animal().energy > 0.3, "a piranha eats a body that drifts in fast water (%.2f kg left, water %.2f m/s)" % [c.kg, g.world.river.at(p.pos).length()])
+	g.free()

@@ -220,7 +220,7 @@ func text_of(id: String) -> String:
 	if not known(id):
 		var hint := "[font_size=22]Not met yet[/font_size]\n[color=#a9b8a2]One of the %s.\nLook here: %s.%s[/color]\n\n" % [_low(_many(k.group)), lives, "\nActive " + when + "." if when != "" else ""]
 		return hint + "[color=#a9b8a2]%s[/color]" % ("Look at one closely to learn its name." if s.kind == "animal" else "Eat it, or meet an animal that does.")
-	var t := "[font_size=24]%s[/font_size]\n[color=#%s][i]%s[/i][/color]\n" % [k.name, tone, k.sci]
+	var t := "[font_size=24]%s[/font_size]\n[color=#%s][i]%s[/i][/color]\n" % [k.name, tone, k.sci.replace(" ", "\u00a0")]       # a Latin name is never translated
 	t += "%s.\n" % str(k.difference).trim_suffix(".")
 	t += "[color=#a9b8a2]%s: %s[/color]\n\n" % [_many(k.group), s.fact]
 	t += "[b]Lives in[/b]  %s" % lives

@@ -196,6 +196,9 @@ func target(reach: float, filter := Callable()) -> Wildlife.Actor:
 
 ## The mouse button: always your attack.
 func attack() -> void:
+	if game.dangers.stun > 0.0:            # your muscles do not obey
+		refused.emit(1)
+		return
 	if r.click == "tongue":
 		if _leap >= 0.0 or not tongue.is_empty() or _feed > 0.0: refused.emit(1)
 		elif animal().energy > 0.97: said.emit("You are full. Hunger comes back as you move.", 2.0)
@@ -217,6 +220,9 @@ func attack() -> void:
 
 ## Space: always a jump. For a fish, a dart through the water.
 func jump() -> void:
+	if game.dangers.stun > 0.0:            # your muscles do not obey
+		refused.emit(1)
+		return
 	if _leap >= 0.0 or cool > 0.0:
 		refused.emit(1)
 		return
@@ -278,6 +284,9 @@ func _shake_off(n: Wildlife.Actor) -> void:
 
 ## Q: the one skill of your animal.
 func special() -> void:
+	if game.dangers.stun > 0.0:            # your muscles do not obey
+		refused.emit(2)
+		return
 	match r.special:
 		"burst":
 			if not _ready_for(0.12, 32.0): return
@@ -453,7 +462,7 @@ func _water_near(p: Vector3, d: float) -> bool:
 func eat() -> void:
 	if _feed > 0.0 or _leap >= 0.0 or not tongue.is_empty(): return
 	if swimming and r.moves in ["walk", "hop"]:
-		said.emit("You cannot eat while you swim.", 2.0)
+		if near_body().is_empty(): said.emit("You cannot eat while you swim.", 2.0)
 		return
 	if r.moves == "walk" and water < 0.75 and _water_near(pos, 1.0 + body.length):
 		water = minf(1.0, water + 0.4)
@@ -501,7 +510,10 @@ func _hold_meal(dt: float, sprint: bool) -> void:
 	_feed_at = c.pos
 	var gap := Vector3(c.pos.x - pos.x, 0, c.pos.z - pos.z)
 	var near: float = body.length * 0.6 + c.body.length * 0.12       # step up to it, so your mouth reaches it
-	if not is_fish() and gap.length() > near:
+	if is_fish():
+		var to: Vector3 = c.pos - pos
+		pos += to.normalized() * clampf(to.length() - near, 0.0, dt * 0.8)
+	elif gap.length() > near:
 		var step_ := pos + gap.normalized() * minf(dt * 1.2 * maxf(body.length, 0.1), gap.length() - near)
 		if game.world.push_out(step_, body.length * 0.3).distance_to(step_) < 0.01: pos = step_
 	if meal_part >= 1.0:
@@ -678,7 +690,7 @@ func _draw_face(dt: float) -> void:
 	toss = move_toward(toss, want.y, dt * (11.0 if want.y > toss else 5.0))
 	face.pose(gape, toss)
 	if _feed <= 0.0: _food = ""
-	face.hold(_food, clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
+	face.hold(_food, 1.0 - 0.9 * meal_part if meal_part > 0.0 else clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
 	_lick.visible = not tongue.is_empty() and tongue.long > 0.0005
 	if _lick.visible:
 		var from := mouth()
@@ -758,7 +770,7 @@ func _eat_carcass(c: Dictionary) -> void:
 	var had: float = a.energy
 	var before: float = a.health
 	var e := game.eco_of(id)
-	var kg := e.eat_remains(id, minf(c.kg - c.full * 0.02, c.full * 0.5), c.species)      # never all of it: bones and skin are for the others
+	var kg := e.eat_remains(id, minf(c.kg - c.full * 0.02, c.full * 0.5), c.species, 0.35, c.eco)      # never all of it: bones and skin are for the others
 	if kg <= 0.0: return
 	c.kg = maxf(0.0, c.kg - kg)
 	_feed = 0.3
@@ -822,7 +834,8 @@ func step(dt: float) -> void:
 	var arc := 0.0
 	_drifted = Vector3.ZERO
 	if swimming:            # a fish holds its place with little work; whoever paddles is carried along
-		var c := game.world.river.at(pos) * (0.35 if is_fish() else 0.8) * minf(dt, 0.2)
+		var with_it := _feed > 0.0 and _feed_at != Vector3.INF       # you hold on to what you eat, and drift with it
+		var c := game.world.river.at(pos) * (0.35 if is_fish() and not with_it else 0.8) * minf(dt, 0.2)
 		_drifted = Vector3(c.x, 0, c.y)
 	if is_fish(): _swim(dt)
 	else:
@@ -878,6 +891,8 @@ func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
 		var x := minf(poison, dt * 0.012)
 		poison = maxf(0.0, poison - x)
 		e.hurt(id, x, "poison")
+	# a fed animal heals, and faster while it rests: a deep wound takes some minutes
+	if bleeding <= 0.0 and poison <= 0.0 and a.energy > 0.3 and water > 0.2: a.health = minf(1.0, a.health + dt * (0.0022 if _still > 3.0 else 0.0011))
 	if a.energy <= 0.0: e.hurt(id, day * 24.0 * 0.15, "hunger")
 	if water <= 0.0: e.hurt(id, day * 24.0 * 0.4, "thirst")
 
@@ -956,6 +971,7 @@ func _draw_body(dt: float, arc: float) -> void:
 		body.basis = tilt
 		body.position = pos - tilt * Vector3(0, eye.y, eye.z)
 		camera.position = _keep_clear(pos + shake)
+		if _feed <= 0.0: _feed_at = Vector3.INF
 		camera.rotation = Vector3(pitch, yaw, sin(_bob * 0.4) * 0.01 + _hurt * 0.06)
 	else:
 		_up = _up.lerp(Vector3.UP if swimming else game.world.slope(pos, clampf(body.length * 0.5, 0.03, 0.4)).lerp(Vector3.UP, 0.5), minf(1.0, dt * 12.0) if dt > 0.0 else 1.0).normalized()

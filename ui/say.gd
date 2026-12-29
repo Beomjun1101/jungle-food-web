@@ -91,6 +91,7 @@ static func _find(s: String) -> String:
 			out += t(s.substr(from, m.get_start() - from)) + m.get_string()
 			from = m.get_end()
 		return out + t(s.substr(from))
+	if s.ends_with(".") and _words.has(s.trim_suffix(".")): return _words[s.trim_suffix(".")] + "."
 	for f: Array in _forms:
 		var m: RegExMatch = f[0].search(s)
 		if m == null: continue

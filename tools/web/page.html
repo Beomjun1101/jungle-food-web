@@ -54,11 +54,15 @@ const KO = {
   '1. Download': '1. 받기', '2. Start': '2. 시작', '3. Grow the forest': '3. 숲 키우기', 'Loading': '불러오는 중', 'Try again': '다시 시도',
   'This takes unusually long. You can wait, or try again.': '평소보다 오래 걸립니다. 기다리거나 다시 시도하세요.',
   'Opening the game from this computer': '이 컴퓨터에 저장된 게임을 여는 중', 'Update: about # MB are new': '업데이트: 새로 받을 양 약 # MB', 'Downloading: # of # MB': '받는 중: # / # MB', 'Starting': '시작하는 중',
+  'A newer version of the game is out. Press the button to load it.': '새 버전이 나왔습니다. 버튼을 눌러 불러오세요.',
+  'The download stopped (no internet connection).': '받기가 멈췄습니다. 인터넷 연결이 없습니다.',
   'The graphics of this browser stopped. Your life was saved a moment ago.': '브라우저의 그래픽이 멈췄습니다. 방금 전까지 저장되어 있습니다.',
 };
 const say = t => {
   if (!tongue.startsWith('ko')) return t;
   const n = [], key = KO[t] ? t : t.replace(/(?<![.\w])\d+(?= )/g, d => (n.push(d), '#'));
+  if (t.startsWith('The download stopped')) return KO[t] || '받기가 멈췄습니다. 잠시 뒤 다시 시도하세요. ' + t.slice(t.indexOf('('), -1);
+  if (t.startsWith('This browser cannot run')) return '이 브라우저에서는 게임을 실행할 수 없습니다. 컴퓨터의 최신 Chrome, Edge, Firefox, Safari를 사용하세요. (' + t.split(': ')[1].split('. A current')[0] + ')';
   return KO[key] ? KO[key].replace(/#/g, () => n.shift()) : t;
 };
 const $ = id => document.getElementById(id), MB = n => (n / 1048576).toFixed(0);
@@ -91,7 +95,7 @@ const loaded = () => { const n = Object.values(got).reduce((a, b) => a + b, 0); 
 
 // What was downloaded once stays in the browser under the name of its content. A new version of
 // the game only loads the pieces that changed, and pieces no longer needed are thrown away.
-const need = new Set([...PARTS.map(p => p[0]), NAME + '.wasm']);
+const need = new Map([...PARTS, [NAME + '.wasm', WASM]]);      // name -> bytes
 const store = (async () => {
   try {
     for (const k of await caches.keys()) if (k.startsWith('jungle-') && k !== 'jungle-pieces') await caches.delete(k);
@@ -101,17 +105,30 @@ const store = (async () => {
 const puts = [];
 async function tidy() {
   await Promise.all(puts);
+  await sweep();
+}
+async function sweep() {
   const box = await store;
   if (box) for (const r of await box.keys()) if (!need.has(r.url.split('/').pop())) await box.delete(r);
+}
+// Only a file of the right size is kept: a login page of some network is not a piece of the forest.
+async function keep(box, name, r) {
+  const b = await r.blob();
+  if (b.size !== need.get(name)) return;
+  const copy = () => new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } });
+  try { await box.put(name, copy()); } catch { await sweep(); await box.put(name, copy()); }      // full: the old version makes room
 }
 const net = window.fetch.bind(window);
 window.fetch = async (what, how) => {
   const name = String(what.url || what).split('/').pop();
   if (!need.has(name)) return net(what, how);
   const box = await store, hit = box && await box.match(name).catch(() => null);
-  if (hit) return hit;
+  if (hit) {
+    if ((await hit.clone().blob().catch(() => ({}))).size === need.get(name)) return hit;
+    await box.delete(name).catch(() => {});        // damaged, or never the file it says: get it again
+  }
   const r = await net(what, box ? { ...how, cache: 'no-store' } : how);      // one copy is enough: not in the browser's other cache too
-  if (r.ok && box) puts.push(box.put(name, r.clone()).catch(e => console.warn('not kept: ' + name + ' ' + e)));
+  if (r.ok && box) puts.push(keep(box, name, r.clone()).catch(e => console.warn('not kept: ' + name + ' ' + e)));
   return r;
 };
 let fresh = all;                  // how much is really new for this browser
@@ -123,7 +140,9 @@ const looked = (async () => {
 })().catch(() => {});
 
 // The browser may still show the page of an older version for some minutes. Then get the new one, once.
-async function renew() {
+let renewing = null;
+const renew = () => renewing ??= renewOnce();
+async function renewOnce() {
   try {
     if (Date.now() - Number(sessionStorage.getItem('renewed')) < 60000) return false;
     sessionStorage.setItem('renewed', Date.now());

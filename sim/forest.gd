@@ -28,6 +28,11 @@ func _init(w: FoodWeb, l: Land, world_seed: int) -> void:
 	weather = sky.now
 	_new_day()
 
+## A new forest has its own weather, unlike the land, which is the same for all.
+func new_sky(luck: int) -> void:
+	sky = Weather.new(luck)
+	weather = sky.now
+
 static func key_at(p: Vector2) -> Vector2i:
 	return Vector2i((p / REGION).floor())
 

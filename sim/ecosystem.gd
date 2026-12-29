@@ -256,12 +256,13 @@ func taste(eater_id: int, kind: String) -> void:
 
 ## Eating from a body that lies here: left_kg of it is there. Returns what was eaten.
 ## species: whose body it is. most: the largest meal, as a part of a full stomach.
-func eat_remains(eater_id: int, left_kg: float, species := "", most := 0.35) -> float:
+func eat_remains(eater_id: int, left_kg: float, species := "", most := 0.35, home: Ecosystem = null) -> float:
 	var a: Dictionary = animals[eater_id]
 	var full := daily_need(a) * float(web.species[a.species].reserve_days)
 	var kg := maxf(0.0, minf(minf(left_kg, full * (1.0 - a.energy)), full * most))
 	a.energy = minf(1.0, a.energy + kg / full)
-	pools["carrion"] = maxf(0.0, pools["carrion"] - kg)
+	var lies := home if home != null else self          # the region that holds the body
+	lies.pools["carrion"] = maxf(0.0, lies.pools["carrion"] - kg)
 	_add_flow(a.species, species if not web.link(a.species, species).is_empty() else "carrion", kg)
 	return kg
 

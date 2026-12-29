@@ -195,7 +195,7 @@ func _draw() -> void:
 		draw_rect(Rect2(x, top, w, 78 + lines), Color(0.035, 0.055, 0.045, 0.78 * a))
 		draw_rect(Rect2(x, top, 3, 78 + lines), Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		_plain(Vector2(x + 18, top + 30), _card.name, 19, Color(INK, a))
-		_plain(Vector2(x + 18, top + 50), _card.sci, 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
+		_plain(Vector2(x + 18, top + 50), _card.sci.replace(" ", "\u00a0"), 13, Color(WebView.COLORS[game.web.species[_card.group].group], a))
 		draw_multiline_string(font, Vector2(x + 18, top + 72), Say.t(_card.difference), HORIZONTAL_ALIGNMENT_LEFT, w - 36, 14, -1, Color(INK, 0.8 * a))
 
 ## Middle of the view: an aiming dot if wanted, what your strike did, and whether your prey knows.

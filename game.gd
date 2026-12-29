@@ -20,6 +20,7 @@ var cycle := DayCycle.new(7.0)
 var trails := Trails.new()
 var journal: Dictionary = {}      ## species you have met: id -> {"eaten": n}
 var rng := RandomNumberGenerator.new()
+var _chance := false               ## every new forest gets a weather of its own
 var quality := 1
 var progress: Progress:
 	set(p):
@@ -46,6 +47,8 @@ func setup(world_seed: int, q: int, luck := -1) -> void:
 	web = FoodWeb.load_file("res://data/food_web.json")
 	land = Land.new(world_seed)
 	forest = Forest.new(web, land, world_seed)
+	_chance = luck < 0
+	if _chance: forest.new_sky(randi())
 	forest.hour = cycle.hour
 	world = World.new()
 	add_child(world)
@@ -168,7 +171,9 @@ func fresh() -> void:
 	_clear()
 	cycle.hour = 7.0
 	journal = {}
-	use_forest(Forest.new(web, land, land.seed_value))
+	var f := Forest.new(web, land, land.seed_value)
+	if _chance: f.new_sky(randi())
+	use_forest(f)
 
 ## The forest as it was before practice, when no life waits there.
 func come_back(kept: Dictionary) -> void:
