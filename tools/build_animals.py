@@ -303,6 +303,11 @@ MONK = dict(face=1., L=.26, sh=.25, hh=.27, cr=.062, br=.052, deep=1.15, neck=.0
 def monk(**k): d = dict(MONK); d.update(k); return quad(**d)
 LIZ = dict(L=.17, sh=.055, hh=.055, cr=.026, br=.026, deep=.85, neck=.03, np_=.15, nr=.020, skull=.018, wide=1., snout=.026, s0=.014, s1=.007, drop=.05, ear=(0, 0, 0), tail=.36, t0=.016, t1=.002, tlift=-.10, tcurl=.02, leg=.0085, arm=.0075, paw=.0050, pawl=.018, hock=.2, sprawl=1.0, eyer=.0035, eyef=.4, eyeh=.45, fur=0, digits=5, claws=.005, nose=0, footdark=.1, tipdark=.2, whisk=0, detail=150)
 def liz(**k): d = dict(LIZ); d.update(k); return quad(**d)
+def anole(**k):
+    """A slim lizard with its throat fan half open: a thin half disc under throat and neck."""
+    b, detail = liz(**k); hd = b.pos("head"); y0, z0, z1 = hd[1] - .008, hd[2] - .020, hd[2] + .045
+    g = [[V(0, y0 - .001 * x * 5 - .030 * u * np.sin(np.pi * x) ** .7, z0 + (z1 - z0) * x + .006 * u) for x in np.linspace(0, 1, 13)] for u in np.linspace(0, 1, 5)]
+    sheet(b, g, ["head"] * 5 + ["neck"] * 8, thick=.0004); return b, detail
 
 def frog(L=.052, cr=.019, br=.017, skull=.0185, wide=1.15, eyer=.0052, leg=.0072, arm=.0048, pad=.0026, long=1., low=0., web=0., detail=92):
     b = Body(); hp, ch, hd = V(0, .015 - low * .004, L * .42), V(0, .029 - low * .008, -L * .22), V(0, .036 - low * .010, -L * .52)
@@ -338,7 +343,8 @@ SHAPES = {
     "mouse_opossum": lambda: rod(L=.24, sh=.12, hh=.14, cr=.046, br=.050, snout=.050, s0=.026, s1=.009, skull=.040, ear=(.026, .032, .5), ear_out=1.2, tail=.50, t0=.009, t1=.003, tlift=-.2, tcurl=.15, eyer=.0125, digits=5, footdark=.1, nose=.006, whisk=.06),
     "rat": lambda: rod(L=.22, sh=.095, hh=.125, cr=.044, br=.054, skull=.036, snout=.045, s0=.026, s1=.012, ear=(.017, .022, .5), ear_out=.8, tail=.28, t0=.0075, t1=.003, tlift=-.35, tcurl=.07, leg=.016, arm=.011, paw=.008, pawl=.032, eyer=.0085, digits=4, footdark=.1, nose=.006, whisk=.055),
     "tapeti": lambda: rod(L=.24, sh=.145, hh=.17, cr=.058, br=.078, deep=1.2, neck=.05, np_=.75, nr=.046, skull=.041, wide=.88, snout=.030, s0=.031, s1=.019, drop=.30, ear=(.017, .074, .5), ear_out=.32, earfold=.55, tail=.03, t0=.020, t1=.014, tlift=.4, leg=.024, arm=.015, paw=.0125, pawl=.055, hock=.12, eyer=.0110, eyef=.35, eyeh=.32, footdark=.05, tipdark=.6, claws=0, nose=.006, whisk=.05),
-    "agouti": lambda: rod(L=.36, sh=.24, hh=.31, cr=.074, br=.096, leg=.022, arm=.016, paw=.012, pawl=.045, hock=.34, snout=.070, eyer=.0100),
+    "agouti": lambda: rod(L=.34, sh=.240, hh=.292, cr=.076, br=.086, rump=1.03, neck=.075, np_=.55, nr=.054, skull=.058, snout=.056, s0=.042, s1=.027, ear=(.021, .031, .5), ear_out=.7, leg=.021, arm=.016, paw=.012, pawl=.045, hock=.32, eyer=.0110),
+    "acouchi": lambda: rod(L=.34, sh=.225, hh=.272, cr=.076, br=.084, rump=1.03, neck=.065, np_=.55, nr=.054, skull=.061, snout=.052, s0=.042, s1=.026, ear=(.022, .031, .5), ear_out=.8, tail=.14, t0=.0085, t1=.0075, tlift=.65, tipdark=0, leg=.021, arm=.016, paw=.012, pawl=.045, hock=.32, eyer=.0125),
     "paca": lambda: rod(L=.42, sh=.21, hh=.27, cr=.100, br=.115, skull=.066, snout=.060, s0=.050, s1=.032, neck=.05, nr=.076, leg=.030, arm=.024, eyer=.0115),
     "capybara": lambda: rod(L=.62, sh=.40, hh=.45, cr=.170, br=.180, deep=1.15, neck=.12, np_=.45, nr=.120, skull=.088, wide=.92, snout=.130, s0=.075, s1=.062, drop=.22, ear=(.022, .026, .5), leg=.050, arm=.042, paw=.034, pawl=.07, hock=.2, eyer=.0120, eyeh=.55, digits=3, nose=.020, whisk=.05),
     "armadillo": lambda: armoured(L=.32, sh=.132, hh=.155, cr=.064, br=.074, skull=.032, snout=.092, s0=.023, s1=.0095, drop=.42, neck=.055, nr=.032, ear=(.015, .050, .5), ear_out=.28, tail=.44, t0=.026, t1=.003, tlift=-.62, tcurl=.13, tipdark=.35, fpaw=.8, leg=.022, arm=.019, claws=.014, eyer=.0048, eyef=.30),
@@ -355,7 +361,7 @@ SHAPES = {
     "spider_monkey": lambda: monk(L=.32, sh=.42, hh=.40, cr=.072, br=.060, skull=.046, snout=.020, tail=.70, t0=.019, t1=.012, tcurl=.36, leg=.022, arm=.021, pawl=.075, eyer=.0072),
     "deer": lambda: hoof(), "peccary": lambda: hoof(L=.50, sh=.42, hh=.42, cr=.130, br=.120, deep=1.35, neck=.11, np_=.10, nr=.105, skull=.082, wide=.82, snout=.180, s0=.060, s1=.034, drop=.42, ear=(.026, .042, .5), ear_out=.8, tail=.03, leg=.034, arm=.032, paw=.019, hock=.30, eyer=.0085, nose=.026, tusk=.025, fur=1.6, neckfur=1.5),
     "tapir": lambda: hoof(L=.90, sh=.78, hh=.84, cr=.235, br=.245, deep=1.2, neck=.28, np_=.55, nr=.170, skull=.115, wide=.78, snout=.200, s0=.085, s1=.045, drop=.38, trunk=.095, ear=(.040, .062, .5), ear_out=.6, tail=.07, t0=.022, t1=.015, leg=.078, arm=.070, paw=.050, pawl=.05, hock=.30, eyer=.0130, digits=3, nose=0, fur=.35),
-    "lizard": lambda: liz(), "gecko": lambda: liz(tail=.20, t0=.018, t1=.005, skull=.021, snout=.018, s0=.017, s1=.011, eyer=.0060, paw=.0085, pawl=.016, claws=0), "anole": lambda: liz(cr=.020, br=.020, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1),
+    "lizard": lambda: liz(), "gecko": lambda: liz(tail=.20, t0=.018, t1=.005, skull=.021, snout=.018, s0=.017, s1=.011, eyer=.0060, paw=.0085, pawl=.016, claws=0), "anole": lambda: anole(cr=.0175, br=.0170, leg=.0075, arm=.0066, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1),
     "tegu": lambda: liz(cr=.034, br=.036, neck=.045, nr=.027, skull=.021, snout=.036, s0=.019, s1=.010, tail=.34, t0=.025, t1=.003, sh=.07, hh=.07, leg=.013, arm=.011),
     "iguana": lambda: liz(cr=.034, br=.034, deep=1.25, sh=.08, hh=.08, neck=.04, np_=.45, nr=.022, skull=.023, snout=.022, s0=.018, s1=.012, tail=.46, t0=.018, t1=.002, crest=.022, jowl=1.2),
     "caiman": lambda: liz(L=.24, cr=.042, br=.044, deep=.72, sh=.062, hh=.062, neck=.05, np_=.02, nr=.034, skull=.030, wide=1.05, snout=.082, s0=.025, s1=.015, tail=.36, t0=.032, t1=.004, tailflat=.6, leg=.016, arm=.013, paw=.010, pawl=.022, eyer=.0042, eyeh=.78, eyef=.25, crest=.008, footdark=.2, tipdark=.4),

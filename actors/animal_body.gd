@@ -7,7 +7,7 @@ enum Plan { LEGS, HOPPER, BIRD, SNAKE, FISH, WHALE, RAY }
 const SHELLS := 9
 const HOPPERS := ["frog", "treefrog", "toad"]
 const OARS := {"caiman": 1.25, "otter": 1.05}          ## they swim with the tail and lay their legs back; how deep they lie, in leg lengths
-const BOUNDERS := ["tapeti", "agouti", "paca", "rat", "mouse_opossum", "opossum"]
+const BOUNDERS := ["tapeti", "agouti", "acouchi", "paca", "rat", "mouse_opossum", "opossum"]
 
 static var _coats: Dictionary = {}
 static var _shapes: Dictionary = {}
