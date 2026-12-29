@@ -76,8 +76,11 @@ func _show_tiny(kind: String) -> void:
 	_camera.near = 0.02
 	_camera.far = 20.0
 	_camera.fov = 32
-	_camera.look_at_from_position(Vector3(0, L * 1.7, L * 2.5), Vector3.ZERO)
-	_stage.rotation.y = 2.5
+	# Start side-on for markings that are only visible underneath the hindwing.
+	var folded := kind in ["caligo_idomeneus", "diaethria_clymena"]
+	var eye := Vector3(0, 0.62, 3.55) if folded else Vector3(0, 1.7, 2.5)
+	_camera.look_at_from_position(eye * L, Vector3.ZERO)
+	_stage.rotation.y = PI * 0.5 if folded else 2.5
 
 ## Only the selected tree needs a mesh of its own. Keep its crown and trunk together
 ## and use the forest's materials. Smaller plants already have reusable meshes.

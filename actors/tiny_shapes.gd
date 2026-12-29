@@ -537,17 +537,34 @@ func _whip(c: Array, _o: Dictionary) -> void:
 			var a: float = [-0.35, 0.10, 0.60][i]
 			limb([Vector3(s * 0.19, 0.12, -0.17 + i * 0.05), Vector3(s * (0.19 + 0.55 * cos(a)), 0.26, -0.17 + 0.55 * sin(a)), Vector3(s * (0.19 + 1.25 * cos(a)), 0.0, -0.17 + 1.25 * sin(a))], 0.022, 0.009, c[2], 5)
 
+## Twenty walking pairs and one long, trailing pair. The poison claws are
+## tucked under the head, separate from the first pair of walking legs.
 func _centipede(c: Array, _o: Dictionary) -> void:
-	for i in 22:
-		var z := -0.42 + i * 0.041
-		var x := 0.035 * sin(i * 0.55)
-		ball(Vector3(x, 0.030, z), Vector3(0.036, 0.020, 0.024), c[i % 2], Basis(), 8)
-		for s: float in [-1.0, 1.0]: limb([Vector3(x + s * 0.028, 0.028, z), Vector3(x + s * 0.065, 0.040, z + 0.008), Vector3(x + s * 0.095, 0.0, z + 0.022 + 0.012 * sin(i * 1.3))], 0.0075, 0.002, c[2], 4)
-	ball(Vector3(0, 0.030, -0.455), Vector3(0.034, 0.020, 0.030), c[1], Basis(), 9)
-	for s: float in [-1.0, 1.0]:
-		limb([Vector3(s * 0.015, 0.035, -0.48), Vector3(s * 0.06, 0.05, -0.56), Vector3(s * 0.12, 0.03, -0.63)], 0.007, 0.002, c[2], 4)
-		limb([Vector3(s * 0.030, 0.020, -0.455), Vector3(s * 0.035, 0.016, -0.49), Vector3(s * 0.008, 0.016, -0.505)], 0.010, 0.002, c[0], 5)
-		limb([Vector3(s * 0.02, 0.028, 0.45), Vector3(s * 0.07, 0.03, 0.56)], 0.010, 0.003, c[2], 5)
+	var neck := Vector3(0, 0.033, -0.404)
+	var joints := []
+	for i in 21: joints.append(Vector3(0.034 * sin(i * 0.42), 0.033, -0.38 + i * 0.038))
+	limb([neck] + joints, 0.017, 0.014, (c[0] as Color).darkened(0.36), 8)
+	for i in 21:
+		var at: Vector3 = joints[i]
+		var turn := Basis(Vector3.UP, atan(0.376 * cos(i * 0.42)))
+		var width := 0.039 - 0.009 * pow((i - 9.0) / 11.0, 2)
+		ball(at, Vector3(width, 0.018, 0.023), c[0], turn, 8)
+		ball(at + Vector3.UP * 0.009, Vector3(width * 0.95, 0.012, 0.019), c[1], turn, 8)
+		for side: float in [-1.0, 1.0]:
+			var hip := at + turn * Vector3(side * width * 0.72, -0.003, 0)
+			if i == 20:
+				var end := at + Vector3(side * 0.063, 0.008, 0.119)
+				limb([hip, at + Vector3(side * 0.043, 0.004, 0.042), end, end + Vector3(side * 0.023, -0.026, 0.029)], 0.012, 0.002, c[2], 6)
+				continue
+			var lean := 0.014 + 0.016 * sin(0.95 * i)
+			var knee := at + turn * Vector3(side * 0.065, 0.010, 0.003)
+			var foot := at + turn * Vector3(side * 0.090, -0.031, lean)
+			limb([hip, knee, foot, foot + turn * Vector3(side * 0.012, -0.002, 0.012)], 0.007, 0.0018, c[2], 4)
+	ball(neck, Vector3(0.034, 0.021, 0.032), c[1], Basis(), 10)
+	eyes(neck + Vector3(0.027, 0.008, -0.014), 0.005, Color("201709").srgb_to_linear())
+	for side: float in [-1.0, 1.0]:
+		limb([neck + Vector3(side * 0.014, 0.006, -0.020), neck + Vector3(side * 0.037, 0.022, -0.061), neck + Vector3(side * 0.079, 0.013, -0.11), neck + Vector3(side * 0.105, 0.004, -0.142)], 0.007, 0.002, c[2], 5)
+		limb([neck + Vector3(side * 0.023, -0.009, 0.013), neck + Vector3(side * 0.037, -0.013, -0.023), neck + Vector3(side * 0.006, -0.013, -0.044)], 0.011, 0.002, c[0], 6)
 
 func _worm(c: Array, o: Dictionary) -> void:
 	var r: float = o.thin
@@ -745,13 +762,26 @@ func _scum(c: Array, _o: Dictionary) -> void:
 		for j in 8: ring.append(at + Vector3(cos(TAU * j / 7), 0, sin(TAU * j / 7)) * s * dice.randf_range(0.6, 1.2))
 		sheet(ring, (c[i % 3] as Color) * dice.randf_range(0.8, 1.2))
 
+## A chain of cylindrical silica shells. Each joins its neighbour at a
+## narrow collar. Long separation spines project from the terminal valves.
 func _chain(c: Array, _o: Dictionary) -> void:
-	for i in 9:
-		var z := -0.46 + i * 0.112
-		limb([Vector3(0, 0.3, z), Vector3(0, 0.3, z + 0.10)], 0.052, 0.052, c[1], 12)
-		ball(Vector3(0, 0.3, z + 0.05), Vector3(0.030, 0.030, 0.034), c[0], Basis(), 7)
-		for j in 12: ball(Vector3(cos(TAU * j / 12) * 0.053, 0.3 + sin(TAU * j / 12) * 0.053, z + 0.03 + 0.04 * (j % 2)), Vector3.ONE * 0.006, c[2], Basis(), 4)
-	for s: float in [-1.0, 1.0]: limb([Vector3(s * 0.04, 0.3, -0.46), Vector3(s * 0.045, 0.3, -0.60)], 0.008, 0.001, c[2], 4)
+	for i in 8:
+		var start := Vector3(0, 0.30, -0.48 + i * 0.12)
+		var end := start + Vector3.BACK * 0.12
+		limb([start, end], 0.052, 0.052, c[0], 14)
+		var mid := (start + end) * 0.5
+		limb([mid - Vector3.BACK * 0.009, mid + Vector3.BACK * 0.009], 0.054, 0.054, c[1], 14)
+		ball(start, Vector3(0.056, 0.056, 0.012), c[1], Basis(), 10)
+		for j in 14:
+			var a := TAU * j / 14
+			var edge := Vector3(cos(a), sin(a), 0) * 0.051
+			limb([start + edge, mid + edge.rotated(Vector3.BACK, 0.10), end + edge.rotated(Vector3.BACK, 0.20)], 0.0026, 0.0026, c[2], 3)
+	ball(Vector3(0, 0.30, 0.48), Vector3(0.055, 0.055, 0.013), c[1], Basis(), 10)
+	for side: float in [-1.0, 1.0]:
+		for j in 5:
+			var a := TAU * j / 5
+			var at := Vector3(0.046 * cos(a), 0.30 + 0.046 * sin(a), side * 0.48)
+			limb([at, at + Vector3.BACK * side * (0.118 if j < 2 else 0.032)], 0.005, 0.0006, c[2], 4)
 
 func _star(c: Array, _o: Dictionary) -> void:
 	for h: float in [-1.0, 1.0]:
@@ -762,17 +792,28 @@ func _star(c: Array, _o: Dictionary) -> void:
 			limb([Vector3(0, 0.4 + h * 0.12, 0) + d * 0.12, Vector3(0, 0.4 + h * 0.12, 0) + d * 0.46], 0.065, 0.018, c[1], 7)
 			for j in 3: limb([Vector3(0, 0.4 + h * 0.12, 0) + d * 0.45, Vector3(0, 0.4 + h * 0.12, 0) + d * 0.52 + Vector3(0, 0.04 * (j - 1), 0)], 0.008, 0.001, c[2], 3)
 
+## Eunotia has a convex back, a shallower belly and transverse rows of
+## pores. The lines are part of the valve surface, not loose ribs above it.
 func _bow(c: Array, _o: Dictionary) -> void:
-	var pts := []; var inn := []
-	for i in 13:
-		var t := i / 12.0
-		pts.append(Vector3(0, 0.3 + 0.12 * sin(PI * t), t - 0.5)); inn.append(Vector3(0, 0.3 + 0.11 * sin(PI * t), (t - 0.5) * 0.8))
-	limb(pts, 0.060, 0.060, c[1], 10)
-	for i in 34:
-		var t := (i + 0.5) / 34.0
-		limb([Vector3(-0.058, 0.32 + 0.12 * sin(PI * t), t - 0.5), Vector3(0, 0.365 + 0.12 * sin(PI * t), t - 0.5), Vector3(0.058, 0.32 + 0.12 * sin(PI * t), t - 0.5)], 0.004, 0.004, c[2], 3)
-	for z: float in [-0.5, 0.5]: ball(Vector3(0, 0.3, z), Vector3(0.060, 0.060, 0.035), c[1], Basis(), 9)
-	for i in 2: ball(Vector3(0.03, 0.37, -0.18 + i * 0.36), Vector3(0.045, 0.045, 0.13), c[0], Basis(), 8)
+	var prev := []
+	for i in 73:
+		var t := i / 72.0
+		var arch := sin(PI * t)
+		var center := Vector3(0, 0.3 + 0.122 * arch, t - 0.5)
+		var h := 0.045 + 0.038 * arch
+		var ring := []
+		for j in 12:
+			var a := TAU * j / 12
+			ring.append(center + Vector3(0.044 * cos(a), h * sin(a), 0))
+		if i > 0:
+			for j in 12:
+				var k := (j + 1) % 12
+				var edge := j in [2, 3, 8, 9]
+				var color: Color = c[1] if edge else c[0] if i % 2 else (c[0] as Color).lerp(c[2], 0.65)
+				var a := TAU * (j + 0.5) / 12
+				sheet([prev[j], ring[j], ring[k], prev[k]], color, Vector3(cos(a), sin(a), 0))
+		prev = ring
+		if i == 0 or i == 72: ball(center, Vector3(0.046, 0.048, 0.046), c[1], Basis(), 10)
 
 func _colony(c: Array, _o: Dictionary) -> void:
 	for i in 60:
