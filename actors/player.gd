@@ -29,6 +29,7 @@ var slick := 0.0                  ## seconds that a frog's skin still pours out 
 var meal_part := 0.0              ## how much of the next bite from a body is done, 0..1
 var stamina := Stamina.new()
 var water := 1.0                  ## thirst; for a frog, how wet its skin is
+var body_heat := 0.5              ## warmth relative to this animal's comfort, 0..1
 var swimming := false
 var cool := 0.0
 var rest_special := 0.0           ## seconds until your skill is ready again
@@ -130,6 +131,7 @@ func dress(a: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(eye_in_body().y * 0.4, 0.004, 0.14) if not is_fish() else 0.03)
 	stamina = Stamina.new()
 	water = 0.9
+	body_heat = 0.5
 	_places = []
 	_tasted = {}
 	_want = null
@@ -1026,10 +1028,26 @@ func exposure() -> float:
 	var high := smoothstep(-0.05, 0.75, game.cycle.sun_elevation())
 	return high * (0.5 + 0.9 * game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z))) * (1.0 - 0.65 * w.get("cloud", 0.3)) * (1.0 - 0.6 * w.rain)
 
+func heat_state() -> String:
+	if body_heat < 0.2: return "Cold"
+	if body_heat > 0.8: return "Hot"
+	return "Comfortable"
+
+## The river buffers extremes. Mammals stay closer to their own temperature but warm up when running.
+func _warm(dt: float, sun: float, rain: float) -> void:
+	var air: float = game.forest.weather.warmth
+	var around := lerpf(0.46, air, 0.38) if swimming else air + 0.16 * sun - 0.06 * rain
+	var cold := game.web.has_trait(role, "cold")
+	var target := around if cold else lerpf(0.5, around, 0.48)
+	var effort := clampf(vel.length() / r.run, 0.0, 1.0)
+	target = clampf(target + effort * (0.05 if cold else 0.18), 0.0, 1.0)
+	body_heat = lerpf(body_heat, target, 1.0 - exp(-dt / (15.0 if cold else 32.0)))
+
 func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
 	var day := dt / DayCycle.BODY_SECONDS
 	var sun := exposure()
 	var rain: float = game.forest.weather.rain
+	_warm(dt, sun, rain)
 	a.energy = maxf(0.0, a.energy - day * HUNGER * (4.0 if sprint else (1.3 if moving else 1.0)))
 	match r.moves:
 		"fish": water = 1.0
@@ -1051,7 +1069,10 @@ func _needs(dt: float, a: Dictionary, sprint: bool, moving: bool) -> void:
 		poison = maxf(0.0, poison - x)
 		e.hurt(id, x, "poison")
 	# a fed animal heals, and faster while it rests: a deep wound takes some minutes
-	if bleeding <= 0.0 and poison <= 0.0 and a.energy > 0.3 and water > 0.2: a.health = minf(1.0, a.health + dt * (0.0022 if _still > 3.0 else 0.0011))
+	if bleeding <= 0.0 and poison <= 0.0 and a.energy > 0.3 and water > 0.2:
+		var stress := smoothstep(0.30, 0.50, absf(body_heat - 0.5))
+		var recovery := 0.0022 if _still > 3.0 else 0.0011
+		a.health = minf(1.0, a.health + dt * recovery * (1.0 - 0.1 * stress))
 	if a.energy <= 0.0: e.hurt(id, day * 24.0 * 0.15, "hunger")
 	if water <= 0.0: e.hurt(id, day * 24.0 * 0.4, "thirst")
 

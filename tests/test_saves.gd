@@ -32,6 +32,7 @@ func _wound(g: Game) -> void:
 	for i in 30: g.step(0.05)
 	var a := p.animal()
 	a.health = 0.31; a.energy = 0.22
+	p.body_heat = 0.17
 	p.water = 0.44; p.stamina.value = 0.27; p.stamina.exhausted = true
 	p.rest_special = 17.0; p.cool = 0.6; p.crouched = 1.0
 	p.bleeding = 0.08; p.poison = 0.05
@@ -47,12 +48,18 @@ func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	_as(g, role)
 	_wound(g)
 	var d := g.state()
+	var expected := g.player.body_heat
+	match role:
+		"frog": d.player.erase("body_heat"); expected = 0.5      # earlier saves
+		"tapeti": d.player.body_heat = NAN; expected = 0.5
+		"caiman": d.player.body_heat = 2.0; expected = 1.0
 	var was := g.world.global_xz(g.player.pos)
 	t.check(h.resume(bytes_to_var(var_to_bytes(d))), "%s: a saved life can go on" % role)
 	var p := h.player
 	var a := p.animal()
 	t.check(p.role == role and h.alive and h.progress.role == role and h.progress.quests.size() == g.progress.quests.size() and is_equal_approx(h.progress.quests[0].count, g.progress.quests[0].count) and h.progress.quests[0].count > 0.0, "%s: same animal, same quests" % role)
 	t.check(is_equal_approx(a.health, 0.31) and is_equal_approx(a.energy, 0.22) and a.size == g.player.animal().size, "%s: loading does not heal or feed (%.2f, %.2f)" % [role, a.health, a.energy])
+	t.check(is_equal_approx(p.body_heat, expected), "%s: restore body warmth safely" % role)
 	t.check(is_equal_approx(p.water, 0.44) and is_equal_approx(p.stamina.value, 0.27) and p.stamina.exhausted, "%s: thirst and tiredness stay" % role)
 	t.check(is_equal_approx(p.bleeding, 0.08) and is_equal_approx(p.poison, 0.05), "%s: wounds go on bleeding, poison goes on burning" % role)
 	t.check(is_equal_approx(p.rest_special, 17.0), "%s: a skill is not ready sooner" % role)

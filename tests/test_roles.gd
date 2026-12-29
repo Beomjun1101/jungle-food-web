@@ -55,6 +55,7 @@ func run(tt) -> void:
 	_tadpole()
 	_owl()
 	_escape()
+	_heat()
 	_rise()
 	g.free()
 
@@ -316,6 +317,48 @@ func _escape() -> void:
 	t.check(g.progress.quests[0].count == 1.0, "a hunter that gives up is one escape")
 	g._on_wild("attacked", {"by": cat, "force": 0.1})
 	t.check(g.progress.quests[0].count == 0.0, "a bite breaks the run")
+
+func _heat() -> void:
+	_be("frog")
+	var p := g.player
+	var ambient: float = g.forest.weather.warmth
+	g.forest.weather.warmth = 0.84
+	p._warm(1.0, 1.0, 0.0)
+	var first := p.body_heat
+	t.check(first > 0.5 and p.heat_state() == "Comfortable", "a frog warms gradually in sunlight")
+	p.body_heat = 0.5
+	for i in 60: p._warm(1.0 / 60, 1.0, 0.0)
+	t.check(is_equal_approx(first, p.body_heat), "warming follows elapsed time at any frame rate")
+	p._warm(60.0, 1.0, 0.0)
+	t.check(p.heat_state() == "Hot", "a frog left in the midday sun gets hot")
+	p.swimming = true
+	p._warm(60.0, 1.0, 0.0)
+	t.check(p.heat_state() == "Comfortable", "the river cools the frog")
+	p.swimming = false
+	g.forest.weather.warmth = 0.22
+	p._warm(90.0, 0.0, 0.0)
+	t.check(p.heat_state() == "Comfortable", "a cool night alone need not chill the frog")
+	p._warm(60.0, 0.0, 1.0)
+	t.check(p.heat_state() == "Cold", "heavy rain in the same air chills the frog")
+	var a := p.animal()
+	a.energy = 0.8
+	for heat: float in [0.0, 1.0, 0.5]:
+		p.body_heat = heat
+		a.health = 0.5
+		p._needs(0.1, a, false, false)
+		var rate: float = (a.health - 0.5) / (0.1 * 0.0011)
+		if heat == 0.5: t.check(is_equal_approx(rate, 1.0), "usual healing in comfort")
+		else: t.check(rate >= 0.9 and rate < 1.0, "even extreme heat or cold only slows healing a little")
+	p.body_heat = 0.0
+	_be("tapeti")
+	t.check(p.body_heat == 0.5, "a new life starts comfortable")
+	p._warm(60.0, 0.0, 1.0)
+	t.check(p.heat_state() == "Comfortable", "a tapeti stays warm in the same rain")
+	var resting := p.body_heat
+	p.vel = Vector3.RIGHT * p.r.run
+	p._warm(30.0, 0.0, 1.0)
+	t.check(p.body_heat > resting, "running warms a tapeti")
+	g.forest.weather.warmth = ambient
 
 func _rise() -> void:
 	_be("frog")
