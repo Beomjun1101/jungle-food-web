@@ -92,8 +92,16 @@ func run(t) -> void:
 	# the same food twice counts once
 	var v := Progress.new(1); v.begin("frog"); v.growth = 1.0
 	v.quests = [{"id": "insects", "count": 0.0, "seen": [], "done": false}]
-	for i in 9: v.note("ate", {"group": "ants", "class": "invertebrate"})
+	for i in 9: v.note("ate", {"group": "ants", "kind": "atta_cephalotes", "class": "invertebrate"})
 	t.check(v.quests[0].count == 1.0, "nine ants are one kind of food")
+	var old := v.to_dict()
+	old.quests[0].seen = ["ants"]
+	var restored := Progress.new(7)
+	restored.load_dict(old)
+	restored.resolve_meals(["atta_cephalotes"], FoodWeb.load_file("res://data/food_web.json"))
+	for ant: String in ["atta_cephalotes", "paraponera_clavata", "paraponera_clavata"]:
+		restored.note("ate", {"group": "ants", "kind": ant, "class": "invertebrate"})
+	t.check(restored.quests[0].count == 2.0, "old saves keep the first point and distinguish a second ant species")
 	# a kill at the water in the dark counts for whichever of the two you still need
 	var k := Progress.new(1); k.begin("ocelot"); k.growth = 1.0
 	k.quests = [{"id": "places", "count": 0.0, "seen": [], "done": false}]

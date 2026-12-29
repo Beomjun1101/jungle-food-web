@@ -178,6 +178,20 @@ func to_dict() -> Dictionary:
 static func _num(v: Variant, high: float) -> float:
 	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
 
+## Earlier versions kept one group (e.g. ants) for each earned point.
+## Keep those points and use the latest matching meal as its species when known.
+func resolve_meals(meals: Array, web: FoodWeb) -> void:
+	for q: Dictionary in quests:
+		if q.id not in ["insects", "foods"] or q.done: continue
+		for i in q.seen.size():
+			var group: String = q.seen[i]
+			if web.kinds.has(group): continue
+			for j in range(meals.size() - 1, -1, -1):
+				var kind: String = meals[j]
+				if web.kinds.has(kind) and web.kinds[kind].group == group:
+					q.seen[i] = kind
+					break
+
 ## Reads a save. Anything damaged is left out.
 func load_dict(d: Dictionary) -> void:
 	best = int(_num(d.get("best"), Roles.MAX_RANK))

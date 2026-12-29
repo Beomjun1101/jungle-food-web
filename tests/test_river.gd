@@ -164,11 +164,10 @@ func _tides(t) -> void:
 	g.progress = g.practise("piranha")
 	g.live_again()
 	p = g.player
-	var told := [""]
-	p.said.connect(func(x: String, _s: float) -> void: if "falling" in x: told[0] = x)
+	g.dangers.clear()
 	g.forest.sky.day = 6.0
 	p._shallow(0.1, -0.35)
-	t.check(told[0] != "", "when the water falls, a fish is warned in time")
+	t.check(not g.dangers.warning().is_empty(), "when the water falls, a fish sees the danger icon in time")
 	var well: float = p.animal().health
 	p._shallow(1.0, -0.35)
 	var still_well: float = p.animal().health

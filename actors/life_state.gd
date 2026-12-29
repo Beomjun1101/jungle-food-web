@@ -123,6 +123,7 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 	g._start(role)
 	g.lived = num(wd, "lived", 0.0, 0.0)
 	g.meals = list(wd, "meals").filter(func(k: Variant) -> bool: return k is String and g.web.kinds.has(k))
+	g.progress.resolve_meals(g.meals, g.web)
 	g._unseen = num(wd, "unseen", 0.0, -20.0, 3.0)
 	if wd.get("home") is Vector2: g._home = wd.home
 	var gone := part(wd, "escapes")

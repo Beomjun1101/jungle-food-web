@@ -181,6 +181,8 @@ func _zigzag() -> void:
 func _freeze() -> void:
 	_be("tapeti")
 	_full("frozen")
+	var limit := g.wildlife.limit
+	g.wildlife.limit = 0
 	var p := g.player
 	p.input = {"crouch": true}
 	for i in 100: g.step(0.03)
@@ -193,6 +195,7 @@ func _freeze() -> void:
 		g.step(0.03)
 	t.check(g.progress.quests[0].done, "a hunter that passes a frozen tapeti finishes the quest")
 	cat.a.energy = 0.4
+	var wind: Vector2 = g.forest.weather.wind
 	g.forest.weather.wind = Vector2.ZERO
 	g.wildlife.light = 0.1
 	g.wildlife._sense(cat)
@@ -212,6 +215,8 @@ func _freeze() -> void:
 	for i in 6: p.step(0.05)
 	t.check(p.crouched == 0.0, "sprinting stands up")
 	p.input = {}
+	g.wildlife.limit = limit
+	g.forest.weather.wind = wind
 
 func _jaguar() -> void:
 	_be("jaguar")

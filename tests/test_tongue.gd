@@ -142,6 +142,23 @@ func run(t) -> void:
 	p.attack()
 	g.step(0.01)
 	t.check(b.air > 0.0, "a nearby fly still flees a sprinting frog")
+	p._let_go()        # finish the previous shot at the fly
+	g.progress.quests = [g.progress._empty_quest("insects")]
+	for ant: String in ["atta_cephalotes", "paraponera_clavata", "atta_cephalotes", "azteca_alfari", "odontomachus_bauri"]:
+		b = _face(0.6)
+		b.group = "ants"
+		b.kind = ant
+		p.animal().energy = 0.4
+		g.eco_of(p.id).pools.ants = g.eco_of(p.id).capacity.ants
+		g.rng.seed = 7       # no random slip in the species test
+		var before := g.meals.size()
+		p.attack()
+		for i in 30:
+			if p.tongue.is_empty(): break
+			p._lap(0.02)
+		t.check(g.meals.size() == before + 1 and g.meals.back() == ant, "the eaten ant is recorded as " + ant)
+	var q: Dictionary = g.progress.quests[0]
+	t.check(q.done and q.count == 4.0 and q.seen.size() == 4, "four ant species complete the quest, a duplicate is ignored")
 	g.free()
 
 func _wait() -> void:

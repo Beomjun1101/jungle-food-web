@@ -15,7 +15,7 @@ const ALL := {
 		"night": 0.45, "colour": 1.06, "fov": 76.0, "search": 0.8, "near": 6.0, "far": 30.0, "click": "tongue", "special": "burst",
 		"strike": ["Tongue", "A sticky tongue that picks up insects close to you."], "leap": ["Leap", "A long jump away from danger."], "skill": ["Poison burst", "Your skin pours out poison. Hunters near you let go and flee."], "sense": ["Quick eyes", "You notice every small movement near you."],
 		"quests": [
-			{"id": "insects", "text": "Eat 4 kinds of small animals", "goal": 4, "on": "ate", "distinct": "group", "need": {"class": "invertebrate"}},
+			{"id": "insects", "text": "Eat 4 different invertebrate species", "goal": 4, "on": "ate", "distinct": "kind", "need": {"class": "invertebrate"}},
 			{"id": "tadpole", "text": "Carry your tadpole to a small pool", "goal": 1, "on": "delivered"},
 			{"id": "poison", "text": "Survive a bite thanks to your poison", "goal": 1, "on": "poisoned"},
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"},
@@ -29,7 +29,7 @@ const ALL := {
 		"quests": [
 			{"id": "larger", "text": "Feed on an animal larger than you", "goal": 1, "on": "ate", "need": {"larger": true}},
 			{"id": "hunters", "text": "Escape a hunter 2 times", "goal": 2, "on": "escaped"},
-			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"},
+			{"id": "foods", "text": "Eat 5 different species", "goal": 5, "on": "ate", "distinct": "kind"},
 			{"id": "frenzy", "text": "Feed 3 times in a frenzy", "goal": 3, "on": "ate", "need": {"frenzy": true}},
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
 	"rat": {
@@ -96,7 +96,7 @@ const ALL := {
 		"quests": [
 			{"id": "tiny", "text": "Eat 3 invertebrates", "goal": 3, "on": "ate", "need": {"class": "invertebrate"}},
 			{"id": "far", "text": "Cross 120 metres of forest floor", "goal": 120, "on": "moved", "unit": "m"},
-			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"},
+			{"id": "foods", "text": "Eat 5 different species", "goal": 5, "on": "ate", "distinct": "kind"},
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
 	"tayra": {
 		"kind": "eira_barbara", "grow": 0.75, "rank": 3, "name": "Tayra", "moves": "walk",
@@ -152,7 +152,7 @@ const ALL := {
 			{"id": "shore", "text": "Catch a land animal at the water", "goal": 1, "on": "kill", "need": {"shore": true}},
 			{"id": "territory", "text": "Hold one stretch of water for 8 hours", "goal": 8, "on": "held", "unit": "h", "breaks": "left"},
 			{"id": "hunters", "text": "Survive an attack or chase by a great hunter", "goal": 1, "on": "escaped"},
-			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"}]},
+			{"id": "foods", "text": "Eat 5 different species", "goal": 5, "on": "ate", "distinct": "kind"}]},
 	"otter": {
 		"kind": "pteronura_brasiliensis", "grow": 0.65, "rank": 4, "name": "Giant otter", "moves": "both",
 		"text": "Follow ripples along the bank. In the river a stroke of your tail sends you racing after fish.",
@@ -162,7 +162,7 @@ const ALL := {
 		"quests": [
 			{"id": "rushfish", "text": "Catch 3 small fish with River rush", "goal": 3, "on": "ate", "need": {"rush": true}},
 			{"id": "swim", "text": "Swim 120 metres", "goal": 120, "on": "swam", "unit": "m"},
-			{"id": "foods", "text": "Eat 5 kinds of food", "goal": 5, "on": "ate", "distinct": "group"},
+			{"id": "foods", "text": "Eat 5 different species", "goal": 5, "on": "ate", "distinct": "kind"},
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
 	"eel": {
 		"kind": "electrophorus_voltai", "grow": 0.59, "rank": 4, "name": "Southern electric eel", "moves": "fish",
@@ -199,7 +199,7 @@ const ALL := {
 			{"id": "night", "text": "Survive a whole night", "goal": 1, "on": "night"}]},
 	"dolphin": {
 		"kind": "inia_geoffrensis", "grow": 0.56, "rank": 5, "name": "Amazon river dolphin", "moves": "fish",
-		"text": "Use echoes to find food in murky channels. Turn towards the marks to hunt.",
+		"text": "Use echoes in murky channels. Watch for brighter outlines around prey.",
 		"stalk": 0.65, "walk": 2.15, "run": 7.2, "swim": 2.15, "hit": [6.6, 0.26, 0.12, 0.0], "jump": [8.0, 0.45, 0.15, 0.0], "dash": [], "grip": 0.88,
 		"night": 0.91, "colour": 0.82, "fov": 81.0, "search": 4.0, "near": 16.0, "far": 56.0, "click": "bite", "special": "echo", "cost": 0.09,
 		"strike": ["Snap", "Snap up small fish or bite larger prey."], "leap": ["Dart", "A burst through the water, too short to follow."], "skill": ["Echolocation", "Send out clicks to locate prey in the river for five seconds."], "sense": ["Feeling ripples", "You feel everything that moves in or beside the water."],

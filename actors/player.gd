@@ -1401,7 +1401,7 @@ func _shallow(dt: float, bed: float) -> void:
 	if bed < -0.42: return
 	if _dry_word <= 0.0 and game.forest.sky.tendency() < 0:
 		_dry_word = 40.0
-		said.emit("The water is falling. Swim to a deeper place before this one dries out.", 5.0)
+		game.dangers.warn(pos)
 	if bed > -0.14: game.eco_of(id).hurt(id, dt * 0.012, "the dry season")
 var _dry_word := 0.0
 
