@@ -98,13 +98,15 @@ What changed and how it was tested: [docs/REPORT.md](docs/REPORT.md)
 
 ## For developers
 
+Working on it with an AI assistant: [AGENTS.md](AGENTS.md), [state of the work](docs/STATUS.md), [한국어 안내](docs/GPT로-이어서-작업하기.md). `bash tools/dev/setup.sh` installs everything on Linux.
+
 - `sim/` holds the rules of nature and knows nothing about pictures. `world/`, `actors/` and `ui/` show it.
 - `data/*.json`, `assets/animals`, `assets/sounds` and `icon.png` are made by the scripts in `tools/`.
 - `sim/roles.gd` holds the six playable animals and their quests; `sim/progress.gd` the rules of rising.
 - `tools/korean/*.txt` holds the Korean words; `tools/build_korean.py` makes `data/ko.json` from them, and
   `ui/say.gd` puts them on the screen.
 - `tests/climb.gd` lets a simple robot live as one animal and says how fast it grows and what hurts it.
-- `tests/all.sh <path to godot>` runs every test (about 5 minutes) and ends with ALL GOOD.
+- `tests/all.sh <path to godot>` runs every test (about 10 minutes) and ends with ALL GOOD.
   `<godot> --headless --path . -s tests/run_tests.gd -- hits saves` runs only the named suites.
 - `tools/measure.gd` measures the cost of a picture at one fixed place: `-- q=0|1|2 role= hour= "sky=heavy rain"`.
 - `tools/day.gd`, `tools/look.gd`, `tools/moves.gd` and `tools/web_shot.gd` make the pictures used to check the game.

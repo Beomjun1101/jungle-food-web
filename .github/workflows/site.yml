@@ -1,0 +1,35 @@
+# Publishes the browser version to https://beomjun1101.github.io/jungle-food-web/   Actions > Publish site > Run workflow.
+# It builds from main, plays it in a real browser, and publishes only when there is no error.
+name: Publish site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site
+jobs:
+  site:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the tools
+        run: bash tools/dev/setup.sh
+      - name: Build
+        run: . tools/dev/env.sh && bash tools/web/build.sh "$G"
+      - name: Play it in a browser
+        run: . tools/dev/env.sh && node tools/dev/web_check.js build/web shots
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: site-shots, path: shots, retention-days: 7, if-no-files-found: ignore } }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git fetch -q --depth 1 origin gh-pages && git worktree add -q -B gh-pages ../pages FETCH_HEAD
+          cd ../pages && rm -f p-* jungle-* && cp -r "$GITHUB_WORKSPACE/build/web/." . && git add -A
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Site from ${GITHUB_SHA::7}"
+          git push -q origin HEAD:gh-pages
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null || true
