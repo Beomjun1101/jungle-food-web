@@ -6,6 +6,8 @@ var p: Player
 func run(t) -> void:
 	g = Game.new()
 	g.headless_setup(7)
+	g.wildlife.leave_all()
+	g.wildlife.limit = 0            # no snake may end the test
 	g.progress = g.practise("frog")
 	g.begin()
 	p = g.player

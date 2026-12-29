@@ -109,6 +109,7 @@ func dress(a: Dictionary) -> void:
 	id = a.id
 	role = a.species
 	r = Roles.ALL[role]
+	swimming = is_fish()         # not what your last life did
 	body = AnimalBody.make(a.kind, a)
 	add_child(body)
 	body.wear()

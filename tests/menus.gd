@@ -43,6 +43,7 @@ func _run() -> void:
 	press("Begin")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and Roles.ALL[m.game.player.role].rank == 1, "nobody chooses: you are born as one of the lowest animals")
+	m.session.climb = Progress.new(4)         # a new climb, whatever the draw gave
 	m._live_as("frog")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and m.game.player.role == "frog", "life begins")
