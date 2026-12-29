@@ -34,7 +34,7 @@ func visit(r: String) -> void:
 	m.session.practise(r)
 	m._enter()
 
-## From frog to tapeti and back again, through the real screens.
+## Rise from a frog and restart after death through the real screens.
 func climbing() -> void:
 	m.session.climb.growth = 1.0
 	m.session.climb.open_quests()
@@ -45,9 +45,10 @@ func climbing() -> void:
 	check(m._rise.get_child_count() == 1, "one button to rise, and no list of animals")
 	press(m._rise, "Rise: chance gives you an animal of the next rank")
 	await planted()
-	check(m.mode == Main.Mode.PLAY and m.game.player.role == "tapeti" and m.session.climb.rank() == 2, "you live as a tapeti (%s, %s)" % [Main.Mode.keys()[m.mode], m.game.player.role])
+	var drawn := m.game.player.role
+	check(m.mode == Main.Mode.PLAY and drawn in Roles.of_rank(2) and m.session.climb.role == drawn, "you live as the rank 2 draw (%s, %s)" % [Main.Mode.keys()[m.mode], drawn])
 	var saved := Settings.new("user://soak.cfg")
-	check(saved.progress.get("role") == "tapeti", "rising is saved at once")
+	check(saved.progress.get("role") == drawn, "the animal drawn is saved at once")
 	m.game._end("puma")
 	await process_frame
 	check(m.mode == Main.Mode.DEAD and Settings.new("user://soak.cfg").progress.get("fallen") == true, "death is saved at once")
@@ -135,6 +136,7 @@ func _run() -> void:
 	rng.seed = 5
 	var lives := 1
 	var roles := {}
+	var roster := Roles.ALL.keys()
 	var way := 0.0
 	var early := 0
 	var worst := 0
@@ -145,10 +147,10 @@ func _run() -> void:
 		if m.mode == Main.Mode.DEAD:
 			lives += 1
 			roles[g.player.role] = true
-			visit(Roles.ALL.keys()[lives % 6])
+			visit(roster[lives % roster.size()])
 			await planted()
 			check(m.mode == Main.Mode.PLAY and g.alive, "you live again after death")
-		elif i % 500 == 499: visit(Roles.ALL.keys()[(i / 500 + 1) % 6])
+		elif i % 500 == 499: visit(roster[(i / 500 + 1) % roster.size()])
 		await planted()
 		if i % 60 == 0: goal = rng.randf() * TAU
 		p.yaw = lerp_angle(p.yaw, goal, 0.1)

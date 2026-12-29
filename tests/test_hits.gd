@@ -117,8 +117,10 @@ func run(t) -> void:
 	g.progress = g.practise("caiman"); g.begin()
 	g.wildlife.leave_all()
 	p = g.player
+	# The caiman can start in the shallows. A jaguar needs firm ground to appear.
+	p.pos = _spot(func(h: float) -> bool: return h > 0.5)
 	var jag := _prey("jaguar", 0.8)
-	t.check(jag != null, "a jaguar stands there")
+	t.check(jag != null and p.target(p.body.length * 1.05 * Player.WIDE) == jag, "a jaguar stands within reach of the jaws")
 	if jag != null:
 		p.stamina.value = 1.0; p.rest_special = 0.0
 		var hp: float = jag.a.health

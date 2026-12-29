@@ -1,5 +1,5 @@
 extends RefCounted
-## Living as each of the six animals.
+## Living as each of the playable animals.
 var t: Variant
 var g: Game
 
@@ -57,6 +57,10 @@ func run(tt) -> void:
 	_escape()
 	_heat()
 	_rise()
+	g.free()
+	g = Game.new()
+	g.setup(7, 0, 1)
+	_skills()
 	g.free()
 
 func _be(r: String) -> void:
@@ -375,3 +379,89 @@ func _rise() -> void:
 	g.eco_of(g.player.id).kill(g.player.id, "puma")
 	g.step(0.03)
 	t.check(ended[0] == "puma" and g.progress.died() == ["frog", "piranha"], "a dead tapeti falls to rank 1")
+
+## Run on real ground, with no other hunters or scavengers stealing the test prey.
+func _skills() -> void:
+	g.wildlife.limit = 0
+	g.world.patient = true
+	g.rng.seed = 5
+	_be("agouti")
+	_full("sniffed")
+	var p := g.player
+	p.special()
+	var trail := p.fruit_trail()
+	t.check(p.sniff > 0.0 and not trail.is_empty(), "the agouti smells fruit in actual plant cells")
+	if not trail.is_empty():
+		var fruit: Vector3 = trail.front().point
+		p.pos = fruit
+		p.pos.y = g.world.ground(fruit)
+		p.animal().energy = 1.0
+		p.water = 1.0
+		p.eat()
+		t.check(g.progress.quests[0].count == 0.0 and p._places.is_empty(), "a full agouti leaves the fruit")
+		p.animal().energy = 0.35
+		p.eat()
+		t.check(p.animal().energy > 0.35 and g.progress.quests[0].count == 1.0, "E eats fruit found by scent")
+		t.check(not p.fruit_trail().any(func(d: Dictionary) -> bool: return d.point == fruit), "eaten fruit is gone from the scent trail")
+		p._feed = 0.0
+		p._y = p.pos.y
+	var attacker := _put("puma", 0.35)
+	attacker.hunting = true
+	attacker.other = "player"
+	p.attack()
+	for k in 10: p.step(0.025)
+	t.check(not attacker.hunting and attacker.a.health > 0.0, "incisors break a hunter's grip without killing it")
+
+	for role: String in ["otter", "puma", "blackcaiman"]:
+		_be(role)
+		_full("rushfish" if role == "otter" else p.r.special)
+		p._grow(p.animal())
+		t.check(p.sniff == 0.0, "scent ends with the agouti's life")
+		p.swimming = role == "puma"
+		p.special()
+		t.check(p._leap < 0.0 and p.rest_special == 0.0 and p.stamina.value == 1.0, role + ": no skill or cost in the wrong habitat")
+		if role != "puma":
+			var way := g._river_side(g.world.global_xz(p.pos))
+			t.check(not way.is_zero_approx(), role + ": born on a bank beside deep water")
+			p.pos += Vector3(way.x, 0, way.y) * 9.0
+			p.pos.y = -p.eye_in_body().y * 0.72
+			p._y = p.pos.y
+		p.step(0.02)
+		p.stamina.value = 0.01
+		p.special()
+		t.check(p.rest_special == 0.0 and p._leap < 0.0, role + ": no cooldown on a tired attempt")
+		p.stamina.value = 1.0
+		p.animal().energy = 0.35
+		if role == "otter":
+			var fish := {"p": p.pos + p.fwd() * 0.55, "school": {"kind": g.eco()._pick_kind("smallfish"), "scare": 0.0}}
+			g.shoals.all.append(fish)
+		else:
+			var prey := _put("agouti" if role == "puma" else "capybara", 1.4)
+			if role == "puma":
+				for i in 24:
+					p.yaw = TAU * i / 24
+					prey.pos = p.pos + p.fwd() * 4.8
+					prey.pos.y = g.world.ground(prey.pos)
+					if p.target(7.0) == prey: break
+			else:
+				# A swimming capybara at the surface, in front of the caiman.
+				prey.pos = p.pos + p.fwd() * 1.4
+				prey.pos.y = -0.05
+			prey.a.quick = 0.75
+			g.rng.seed = 7
+		p.special()
+		t.check(p._leap >= 0.0 and p._kind == p.r.special and is_equal_approx(p.stamina.value, 1.0 - p.r.dash[2]), role + ": Q launches once")
+		for k in 40: p.step(0.025)
+		t.check(g.progress.quests[0].count == 1.0, role + ": only a successful catch advances its quest")
+		if role == "otter":
+			t.check(g.shoals.all.is_empty() and p.animal().energy > 0.35, "one fish leaves the school and feeds the otter")
+			_full("swim")
+			for k in 6: p.step(0.025)
+			t.check(g.progress.quests[0].count == 0.0, "floating with the current earns no metres")
+			p.input = {"forward": 1.0}
+			for k in 6: p.step(0.025)
+			t.check(g.progress.quests[0].count > 0.0, "paddling earns metres")
+		else:
+			t.check(g.wildlife.carcasses.size() == 1 and p.animal().energy <= 0.35, role + ": the ambush leaves a body for E")
+		p.special()
+		t.check(p._leap < 0.0 and p.rest_special > 0.0, role + ": no second use while cooling down")

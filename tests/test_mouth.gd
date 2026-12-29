@@ -6,11 +6,14 @@ var _tree: SceneTree
 
 func run(t) -> void:
 	_tree = t
-	for role: String in ["ocelot", "jaguar", "caiman", "piranha", "tapeti"]: _own_face(t, role)
-	_paws(t)
+	for role: String in Roles.ALL:
+		_start(role)
+		if role != "frog": _own_face(t, role)
+		if p.r.click == "bite": _miss(t, role)
+		if not p.is_fish(): _paws(t, role)
+	_pounce(t)
 	_bite(t)
 	_steady(t)
-	_miss(t)
 	_chew(t)
 	_drink(t)
 	_roar(t)
@@ -21,7 +24,8 @@ func _start(role: String) -> void:
 	g = Game.new()
 	_tree.root.add_child(g)
 	g.set_process(false)
-	g.headless_setup(7)
+	g.setup(7, 0, 1)
+	g.world.patient = true      # only the ground nearby needs to be ready before the first frame
 	g.progress = g.practise(role)
 	g.begin()
 	p = g.player
@@ -30,17 +34,21 @@ func _start(role: String) -> void:
 
 ## At rest your own nose stays low; nothing of your face ever comes nearer than the camera can draw.
 func _own_face(t, role: String) -> void:
-	_start(role)
+	var tall := tan(deg_to_rad(p.camera.fov) * 0.5)
+	if p.r.click == "bite":
+		t.check(p.face.jaw.get_child_count() >= 2 and p.face.muzzle.get_child_count() >= 2, "%s: each jaw carries gums and teeth" % role)
 	for part: Array in [[0.0, 0.0, 14.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]]:
 		p.face.pose(part[0], part[1])
 		var top := -90.0
 		var near := INF
 		for m: MeshInstance3D in [p.face.muzzle, p.face.jaw]:
-			for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-				var q := m.transform * v
-				if q.z > -p.camera.near: continue
-				if absf(q.x) < -q.z: top = maxf(top, rad_to_deg(atan2(q.y, -q.z)))
-				near = minf(near, q.length())
+			for piece: MeshInstance3D in [m] + m.get_children():
+				for v: Vector3 in piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					var q := m.transform * v
+					if absf(q.x) < -q.z * tall * 1.78 and absf(q.y) < -q.z * tall: near = minf(near, -q.z)
+					if q.z > -p.camera.near: continue
+					if absf(q.x) < -q.z: top = maxf(top, rad_to_deg(atan2(q.y, -q.z)))
+		t.check(near > p.camera.near and (is_finite(near) or not p.face.visible), "%s: no muzzle, gums or teeth cut through the near plane (%.4f m)" % [role, near])
 		t.check(top < -part[2], "%s: your face stays %d degrees below the middle (mouth %.0f, head %.0f: %.1f)" % [role, part[2], part[0], part[1], top])
 	t.check(p.face.jaw.mesh != null and p.face.jaw.mesh.surface_get_array_index_len(0) > 90, "%s: has a lower jaw of its own" % role)
 
@@ -66,23 +74,23 @@ func _whole(n: Node3D) -> Transform3D:
 
 func _seen(f: Array) -> bool: return f.size() == 2 and f.all(func(v: Vector2) -> bool: return absf(v.x) < 1.0 and absf(v.y) < 1.0)
 
-func _paws(t) -> void:
-	for role: String in ["frog", "tapeti", "ocelot", "caiman", "jaguar"]:
-		_start(role)
-		p.swimming = false
-		_prey("tapeti", 30.0)
-		g.wildlife.leave_all()
-		p.pitch = -0.95
-		for i in 60: g.step(0.02)
-		t.check(_seen(_feet()), "%s: you see your front paws when you look down %s" % [role, str(_feet())])
-		p.input = {"forward": 1.0}
-		var low := [INF, INF]; var high := [-INF, -INF]
-		for i in 100:
-			g.step(0.02)
-			var f := _feet()
-			for k in 2: low[k] = minf(low[k], f[k].y); high[k] = maxf(high[k], f[k].y)
-		t.check(high[0] - low[0] > 0.12 and high[1] - low[1] > 0.12, "%s: and they step as you walk %s %s" % [role, str(low), str(high)])
-	for role: String in ["ocelot", "jaguar"]:
+func _paws(t, role: String) -> void:
+	p.swimming = false
+	_prey("tapeti", 30.0)
+	g.wildlife.leave_all()
+	p.pitch = -0.95
+	for i in 60: g.step(0.02)
+	t.check(_seen(_feet()), "%s: you see your front paws when you look down %s" % [role, str(_feet())])
+	p.input = {"forward": 1.0}
+	var low := [INF, INF]; var high := [-INF, -INF]
+	for i in 100:
+		g.step(0.02)
+		var f := _feet()
+		for k in 2: low[k] = minf(low[k], f[k].y); high[k] = maxf(high[k], f[k].y)
+	t.check(high[0] - low[0] > 0.12 and high[1] - low[1] > 0.12, "%s: and they step as you walk %s %s" % [role, str(low), str(high)])
+
+func _pounce(t) -> void:
+	for role: String in ["ocelot", "jaguar", "puma"]:
 		_start(role)
 		_prey("tapeti", 30.0)
 		g.wildlife.leave_all()
@@ -138,15 +146,17 @@ func _steady(t) -> void:
 		wide.append(p.gape)
 	t.check(absf(wide[0] - wide[1]) < 0.12 and absf(wide[0] - wide[2]) < 0.2, "the same at any speed of the computer %s" % str(wide))
 
-func _miss(t) -> void:
-	for role: String in ["ocelot", "piranha", "caiman", "jaguar"]:
-		_start(role)
-		p.attack()
-		var wide := 0.0
-		for i in 200:
-			g.step(0.01)
-			wide = maxf(wide, p.gape)
-		t.check(wide > 0.8 and p.gape == 0.0 and p.toss < 0.01, "%s: a miss also opens and shuts the mouth (%.2f, then %.2f)" % [role, wide, p.gape])
+func _miss(t, role: String) -> void:
+	# At the river a caiman can catch a prawn on the first frame. Keep prey out of this miss.
+	g.wildlife.leave_all()
+	g.shoals.forget()
+	g.smalls.forget()
+	p.attack()
+	var wide := 0.0
+	for i in 200:
+		p.step(0.01)
+		wide = maxf(wide, p.gape)
+	t.check(not p._hit and wide > 0.8 and p.gape == 0.0 and p.toss < 0.01, "%s: a miss also opens and shuts the mouth (%.2f, then %.2f)" % [role, wide, p.gape])
 
 func _chew(t) -> void:
 	_start("jaguar")

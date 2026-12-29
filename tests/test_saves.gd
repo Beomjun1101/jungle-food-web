@@ -47,6 +47,9 @@ func _wound(g: Game) -> void:
 func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	_as(g, role)
 	_wound(g)
+	if role == "agouti":
+		g.player.sniff = 11.0
+		g.player.rest_full = 18.0
 	var d := g.state()
 	var expected := g.player.body_heat
 	match role:
@@ -62,6 +65,7 @@ func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	t.check(is_equal_approx(p.body_heat, expected), "%s: restore body warmth safely" % role)
 	t.check(is_equal_approx(p.water, 0.44) and is_equal_approx(p.stamina.value, 0.27) and p.stamina.exhausted, "%s: thirst and tiredness stay" % role)
 	t.check(is_equal_approx(p.bleeding, 0.08) and is_equal_approx(p.poison, 0.05), "%s: wounds go on bleeding, poison goes on burning" % role)
+	if role == "agouti": t.check(p.sniff == 11.0 and p.rest_full == 18.0, "the fruit scent and its cooldown resume together")
 	t.check(is_equal_approx(p.rest_special, 17.0), "%s: a skill is not ready sooner" % role)
 	t.check(h.world.global_xz(p.pos).distance_to(was) < 0.6, "%s: same place (%.2f m away)" % [role, h.world.global_xz(p.pos).distance_to(was)])
 	if role == "piranha": t.check(h.world.ground(p.pos) < -0.2 and p.pos.y < 0.0, "a fish wakes up in water")

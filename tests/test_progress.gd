@@ -1,16 +1,24 @@
 extends RefCounted
-## Rising in status: grow on varied food, finish three quests, choose the next animal.
+## Grow, complete the promised quests, then draw a new animal at random.
+const RANKS := [[], ["frog", "piranha"], ["agouti", "tapeti"], ["caiman", "ocelot", "otter"], ["blackcaiman", "jaguar", "puma"]]
+const KINDS := {"agouti": "dasyprocta_leporina", "otter": "pteronura_brasiliensis", "puma": "puma_concolor", "blackcaiman": "melanosuchus_niger"}
+
 func run(t) -> void:
 	var web := FoodWeb.load_file("res://data/food_web.json")
 	for r: String in Roles.ALL:
 		var d: Dictionary = Roles.ALL[r]
 		t.check(web.species.has(r) and web.kinds.has(d.kind) and web.kinds[d.kind].group == r, r + " is a real animal of the web")
 		t.check(web.species[r].rank == d.rank, r + " has the rank the web gives it")
-		t.check(d.quests.size() >= 3 or d.rank == 4, r + " has at least three quests to draw from")
+		t.check(not d.quests.is_empty() and (d.quests.size() >= Progress.DRAWN or d.rank == 4), r + " has a complete set of quests")
 		var texts := {}
 		for q: Dictionary in d.quests: texts[q.id] = true
 		t.check(texts.size() == d.quests.size(), r + ": no quest twice")
-	t.check(Roles.of_rank(1) == ["frog", "piranha"] and Roles.of_rank(3) == ["ocelot", "caiman"], "ranks hold the animals of the design")
+	for rank in range(1, RANKS.size()):
+		var group := Roles.of_rank(rank)
+		group.sort()
+		t.check(group == RANKS[rank], "rank %d contains exactly the playable animals assigned to it" % rank)
+	for r: String in KINDS:
+		t.check(Roles.ALL.has(r) and Roles.ALL[r].kind == KINDS[r], r + " uses the intended species")
 
 	var p := Progress.new(3)
 	p.begin("frog")
@@ -102,7 +110,7 @@ func run(t) -> void:
 
 	# rising and falling
 	for q: Dictionary in p.quests: q.done = true
-	t.check(p.stage() == "ready" and p.options() == ["tapeti"], "then you may rise to rank 2")
+	t.check(p.stage() == "ready" and p.options() == Roles.of_rank(2), "then you may rise to rank 2")
 	p.rise("jaguar")
 	t.check(p.role == "frog", "no skipping ranks")
 	p.rise("tapeti")
@@ -115,29 +123,9 @@ func run(t) -> void:
 	t.check(f.fallen and f.choices() == ["frog", "piranha"] and f.options().is_empty(), "closing the game does not undo a death")
 	p.begin("piranha")
 	t.check(p.died() == ["frog", "piranha"], "at rank 1 you start again there")
-	# legend
-	var j := Progress.new(1); j.begin("jaguar"); j.growth = 1.0; j.open_quests()
-	t.check(j.quests.size() == Roles.ALL.jaguar.quests.size(), "the jaguar must finish the whole legend path")
-	for q: Dictionary in j.quests: q.done = true
-	t.check(j.stage() == "legend" and j.options() == ["frog", "piranha"], "a legend may start again")
-	j.rise("frog")
-	t.check(j.legends == 1 and j.role == "frog", "the legend stays on your record")
-
-	# chance decides what you rise to, among all of the next rank and nothing else
-	for step: Array in [["frog", 2], ["tapeti", 3], ["ocelot", 4], ["caiman", 4]]:
-		var drawn := {}
-		for i in 60:
-			var c := Progress.new(i); c.begin(step[0]); c.growth = 1.0; c.open_quests()
-			for q: Dictionary in c.quests: q.done = true
-			drawn[c.lot()] = true
-		var all := drawn.keys(); all.sort()
-		var want := Roles.of_rank(step[1]); want.sort()
-		t.check(all == want, "%s rises by chance to any of rank %d: %s" % [step[0], step[1], str(all)])
-
-	# practice wins and loses nothing
-	var x := Progress.new(1); x.practice = true; x.begin("jaguar"); x.open_quests()
-	for q: Dictionary in x.quests: q.done = true
-	t.check(x.growth == 1.0 and x.options().is_empty() and x.legends == 0 and x.best == 0 and x.choices().size() == 6, "practice is only practice")
+	for role: String in Roles.ALL:
+		_draws(t, role)
+		if Roles.ALL[role].rank == 4: _legend(t, role)
 
 	# draws differ
 	var draws := {}
@@ -157,3 +145,57 @@ func run(t) -> void:
 		t.check((b.role == "" or Roles.ALL.has(b.role)) and b.growth >= 0.0 and b.growth <= 1.0 and b.legends >= 0 and b.best <= 4, "damaged save is harmless: %s" % str(bad))
 		b.note("ate", {"group": "ants", "class": "invertebrate"})
 		if b.role != "": t.check(b.stage() != "", "and you can go on living")
+
+## Every living animal can draw any member of its next rank, including a
+## fresh start after a legend. Practice never changes the real record.
+func _draws(t, role: String) -> void:
+	var next_rank: int = Roles.ALL[role].rank % 4 + 1
+	var drawn := {}
+	for i in 60:
+		var c := Progress.new(i)
+		c.begin(role)
+		c.growth = 1.0
+		c.open_quests()
+		for q: Dictionary in c.quests: q.done = true
+		var next := c.lot()
+		if not drawn.has(next):
+			c.rise(next)
+			t.check(c.role == next and c.rank() == next_rank and c.growth == 0.0 and c.stage() == "growing", "%s starts a young %s after the draw" % [role, next])
+		drawn[next] = true
+	var all := drawn.keys()
+	all.sort()
+	t.check(all == RANKS[next_rank], "%s draws from all of rank %d: %s" % [role, next_rank, str(all)])
+	var x := Progress.new(1)
+	x.practice = true
+	x.begin(role)
+	x.open_quests()
+	for q: Dictionary in x.quests: q.done = true
+	t.check(x.growth == 1.0 and x.options().is_empty() and x.legends == 0 and x.best == 0 and x.choices() == Roles.ALL.keys(), role + " can be practised without winning a rank")
+	var dead := Progress.new(1)
+	dead.begin(role)
+	dead.died()
+	var again := Progress.new(2)
+	again.load_dict(dead.to_dict())
+	t.check(again.fallen and again.choices() == RANKS[1] and again.lot() in RANKS[1], role + " starts again at the bottom after death and reload")
+
+func _legend(t, role: String) -> void:
+	var j := Progress.new(1)
+	j.begin(role)
+	j.growth = 1.0
+	j.open_quests()
+	t.check(j.quests.size() == Roles.ALL[role].quests.size(), role + " must finish its whole legend path")
+	for i in 5: j.note("kill", {"kind": "prey%d" % i, "move": Roles.ALL[role].special})
+	j.tick(6.5 * 24.0, false)
+	var back := Progress.new(2)
+	back.load_dict(JSON.parse_string(JSON.stringify(j.to_dict())))
+	t.check(back.stage() == "quests" and back.active("days") and back.lot().is_empty(), role + " cannot start again before seven days")
+	back.tick(12.0, false)
+	t.check(back.stage() == "legend" and back.options() == RANKS[1], role + " finishes the last half day after reloading")
+	var saved := back.to_dict()
+	var next := back.lot()
+	back.rise(next)
+	t.check(back.legends == 1 and back.role in RANKS[1] and back.growth == 0.0 and back.best == 4, role + " keeps the legend and starts young")
+	saved.quests.pop_back()
+	back.load_dict(saved)
+	t.check(back.stage() == "quests" and back.quests.size() == j.quests.size() and not back.quests[-1].done, role + " must still complete any missing legend goal")
+	if j.quests.size() > 1: t.check(back.quests[0].done, role + " keeps its other completed legend goals")

@@ -21,6 +21,8 @@ func run(t) -> void:
 	# somebody new
 	var s := _open()
 	t.check(not s.has_life() and s.climb.role == "" and s.trouble == "", "a newcomer has no life yet")
+	s.live_as("puma")
+	t.check(not s.has_life() and s.climb.role == "", "a first birth cannot skip to the top rank")
 	s.practise("jaguar")
 	for i in 5: _g.step(0.05)
 	s.home()
@@ -31,6 +33,9 @@ func run(t) -> void:
 	_g.meet("panthera_onca", false)
 	_g.player.animal().health = 0.4
 	_g.player.poison = 0.1
+	var body := _g.player.id
+	s.live_as("agouti")
+	t.check(_g.player.id == body and _g.player.animal().health == 0.4, "a premature rise cannot heal or replace the living animal")
 	var at := _g.world.global_xz(_g.player.pos)
 	t.check(s.save(), "saving works")
 	# refresh
@@ -63,6 +68,8 @@ func run(t) -> void:
 	t.check(s.climb.fallen and not s.has_life(), "you are dead")
 	s = _open(8)
 	t.check(s.climb.fallen and not s.has_life() and s.climb.choices() == ["frog", "piranha"], "a refresh after death does not bring you back")
+	s.live_as("otter")
+	t.check(s.climb.fallen and not s.has_life(), "a stale draw cannot skip ranks after death")
 	s.live_as("piranha")
 	t.check(s.has_life() and _g.player.role == "piranha" and _g.player.bleeding == 0.0 and _g.player.poison == 0.0 and _g.player.animal().health == 1.0, "a new life starts healthy")
 	s.save()
