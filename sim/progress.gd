@@ -12,6 +12,7 @@ const NIGHT_HOURS := 10.0
 var role := ""
 var growth := 0.0
 var quests: Array = []          ## {id, count, seen, done}
+var upcoming: Array = []        ## known at birth, inactive until full growth
 var foods: Array = []           ## groups eaten lately, newest last
 var best := 0
 var legends := 0
@@ -32,6 +33,7 @@ func begin(r: String) -> void:
 	fallen = false
 	growth = 1.0 if practice else 0.0
 	quests = []
+	upcoming = [] if practice else _draw_quests()
 	foods = []
 	_dark = 0.0
 	_hours = 0.0
@@ -86,11 +88,26 @@ func ate(data: Dictionary) -> void:
 		if growth >= 1.0: open_quests()
 	note("ate", data)
 
-func open_quests() -> void:
+## A day is the animal's own daily ration, after the same diet adjustments as ate().
+func food_left() -> float:
+	if role == "" or growth >= 1.0: return 0.0
+	return (1.0 - growth) / float(Roles.ALL[role].grow)
+
+func goals() -> Array:
+	return upcoming if growth < 1.0 else quests
+
+func _empty_quest(id: String) -> Dictionary:
+	return {"id": id, "count": 0.0, "seen": [], "done": false}
+
+func _draw_quests() -> Array:
 	var pool: Array = Roles.ALL[role].quests.duplicate()
 	if rank() < 4:
 		while pool.size() > DRAWN: pool.remove_at(_rng.randi() % pool.size())
-	quests = pool.map(func(q: Dictionary) -> Dictionary: return {"id": q.id, "count": 0.0, "seen": [], "done": false})
+	return pool.map(func(q: Dictionary) -> Dictionary: return _empty_quest(q.id))
+
+func open_quests() -> void:
+	quests = _draw_quests() if upcoming.is_empty() else upcoming
+	upcoming = []
 	news.emit("You are fully grown. Quests are open: press J.")
 
 func quest(id: String) -> Dictionary:
@@ -153,7 +170,7 @@ func tick(hours: float, dark: bool) -> void:
 func skipped() -> void: _dark = 0.0
 
 func to_dict() -> Dictionary:
-	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
+	return {"role": role, "growth": growth, "quests": quests.duplicate(true), "upcoming": upcoming.map(func(q: Dictionary) -> String: return q.id), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
 
 static func _num(v: Variant, high: float) -> float:
 	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
@@ -171,6 +188,18 @@ func load_dict(d: Dictionary) -> void:
 	_dark = _num(d.get("dark"), 24.0)
 	_hours = _num(d.get("hours"), 24.0)
 	if d.get("foods") is Array: foods = d.foods.filter(func(x: Variant) -> bool: return x is String).slice(-6)
+	quests = []
+	upcoming = []
+	if growth < 1.0:
+		var count := int(Roles.ALL[role].quests.size())
+		if rank() < 4: count = mini(count, DRAWN)
+		var ids: Variant = d.get("upcoming")
+		if ids is Array and ids.size() == count:
+			for id: Variant in ids:
+				if not (id is String) or quest(id).is_empty() or ids.count(id) != 1: break
+				upcoming.append(_empty_quest(id))
+		if upcoming.size() != count: upcoming = _draw_quests()
+		return
 	if d.get("quests") is Array:
 		for q: Variant in d.quests:
 			if not (q is Dictionary and q.get("id") is String): continue

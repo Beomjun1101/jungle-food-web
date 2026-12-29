@@ -15,6 +15,24 @@ func run(t) -> void:
 	var p := Progress.new(3)
 	p.begin("frog")
 	t.check(p.stage() == "growing" and p.quests.is_empty(), "a young animal has no quests yet")
+	# A preview is a promise, even over a save, but never awards early progress.
+	for r: String in Roles.ALL:
+		var young := Progress.new(9)
+		young.begin(r)
+		var plan := young.goals().duplicate(true)
+		var adult := Progress.new(11)
+		adult.load_dict(JSON.parse_string(JSON.stringify(young.to_dict())))
+		t.check(plan == adult.goals() and not adult.active(plan[0].id) and adult.quests.is_empty(), r + " keeps the inactive goals it saw at birth")
+		var first := adult.food_left()
+		adult.ate({"group": "a", "share": 0.16, "pref": 1.0})
+		t.check(is_equal_approx(first - adult.food_left(), 0.16), r + " shows the ration left after a meal")
+		adult.ate({"group": "a", "share": 0.16, "pref": 1.0})
+		t.check(first - adult.food_left() < 0.32, r + " repeated meals count for less")
+		adult.growth = 1.0
+		adult.open_quests()
+		t.check(adult.food_left() == 0.0 and adult.quests == plan and adult.upcoming.is_empty(), r + " opens exactly the goals it showed")
+		young.load_dict({"role": r, "growth": 0.1, "upcoming": ["bad", "bad", "bad"]})
+		t.check(young.goals().size() == plan.size() and not young.quest(young.goals()[0].id).is_empty(), r + " repairs old or broken plans")
 	# variety pays
 	var same := Progress.new(3); same.begin("frog")
 	for i in 8: same.ate({"group": "ants", "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
