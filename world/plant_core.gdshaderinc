@@ -87,22 +87,20 @@ void vertex() {
 	VERTEX = at + rel;
 #if !defined(FAR) && !defined(CANOPY)
 	if (!portrait) {
-		// your head and body push a plant aside: it bends back towards its own foot, which stays in the ground
-		vec3 to = VERTEX - CAMERA_POSITION_WORLD;
-		float room = clear_near * 5.0;
-		float near = 1.0 - smoothstep(room * 0.15, room, length(to));
+		// Bend from the foot. A common pressure for the whole clump keeps a
+		// blade continuous even when one side is much closer to the camera.
 		vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
-		vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
-		give.y = clamp(to.y / room * 2.0, -0.6, 0.6);
-		VERTEX += give * near * room * 0.85 * smoothstep(0.05, 0.4, h);
-		// what would still hang before your eyes is lifted over your head, or trodden down if the plant is low:
-		// smoothly and whole, nothing is cut or thinned to dots
-		float touch = 1.0 - smoothstep(clear_near, clear_near * 6.0, length(VERTEX - CAMERA_POSITION_WORLD));
-		float lift = hm > own_eye.w * 1.4 ? 1.0 : -1.0;
-		VERTEX.y += lift * touch * clear_near * 4.0 * smoothstep(0.05, 0.35, h);
-		// and dead leaves and seedlings on the ground are pressed flat before you
-		float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(VERTEX.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
-		if (hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
+		float room = max(clear_near * 5.0, 0.01);
+		float span = room + min(hm * 0.45, room);
+		float press = 1.0 - smoothstep(room * 0.24, span, length(back));
+		float low = 1.0 - smoothstep(own_eye.w * 1.45, own_eye.w * 2.5 + 0.03, hm);
+		vec2 away = back / max(length(back), 0.08 * room);
+		float bend = press * smoothstep(0.0, 0.88, h);
+		VERTEX.xz += away * bend * min(hm * 0.62, room * 0.8);
+		VERTEX.y -= max(rel.y, 0.0) * low * press * 0.72;
+		// Long overhanging leaves still clear the eye, without a hard height cut.
+		float touch = 1.0 - smoothstep(clear_near, room, distance(VERTEX, CAMERA_POSITION_WORLD));
+		VERTEX.y += (1.0 - low) * touch * room * 0.46 * smoothstep(0.0, 0.5, h);
 	}
 #endif
 }
