@@ -18,6 +18,14 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Ten playable animals
+- Birth and rebirth still draw a frog or piranha. The next draws have two, three and three possible animals. All ten use existing species and models from the 411. See the README for controls.
+- In rank 2 the red-rumped agouti can bite to escape a hunter. Sniff marks real fruit in nearby plant cells for 12 seconds. E checks reach, blocked paths, hunger and depleted patches. A save keeps the scent timer and cooldown.
+- In rank 3 the giant otter catches a small fish by swimming through a shoal with Q. Small fish are its staple. Swimming distance counts movement through the water and excludes passive drift.
+- In rank 4 the puma leaps from land and the black caiman surges from water. Each needs three kills with its skill and seven days as an adult. The jaguar keeps its original goals. An attack leaves a body to eat.
+- Amphibious animals prefer a bank beside water deep enough for fish. In the first playthrough a shallow flooded patch had no fish nearby. The new search found a river for both new swimmers. The fallback still accepts a shallow bank if the search finds no deeper water.
+- The four new roles have first-person jaws, teeth, paws, Korean and English lessons, skill icons and objectives. On the Mac compatibility renderer, the agouti ate a marked fruit, the otter caught a fish, the puma leapt and the black caiman rushed ashore. The automated role checks also put prey in front of both ambush hunters.
+
 ## Small life and field guide
 - The 98 assigned species have had their model pass. The other six tiny species were already covered by the ant pass. Real lengths, habitats and the 411 species IDs remain unchanged.
 - Butterflies use the same two-sided markings in flight and in the guide. Keep the wing pigment parameters as vectors when copying materials for flight.
@@ -60,9 +68,6 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 ## Not tested or not possible so far
 - Nobody has measured frames per second on a real graphics card. Safari on a Mac was not tried.
 - The sounds were chosen by their spectrogram, not by ear. For jaguar, harpy eagle and tapir no free recording was found: these are made by computer.
-
-## Open question for the owner
-Should more animals be playable in ranks 2 and 4?
 
 ## Small faults known in finished species
 - Uakari: the coat is not shaggy. Twist-necked turtle: shell not flat enough, no groove. Smoky jungle frog: hind legs of a toad.
