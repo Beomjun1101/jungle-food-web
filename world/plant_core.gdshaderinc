@@ -124,7 +124,11 @@ void fragment() {
 #ifdef PAINTED
 	col = paint * (0.76 + 0.48 * g);
 #ifndef FAR
-	if (UV.x > 18.0) {      // the blade of a leaf: a pale rib and side veins that lean forward
+	if (UV.x >= 14.0 && UV.x <= 15.0) {
+		// Bark ridges on the small trunks in the understorey.
+		float fibres = texture(grain, UV * vec2(8.0, 2.0)).r;
+		col *= vec3(0.85, 0.65, 0.57) * (0.55 + 0.8 * fibres);
+	} else if (UV.x > 18.0) {      // the blade of a leaf: a pale rib and side veins that lean forward
 		float across = abs(UV.x - 20.0);
 		float rib = 1.0 - smoothstep(0.02, 0.07, across);
 		float w = (UV.y * 13.0 - across * 1.5);
@@ -167,6 +171,10 @@ void fragment() {
 	if (a < 0.42) discard;
 	vec3 through = vec3(0.80, 0.98, 0.32);
 #endif
+	if (portrait) {
+		// Give pale caps and stems a rounded outline even in the guide's fill light.
+		col *= 0.62 + 0.38 * abs(dot(NORMAL, VIEW));
+	}
 	if (!FRONT_FACING) col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.18, 0.72), 0.35) * 1.18;   // the underside of a leaf is paler and dull
 	ALBEDO = col;
 #if !defined(FAR) && !defined(PAINTED)

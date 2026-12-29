@@ -349,10 +349,28 @@ func _nest(h: float) -> void:
 	_stem(Vector3.ZERO, pole, h * 0.010, leaf_colour)
 	_bud(pole, _dir(phase + 0.74, 0.019) * h * 0.235, h * 0.018, Color(0.164, 0.046, 0.059))
 
+## At frog height the base of a shrub may occupy the entire view.
+## Roll the bark around a branching, fluted root collar and bury its lower rim.
+func _woody_base(h: float, wood: Color) -> void:
+	var rings := [Vector2(0.027, -0.018), Vector2(0.018, 0.014), Vector2(0.0154, 0.072), Vector2(0.0108, 0.882)]
+	for j in 3:
+		for i in 10:
+			for idx: int in [0, 2, 3, 0, 3, 1]:
+				var band := j + idx / 2
+				var k := i + idx % 2
+				var a := TAU * k / 10.0
+				var normal := _dir(-a)
+				var ridge := cos(5 * a + phase)
+				var radius: float = rings[band].x * (1.0 + ridge * [0.26, 0.13, 0.04, 0.0][band])
+				var pos: Vector3 = normal * radius + Vector3.UP * rings[band].y
+				var stain: float = [0.38, 0.61, 0.88, 1.0][band] * (1.0 + 0.14 * ridge)
+				f._dot(st, pos * h, normal, wood * stain, Vector2(14.0 + k * 0.1, pos.y * 4.0))
+
 func _glory(h: float) -> void:
 	var wood := Color(0.196, 0.115, 0.049)
 	var top := Vector3.UP * h * 0.882
-	_stem(Vector3.ZERO, top, h * 0.0154, wood)
+	if close: _woody_base(h, wood)
+	else: _stem(Vector3.ZERO, top, h * 0.0154, wood)
 	for s in 4:
 		var base := top * (0.26 + s * 0.095)
 		var end := base + _dir(phase + s * 2.4, 1.36) * h * 0.283 if s != 3 else top
