@@ -139,8 +139,11 @@ func _make(id: String, bare: bool) -> Mesh:
 		var wings := ShaderMaterial.new()
 		wings.shader = preload("res://world/flutter.gdshader")
 		wings.set_shader_parameter("pattern", k[4].pattern)
-		wings.set_shader_parameter("base", Color(k[3][0]))
-		wings.set_shader_parameter("mark", Color(k[3][1]))
+		# The shader converts the sRGB pigments itself. Use the declared vector
+		# type so a material copy for flying insects retains both colours.
+		for i in 2:
+			var pigment := Color(k[3][i])
+			wings.set_shader_parameter("base" if i == 0 else "mark", Vector3(pigment.r, pigment.g, pigment.b))
 		st.set_material(wings)
 		return st.commit()
 	st.set_material(_mat("shine" if k[4].has("shine") else "clear" if k[4].has("clear") or k[0] in ["waterflea", "copepod", "rotifer"] else "wet" if k[0] in ["worm", "snail", "crab", "prawn", "waterbug", "scorpion", "whirligig"] else "dull" if k[4].has("hair") or k[0] in ["threads", "scum"] else "shell"))

@@ -4,8 +4,8 @@ render_mode cull_disabled;
 // UV.x encodes the part. Only the two pairs of wings rotate about the thorax.
 uniform bool flying = false;
 uniform int pattern;
-uniform vec4 base;
-uniform vec4 mark;
+uniform vec3 base;
+uniform vec3 mark;
 
 void vertex() {
 	if (flying && UV.x > 0.5) {
