@@ -565,10 +565,12 @@ func _write_status() -> void:
 	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
 	t += "\n[color=#8fa088]%s: %s[/color]\n[color=#8fa088]%s[/color]\n\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
 	if p.growth < 1.0:
-		t += "[b]Growth %d%%[/b]\n[color=#b5c2ad]Eat different foods. The same food again and again helps less.\nWhen you are fully grown, your quests open.[/color]\n" % int(p.growth * 100.0)
-	else:
-		t += "[b]Quests[/b]\n"
-		for q: Dictionary in p.quests: t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
+		t += "[b]Growth %d%%[/b]  [color=#a9d17e]%s[/color]\n" % [int(p.growth * 100.0), Hud.food_line(p)]
+		t += "[color=#b5c2ad]The amount left accounts for diet. Varied, preferred food helps you grow faster.\nWhen you are fully grown, your quests open.[/color]\n\n"
+	if not p.goals().is_empty():
+		t += "[b]Quests[/b]  [color=#e3a94f]%s[/color]\n" % ("Next rank is drawn at random" if p.rank() < 4 else "Legend")
+		for q: Dictionary in p.goals():
+			t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
 	t += "\n"
 	for s: Array in _abilities(d): t += "[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
 	_status.text = t

@@ -431,39 +431,96 @@ func _draw_meal() -> void:
 	w = font.get_string_size(Say.t(what), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_words(at + Vector2(-w * 0.5, r + 45.0), what, 13, Color(INK, 0.8 * a))
 
-## The plate for your name and what you have to do, as wide as its longest line.
+## Compact versions of the full instructions on J. Targets always come from Roles.
+const TASKS := {
+	"insects": "Small prey types eaten",
+	"tadpole": "Take tadpole to a pool",
+	"poison": "Survive a bite with poison",
+	"night": "Survive a whole night",
+	"far": "Forest floor travelled (m)",
+	"larger": "Eat larger prey",
+	"hunters": "Escape a hunter",
+	"foods": "Food types eaten",
+	"frenzy": "Meals in a frenzy",
+	"plants": "Plant species eaten",
+	"chases": "Escape in a row unbitten",
+	"frozen": "Freeze near a hunter",
+	"unseen": "Unseen kills",
+	"places": "Hunt at night, by day, by water",
+	"keep": "Return to a guarded kill",
+	"prey": "Species hunted",
+	"shore": "Catch land prey at shore",
+	"territory": "Keep the same waters (h)",
+	"species": "Species hunted",
+	"days": "Days lived",
+}
+
+static func task_title(role: String, id: String) -> String:
+	if id == "hunters" and role == "caiman": return "Survive a great hunter"
+	return TASKS[id]
+
+static func food_line(p: Progress) -> String:
+	# Round up so a final mouthful never says 0.00 while still growing.
+	return "Food left: %.2f daily rations" % (ceilf(p.food_left() * 100.0) / 100.0)
+
+func _width(label: String, fs: int) -> float:
+	return font.get_string_size(Say.t(label), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
 func status_box() -> Rect2:
 	var p := game.progress
+	var young := p.growth < 1.0
 	var title: String = Roles.ALL[p.role].name
-	if p.growth < 1.0: title = "Young " + title.to_lower()
-	var wide := font.get_string_size(Say.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	if p.growth < 1.0: return Rect2(20, 22, maxf(wide, 160.0) + 26.0, 46.0)
-	for q: Dictionary in p.quests: wide = maxf(wide, font.get_string_size(Say.t(p.line(q)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 20.0)
-	return Rect2(20, 22, maxf(wide, 160.0) + 26.0, 38.0 + p.quests.size() * 19.0 + (22.0 if not p.options().is_empty() else 0.0))
+	if young: title = "Young " + title.to_lower()
+	var wide := maxf(236, _width(title, 15) + 66)
+	for q: Dictionary in p.goals():
+		wide = maxf(wide, _width(task_title(p.role, q.id), 14) + 82)
+	var tall := 38.0 if p.goals().is_empty() else 59.0 + 19.0 * p.goals().size()
+	return Rect2(20, 22, wide + 24, tall + (28.0 if young else 0.0))
 
-## Growth or quests, small, in the corner.
+func _right(x: float, y: float, label: String, fs: int, c: Color) -> void:
+	_plain(Vector2(x - _width(label, fs), y), label, fs, c)
+
 func _draw_status() -> void:
 	var p := game.progress
-	var name_: String = Roles.ALL[p.role].name
-	var young := "Young " + name_.to_lower()
+	var young := p.growth < 1.0
+	var title: String = Roles.ALL[p.role].name
+	if young: title = "Young " + title.to_lower()
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.03, 0.05, 0.04, 0.55)
-	box.set_corner_radius_all(4)
+	box.bg_color = Color(0.026, 0.062, 0.052, 0.77)
+	box.set_corner_radius_all(7)
 	_box = status_box()
 	draw_style_box(box, _box)
-	if p.growth < 1.0:
-		_words(Vector2(32, 44), young, 15, Color(INK, 0.85))
-		draw_rect(Rect2(32, 54, 150, 3), Color(0, 0, 0, 0.45))
-		draw_rect(Rect2(32, 54, 150 * p.growth, 3), Color("a9d17e"))
-		return
-	_words(Vector2(32, 44), name_, 15, Color(INK, 0.85))
-	var y := 66.0
-	for q: Dictionary in p.quests:
-		var c := Color(GREEN, 0.9) if q.done else Color(INK, 0.9)
-		Icons.draw(self, "done" if q.done else "open", Vector2(38, y - 5), 6.0, c)
-		_words(Vector2(52, y), p.line(q), 14, c)
-		y += 19.0
-	if not p.options().is_empty(): _words(Vector2(32, y + 4), "Press J to rise", 15, Color("e3a94f"))
+	var right := _box.end.x - 12.0
+	var width := right - 32.0
+	_plain(Vector2(32, 44), title, 15, INK)
+	if p.goals().is_empty(): return
+	var y := 68.0
+	var ready := true
+	var completed := 0
+	for q: Dictionary in p.goals():
+		if q.done: completed += 1
+		else: ready = false
+	if young:
+		_right(right, 44, "%d%%" % int(p.growth * 100.0), 15, GREEN)
+		draw_rect(Rect2(32, 52, width, 3), Color(INK, 0.18))
+		draw_rect(Rect2(32, 52, width * p.growth, 3), GREEN)
+		_plain(Vector2(32, 73), food_line(p), 14, GREEN)
+		y += 28.0
+	else:
+		_right(right, 44, "%d/%d" % [completed, p.quests.size()], 15, GREEN)
+	draw_line(Vector2(32, y - 17), Vector2(right, y - 17), Color(INK, 0.19))
+	var heading := "After growth" if young else "Quests"
+	var target := "Rank %d" % (p.rank() + 1) if p.rank() < 4 else "Legend"
+	if ready and not p.practice:
+		heading = "Press J to rise" if p.rank() < 4 else "New life as a legend"
+	_plain(Vector2(32, y), heading, 13, GOLD)
+	_right(right, y, Say.t(target) + "   J", 13, Color(INK, 0.85))
+	for q: Dictionary in p.goals():
+		y += 19
+		var c := GREEN if q.done else Color(INK, 0.81 if young else 1.0)
+		Icons.draw(self, "done" if q.done else "open", Vector2(38, y - 5), 5.0, c)
+		_plain(Vector2(51, y), task_title(p.role, q.id), 14, c)
+		_right(right, y, "%d/%d" % [int(q.count), p.quest(q.id).goal], 13, c)
 
 const SENSE := {"move": Color("e8f0c0"), "blood": Color("e0503c"), "sound": Color("cfe3f2"), "ripple": Color("6db7e0"), "scent": Color("e3a94f"), "fear": Color("f0805f"), "goal": Color("a9d17e")}
 ## What your special sense tells you: a soft mark where it comes from, or a glow at that side.
