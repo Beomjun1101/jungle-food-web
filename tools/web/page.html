@@ -29,7 +29,7 @@ button:focus-visible{outline:2px solid #eef3e6;outline-offset:2px}
 <div id="cover">
 <h1>Jungle Food Web</h1>
 <p>Begin small in the Amazon. Eat, do not be eaten, and rise.</p>
-<p>You need a computer with a keyboard and a mouse. The first visit loads about /*MB*/ MB.</p>
+<p>You need a computer with a keyboard and a mouse. The first visit loads about /*MB*/ MB; after that only what changed.</p>
 <ol id="steps"><li>1. Download</li><li>2. Start</li><li>3. Grow the forest</li></ol>
 <div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
 <p id="say" role="status">Loading</p>
@@ -70,25 +70,51 @@ setInterval(() => {
   $('say').textContent = 'This takes unusually long. You can wait, or try again.';
 }, 5000);
 
-const loaded = () => { const n = Object.values(got).reduce((a, b) => a + b, 0); show(0, n / all, `Downloading: ${MB(n)} of ${MB(all)} MB`); };
+const loaded = () => { const n = Object.values(got).reduce((a, b) => a + b, 0); show(0, n / all, fresh < 100000 ? 'Opening the game from this computer' : fresh < all * 0.9 ? `Update: about ${MB(fresh) || 1} MB are new` : `Downloading: ${MB(n)} of ${MB(all)} MB`); };
 
-// What was downloaded once is kept by the browser, for this version of the game only.
+// What was downloaded once stays in the browser under the name of its content. A new version of
+// the game only loads the pieces that changed, and pieces no longer needed are thrown away.
+const need = new Set([...PARTS.map(p => p[0]), NAME + '.wasm']);
 const store = (async () => {
   try {
-    for (const k of await caches.keys()) if (k.startsWith('jungle-') && k !== 'jungle-' + NAME) await caches.delete(k);
-    return await caches.open('jungle-' + NAME);
+    for (const k of await caches.keys()) if (k.startsWith('jungle-') && k !== 'jungle-pieces') await caches.delete(k);
+    return await caches.open('jungle-pieces');
   } catch { return null; }
 })();
+const puts = [];
+async function tidy() {
+  await Promise.all(puts);
+  const box = await store;
+  if (box) for (const r of await box.keys()) if (!need.has(r.url.split('/').pop())) await box.delete(r);
+}
 const net = window.fetch.bind(window);
 window.fetch = async (what, how) => {
   const name = String(what.url || what).split('/').pop();
-  if (!name.startsWith(NAME)) return net(what, how);
+  if (!need.has(name)) return net(what, how);
   const box = await store, hit = box && await box.match(name).catch(() => null);
   if (hit) return hit;
-  const r = await net(what, how);
-  if (r.ok && box) box.put(name, r.clone()).catch(() => {});
+  const r = await net(what, box ? { ...how, cache: 'no-store' } : how);      // one copy is enough: not in the browser's other cache too
+  if (r.ok && box) puts.push(box.put(name, r.clone()).catch(e => console.warn('not kept: ' + name + ' ' + e)));
   return r;
 };
+let fresh = all;                  // how much is really new for this browser
+const looked = (async () => {
+  const box = await store;
+  if (!box) return;
+  const here = new Set((await box.keys()).map(r => r.url.split('/').pop()));
+  fresh = PARTS.reduce((s, p) => s + (here.has(p[0]) ? 0 : p[1]), here.has(NAME + '.wasm') ? 0 : WASM);
+})().catch(() => {});
+
+// The browser may still show the page of an older version for some minutes. Then get the new one, once.
+async function renew() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('renewed')) < 60000) return false;
+    sessionStorage.setItem('renewed', Date.now());
+    await net(location.href, { cache: 'reload' });
+    location.reload();
+    return true;
+  } catch { return false; }
+}
 
 async function part([name, size]) {
   for (let go = 1; ; go++) {
@@ -96,6 +122,7 @@ async function part([name, size]) {
       const cut = new AbortController();
       let watch = setTimeout(() => cut.abort(), 30000);
       const r = await fetch(name, { signal: cut.signal });
+      if (r.status === 404 && await renew()) await new Promise(() => {});
       if (r.status === 404) throw Object.assign(new Error('A newer version of the game is out. Press the button to load it.'), { final: true });
       if (!r.ok) throw new Error(`the server answered ${r.status}`);
       const out = new Uint8Array(size), read = r.body.getReader();
@@ -117,6 +144,13 @@ async function part([name, size]) {
   }
 }
 
+// Six at a time, in the right order.
+async function queue(list) {
+  const out = []; let next = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (next < list.length) { const i = next++; out[i] = await part(list[i]); } }));
+  return out;
+}
+
 // The game tells this page how far the forest is.
 window.forestStage = (text, share) => {
   if (share >= 1) { $('cover').hidden = true; $('canvas').focus(); return; }
@@ -124,13 +158,15 @@ window.forestStage = (text, share) => {
 };
 
 async function start() {
+  await looked;
   const missing = Engine.getMissingFeatures({ threads: false });
   if (missing.length) throw new Error('This browser cannot run the game. It needs: ' + missing.join(', ') + '. A current Chrome, Edge, Firefox or Safari on a computer should work.');
   $('canvas').addEventListener('webglcontextlost', () => stop('The graphics of this browser stopped. Your life was saved a moment ago.'));
   const engine = new Engine({ canvas: $('canvas'), executable: NAME, canvasResizePolicy: 2, focusCanvas: true,
     fileSizes: { [NAME + '.wasm']: WASM }, onProgress: n => { if (n > (got.wasm || 0)) { got.wasm = Math.min(n, WASM); loaded(); } }, onPrintError: (...a) => console.error(...a) });
-  const [parts] = await Promise.all([Promise.all(PARTS.map(part)), engine.init(NAME)]);
+  const [parts] = await Promise.all([queue(PARTS), engine.init(NAME)]);
   got.wasm = WASM; loaded();
+  const kept = tidy().catch(() => {});
   show(1, 0.1, 'Starting');
   const pack = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
   let at = 0;
@@ -138,6 +174,7 @@ async function start() {
   await engine.preloadFile(pack.buffer, 'game.pck');
   show(1, 0.5, 'Starting');
   await new Promise(r => setTimeout(r, 60));
+  await Promise.race([kept, new Promise(r => setTimeout(r, 8000))]);      // the forest takes all the time there is, so save first
   await engine.start({ args: ['--main-pack', 'game.pck'] });
 }
 start().catch(e => { console.error(e); stop(e.message || String(e)); });
