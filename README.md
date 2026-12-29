@@ -10,33 +10,40 @@ The browser version has simpler light and lighter models. The app for Mac, Windo
 
 ## Rising in status
 
-1. You do not choose your birth: you begin as a young poison dart frog or red-bellied piranha, by chance.
-2. Eat to grow. Different foods help more than the same food again and again.
-3. Press **J** to see your growth and upcoming quests. In ranks 1 to 3, three quests open when you reach adulthood.
-4. Finish them and rise. Chance gives you one of the animals in the next rank. The table below lists all ten.
-5. In rank 4, survive seven days as an adult and complete your hunting goal to become a legend.
-   A jaguar hunts five different species. A puma or black caiman makes three kills with its own Q attack.
-   After death you start again in rank 1.
-
-Every animal has the same keys: **Click** attacks, **Space** jumps, **Q** is its one skill.
+1. Start as a young frog, piranha or spiny rat, drawn at random.
+2. Eat to grow. A varied diet helps you grow faster. The corner shows how much food you still need.
+3. Press **J** for your place in the six ranks and a preview of your goals. Three quests open at adulthood in ranks 1 through 5. Different named species count separately, even when both are ants.
+4. Finish the quests to draw a random animal from the next rank. There are five possible rises in a life.
+5. To become a legend at rank 6, survive seven days as an adult and meet your hunting goal. A jaguar needs five different prey species. The puma, black caiman and green anaconda each need three kills with their own Q skill. Death returns you to rank 1.
 
 | Rank | Animal | Click | Space | Q skill | Sense |
 |---|---|---|---|---|---|
 | 1 | Poison dart frog | Tongue | Leap | Poison burst | Quick eyes |
 | 1 | Red-bellied piranha | Shear bite | Dart | Frenzy | Blood in the water |
+| 1 | Cuvier's spiny rat | Incisors | Leap | Scurry | Alert ears |
 | 2 | Tapeti | Kick | Leap | Zigzag | Great ears |
-| 2 | Red-rumped agouti | Bite a hunter | Leap | Sniff out fallen fruit | Alert ears |
-| 3 | Ocelot | Claw and bite | Jump | Pounce | Night eyes |
-| 3 | Spectacled caiman | Lunge | Push off | Death roll | Feeling ripples |
-| 3 | Giant otter | Snap | Push off | River rush through a shoal | Feeling ripples |
-| 4 | Jaguar | Skull bite | Jump | Roar | Scent trails |
-| 4 | Puma | Claw and bite | Jump | Ambush leap from land | Scent on the wind |
-| 4 | Black caiman | Lunge | Push off | Shore ambush from water | Feeling ripples |
+| 2 | Red-rumped agouti | Incisors | Leap | Sniff | Alert ears |
+| 2 | Lowland paca | Incisors | Leap | Plunge | Alert ears |
+| 2 | Nine-banded armadillo | Defensive bite | Startle jump | Dig | Alert ears |
+| 3 | Gold tegu | Bite | Jump | Tail lash | Ground vibrations |
+| 3 | Tayra | Claw and bite | Jump | Sniff | Scent trails |
+| 3 | Margay | Claw and bite | Jump | Pounce | Night eyes |
+| 3 | Redtail catfish | Snap | Dart | Feel with barbels | Feeling ripples |
+| 4 | Ocelot | Claw and bite | Jump | Pounce | Night eyes |
+| 4 | Spectacled caiman | Lunge | Push off | Death roll | Feeling ripples |
+| 4 | Giant otter | Snap | Push off | River rush | Feeling ripples |
+| 4 | Southern electric eel | Snap | Dart | Discharge | Feeling ripples |
+| 5 | Boa constrictor | Fang strike | Glide | Constrict | Ground vibrations |
+| 5 | Arapaima | Snap | Dart | Suction strike | Feeling ripples |
+| 5 | Amazon river dolphin | Snap | Dart | Echolocation | Feeling ripples |
+| 6 | Jaguar | Skull bite | Jump | Roar | Scent trails |
+| 6 | Puma | Claw and bite | Jump | Ambush leap | Scent trails |
+| 6 | Black caiman | Lunge | Push off | Shore ambush | Feeling ripples |
+| 6 | Green anaconda | Fang strike | Glide | Constrict | Feeling ripples |
 
-As an agouti, follow the fruit marks for 12 seconds and tap **E** beside a fruit.
-As an otter, swim toward a school of small fish and press **Q** to catch and swallow one.
-As a puma, creep with **C** before leaping. As a black caiman, wait in the water for prey to approach the bank.
-Hold **E** over a kill to feed.
+Hold **C** to creep and release it to stand. Moving weakens concealment. A hungry hunter can spot even a motionless animal within a few steps if the path is clear. A single icon at the top points to the most urgent threat.
+
+**F** switches food outlines on or off. An agouti or tayra can use **Q** to highlight fruit, then tap **E** beside it. An otter can rush through a shoal with **Q**. Hold **E** over a kill to feed.
 
 ## A forest that keeps itself
 
@@ -84,7 +91,7 @@ Every change on `main` is built for all three systems, and each build is started
 |---|---|
 | W A S D and mouse | Walk and look |
 | Shift | Run (makes you tired and hungry) |
-| C | Stalk: slow, low and hard to notice |
+| Hold C | Creep quietly. Release to stand up |
 | Click | Attack |
 | Space | Jump |
 | Q | Your skill |
@@ -112,7 +119,7 @@ Working on it with an AI assistant: [AGENTS.md](AGENTS.md), [state of the work](
 
 - `sim/` holds the rules of nature and knows nothing about pictures. `world/`, `actors/` and `ui/` show it.
 - `data/*.json`, `assets/animals`, `assets/sounds` and `icon.png` are made by the scripts in `tools/`.
-- `sim/roles.gd` holds the ten playable animals and their quests. `sim/progress.gd` handles rising.
+- `sim/roles.gd` holds the 22 playable animals and their quests. `sim/progress.gd` handles rising.
 - `tools/korean/*.txt` holds the Korean words; `tools/build_korean.py` makes `data/ko.json` from them, and
   `ui/say.gd` puts them on the screen.
 - `tests/climb.gd` lets a simple robot live as one animal and says how fast it grows and what hurts it.

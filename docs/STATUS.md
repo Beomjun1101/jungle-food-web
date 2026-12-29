@@ -18,13 +18,18 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
-## Ten playable animals
-- Birth and rebirth still draw a frog or piranha. The next draws have two, three and three possible animals. All ten use existing species and models from the 411. See the README for controls.
-- In rank 2 the red-rumped agouti can bite to escape a hunter. Sniff marks real fruit in nearby plant cells for 12 seconds. E checks reach, blocked paths, hunger and depleted patches. A save keeps the scent timer and cooldown.
-- In rank 3 the giant otter catches a small fish by swimming through a shoal with Q. Small fish are its staple. Swimming distance counts movement through the water and excludes passive drift.
-- In rank 4 the puma leaps from land and the black caiman surges from water. Each needs three kills with its skill and seven days as an adult. The jaguar keeps its original goals. An attack leaves a body to eat.
-- Amphibious animals prefer a bank beside water deep enough for fish. In the first playthrough a shallow flooded patch had no fish nearby. The new search found a river for both new swimmers. The fallback still accepts a shallow bank if the search finds no deeper water.
-- The four new roles have first-person jaws, teeth, paws, Korean and English lessons, skill icons and objectives. On the Mac compatibility renderer, the agouti ate a marked fruit, the otter caught a fish, the puma leapt and the black caiman rushed ashore. The automated role checks also put prey in front of both ambush hunters.
+## Six ranks and 22 playable animals
+- The six draws have 3, 4, 4, 4, 3 and 4 possible animals. All use the existing 411 species. The README lists controls and senses. Saves from four ranks keep their animal and objectives. Best ranks 3 and 4 map to 4 and 6.
+- The 12 additions have matching first-person faces, lessons in both languages, cooldowns, ability icons and quests. The new skills include digging for real colonies, stunning nearby fish, tracking food by touch or echo and constricting live prey. Air-breathing swimmers surface before their air runs out.
+- Crouching lasts while C is held. Sprint, release or a menu clears it. A nearby hungry predator checks the path through the terrain, roots and trunks. Detection at close range depends on hunter length, from 1.1 to 2.5 metres.
+- The frog and food variety goals count named prey separately within the same group. Old group counts are retained and matched to the latest corresponding meal where possible. Growth still uses dietary groups for its variety bonus.
+
+## Wildlife activity and frame times
+- Seed 7, 64 habitat regions, initial census of individually simulated animals counted 47,291 individuals in all 190 animal species across 56 groups. Small life and vegetation are separate biomass pools. Keep the existing animal budget per quality level. Reserve some nearby encounters when distant groups fill the view. Incoming herds now spread model creation across updates.
+- A second 50-second jaguar observation after a 10-second warm-up at the same seed averaged 3.57 animals within 24 m, up from zero. This sample kept the camera still and excluded player interactions. It is a spot check. Groups vary with light, location and habitat.
+- Perched animals avoid returning to their exact perch. They retry a failed search promptly. Ground animals that try to walk without advancing change direction. Sleep, feeding and deliberate rests remain.
+- Periodic saves now span five frames. Pause, death and exit supersede pending writes. In a Chrome test on a 385 KB snapshot, file work averaged 19.9 ms in one step before the change and 8.2 ms for the longest step after it. Snapshot capture is separate.
+- Staged vegetation generation and mesh uploads matched the original placement and triangle counts for 20 medium-quality chunks. CPU upload p95 on the M1 fell from 18.73 to 6.10 ms in a paired trial. Extra mesh surfaces can increase draw calls. Measure frame times independently on each renderer.
 
 ## Small life and field guide
 - The 98 assigned species have had their model pass. The other six tiny species were already covered by the ant pass. Real lengths, habitats and the 411 species IDs remain unchanged.
@@ -33,13 +38,14 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - On an M1 Mac the compatibility renderer showed all 103 plant portraits and all 104 tiny ones without cropping at 1280 × 800. The tiny ones were checked at six angles.
 
 ## Forest shapes and the view from the ground
+- Ground-level foliage now bends from the base. The close shader no longer cuts every blade at a fixed height. Leaf stalks, grass tips, Monstera holes, small trunk roots and bending branch connections were checked in field and guide views.
 - All 103 entries in `docs/tasks/plants.txt` use the in-game models. The first 25 use `world/understory.gd`. The others use `TreeFactory` with the species settings in `PlantLibrary`. The two submerged species root at the river bed. Shelf fungi face out from their wood, including on sloping logs. The short piece of wood in a shelf portrait belongs to the guide.
 - Render all eight groups with `tools/plant_sheet.gd -- all <existing directory>`. On macOS the compatibility renderer checked four views of each species. All were visible inside the frame. This checks the portraits, not every random placement.
 - During a walk, hop and strikes from frog height we found a high dry leaf, a flat shrub base and a tongue that could appear disconnected when looking down. The fallen leaves, twig positions, root collar, tongue origin and missed strikes were adjusted. Ground height and shake settings stayed the same.
 
 ## Goals and nearby food
 - During growth the corner shows the daily rations still needed, after food preference, snack size and variety are accounted for. One insect is not a fixed unit. The estimate rounds up to hundredths. The actual quest draw is made at birth and saved. These tasks only become active at adulthood. Older young saves get a preview on first load. J explains the conditions, shows progress, and offers a random rise once eligible.
-- Up to three green food marks and four warnings share the edges. Danger gets priority. The nearest eligible food in a direction must have a clear path. A full player sees no green marks. Marks show a direction to explore, not a guaranteed catch. A quick E still searches a patch. Hold E on a body.
+- Food is outlined on the object only. No edge, screen or minimap markers point to meals. Tapping E still searches, holding E feeds from a body. One icon at the top shows the strongest threat and a direction where applicable.
 - The relative body temperature in J depends on weather, exposure, water, exertion and animal type. Extreme heat or cold slows natural healing by at most 10%. Saves without this field load at a comfortable temperature.
 - The food web indexes links and shares the diet weights for each kind within an hour. In two 24-hour comparisons with seeds 7 and 42, population and serialized state matched before and after. Long absences may still cause a pause on returning to a region. Measure this separately from the regular background work.
 
