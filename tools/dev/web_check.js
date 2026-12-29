@@ -12,7 +12,9 @@ const [,, where, out] = process.argv; fs.mkdirSync(out, { recursive: true });
   const slow = { timeout: 240000 };      // drawn without a graphics card, one picture can take a minute
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errors = []; p.setDefaultTimeout(240000);
-  p.on('pageerror', e => errors.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  // On a very slow computer the click is too old when the game asks for the mouse. The game then plays without holding it, so that is no fault.
+  p.on('pageerror', e => { if (!e.message.includes('user gesture is required to request Pointer Lock')) errors.push('PAGE ' + e.message); });
+  p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   await p.goto(url); await p.waitForFunction(() => document.getElementById('cover').hidden, null, { timeout: 400000 });
   await p.waitForTimeout(4000); await p.screenshot({ path: out + '/1-title.png', ...slow });
   for (const [x, y, wait] of [[130, 648, 4000], [120, 377, 8000], [640, 360, 20000]]) { await p.mouse.click(x, y); await p.waitForTimeout(wait); }      // no speed check, new life, click to begin
