@@ -759,6 +759,10 @@ func advance(dt: float) -> void:
 		lessons.step(dt)
 		if lessons.over: _learned()
 	_since_save += dt
-	if _since_save > 30.0:      # a crash should never cost you more than half a minute
+	var was := session.trouble
+	var ok := true
+	if _since_save > 30.0:      # capture a consistent life now, then spread the file work over frames
 		_since_save = 0.0
-		_save()
+		ok = session.autosave()
+	else: ok = session.continue_save()
+	if not ok and was != "full" and mode == Mode.PLAY: hud.say("This computer does not let the game save.", 6.0)

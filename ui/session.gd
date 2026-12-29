@@ -6,6 +6,7 @@ var game: Game
 var settings: Settings
 var climb := Progress.new()       ## your real life; the speed check never touches it
 var trouble := ""                 ## "" | "old": the newest save was damaged | "broken": no save could be read | "full": saving fails
+var _pending: SaveFile
 var _path: String
 var _kept: Dictionary = {}        ## your real life and its forest, during the speed check
 
@@ -41,7 +42,26 @@ func _own_again() -> void:
 	for k: String in game.journal: if not settings.journal.has(k) or settings.journal[k].eaten < game.journal[k].eaten or settings.journal[k].get("seen", 0) < game.journal[k].get("seen", 0): settings.journal[k] = game.journal[k]
 	game.journal = settings.journal
 
+## Every component of the snapshot belongs to the same game step. Serializing,
+## compressing and flushing it may span several subsequent frames, even on Web.
+func autosave() -> bool:
+	if _pending != null: return continue_save()
+	if not has_life() or away(): return save()
+	var snapshot := game.state()
+	settings.progress = snapshot.progress
+	_pending = SaveFile.new(_path, snapshot)
+	return true
+
+func continue_save() -> bool:
+	if _pending == null: return true
+	var ok := _pending.step()
+	if not _pending.done: return true
+	_pending = null
+	return _result(settings.save() and ok)
+
 func save() -> bool:
+	# Never let a previous autosave overwrite a death, a rise or a page-close save.
+	_pending = null
 	settings.progress = climb.to_dict()
 	var ok := settings.save()
 	if away(): ok = SaveFile.write(_path, whole()) and ok
@@ -49,6 +69,9 @@ func save() -> bool:
 		SaveFile.remove(_path)          # no earlier self to go back to
 		ok = SaveFile.write(_path, game.state()) and ok
 	elif has_life(): ok = SaveFile.write(_path, game.state()) and ok
+	return _result(ok)
+
+func _result(ok: bool) -> bool:
 	if not ok: trouble = "full"
 	elif trouble == "full": trouble = ""
 	return ok
@@ -62,6 +85,7 @@ func whole() -> Dictionary:
 ## A grown animal in a forest of its own, for the speed check and the tests. No menu leads here:
 ## players cannot choose what they are.
 func practise(r: String) -> void:
+	if _pending != null: save()
 	if not away(): _kept = game.park()
 	game.fresh()
 	game.journal = settings.journal.duplicate(true)
@@ -91,6 +115,7 @@ func live_as(r: String) -> void:
 
 ## Lives as p from now on (for the tools that take pictures and measure).
 func start(p: Progress) -> void:
+	_pending = null
 	home()
 	climb = p
 	game.progress = p

@@ -12,22 +12,62 @@ static func shelve(path: String, text: String) -> void:
 
 static func shelved(path: String) -> String: return "" if twin == null else twin.take(path)
 
+## During play, yield between the expensive parts. Only the final step touches either
+## live copy. These stages only read a snapshot, never the changing forest.
+var _path: String
+var _state: Dictionary
+var _raw: PackedByteArray
+var _body_bytes: PackedByteArray
+var _raw_size: int
+var _stage := 0
+var done := false
+
+func _init(path: String, snapshot: Dictionary) -> void:
+	_path = path
+	_state = snapshot
+
+func step() -> bool:
+	_stage += 1
+	match _stage:
+		1:
+			_raw = var_to_bytes(_state)
+			_raw_size = _raw.size()
+			_state = {}
+		2:
+			_body_bytes = _raw.compress(FileAccess.COMPRESSION_ZSTD)
+			_raw = PackedByteArray()
+		3:
+			if not _prepare():
+				done = true
+				return false
+		4:
+			done = true
+			return _publish()
+	return true
+
+## Pausing, leaving and dying still finish the entire save immediately.
 static func write(path: String, d: Dictionary) -> bool:
-	var raw := var_to_bytes(d)
-	var body := raw.compress(FileAccess.COMPRESSION_ZSTD)
-	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
+	var job := SaveFile.new(path, d)
+	while not job.done:
+		if not job.step(): return false
+	return true
+
+func _prepare() -> bool:
+	var f := FileAccess.open(_path + ".new", FileAccess.WRITE)
 	if f == null: return false
 	f.store_buffer(MARK.to_ascii_buffer())
-	f.store_32(raw.size())
-	f.store_buffer(_sum(body))
-	f.store_buffer(body)
+	f.store_32(_raw_size)
+	f.store_buffer(_sum(_body_bytes))
+	f.store_buffer(_body_bytes)
 	f.flush()
 	var bad := f.get_error() != OK
 	f.close()
-	if bad or _body(path + ".new").is_empty(): return false
-	if not _body(path).is_empty(): DirAccess.rename_absolute(path, path + ".old")
-	if DirAccess.rename_absolute(path + ".new", path) != OK: return false
-	if twin != null: shelve(path, Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(path)))
+	return not bad and not _body(_path + ".new").is_empty()
+
+func _publish() -> bool:
+	if not _body(_path).is_empty(): DirAccess.rename_absolute(_path, _path + ".old")
+	if DirAccess.rename_absolute(_path + ".new", _path) != OK: return false
+	if twin != null: shelve(_path, Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(_path)))
 	return true
 
 ## {state: "ok" | "old" (the newest was damaged) | "broken" | "none", data}

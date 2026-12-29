@@ -36,8 +36,19 @@ func run(t) -> void:
 	var body := _g.player.id
 	s.live_as("agouti")
 	t.check(_g.player.id == body and _g.player.animal().health == 0.4, "a premature rise cannot heal or replace the living animal")
+	# A staged save must capture one instant and keep the last complete file until publication.
+	var old_health: float = SaveFile.read(LIFE).data.player.health
+	t.check(s.autosave(), "begin an autosave")
+	_g.player.animal().health = 0.3
+	for step in 3:
+		t.check(s.continue_save() and SaveFile.read(LIFE).data.player.health == old_health, "the old file survives autosave stage %d" % step)
+	t.check(s.continue_save() and is_equal_approx(SaveFile.read(LIFE).data.player.health, 0.4), "the complete snapshot replaces the old life atomically")
+	s.autosave()
+	for step in 3: s.continue_save()
+	_g.player.animal().health = 0.4
 	var at := _g.world.global_xz(_g.player.pos)
 	t.check(s.save(), "saving works")
+	t.check(s.continue_save() and is_equal_approx(SaveFile.read(LIFE).data.player.health, 0.4), "an old pending snapshot cannot overwrite a pause or quit")
 	# refresh
 	s = _open(77)
 	t.check(s.has_life() and is_equal_approx(_g.player.animal().health, 0.4) and is_equal_approx(_g.player.poison, 0.1) and _g.world.global_xz(_g.player.pos).distance_to(at) < 0.5, "a refresh neither heals nor moves you")
@@ -62,9 +73,13 @@ func run(t) -> void:
 	t.check(_g.player.role == "frog", "going home twice does no harm")
 	# death always sends the next draw back to rank one
 	s.climb.growth = 1.0
+	s.autosave()
+	for step in 3: s.continue_save()
 	_g.eco_of(_g.player.id).kill(_g.player.id, "viper")
 	_g.step(0.05)
 	s.save()
+	s.continue_save()
+	t.check(SaveFile.read(LIFE).data.progress.fallen, "a queued save cannot undo death")
 	t.check(s.climb.fallen and not s.has_life(), "you are dead")
 	s = _open(8)
 	t.check(s.climb.fallen and not s.has_life() and s.climb.choices() == Roles.of_rank(1), "a refresh after death does not bring you back")
