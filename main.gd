@@ -630,7 +630,7 @@ func _write_status() -> void:
 		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
 		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
 	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
-	t += "\n"
+	t += "\n[color=#8fa088]%s: %s[/color]\n\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind]
 	if p.growth < 1.0:
 		t += "[b]Growth %d%%[/b]\n[color=#b5c2ad]Eat different foods. The same food again and again helps less.\nWhen you are fully grown, your quests open.[/color]\n" % int(p.growth * 100.0)
 	else:

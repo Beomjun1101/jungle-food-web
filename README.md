@@ -4,30 +4,42 @@ Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a co
 85 feeding groups that hold 410 real species, in an endless forest that never repeats.
 
 
-**Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB the first time).
+**Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB
+the first time; after that only what changed).
 The browser version has simpler light and lighter models. The Mac app looks better.
 
 ## Rising in status
 
-1. Begin as a young poison dart frog or red-bellied piranha.
+1. You do not choose your birth: you begin as a young poison dart frog or red-bellied piranha, by chance.
 2. Eat to grow. Different foods help more than the same food again and again.
 3. Fully grown, you get three quests, drawn from your animal's own list.
 4. Finish them and choose an animal of the next rank: tapeti, then ocelot or spectacled caiman, then jaguar.
-5. If you die, you fall one rank. A jaguar that hunts 5 species and lives 7 days becomes a legend.
+5. If you die, that life is over and you are born again at the bottom. A jaguar that hunts 5 species and lives 7 days
+   becomes a legend.
 
 **Try any animal** on the start screen lets you practise with all six. It changes nothing in your climb.
 
-| Animal | Skill 1 (click) | Skill 2 | Special sense |
-|---|---|---|---|
-| Poison dart frog | Leap | Toxic skin (always works) | Quick eyes |
-| Red-bellied piranha | Shear bite | Frenzy (Q) | Blood in the water |
-| Tapeti | Zigzag burst | Freeze (C, keep still) | Great ears |
-| Ocelot | Pounce | Silent stalk (C) | Night eyes |
-| Spectacled caiman | Ambush lunge | Death roll (Q) | Feeling ripples |
-| Jaguar | Skull bite | Roar (Q) | Scent trails |
+Every animal has the same keys: **Click** attacks, **Space** jumps, **Q** is its one skill.
 
-A day lasts 24 minutes and never stops. Animals wake, hunt and sleep at their real hours, rain and mist come and go,
-and each of the six animals sees, hears or smells the forest in its own way.
+| Animal | Click | Space | Q: the skill | Always |
+|---|---|---|---|---|
+| Poison dart frog | Tongue | Leap | Poison burst | Quick eyes |
+| Red-bellied piranha | Shear bite | Dart | Frenzy | Blood in the water |
+| Tapeti | Kick | Leap | Zigzag | Great ears |
+| Ocelot | Claw and bite | Jump | Pounce | Night eyes |
+| Spectacled caiman | Lunge | Push off | Death roll | Feeling ripples |
+| Jaguar | Skull bite | Jump | Roar | Scent trails |
+
+## A forest that keeps itself
+
+- **Bodies stay.** What is killed lies there. Hold E over it: the ring around the E fills, and you have eaten. What you
+  leave feeds vultures, flies, beetles, ants and fungi, until only bones are left and the soil is richer.
+- **The river flows** and carries leaves, foam, bodies and swimmers. It has its own web: algae, plankton, prawns, mud and
+  the microbes that clean the water, up to river dolphins and black caimans.
+- **Day and night** last ten minutes each. Animals wake, hunt and sleep at their real hours.
+- **Weather** comes by chance: clear 60 % of the time, light rain 20 %, wind 10 %, heavy rain 2.5 %, and overcast, mist or
+  storm 7.5 %. Four seasons shift these odds, and a thin mist rises after rain.
+- **Dangers** besides hunters: strong currents, electric eels, stingrays, hidden vipers, peccary herds, falling branches.
 
 The first minutes of a new animal teach it by doing. X skips the lessons; **Settings > Show the first lessons again** repeats them.
 
@@ -45,7 +57,7 @@ game: the copy before it is used. In a browser the life belongs to that browser 
 
 It needs macOS 11 or newer, on an Apple Silicon or Intel Mac.
 The first start checks how fast your Mac is (up to about half a minute) and chooses the best picture for it.
-You can change it later: press Esc and choose Picture, Mist or **Check speed again**.
+You can change it later: press Esc and choose Picture or **Check speed again**.
 
 ## Keys
 
@@ -54,14 +66,18 @@ You can change it later: press Esc and choose Picture, Mist or **Check speed aga
 | W A S D and mouse | Walk and look |
 | Shift | Run (makes you tired and hungry) |
 | C | Stalk: slow, low and hard to notice |
-| Click | Skill 1 |
-| Q | Skill 2 |
-| E | Eat what is near you, or drink |
+| Click | Attack |
+| Space | Jump |
+| Q | Your skill |
+| Hold E | Eat from a dead body |
+| E | Drink, or find small food |
 | J | Status and quests |
 | Tab | The food web around you |
 | G | Field guide: all 410 species, and which you have met |
 | X | Skip the lessons of the first minutes |
 | Esc | Pause and settings |
+
+**Eng / Kor** in the corner of the start screen, the pause screen and the settings changes the language at once.
 
 ## Open the project in Godot
 
@@ -74,6 +90,8 @@ What changed and how it was tested: [docs/REPORT.md](docs/REPORT.md)
 - `sim/` holds the rules of nature and knows nothing about pictures. `world/`, `actors/` and `ui/` show it.
 - `data/*.json`, `assets/animals`, `assets/sounds` and `icon.png` are made by the scripts in `tools/`.
 - `sim/roles.gd` holds the six playable animals and their quests; `sim/progress.gd` the rules of rising.
+- `tools/korean/*.txt` holds the Korean words; `tools/build_korean.py` makes `data/ko.json` from them, and
+  `ui/say.gd` puts them on the screen.
 - `tests/climb.gd` lets a simple robot live as one animal and says how fast it grows and what hurts it.
 - `tests/all.sh <path to godot>` runs every test (about 5 minutes) and ends with ALL GOOD.
   `<godot> --headless --path . -s tests/run_tests.gd -- hits saves` runs only the named suites.
@@ -83,5 +101,6 @@ What changed and how it was tested: [docs/REPORT.md](docs/REPORT.md)
 ### Builds
 
 - Browser: `tools/web/build.sh <path to godot>` makes `build/web`. Put that folder on any web host; it needs no special
-  headers. Every version has its own file names, so a browser never mixes two versions.
+  headers. The game is cut into
+  pieces named after their content, so a returning player only downloads the pieces that changed.
 - Mac: `<godot> --headless --path . --export-release macOS build/JungleFoodWeb.zip`

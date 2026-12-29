@@ -27,7 +27,7 @@ func clear() -> void:
 	branches.clear()
 	_last.clear()
 	stun = 0.0
-	_next = game.rng.randf_range(20.0, 60.0)
+	_next = 40.0            # no dice here: a life that is put back must find its luck as it was
 
 func shift(move: Vector3) -> void:
 	for b: Dictionary in branches:

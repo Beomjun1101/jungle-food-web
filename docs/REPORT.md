@@ -1,6 +1,6 @@
 # What changed, and how it was tested
 
-This covers the work since version `cf41da7`. All 391 species, 80 feeding groups and six playable animals are still here.
+This covers the work since version `cf41da7`. It holds 410 species, 85 feeding groups and six playable animals.
 
 How sure each point is:
 
@@ -31,9 +31,20 @@ How sure each point is:
 - Day, night, mist, rain and storm; animals wake, hunt and sleep at their own hours
 - Special senses: ripples for the caiman, scent trails for the jaguar, blood in the water for the piranha
 - Lessons in the first minutes of each animal
-- A new food web screen and a field guide of all 391 species
+- A new food web screen and a field guide of every species
+
+- Bodies that stay, are eaten by holding E, and rot away through flies, beetles, ants and fungi down to the bones
+- One skill per animal on Q, attack on click, jump on Space
+- Birth by chance among the lowest animals; death ends the climb
+- Weather by chance with four seasons, ten minutes of day and ten of night, mist only from the weather
+- A river that flows and carries things, with 19 new species in five new groups from algae to prawns
+- Dangers that are not hunters: currents, eels, stingrays, vipers, herds, falling branches
+- The whole game in English and Korean
+- In a browser only the changed pieces are downloaded again
 
 ## All six animals, played in Chromium
+
+This round was played before the new controls; the automatic tests cover the new ones.
 
 Each one: begin, look, walk, run, crouch, attack, special skill, eat or drink, food web, status, pause and return.
 
@@ -76,6 +87,9 @@ in a new place. Two copies are kept; if the newest is damaged, the one before is
 - Only Chromium was tested; Safari and Firefox were not.
 - The deer's coat is a little too orange, and soil can look streaky to a frog when the sun is very low.
 - The food web screen is crowded in windows smaller than 1280×720.
+- The river keeps its level: the seasons change the rain, not yet the height of the water.
+- Manatees are missing, because there is no body for them yet.
+- The Korean names of some species are descriptive, because they have no fixed Korean name.
 - Ears that move, moving fins and water that parts around the caiman are not made.
 
 ## Pictures

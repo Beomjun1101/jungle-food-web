@@ -11,6 +11,14 @@ func run(t) -> void:
 	g.begin()
 	g.wildlife.limit = 0
 	g.wildlife.leave_all()
+	# the deer needs dry ground: ahead for its walk, and behind for where it came from
+	for i in 400:
+		var p := g.player.pos + Vector3(i * 0.5, 0, 0).rotated(Vector3.UP, i * 0.7)
+		var dry := true
+		for x in range(-28, 34, 3): for z in range(-28, 29, 4): if g.world.ground(p + Vector3(x, 0, z)) < 0.1: dry = false
+		if dry:
+			g.player.pos = Vector3(p.x, g.world.ground(p), p.z)
+			break
 	var tr: Trails = g.trails
 	tr.forget()
 	var n := _put("deer", 9.0)
