@@ -4,7 +4,7 @@ extends RefCounted
 ## it. They step aside in danger, can be skipped, and never come twice.
 
 const EAT := {
-	"frog": ["Click at an insect close to you", "Your tongue is short. Creep up, aim at it, then flick."],
+	"frog": ["Click at an insect close to you", "Creep closer. Click when the cross turns gold."],
 	"piranha": ["Hold E over a dead animal to eat, or press E for small food", "Small fish, seeds and the dead feed you."],
 	"tapeti": ["Press E beside green plants", "You eat leaves, grass and fallen fruit. Keep listening."],
 	"ocelot": ["Kill a small animal, then hold E over its body", "Rats, lizards and frogs are small enough for you."],

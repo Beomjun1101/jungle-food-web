@@ -1,6 +1,6 @@
 # Where the work stands
 
-Date: 29 December 2026. Bring this up to date with every bundle that is published.
+Date: 30 December 2026. Bring this up to date with every bundle that is published.
 
 ## The plan the owner approved
 Improve the looks of everything, at most 5 agents at once, and publish after each bundle:
@@ -23,6 +23,10 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - Butterflies use the same two-sided markings in flight and in the guide. Keep the wing pigment parameters as vectors when copying materials for flight.
 - The guide reuses the current forest library for all 103 plant and fungus entries. Only the selected tree is assembled. Small creatures now fit through a full turn.
 - On an M1 Mac the compatibility renderer showed all 103 plant portraits and all 104 tiny ones without cropping at 1280 × 800. The tiny ones were checked at six angles.
+
+## Frog hunting
+- The first lesson explains the gold aiming cross. The tongue makes a soft flick as it launches. Only a catch makes the contact sound and flattens the pad against the insect for a 45 ms hold. The forest keeps moving.
+- A missed shot starts returning immediately. The food check, camera movement and swallow time are unchanged. `tests/test_tongue.gd` checks both sound sequences and the timing.
 
 ## Frog camera
 - Reproduced dark, oversized green spikes in the compatibility renderer. Disabling just the moss isolated them. Shoots now have folded blades, use the renderer's colour space and yield under the frog. The ground and camera height are unchanged.
