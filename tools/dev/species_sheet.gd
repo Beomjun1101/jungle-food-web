@@ -21,7 +21,7 @@ func _run() -> void:
 		for view in 2:
 			var n: Node3D; var box: AABB
 			if TinyShapes.has(ids[i]):
-				n = MeshInstance3D.new(); n.mesh = _true_colours(TinyShapes.of(ids[i], true)); box = n.mesh.get_aabb()
+				n = MeshInstance3D.new(); n.mesh = TinyShapes.of(ids[i], true); box = n.mesh.get_aabb()
 			else:
 				var b := AnimalBody.make(ids[i], {"size": 1.0, "coat": 0.4, "boldness": 0.5}); n = b
 				stage.add_child(b)
@@ -43,15 +43,3 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(a[0])
 	print("saved ", a[0]); quit()
-
-## This renderer shows linear vertex colours too dark. The game itself will be put right after the merge.
-func _true_colours(m: Mesh) -> Mesh:
-	var out := ArrayMesh.new()
-	for k in m.get_surface_count():
-		var a := m.surface_get_arrays(k)
-		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		for i in c.size(): c[i] = c[i].linear_to_srgb()
-		a[Mesh.ARRAY_COLOR] = c
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		out.surface_set_material(k, m.surface_get_material(k))
-	return out
