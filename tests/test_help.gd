@@ -97,8 +97,8 @@ func _map(t) -> void:
 func _words(t) -> void:
 	var guide := Guide.new()
 	_tree.root.add_child(guide)
-	guide.setup(g.web)
-	guide.open({"cardisoma_guanhumi": {"seen": 1, "eaten": 1}} if g.web.kinds.has("cardisoma_guanhumi") else {g.web.kinds.keys()[0]: {"seen": 1, "eaten": 1}})
+	guide.setup(g.web, g.world.library)
+	guide.open({"morpho_menelaus": {"seen": 1, "eaten": 1}})
 	var was := guide.chosen
 	guide.query = "zzzz"
 	guide._fill()
@@ -110,6 +110,19 @@ func _words(t) -> void:
 	guide.group = "amphibian"
 	guide._fill()
 	t.check(guide.chosen == "" , "no amphibian met: no other animal is shown")
+	guide.group = ""
+	guide.only = "all"
+	var portrait := guide._portrait
+	guide.open({"axonopus_compressus": {"seen": 1}, "ceiba_pentandra": {"seen": 1}, was: {"seen": 1}})
+	guide.choose("axonopus_compressus")
+	var small := portrait._camera.size
+	t.check(portrait.visible and portrait._plant != null and small > 0.0, "a short grass has a portrait")
+	guide.choose("ceiba_pentandra")
+	t.check(portrait._plant.get_child(0).mesh.get_surface_count() == 2 and portrait._camera.size > small * 10.0, "the kapok has a trunk and crown and its own framing")
+	guide.choose("victoria_amazonica")
+	t.check(not portrait.visible, "no picture gives away an unknown plant")
+	guide.choose(was)
+	t.check(portrait.visible and portrait._plant == null and portrait._camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "the animal view returns after a plant")
 	guide.free()
 	var hud := Hud.new()
 	_tree.root.add_child(hud)

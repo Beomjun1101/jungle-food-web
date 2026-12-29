@@ -1,6 +1,6 @@
 class_name Portrait
 extends SubViewportContainer
-## Shows one animal alive on a small patch of ground, slowly turning, while you decide.
+## Shows a single rotating animal or plant, sharing the models of the current forest.
 
 var _view := SubViewport.new()
 var _stage := Node3D.new()
@@ -8,6 +8,8 @@ var _camera := Camera3D.new()
 var _body: AnimalBody
 var _role := ""
 var _tiny: MeshInstance3D
+var _plant: Node3D
+var _plant_size := Vector2.ZERO
 
 func _init() -> void:
 	stretch = true
@@ -27,6 +29,7 @@ func _init() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_camera.environment = env
 	_view.add_child(_camera)
+	_view.size_changed.connect(_fit_plant)
 	for l: Array in [[Vector3(-0.8, -1.0, -0.5), 2.6, Color(1.0, 0.92, 0.78)], [Vector3(1.0, -0.2, 0.7), 0.9, Color(0.55, 0.75, 0.95)]]:
 		var d := DirectionalLight3D.new()
 		d.light_energy = l[1]
@@ -36,12 +39,17 @@ func _init() -> void:
 
 func show_role(r: String) -> void: show_kind(Roles.ALL[r].kind)
 
-func show_kind(kind: String) -> void:
+func show_kind(kind: String, library: PlantLibrary = null) -> void:
 	if kind == _role: return
 	_role = kind
 	if _body != null: _body.queue_free()
 	if _tiny != null: _tiny.queue_free()
-	_body = null; _tiny = null
+	if _plant != null: _plant.queue_free()
+	_body = null; _tiny = null; _plant = null
+	if library != null and library.looks.has(kind):
+		_show_plant(library, library.looks[kind])
+		return
+	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	if TinyShapes.has(kind):
 		_show_tiny(kind)
 		return
@@ -71,8 +79,55 @@ func _show_tiny(kind: String) -> void:
 	_camera.look_at_from_position(Vector3(0, L * 1.7, L * 2.5), Vector3.ZERO)
 	_stage.rotation.y = 2.5
 
+## Only the selected tree needs a mesh of its own. Keep its crown and trunk together
+## and use the forest's materials. Smaller plants already have reusable meshes.
+func _show_plant(library: PlantLibrary, look: Dictionary) -> void:
+	_plant = Node3D.new()
+	_stage.add_child(_plant)
+	var box := AABB()
+	if look.has("trees"):
+		var tree: Dictionary = look.trees[0]
+		var level: Dictionary = tree.levels[1]
+		var bake := Bake.new()
+		var tone := Color(0.1, 0.0, 0.4, 0.5)
+		bake.add(look.bark, level.trunk, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.bark_tint)
+		bake.add(look.crown, level.crown, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.tone)
+		var tree_model := MeshInstance3D.new()
+		var surfaces := library.surfaces.duplicate()
+		surfaces[look.crown] = surfaces[look.crown].duplicate()
+		surfaces[look.crown].set_shader_parameter("portrait", true)
+		tree_model.mesh = bake.mesh(surfaces)
+		_plant.add_child(tree_model)
+		box = tree_model.mesh.get_aabb()
+	else:
+		for part: Array in look.variants[0]:
+			var model := MeshInstance3D.new()
+			model.mesh = part[0]
+			model.basis = part[2]
+			var mat: ShaderMaterial = part[1].duplicate()
+			mat.set_shader_parameter("portrait", true)
+			model.material_override = mat
+			_plant.add_child(model)
+			var bounds := model.transform * model.mesh.get_aabb()
+			box = bounds if _plant.get_child_count() == 1 else box.merge(bounds)
+	_plant.position = -box.get_center()
+	_stage.rotation.y = 0.65
+	# A tall tree is seen nearly level, a water lily from above. Allow a full turn.
+	var width := Vector2(box.size.x, box.size.z).length()
+	var angle := lerpf(0.85, 0.12, clampf(box.size.y / width, 0.0, 1.0))
+	_plant_size = Vector2(width, box.size.y * cos(angle) + width * sin(angle))
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	var distance := maxf(1.0, box.size.length())
+	_camera.near = 0.01
+	_camera.far = distance * 2.0
+	_camera.look_at_from_position(Vector3(0, sin(angle), cos(angle)) * distance, Vector3.ZERO)
+	_fit_plant()
+
+func _fit_plant() -> void:
+	if _plant == null: return
+	_camera.size = maxf(_plant_size.y, _plant_size.x * _view.size.y / maxf(_view.size.x, 1.0)) * 1.08
+
 func _process(dt: float) -> void:
-	if _tiny != null: _stage.rotation.y += dt * 0.25
-	if _body == null or not is_visible_in_tree(): return
+	if not is_visible_in_tree(): return
 	_stage.rotation.y += dt * 0.25
-	_body.animate(dt)
+	if _body != null: _body.animate(dt)

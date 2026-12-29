@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float height_m = 0.6;
 uniform float shine = 0.0;
+uniform bool portrait = false;     // held still in the guide, out of reach of the player
 uniform float wanted = 0.0;         // 1: you can eat this, and its edges are drawn bright (see Outlines)
 global uniform vec4 wind;
 global uniform vec4 near_life;      // where single plants replace the melted ones: place, radius
@@ -32,7 +33,7 @@ void vertex() {
 #else
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float hm = height_m * length(MODEL_MATRIX[1].xyz);
-	own = INSTANCE_CUSTOM;
+	own = portrait ? vec4(0.0, 0.0, 0.4, 0.5) : INSTANCE_CUSTOM;
 	gleam = shine;
 #endif
 #ifdef PAINTED
@@ -49,17 +50,18 @@ void vertex() {
 	rel.z += (cos(hh * 0.17 + s * 1.3) - cos(s * 1.3)) * 0.35 * own.y;
 	float ph = own.z * 6.283 + dot(rel, vec3(3.1, 1.7, 2.3)) * 0.35;
 	float t = TIME * 0.9;
-	float amount = 0.06;
+	float amount = portrait ? 0.0 : 0.06;
 	up01 = 1.0;
 #else
 	float h = clamp(rel.y / hm, 0.0, 1.5);
+	up01 = h;
+	if (portrait) h = 0.0;
 	// every plant leans and droops its own way
 	rel.xz += vec2(sin(own.z * 40.0), cos(own.z * 57.0)) * 0.20 * h * h * hm;
 	rel.y -= own.y * h * h * hm * 0.16;
 	float ph = own.z * 6.283 + dot(rel, vec3(3.1, 1.7, 2.3)) * 0.8;
 	float t = TIME * 1.6;
 	float amount = (0.018 + 0.03 * hm) * h;
-	up01 = h;
 #endif
 	rel += vec3(sin(t + ph) + 0.5 * sin(t * 2.3 + ph * 1.7), 0.35 * sin(t * 1.3 + ph), cos(t * 0.9 + ph * 1.3)) * wind.z * amount;
 #if defined(FAR) && !defined(CANOPY)
@@ -67,22 +69,24 @@ void vertex() {
 #endif
 	VERTEX = at + rel;
 #if !defined(FAR) && !defined(CANOPY)
-	// your head and body push a plant aside: it bends back towards its own foot, which stays in the ground
-	vec3 to = VERTEX - CAMERA_POSITION_WORLD;
-	float room = clear_near * 5.0;
-	float near = 1.0 - smoothstep(room * 0.15, room, length(to));
-	vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
-	vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
-	give.y = clamp(to.y / room * 2.0, -0.6, 0.6);
-	VERTEX += give * near * room * 0.85 * smoothstep(0.05, 0.4, h);
-	// what would still hang before your eyes is lifted over your head, or trodden down if the plant is low:
-	// smoothly and whole, nothing is cut or thinned to dots
-	float touch = 1.0 - smoothstep(clear_near, clear_near * 6.0, length(VERTEX - CAMERA_POSITION_WORLD));
-	float lift = hm > own_eye.w * 1.4 ? 1.0 : -1.0;
-	VERTEX.y += lift * touch * clear_near * 4.0 * smoothstep(0.05, 0.35, h);
-	// and dead leaves and seedlings on the ground are pressed flat before you
-	float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(VERTEX.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
-	if (hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
+	if (!portrait) {
+		// your head and body push a plant aside: it bends back towards its own foot, which stays in the ground
+		vec3 to = VERTEX - CAMERA_POSITION_WORLD;
+		float room = clear_near * 5.0;
+		float near = 1.0 - smoothstep(room * 0.15, room, length(to));
+		vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
+		vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
+		give.y = clamp(to.y / room * 2.0, -0.6, 0.6);
+		VERTEX += give * near * room * 0.85 * smoothstep(0.05, 0.4, h);
+		// what would still hang before your eyes is lifted over your head, or trodden down if the plant is low:
+		// smoothly and whole, nothing is cut or thinned to dots
+		float touch = 1.0 - smoothstep(clear_near, clear_near * 6.0, length(VERTEX - CAMERA_POSITION_WORLD));
+		float lift = hm > own_eye.w * 1.4 ? 1.0 : -1.0;
+		VERTEX.y += lift * touch * clear_near * 4.0 * smoothstep(0.05, 0.35, h);
+		// and dead leaves and seedlings on the ground are pressed flat before you
+		float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(VERTEX.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
+		if (hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
+	}
 #endif
 }
 // an even scatter of thresholds, so near leaves thin out instead of blinking away
@@ -121,7 +125,8 @@ void fragment() {
 #ifndef PAINTED
 	vec2 px = fwidth(UV) * 2048.0;
 	a *= 1.0 + 0.22 * max(0.0, log2(max(px.x, px.y)));   // far leaves keep their cover
-	if (a < 0.40) discard;
+	// At guide size, whole sprays fit in a few pixels. Keep fine leaves in the mipmaps.
+	if (a < (portrait ? 0.18 : 0.40)) discard;
 #endif
 	col *= mix(vec3(0.86, 1.0, 0.84), vec3(1.14, 1.05, 0.88), own.w) * (0.86 + 0.28 * fract(own.z * 13.7));
 	vec3 through = vec3(1.15, 1.35, 0.45);

@@ -13,6 +13,7 @@ const SORTS := [["name", "Name"], ["seen", "Most met"], ["eaten", "Most eaten"],
 const ONLY := [["all", "All"], ["met", "Met"], ["eaten", "Eaten"], ["secret", "Not met"]]
 
 var web: FoodWeb
+var plants: PlantLibrary
 var journal: Dictionary = {}
 var group := ""                  ## one kind of life, or all of them
 var only := "all"
@@ -30,8 +31,9 @@ var _chips: Array = []           ## [button, what it stands for, its value]
 var _ids: Array = []
 var _ready_ := false
 
-func setup(w: FoodWeb) -> void:
+func setup(w: FoodWeb, library: PlantLibrary) -> void:
 	web = w
+	plants = library
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var edge := MarginContainer.new()
 	edge.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -207,9 +209,8 @@ func choose(id: String) -> void:
 		return
 	_page.text = text_of(id)
 	_page.scroll_to_line(0)
-	var animal: bool = known(id) and (AnimalBody.coats().has(id) or TinyShapes.has(id))
-	_portrait.visible = animal
-	if animal and is_inside_tree(): _portrait.show_kind(id)
+	_portrait.visible = known(id)
+	if _portrait.visible and is_inside_tree(): _portrait.show_kind(id, plants)
 	var at := _ids.find(id)
 	if at >= 0:
 		_list.select(at)

@@ -142,7 +142,7 @@ func load_world() -> void:
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
 	_root.add_child(web_view)
-	guide.setup(game.web)
+	guide.setup(game.web, game.world.library)
 	guide.show_in_web.connect(func(id: String) -> void:
 		web_view.choose(id)
 		_open(Mode.WEB)
