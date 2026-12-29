@@ -280,11 +280,14 @@ func _drawn(make: Callable, height: float, shine := 0.0) -> Array:
 	far[Mesh.ARRAY_COLOR] = c
 	return [{"mesh": near, "mat": _paint(height, shine), "basis": Basis.IDENTITY, "far": far, "kind": "painted"}]
 
+const Understory := preload("res://world/understory.gd")
+
 func _grass_species(k: Dictionary) -> void:
 	var v := []
+	var tuft := Understory.new(_f, green(k.hue, 0.545))
 	for i in 3:
 		var h: float = k.h * _f.rng.randf_range(0.88, 1.0) if i > 0 else k.h
-		v.append(_drawn(func() -> ArrayMesh: return _f.grass(h, k.w, green(k.hue, 0.44)), k.h))
+		v.append(_drawn(func() -> ArrayMesh: return tuft.grass(k, h), k.h))
 	var shade: bool = k.id in ["olyra_latifolia", "pariana_radiciflora", "scleria_secans"]
 	var bank: bool = k.id in ["gynerium_sagittatum", "paspalum_repens", "oryza_glumaepatula", "guadua_weberbaueri"]
 	_look(k.id, v, Vector2(0.6, 1.35), Vector3(0.28, 0.22, 0.6) if shade else Vector3(0.05, 0.14, 1.5), 0.75, {"bank": bank, "thin": clampf(0.5 / k.h, 0.05, 1.0)})
@@ -303,17 +306,37 @@ func _leaf_species(k: Dictionary) -> void:
 	}.get(k.id, ["fern_02", 1.0, 0.5, 0.5])
 	var v := []
 	var size := Vector2(0.6, 1.5) * float(body[1])
+	var colour := green(k.hue, 0.555)
 	if k.id == "pachira_aquatica":
 		# A wild sapling has a single trunk. Keep the four sizes and the scan's scale.
 		for i in 4: v.append(_drawn(func() -> ArrayMesh: return _f.money_tree(i), 1.3))
-	elif body[0] is String and ResourceLoader.exists("res://assets/plants/%s/%s.gltf" % [body[0], body[0]]): v = _scan(body[0], 0.45)
+	elif _scans.sets.has(body[0]):
+		# Reuse the scan's individual height and variant count so the forest
+		# keeps the same plant in each spot, even for a new shape.
+		var variants: Array = _scans.sets[body[0]]
+		if k.id == "goeppertia_orbifolia": v = _scan(body[0], 0.45)
+		for i in variants.size():
+			var tall := 0.0
+			for p: Dictionary in variants[i]: tall = maxf(tall, p.near.get_aabb().end.y)
+			var plant := Understory.new(_f, colour, 0.43 + i * 2.4)
+			var parts := _drawn(func() -> ArrayMesh: return plant.foliage(k.id, tall), tall)
+			if k.id == "goeppertia_orbifolia": v[i].append_array(parts)
+			else: v.append(parts)
 	elif body[0] == "treefern":
+		var fern := Understory.new(_f, colour)
 		for i in 2:
 			var tall := _f.rng.randf_range(1.2, 2.6)
-			v.append(_drawn(func() -> ArrayMesh: return _f.tree_fern(tall, green(k.hue, 0.42)), 3.0))
+			v.append(_drawn(func() -> ArrayMesh: return fern.tree_fern(tall), 3.0))
 		size = Vector2(0.7, 1.4)
 	else:
-		for i in 3: v.append(_drawn(func() -> ArrayMesh: return _f.herb(body[0], body[1], green(k.hue, 0.40), green(0.16, 0.7, 0.4)), body[1]))
+		for i in 3:
+			var plant := Understory.new(_f, colour, 0.55 + i * 2.4)
+			if body[0] == "banana":
+				v.append(_drawn(func() -> ArrayMesh: return plant.clump(k.id, body[1]), body[1]))
+			elif body[0] == "nest":
+				v.append(_drawn(func() -> ArrayMesh: return plant.foliage(k.id, body[1]), body[1]))
+			else:
+				v.append(_drawn(func() -> ArrayMesh: return plant.shrub(k.id, body[1]), body[1]))
 		size = Vector2(0.6, 1.25)
 	_look(k.id, v, size, SHADE if k.id != "miconia_crenata" else Vector3(0.4, 0.4, 1.0), body[2], {"thin": body[3], "tone": _tone(k.hue) * 0.5})
 
