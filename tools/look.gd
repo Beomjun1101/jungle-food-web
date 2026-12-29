@@ -62,11 +62,9 @@ func _run() -> void:
 				m.advance(0.1)
 			m.hud.visible = false
 			await process_frame
-			RenderingServer.render_loop_enabled = true
-			await process_frame
-			await RenderingServer.frame_post_draw
+			# Capture even when another window covers the game.
+			RenderingServer.force_draw(false)
 			var img := root.get_texture().get_image()
-			RenderingServer.render_loop_enabled = false
 			img.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(img, Rect2i(0, 0, int(a.w), int(a.h)), Vector2i(v * int(a.w), row * int(a.h)))
 			var black := 0
@@ -98,7 +96,9 @@ func _place(g: Game, role: String) -> Dictionary:
 	for k: Vector2i in [c, c + Vector2i.LEFT, c + Vector2i.UP, c + Vector2i.RIGHT, c + Vector2i.DOWN]:
 		for it: Dictionary in w.compute(k, true, true).items:
 			if it.species == "" or g.web.kinds[it.species].group != "leaves": continue
-			var box: AABB = it.parts[0][0].get_aabb()
+			var box := AABB()
+			for part: Array in it.look.variants[it.vi]:
+				box = box.merge(Transform3D(part[2]) * part[0].get_aabb())
 			for x: Transform3D in it.xf:
 				var tall := box.size.y * x.basis.get_scale().y
 				if tall < eye * 1.6 or tall > eye * 7.0 + 0.2: continue
