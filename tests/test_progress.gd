@@ -33,6 +33,8 @@ func run(t) -> void:
 		t.check(adult.food_left() == 0.0 and adult.quests == plan and adult.upcoming.is_empty(), r + " opens exactly the goals it showed")
 		young.load_dict({"role": r, "growth": 0.1, "upcoming": ["bad", "bad", "bad"]})
 		t.check(young.goals().size() == plan.size() and not young.quest(young.goals()[0].id).is_empty(), r + " repairs old or broken plans")
+	var luck := p._rng.state
+	t.check(p.lot().is_empty() and p._rng.state == luck, "a second birth request leaves the next draw alone")
 	# variety pays
 	var same := Progress.new(3); same.begin("frog")
 	for i in 8: same.ate({"group": "ants", "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
@@ -41,7 +43,7 @@ func run(t) -> void:
 	t.check(p.growth < 0.8, "eight bites are not enough")
 	for i in 60: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
 	t.check(p.growth == 1.0 and p.stage() == "quests" and p.quests.size() == 3, "full growth opens three quests")
-	t.check(p.options().is_empty(), "you cannot rise before the quests are done")
+	t.check(p.options().is_empty() and p.lot().is_empty(), "you cannot rise before the quests are done")
 
 	# a big hunter does not grow up on snails
 	var snack := Progress.new(1); snack.begin("caiman")

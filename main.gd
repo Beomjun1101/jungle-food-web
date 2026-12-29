@@ -535,6 +535,7 @@ func _enter() -> void:
 func be_born() -> void:
 	var rising := session.climb.stage() == "ready" and not session.climb.fallen
 	var r := session.climb.lot()
+	if r.is_empty(): return
 	await _live_as(r)
 	hud.say(("You have risen. Now you are: %s." if rising else "You are born: %s.") % Roles.ALL[r].name.to_lower(), 6.0)
 
