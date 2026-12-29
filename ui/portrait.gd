@@ -79,7 +79,9 @@ func _show_tiny(kind: String) -> void:
 	# Start side-on for markings that are only visible underneath the hindwing.
 	var folded := kind in ["caligo_idomeneus", "diaethria_clymena"]
 	var eye := Vector3(0, 0.62, 3.55) if folded else Vector3(0, 1.7, 2.5)
-	_camera.look_at_from_position(eye * L, Vector3.ZERO)
+	# Keep the bounding sphere within the vertical field of view as it turns.
+	var distance := L * 1.04 / sin(deg_to_rad(_camera.fov * 0.5))
+	_camera.look_at_from_position(eye.normalized() * distance, Vector3.ZERO)
 	_stage.rotation.y = PI * 0.5 if folded else 2.5
 
 ## Only the selected tree needs a mesh of its own. Keep its crown and trunk together

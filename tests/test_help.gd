@@ -123,6 +123,9 @@ func _words(t) -> void:
 	t.check(not portrait.visible, "no picture gives away an unknown plant")
 	guide.choose(was)
 	t.check(portrait.visible and portrait._plant == null and portrait._camera.projection == Camera3D.PROJECTION_PERSPECTIVE, "the animal view returns after a plant")
+	var camera := portrait._camera
+	var visible_radius := camera.position.length() * sin(deg_to_rad(camera.fov * 0.5))
+	t.check(visible_radius > portrait._tiny.mesh.get_aabb().size.length() * 0.5, "the small animal fits as it turns")
 	guide.free()
 	var hud := Hud.new()
 	_tree.root.add_child(hud)

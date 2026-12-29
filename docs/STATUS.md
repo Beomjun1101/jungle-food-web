@@ -10,13 +10,19 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 | 1-16 | 160 animal species | done |
 | 38, 40 | food web balance, code review and Korean | done |
 | 17-21 | 50 animal species | done |
-| 22-30, 33 | 98 small animals and microbes, plants in the field guide | open: the next step |
-| 31, 32 | 103 plants | open, after the animals |
+| 22-30, 33 | 98 small animals and microbes, plants in the field guide | done |
+| 31, 32 | 103 plants | open: the next step |
 | 34 | background ecosystem without stutter | open |
 | 39 | speed of the picture, size of the download | open |
 | 35, 36, 37 | aim, Windows and Linux, tests | only when something is wrong there |
 
 Instructions for the open roles: [tasks/](tasks/README.md).
+
+## Small life and field guide
+- The 98 assigned species have had their model pass. The other six tiny species were already covered by the ant pass. Real lengths, habitats and the 411 species IDs remain unchanged.
+- Butterflies use the same two-sided markings in flight and in the guide. Keep the wing pigment parameters as vectors when copying materials for flight.
+- The guide reuses the current forest library for all 103 plant and fungus entries. Only the selected tree is assembled. Small creatures now fit through a full turn.
+- On an M1 Mac the compatibility renderer showed all 103 plant portraits and all 104 tiny ones without cropping at 1280 × 800. The tiny ones were checked at six angles.
 
 ## Suspicions, not proven
 - Vampire bats may stalk the player like big hunters.
@@ -39,3 +45,4 @@ Should more animals be playable in ranks 2 and 4?
 - Uakari: the coat is not shaggy. Twist-necked turtle: shell not flat enough, no groove. Smoky jungle frog: hind legs of a toad.
 - Tinamou, toucan and tapeti come out a little short. The vultures share one body, so their wings are a compromise.
 - Tambaqui: faint ripples on the back. Tetras: fins grey instead of clear.
+- Bee wing membranes and the rim of Stolas are opaque. Very thin web strands and hairs fade at a distance. The peacock katydid holds a static display pose.
