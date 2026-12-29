@@ -88,8 +88,8 @@ def paint(b, v, nm):
             b0, b1 = q["bone"]; d = q["b"] - q["a"]; t = np.clip(((v - q["a"]) @ d) / (d @ d), 0, 1); t = t * t * (3 - 2 * t)
             W[:, b.idx(b0)] += soft[:, i] * (1 - t); W[:, b.idx(b1)] += soft[:, i] * t
         else: W[:, b.idx(q["bone"])] += soft[:, i]
-    if hasattr(b, "tint"):     # sharp edges between feathers and bare skin
-        soft = np.exp(-np.clip(D - D.min(1, keepdims=True), 0, None) / (size * b.tint)); soft /= soft.sum(1, keepdims=True)
+    if hasattr(b, "crisp"):     # sharp edges between feathers and bare skin
+        soft = np.exp(-np.clip(D - D.min(1, keepdims=True), 0, None) / (size * b.crisp)); soft /= soft.sum(1, keepdims=True)
     get = lambda key: (soft * np.array([q[key] for q in pr])).sum(1)
     belly = np.clip(.5 - nm[:, 1] * .75, 0, 1)
     if hasattr(b, "low"): belly = b.low(v, belly)     # flat fish: by height, not by which way the skin faces
@@ -145,6 +145,7 @@ def sheet(b, grid, bones, mat=.75, dark=None, thick=.0):
 def write(name, b, detail):
     v, nm, f = polygonise(b, detail) if b.prims else (np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int))
     W, col = paint(b, v, nm) if b.prims else (np.zeros((0, len(b.bones))), np.zeros((0, 4)))
+    if hasattr(b, "tint"): col = np.clip(b.tint(v, nm, col, lambda *names: sum(W[:, b.idx(n)] for n in names)), 0, 1)      # a shape may move its own paint zones
     rest = v
     for bn, ev, en, ef, ec in b.extra:
         # the way round a face must agree with its normals, or light falls on it from the wrong side
@@ -368,14 +369,14 @@ SHAPES = {
     "night_monkey": lambda: monk(L=.21, sh=.18, hh=.21, cr=.050, br=.044, skull=.040, tail=.40, t0=.014, t1=.014, tcurl=.05, tlift=-.7, eyer=.0125, ear=(0, 0, 0), fur=1.2),
     "capuchin": lambda: monk(), "saki": lambda: monk(cr=.070, br=.062, nr=.056, neck=.04, skull=.045, tail=.42, t0=.030, t1=.028, tcurl=.06, tlift=-.6, ear=(0, 0, 0), fur=2.),
     "uakari": lambda: monk(cr=.072, br=.064, nr=.050, skull=.046, tail=.13, t0=.022, t1=.018, tcurl=0, fur=1.8, ear=(.016, .022, .5)),
-    "howler": lambda: monk(L=.34, sh=.33, hh=.33, cr=.092, br=.076, nr=.064, skull=.056, snout=.028, s0=.034, s1=.025, tail=.54, t0=.020, t1=.014, jowl=1.25, leg=.030, arm=.030, eyer=.0072, fur=1.3),
+    "howler": lambda: howler(), "woolly": lambda: woolly(),
     "spider_monkey": lambda: monk(L=.32, sh=.42, hh=.40, cr=.072, br=.060, skull=.046, snout=.020, tail=.70, t0=.019, t1=.012, tcurl=.36, leg=.022, arm=.021, pawl=.075, eyer=.0072),
     "kinkajou": lambda: cat(L=.35, sh=.165, hh=.185, cr=.066, br=.070, deep=1.15, neck=.055, np_=.40, nr=.052, skull=.050, wide=1.10, snout=.024, s0=.031, s1=.019, drop=.18, ear=(.020, .026, .5), ear_out=1.3, tail=.54, t0=.024, t1=.015, tlift=-.15, tcurl=.24, tipdark=.25, leg=.029, arm=.027, paw=.023, pawl=.042, hock=.14, eyer=.0140, eyef=.60, eyeh=.18, digits=5, claws=.012, footdark=.25, nose=.013, whisk=.05),
     "deer": lambda: hoof(L=.60, sh=.60, hh=.67, cr=.125, br=.132, deep=1.28, hump=.025, neck=.22, np_=.72, nr=.068, skull=.066, snout=.125, s0=.044, s1=.025, drop=.50, ear=(.034, .088, .5), leg=.034, arm=.028, bulk=.62, paw=.022, pawl=.026, rump=1.15, tail=.12, t0=.022, tipdark=0, nose=.021, antler=.095), "peccary": lambda: hoof(L=.50, sh=.42, hh=.42, cr=.130, br=.120, deep=1.35, neck=.11, np_=.10, nr=.105, skull=.082, wide=.82, snout=.180, s0=.060, s1=.034, drop=.42, ear=(.026, .042, .5), ear_out=.8, tail=.03, leg=.034, arm=.032, paw=.019, hock=.30, eyer=.0085, nose=.026, tusk=.025, fur=1.6, neckfur=1.5),
     "tapir": lambda: hoof(L=.90, sh=.78, hh=.84, cr=.235, br=.245, deep=1.2, neck=.28, np_=.55, nr=.170, skull=.115, wide=.78, snout=.200, s0=.085, s1=.045, drop=.38, trunk=.095, ear=(.040, .062, .5), ear_out=.6, tail=.07, t0=.022, t1=.015, leg=.078, arm=.070, paw=.050, pawl=.05, hock=.30, eyer=.0130, digits=3, nose=0, fur=.35),
     "lizard": lambda: liz(), "gecko": lambda: gecko(), "anole": lambda: anole(cr=.0175, br=.0170, leg=.0075, arm=.0066, tail=.38, t0=.010, t1=.0015, skull=.016, snout=.030, sh=.055, hh=.060, deep=1.1), "gecko_broad": lambda: gecko(True),
     "tegu": lambda: liz(cr=.034, br=.036, neck=.045, nr=.027, skull=.021, snout=.036, s0=.019, s1=.010, tail=.34, t0=.025, t1=.003, sh=.07, hh=.07, leg=.013, arm=.011),
-    "iguana": lambda: liz(cr=.034, br=.034, deep=1.25, sh=.08, hh=.08, neck=.04, np_=.45, nr=.022, skull=.023, snout=.022, s0=.018, s1=.012, tail=.46, t0=.018, t1=.002, crest=.022, jowl=1.2),
+    "iguana": lambda: iguana(),
     "caiman": lambda: caiman(),
     "tortoise": lambda: liz(L=.24, sh=.10, hh=.10, cr=.055, br=.055, neck=.085, np_=.25, nr=.022, skull=.026, snout=.012, s0=.018, s1=.011, tail=.03, t0=.010, t1=.004, leg=.026, arm=.024, paw=.020, pawl=.016, sprawl=.35, digits=4, claws=.008, eyer=.0050, shell=("flat", .125, .105, .180, .030)),
     "turtle": lambda: liz(L=.24, sh=.055, hh=.055, cr=.045, br=.045, neck=.070, np_=.20, nr=.020, skull=.024, snout=.018, s0=.016, s1=.008, tail=.03, t0=.008, t1=.003, leg=.018, arm=.018, paw=.016, pawl=.030, sprawl=1.3, digits=4, claws=.007, eyer=.0048, shell=("flat", .135, .058, .185, .022)),
