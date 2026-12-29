@@ -33,6 +33,7 @@ class Actor extends RefCounted:
 	var fast := 5.0
 	var slow := 0.6
 	var up := Vector3.UP
+	var path: Array = []            ## the way it climbs: points along branches and trunk
 	var level := INF                ## height of its feet, without the hop
 	var rate := 0.0                 ## how fast it rises onto wood, or comes down from it
 	var tick := 0
@@ -71,6 +72,8 @@ const HERD := {"peccary": 7, "capybara": 5, "coati": 6, "squirrelmonkey": 6, "ca
 
 const FLYERS := ["macaw", "toucan", "hoatzin", "kingfisher", "owl", "antbird", "hummingbird", "bat", "vampire", "curassow", "harpy"]     # a harpy hunts from a branch, not from the sky
 const SOARERS := ["vulture"]
+## They never leap. They climb along branch and trunk, this many metres in a second.
+const CLIMBERS := {"sloth": 0.12, "boa": 0.10, "viper": 0.08, "anteater": 0.25, "iguana": 0.30, "opossum": 0.40}
 const TREE := ["sloth", "squirrelmonkey", "capuchin", "howler", "treefrog", "iguana"]
 const WATER := ["smallfish", "piranha", "tambaqui", "catfish", "arapaima", "eel", "stingray", "dolphin", "manatee"]
 const BANK := ["caiman", "blackcaiman", "turtle", "otter", "anaconda", "capybara"]
@@ -88,6 +91,7 @@ func shift(move: Vector3, land := false) -> void:
 		n.pos += move
 		n.from += move
 		if n.goal != Vector3.INF: n.goal += move
+		for i in n.path.size(): n.path[i] += move
 		if n.spot != Vector3.INF: n.spot += move
 		n.body.position += move
 	for c: Dictionary in carcasses:
@@ -122,7 +126,10 @@ func step(dt: float, eye: Vector3, facing: Vector3) -> void:
 
 func _arrange(eye: Vector3, facing: Vector3) -> void:
 	for n: Actor in actors.duplicate():
-		if n.pos.distance_to(eye) > LEAVE * (2.0 if n.life == Life.SOAR else 1.0): _leave(n)
+		var d := n.pos.distance_to(eye)
+		if d > LEAVE * (2.0 if n.life == Life.SOAR else 1.0): _leave(n)
+		# who sleeps through these hours lies hidden; its place goes to one that is up and about
+		elif n.asleep and d > 24.0 and _rng.randf() < 0.02 and n.eco.liveliness(n.a, hour) < 0.25 and not facing_sees(n.pos, eye, facing): _leave(n)
 	if actors.size() >= limit: return
 	var a := _rng.randf() * TAU
 	var r := _rng.randf_range(appear.x, appear.y)
@@ -146,10 +153,12 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
 			if not c.held and not c.player and (best.is_empty() or c.energy < best.energy): best = c
 	if best.is_empty(): return
-	if _rng.randf() > maxf(0.22, eco.liveliness(best, hour)): return
+	if _rng.randf() > maxf(0.06, eco.liveliness(best, hour)): return
 	_eye = eye
 	_facing = facing.normalized()
 	bring(eco, best, p)
+
+static func facing_sees(p: Vector3, eye: Vector3, facing: Vector3) -> bool: return (p - eye).normalized().dot(facing.normalized()) > 0.3
 
 var _eye := Vector3.INF
 var _facing := Vector3.FORWARD
@@ -244,7 +253,8 @@ func enter(n: Actor, eco: Ecosystem, a: Dictionary, p: Vector3, life: Life) -> v
 	elif a.species == "sloth": n.fast = 0.25
 	elif a.species == "toad": n.fast = 1.2
 	elif life == Life.SWIM: n.fast = clampf(top * 4.0, 0.6, 7.0)
-	n.slow = clampf(minf(n.fast * 0.16, top * 0.9), 0.05, 1.3)
+	n.slow = clampf(minf(n.fast * 0.16, top * clampf(0.95 * pow(top, -0.35), 0.9, 2.8)), 0.05, 1.3)      # small ones take more steps for their length
+	if a.species in ["tortoise", "turtle"]: n.slow = 0.14
 	n.brain = AnimalBrain.new(hash([a.id, "mind"]), {"run": n.fast, "walk": n.slow, "boldness": a.boldness, "quick": a.quick, "hunter": false})
 	n.brain.hunger = 1.0 - a.energy
 	n.think = _rng.randf() * 0.4
@@ -325,7 +335,7 @@ func _nap(n: Actor, dt: float) -> void:
 	n.nap -= dt
 	if n.nap > 0.0: return
 	n.nap = _rng.randf_range(6.0, 18.0)
-	if n.life == Life.SOAR or n.goal != Vector3.INF: return       # nobody falls asleep on the way to a branch
+	if n.life == Life.SOAR or n.goal != Vector3.INF or not n.path.is_empty(): return       # nobody falls asleep on the way to a branch
 	var lively := n.eco.liveliness(n.a, hour)
 	# hunger keeps an animal on its feet
 	n.asleep = n.feeding <= 0.0 and _rng.randf() > lively * 1.3 + maxf(0.0, 0.35 - n.a.energy) * 1.5
@@ -536,10 +546,13 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 ## Birds, bats, monkeys and tree frogs: rest on a branch, then fly or leap to another.
 func _in_trees(n: Actor, dt: float) -> void:
 	n.rest -= dt
+	if CLIMBERS.has(n.a.species):
+		_climb(n, dt)
+		return
 	var flies: bool = n.a.species in FLYERS
 	if n.goal == Vector3.INF:
 		n.vel = Vector3.ZERO
-		if n.brain.state == AnimalBrain.FLEE and n.a.species != "sloth": n.rest = 0.0
+		if n.brain.state == AnimalBrain.FLEE: n.rest = 0.0
 		# a hunting owl or cat drops from its branch onto prey on the ground
 		var at: Variant = _where(n.other) if n.hunting and n.cool <= 0.0 and n.brain.state in [AnimalBrain.STALK, AnimalBrain.CHARGE] else null
 		if at != null and at.distance_to(n.pos) < (20.0 if flies else 6.0) and at.y > -0.1:
@@ -550,8 +563,8 @@ func _in_trees(n: Actor, dt: float) -> void:
 			return
 		if n.hunting and _where(n.other) != null and _where(n.other).distance_to(n.pos) < 2.0 + n.body.length: n.rest = maxf(n.rest, 1.0)     # it holds on, and strikes again
 		if n.rest <= 0.0 and not n.asleep:
-			var reach := (26.0 if flies else 7.0) if n.a.species != "sloth" else 0.0
-			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species) if reach > 0.0 else Vector3.INF
+			var reach := 26.0 if flies else 7.0
+			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species)
 			n.rest = _rng.randf_range(4.0, 26.0) if n.brain.state != AnimalBrain.FLEE else 1.5
 			if q != Vector3.INF and q.distance_to(n.pos) > 1.2:
 				n.goal = q
@@ -560,6 +573,52 @@ func _in_trees(n: Actor, dt: float) -> void:
 	else: _travel(n, dt, clampf(3.0 + n.body.length * 7.0, 3.5, 9.0), 0.10 if flies else 0.16, flies)
 	n.body.flying = flies and n.goal != Vector3.INF
 	n.body.air = move_toward(n.body.air, 1.0 if not flies and n.goal != Vector3.INF else 0.0, dt * 5.0)
+
+## Along the branch to the trunk, up or down it, and out on another branch.
+func _climb(n: Actor, dt: float) -> void:
+	n.body.flying = false
+	var hurry := n.brain.state in [AnimalBrain.FLEE, AnimalBrain.CHARGE]
+	if n.path.is_empty():
+		n.vel = Vector3.ZERO
+		if hurry: n.rest = minf(n.rest, 0.5)
+		if n.rest > 0.0 or n.asleep or n.feeding > 0.0: return
+		n.rest = _rng.randf_range(4.0, 16.0)
+		n.path = _way_up(n)
+		return
+	var left: float = CLIMBERS[n.a.species] * (2.2 if hurry else 1.0) * dt
+	var was := n.pos
+	while left > 0.0 and not n.path.is_empty():
+		var to: Vector3 = n.path[0] - n.pos
+		if to.length() <= left:
+			n.pos = n.path.pop_front()
+			left -= to.length()
+		else:
+			n.pos += to.normalized() * left
+			left = 0.0
+	n.vel = (n.pos - was) / maxf(dt, 0.001)
+	if Vector2(n.vel.x, n.vel.z).length() > 0.02: n.yaw = lerp_angle(n.yaw, atan2(-n.vel.x, -n.vel.z), minf(1.0, dt * 3.0))
+	n.body.turn = 0.0
+
+func _way_up(n: Actor) -> Array:
+	var mine := {}
+	var near := 1.5
+	var trees := world.trees_near(n.pos, 9.0)
+	for t: Dictionary in trees:
+		for q: Vector3 in t.perches:
+			var d := n.pos.distance_to(t.off + q)
+			if d < near: near = d; mine = t
+	if mine.is_empty(): return []
+	var on := func(y: float, toward: Vector3) -> Vector3:
+		var way := Vector3(toward.x - mine.at.x, 0, toward.z - mine.at.z).normalized()
+		return Vector3(mine.at.x, y, mine.at.z) + way * mine.r
+	var goals := []
+	for q: Vector3 in mine.perches:
+		var at: Vector3 = mine.off + q
+		if at.distance_to(n.pos) > 0.6 and at.y - world.ground(at) < 17.0: goals.append(at)
+	if goals.is_empty():           # a tree with one branch: down the trunk a little, and back another time
+		return [on.call(n.pos.y - 0.2, n.pos), on.call(maxf(n.pos.y - _rng.randf_range(0.8, 2.0), world.ground(mine.at) + 1.0), n.pos), on.call(n.pos.y - 0.2, n.pos), n.pos]
+	var goal: Vector3 = goals[_rng.randi() % goals.size()]
+	return [on.call(n.pos.y - 0.2, n.pos), on.call(goal.y - 0.2, goal), goal]
 
 func _set_off(n: Actor, to: Vector3, deed: String) -> void:
 	n.goal = to
@@ -786,6 +845,11 @@ func _place(n: Actor, dt: float) -> void:
 	var fwd := Vector3(-sin(n.yaw), 0, -cos(n.yaw))
 	var up := n.up if n.life == Life.GROUND else Vector3.UP
 	if n.life == Life.PERCH and n.goal == Vector3.INF and n.a.species in TREE and b.plan == AnimalBody.Plan.LEGS: up = Vector3.UP
+	if not n.path.is_empty() and n.vel.length() > 0.02:            # on a trunk its belly is to the wood
+		var way := n.vel.normalized()
+		b.speed = n.vel.length()
+		if absf(way.y) > 0.7: up = Vector3(sin(n.yaw), 0, cos(n.yaw)) * signf(way.y)
+		fwd = way
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	b.basis = Basis.looking_at(fwd, up)
 	if n.life == Life.SOAR and b.flying: b.basis = b.basis * Basis(Vector3.BACK, 0.35)

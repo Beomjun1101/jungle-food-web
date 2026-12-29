@@ -8,6 +8,7 @@ func run(t) -> void:
 	_tree = t
 	_others(t)
 	_yourself(t)
+	_eyes(t)
 	g.free()
 
 func _start(role: String) -> void:
@@ -97,3 +98,28 @@ func _yourself(t) -> void:
 		print("you as %s: jerk %.2f m/s, stand %.0f%%" % [role, jerk, 100.0 * still / maxi(1, frames)])
 		t.check(jerk < 1.6, "%s: your eyes go over bumps without a jerk (%.2f)" % [role, jerk])
 		t.check(still <= frames * 0.12, "%s: roots and logs do not hold you (%d of %d)" % [role, still, frames])
+
+## Your eyes do not shake with every stone: what is left when smooth movement is taken away, against the height of your eyes.
+func _eyes(t) -> void:
+	for x: Array in [["frog", 0.30], ["tapeti", 0.14], ["ocelot", 0.06], ["jaguar", 0.05]]:
+		_start(x[0])
+		g.wildlife.limit = 0
+		var p := g.player
+		var ys := []
+		var low := INF
+		for i in 700:
+			p.stamina.value = 1.0; p.animal().energy = 0.8; p.water = 1.0
+			p.input = {"forward": 1.0, "sprint": true}
+			p.yaw = 0.8 + sin(i * 0.004) * 0.5
+			g.step(DT)
+			ys.append(NAN if p.swimming else p.camera.position.y)
+			low = minf(low, p.camera.position.y - maxf(g.world.ground(p.camera.position), 0.0))
+		var left := []
+		for i in range(4, ys.size() - 4):
+			var m := 0.0
+			for k in range(-4, 5): m += ys[i + k] / 9.0
+			if not is_nan(m): left.append(absf(ys[i] - m))
+		left.sort()
+		var shake: float = left[int(left.size() * 0.95)] / p.eye_in_body().y if left.size() > 50 else 0.0
+		t.check(left.size() > 50 and shake < x[1], "%s runs over rough ground and its view stays steady (%.0f%% of its eye height)" % [x[0], shake * 100.0])
+		t.check(low > p.camera.near, "%s: and never sees from under the ground" % x[0])

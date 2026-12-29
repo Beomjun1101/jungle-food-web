@@ -1,4 +1,6 @@
 extends RefCounted
+const LIMIT := 1.6         ## about half as much again as it takes now (1.0 to 1.2)
+
 func run(t) -> void:
 	var land := Land.new(7)
 	# endless and seamless
@@ -57,15 +59,29 @@ func run(t) -> void:
 	dry.step_hours(48)
 	t.check(is_finite(dry.soil) and dry.biomass("smallfish") == 0.0, "a region without water stays stable")
 	var ms := INF  # the quickest hour, so a busy computer does not blur the answer
-	for i in 24:
+	var yard := INF  # the same computer doing a fixed piece of work at the same time: its speed can halve from one minute to the next
+	for i in 14:
+		var t1 := Time.get_ticks_usec()
+		_fixed_work()
+		yard = minf(yard, (Time.get_ticks_usec() - t1) / 1000.0)
 		var t0 := Time.get_ticks_usec()
 		f.update(Vector2.ZERO, 1.0)
 		ms = minf(ms, (Time.get_ticks_usec() - t0) / 1000.0)
-	print("nine regions: %.1f ms per game hour" % ms)
-	t.check(ms < 60.0, "background life is cheap (%.1f ms per game hour)" % ms)
+	print("nine regions: %.1f ms per game hour, fixed work %.1f ms, ratio %.2f" % [ms, yard, ms / yard])
+	t.check(ms < yard * LIMIT, "background life is cheap (%.1f ms per game hour, %.2f of the fixed work)" % [ms, ms / yard])
 	# spreading the work over many frames gives the same number of hours
 	var g := Forest.new(web, Land.new(4), 4)
 	g.update(Vector2.ZERO, 0.0)
 	for i in 60: g.work(Vector2.ZERO, 0.1)
 	t.check(g.hour >= 11.0 and g.hour <= 12.0, "work() keeps time (%.1f)" % g.hour)
 	for r: Ecosystem in g.regions.values(): t.check(absf(r.hour - g.hour) <= 1.0, "every region keeps up")
+
+func _fixed_work() -> void:
+	var d := {}
+	for i in 200: d["k%d" % i] = {"a": i * 0.5, "b": 1.0}
+	var keys := d.keys()
+	var sum := 0.0
+	for i in 200000:
+		var x: Dictionary = d[keys[i % 200]]
+		sum += x.a * x.b
+	d.sum = sum

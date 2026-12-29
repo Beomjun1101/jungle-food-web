@@ -6,7 +6,7 @@ Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a co
 
 **Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB
 the first time; after that only what changed).
-The browser version has simpler light and lighter models. The Mac app looks better.
+The browser version has simpler light and lighter models. The app for Mac, Windows or Linux looks better.
 
 ## Rising in status
 
@@ -56,8 +56,17 @@ game: the copy before it is used. In a browser the life belongs to that browser 
 3. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**. You do this only once.
 
 It needs macOS 11 or newer, on an Apple Silicon or Intel Mac.
-The first start checks how fast your Mac is (up to about half a minute) and chooses the best picture for it.
+The first start checks how fast your computer is (up to about half a minute) and chooses the best picture for it.
 You can change it later: press Esc and choose Picture or **Check speed again**.
+
+## Open the game on Windows or Linux
+
+These files are not signed either, so Windows warns you the first time.
+
+- Windows 10 or 11, 64 bit: open `JungleFoodWeb.exe`. If a blue window says that Windows protected your PC, click **More info**, then **Run anyway**.
+- Linux, 64 bit: `chmod +x JungleFoodWeb.x86_64`, then `./JungleFoodWeb.x86_64`.
+
+Every change on `main` is built for all three systems, and each build is started on a real computer of that system: see **Actions** on GitHub.
 
 ## Keys
 
@@ -106,3 +115,6 @@ What changed and how it was tested: [docs/REPORT.md](docs/REPORT.md)
   headers. The game is cut into
   pieces named after their content, so a returning player only downloads the pieces that changed.
 - Mac: `<godot> --headless --path . --export-release macOS build/JungleFoodWeb.zip`
+- Windows: `<godot> --headless --path . --export-release Windows build/windows/JungleFoodWeb.exe`
+- Linux: `<godot> --headless --path . --export-release Linux build/linux/JungleFoodWeb.x86_64`
+- Any build tests itself: `<game> -- --self-check=<folder>` plays for a moment and writes pictures and `report.txt` there.

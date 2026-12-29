@@ -238,7 +238,7 @@ func _draw_middle() -> void:
 	if _prey != null and is_instance_valid(_prey.body):
 		var knows: bool = _prey.brain.state not in [AnimalBrain.CALM, AnimalBrain.STALK] or _prey.brain.alarm > 0.35
 		var c := Color(GOLD if knows else GREEN, 0.95)
-		var text := "It has noticed you" if knows else "It has not noticed you"
+		var text := "It has noticed you" if knows else ("It is asleep" if _prey.asleep else "It has not noticed you")
 		var w := font.get_string_size(Say.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		Icons.draw(self, "seen" if knows else "hidden", Vector2(mid.x - w * 0.5 - 14.0, mid.y + 56.0), 8.0, c)
 		_words(Vector2(mid.x - w * 0.5, mid.y + 61.0), text, 13, c)

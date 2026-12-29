@@ -142,6 +142,7 @@ static func _mat(what: String) -> Material:
 	if _mats.has(what): return _mats[what]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true          # the browser renderer shows linear colours far too dark
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = {"shine": 0.22, "clear": 0.15, "wet": 0.28, "dull": 0.85, "shell": 0.42}[what]
 	m.metallic = 0.2 if what == "shine" else 0.0
@@ -159,7 +160,7 @@ func ball(at: Vector3, r: Vector3, c: Color, turn := Basis(), n := 10) -> void:
 	var p := func(i: int, j: int) -> Vector3:
 		var a := PI * i / rows; var b := TAU * j / n
 		return Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
-	st.set_color(c)
+	st.set_color(c.linear_to_srgb())
 	for i in rows: for j in n:
 		var q := [p.call(i, j), p.call(i, j + 1), p.call(i + 1, j), p.call(i + 1, j + 1)]
 		for t: int in ([0, 3, 1, 0, 2, 3] if i > 0 and i < rows - 1 else [0, 2, 3] if i == 0 else [0, 2, 1]):
@@ -168,7 +169,7 @@ func ball(at: Vector3, r: Vector3, c: Color, turn := Basis(), n := 10) -> void:
 
 ## A tube through points; a, b: how thick at its start and end.
 func limb(pts: Array, a: float, b: float, c: Color, n := 5) -> void:
-	st.set_color(c)
+	st.set_color(c.linear_to_srgb())
 	var rings := []
 	for i in pts.size():
 		var d: Vector3 = ((pts[mini(i + 1, pts.size() - 1)] as Vector3) - pts[maxi(i - 1, 0)]).normalized()
@@ -185,7 +186,7 @@ func limb(pts: Array, a: float, b: float, c: Color, n := 5) -> void:
 
 ## A flat piece, from its outline; seen from both sides.
 func sheet(pts: Array, c: Color, up := Vector3.UP) -> void:
-	st.set_color(c); st.set_normal(up)
+	st.set_color(c.linear_to_srgb()); st.set_normal(up)
 	for i in range(1, pts.size() - 1): for v: Vector3 in [pts[0], pts[i], pts[i + 1]]: st.add_vertex(v)
 
 func legs(c: Color, n: int, hip: float, y: float, z0: float, z1: float, out: float, thick: float, toe := Color(0, 0, 0, 0), bow := 1.35) -> void:
@@ -359,7 +360,7 @@ func _butterfly(c: Array, o: Dictionary) -> void:
 			for i in R: for j in A:
 				var q := [p.call(i, j), p.call(i + 1, j), p.call(i, j + 1), p.call(i + 1, j + 1)]
 				var col := _wing_colour(c, o, w, (i + 0.5) / R, (j + 0.5) / A)
-				st.set_color(col); st.set_normal(Vector3(-s * 0.25, 1, 0).normalized())
+				st.set_color(col.linear_to_srgb()); st.set_normal(Vector3(-s * 0.25, 1, 0).normalized())
 				for t: int in ([0, 1, 3, 0, 3, 2] if i > 0 else [0, 1, 3]): st.add_vertex(q[t])
 	legs(c[2], 3, 0.02, 0.09, -0.24, -0.12, 0.12, 0.007)
 
@@ -555,7 +556,7 @@ func _snail(c: Array, o: Dictionary) -> void:
 		if o.has("bands") and j in [1, 3, 9]: col = c[1]
 		if (i % 5) == 0: col = col.lerp(c[1], 0.45)
 		if o.has("lip") and i > n - 3: col = Color(0.75, 0.32, 0.30)
-		st.set_color(col)
+		st.set_color(col.linear_to_srgb())
 		for q: Array in [rings[i][j], rings[i + 1][j], rings[i][j + 1], rings[i][j + 1], rings[i + 1][j], rings[i + 1][j + 1]]: st.set_normal(q[1]); st.add_vertex(q[0])
 
 func _crab(c: Array, o: Dictionary) -> void:

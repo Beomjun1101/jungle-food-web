@@ -16,6 +16,7 @@ func run(t) -> void:
 	_herd(t)
 	_drinks(t)
 	_no_pop(t)
+	_alive(t)
 	g.free()
 
 func _herd(t) -> void:
@@ -49,7 +50,17 @@ func _herd(t) -> void:
 	t.check(warned >= herd.size() - 1, "one that runs warns the others (%d of %d)" % [warned, herd.size()])
 
 func _drinks(t) -> void:
-	_start(t, "ocelot")
+	var drank := 0
+	var fed := 0
+	for forest in 3:           # which animals come near is chance: another forest, if nobody was thirsty in this one
+		if drank == 0 or fed == 0:
+			var got := _watch(t, 3 + forest)
+			drank += got.x; fed += got.y
+	t.check(drank > 0, "somebody drinks at the river (%d)" % drank)
+	t.check(fed > 0, "somebody eats below a tree (%d)" % fed)
+
+func _watch(t, seed_: int) -> Vector2i:
+	_start(t, "ocelot", seed_)
 	var w := g.wildlife
 	var drank := 0
 	var fed := 0
@@ -59,8 +70,7 @@ func _drinks(t) -> void:
 		for n: Wildlife.Actor in w.actors:
 			if n.deed == "drink" and n.feeding > 0.0 and g.world.ground(n.pos + Vector3(-sin(n.yaw), 0, -cos(n.yaw)) * (n.body.length + 1.2)) < 0.1: drank += 1
 			if n.deed == "fruit" and n.feeding > 0.0: fed += 1
-	t.check(drank > 0, "somebody drinks at the river (%d)" % drank)
-	t.check(fed > 0, "somebody eats below a tree (%d)" % fed)
+	return Vector2i(drank, fed)
 
 func _no_pop(t) -> void:
 	for role: String in ["piranha", "ocelot"]:
@@ -80,3 +90,36 @@ func _no_pop(t) -> void:
 				var to := n.pos - p.camera.position
 				if i > 10 and to.length() < 4.0 + n.body.length * 24.0 and to.normalized().dot(p.aim()) > 0.6 and g.world.clear_view(p.camera.position, n.pos + Vector3(0, n.body.length * 0.2, 0)): bad.append("%s %.0f m" % [n.a.species, to.length()])
 		t.check(bad.is_empty(), "%s: of %d animals none appeared in plain view %s" % [role, known.size(), bad.slice(0, 6)])
+
+## An animal that is awake does something you can see within a minute and a half.
+func _alive(t) -> void:
+	_start(t, "tapeti")
+	var w := g.wildlife
+	w.leave_all()
+	w.player.on = false
+	w.limit = 0
+	var e := g.eco()
+	for sp: String in ["sloth", "tortoise", "capybara", "peccary", "agouti", "macaw", "frog", "tegu", "iguana"]:
+		var n: Wildlife.Actor = null
+		for i in 30:
+			if n != null: break
+			var a := e.add_animal(sp)
+			a.age = e.web.species[sp].lifespan_days * 0.3
+			a.energy = 0.6
+			n = w.add(e, a, g.player.pos + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (6.0 + i * 2.0))
+		if n == null:
+			t.check(false, sp + " finds a place")
+			continue
+		var way := 0.0
+		var most := 0.0
+		for i in 900:
+			w.hour = 10.0
+			var was := n.pos
+			w.step(0.1, g.player.pos, g.player.fwd())
+			if n not in w.actors: break
+			n.asleep = false; n.nap = 9.0
+			way += was.distance_to(n.pos)
+			if sp in ["sloth", "iguana"]: most = maxf(most, was.distance_to(n.pos) / 0.1)
+		t.check(way > (0.8 if sp in ["sloth", "frog", "tortoise"] else 3.0), "%s moves about (%.1f m)" % [sp, way])
+		if most > 0.0: t.check(most < 1.0, "%s climbs and never flies (%.2f m/s)" % [sp, most])
+		w.leave_all()

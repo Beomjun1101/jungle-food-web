@@ -49,7 +49,7 @@ var _leap_dir := Vector3.FORWARD
 var _hit := false
 var _want: Wildlife.Actor         ## the animal you leapt at
 var tongue: Dictionary = {}       ## a frog's tongue while it is out: {t, bug, aim, tip, long, got, state}
-var calm := false                 ## the player asked for less motion
+var calm := false                 ## the player chose "Min" for camera shake
 var toss := 0.0                   ## how far your head is thrown back for a bite, 0..1
 var show_mouth := 0.0             ## for pictures: holds the mouth open
 var gape := 0.0                   ## how wide your mouth is open, 0..1
@@ -63,6 +63,8 @@ var _over := 0.0                  ## how far your eyes stand over your front paw
 var _body_yaw := 0.0
 var _sink := 0.5
 var _y := 0.0
+var _view_y := INF                ## the ground as your eyes follow it: hills yes, stones and small bumps hardly
+var _view_rate := 0.0
 var _up := Vector3.UP
 var _hurt := 0.0
 var _roll := 0.0
@@ -156,6 +158,7 @@ func dress(a: Dictionary) -> void:
 	_grown = -1.0
 	_grow(a)
 	_y = pos.y
+	_view_y = INF
 	_body_yaw = yaw
 	pitch = 0.0
 	gape = 0.0
@@ -941,7 +944,9 @@ func step(dt: float) -> void:
 	if is_fish(): _swim(dt)
 	else:
 		var climb := maxf(eye.y * 0.8, 0.12)
-		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) + _drifted, body.length * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
+		# up a steep root you climb: the next step waits until your feet are up
+		var behind := clampf((game.world.ground(pos) - _y) / maxf(0.02, eye.y * 0.8), 0.0, 1.0) if _leap < 0.0 and not swimming else 0.0
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) * lerpf(1.0, 0.1, behind) + _drifted, body.length * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
 		var way := Vector3(vel.x, 0, vel.z).normalized()
 		var foot := game.world.tread(pos, _y, next, _sink, way, body.length * 0.35 + Vector2(vel.x, vel.z).length() * 0.08, eye.y * 0.72, dt)
 		pos = next
@@ -1060,6 +1065,29 @@ func _shallow(dt: float, bed: float) -> void:
 	if bed > -0.14: game.eco_of(id).hurt(id, dt * 0.012, "the dry season")
 var _dry_word := 0.0
 
+## Your neck takes up what your feet feel. The eyes follow a slope without falling behind, but not every bump.
+func _steady(dt: float) -> float:
+	var room_ := eye_in_body().y * 0.45
+	if _view_y == INF or absf(_view_y - _y) > body.length + 0.3 or swimming or dt <= 0.0:
+		_view_y = _y; _view_rate = 0.0
+		return _y
+	# the lie of the land a little before and behind you: a bump is lost in it, a hill is not
+	var lie := _y
+	var stride := Vector3(vel.x, 0, vel.z)
+	if stride.length() > 0.05 and _leap < 0.0:
+		var here := game.world.soil(pos)
+		for part: float in [-0.20, -0.10, 0.10, 0.20]: lie += _y + clampf(game.world.soil(pos + stride * part) - here, -room_ * 3.0, room_ * 3.0)
+		lie /= 5.0
+	var w := 3.4 if calm else 4.5
+	for i in ceili(dt / 0.02):
+		var h := dt / ceili(dt / 0.02)
+		var off := lie - _view_y
+		_view_rate += off * w * w * h / (1.0 + w * h)
+		_view_y += (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
+	# never too far from where you stand: the limit is soft, or reaching it would be a jolt of its own
+	var gap := _view_y - _y
+	return _y + room_ * tanh(gap / room_)
+
 func _draw_body(dt: float, arc: float) -> void:
 	var v := vel.length() if is_fish() else Vector2(vel.x, vel.z).length()
 	var face := yaw if v < 0.1 * body.length or input.get("forward", 0.0) <= 0.0 else atan2(-vel.x, -vel.z)
@@ -1101,16 +1129,17 @@ func _draw_body(dt: float, arc: float) -> void:
 	else:
 		_up = _up.lerp(Vector3.UP if swimming else game.world.slope(pos, clampf(body.length * 0.5, 0.03, 0.4)).lerp(Vector3.UP, 0.5), minf(1.0, dt * 12.0) if dt > 0.0 else 1.0).normalized()
 		var up := _up
-		body.position = pos + ahead * (eye.z + forth)   # your chest sits just behind your eyes
+		var eased := _steady(dt) - _y - (arc * (0.96 if calm else 0.9) if _leap < 0.0 else 0.0)      # small hops are felt in the legs, hardly in the eyes
+		body.position = pos + ahead * (eye.z + forth) + Vector3(0, eased, 0)   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
-		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (0.0 if calm else sin(_bob) * 0.007 * tall * minf(v, 5.0)), 0) + shake)
+		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (sin(_bob) * (0.0010 if calm else 0.0026) * tall * minf(v, 5.0)) + eased, 0) + shake)
 		# over a body your eyes stay on it; at the ground they look down
 		var low := pitch - 0.5
 		if _feed_at != Vector3.INF:
 			var to := _feed_at - camera.position
 			low = clampf(atan2(to.y, maxf(0.01, Vector2(to.x, to.z).length())), -0.9, 0.0)
 			if body.feed < 0.02 and meal_part <= 0.0 and _feed <= 0.0: _feed_at = Vector3.INF
-		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, sin(_bob * 0.5) * 0.0035 * minf(v, 5.0) + _hurt * 0.06 + spin)
+		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, (0.0 if calm else sin(_bob * 0.5) * 0.0010 * minf(v, 5.0)) + _hurt * 0.06 + spin)
 	_hang_arms()
 	var fast: bool = v > r.run * 0.55
 	camera.fov = lerpf(camera.fov, r.fov + (9.0 if (fast or frenzy > 0.0) and not calm else 0.0), minf(1.0, dt * 5.0))

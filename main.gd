@@ -241,7 +241,7 @@ func _build_screens() -> void:
 		game.set_quality(i)
 		_fit())
 	_choice(b, "Language", ["English", "Korean"], func() -> int: return int(Say.korean()), func(i: int) -> void: speak(["en", "ko"][i]))
-	_choice(b, "Camera motion", ["Full", "Less"], func() -> int: return int(settings.calm), func(i: int) -> void:
+	_choice(b, "Camera shake", ["Normal", "Min"], func() -> int: return int(settings.calm), func(i: int) -> void:
 		settings.calm = i == 1
 		game.player.calm = settings.calm
 		settings.save())

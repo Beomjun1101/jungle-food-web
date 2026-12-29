@@ -56,8 +56,8 @@ func _start_flee(toward: Vector2) -> void:
 
 func _wander() -> Dictionary:
 	if _timer <= 0.0:
-		_moving = _rng.randf() < 0.45
-		_timer = _rng.randf_range(0.6, 2.2) if _moving else _rng.randf_range(1.5, 7.0)
+		_moving = not _moving or _rng.randf() < 0.3          # some steps, a pause to look and smell, and on
+		_timer = _rng.randf_range(1.5, 5.0) if _moving else _rng.randf_range(1.0, 4.5)
 		if _moving: _dir = _dir.rotated(_rng.randfn(0.0, 0.8))
 	return {"dir": _dir, "speed": body.walk * body.quick if _moving else 0.0}
 
