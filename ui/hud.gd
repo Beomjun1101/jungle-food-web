@@ -34,6 +34,7 @@ var _ring := 0.0
 var _near := 0.0                  ## 1 while a click would hit something
 var _aim_wait := 0.0
 var _hits := false
+var _nearby := preload("res://ui/nearby.gd").new()
 
 func setup(g: Game, f: Font) -> void:
 	game = g
@@ -66,6 +67,10 @@ func reset() -> void:
 	_last = 1.0
 	_left = 0.0
 	_dangers.clear()
+	_nearby.clear()
+	_aim_wait = 0.0
+	_hits = false
+	_near = 0.0
 	_queue.clear()
 	_news.clear()
 	_news_left = 5.0
@@ -150,10 +155,13 @@ func _process(dt: float) -> void:
 	_cup = move_toward(_cup, 1.0 if thirsty else 0.0, dt * 5.0)
 	_ring = move_toward(_ring, 0.0 if c.is_empty() else 1.0, dt * 5.0)
 	_aim_wait -= dt
-	if _aim_wait <= 0.0:
+	# A frog can cross its entire reach between two ordinary aim checks.
+	var frog := game.player.role == "frog"
+	if frog or _aim_wait <= 0.0:
 		_aim_wait = 0.1
 		_hits = not waiting and game.player.in_reach()
-	_near = move_toward(_near, 1.0 if _hits else 0.0, dt * 8.0)
+	var aim := 1.0 if _hits else 0.0
+	_near = aim if frog else move_toward(_near, aim, dt * 8.0)
 	_look_wait -= dt
 	if _look_wait <= 0.0:
 		_look_wait = 0.15
@@ -217,6 +225,8 @@ const AMBER := Color("f59a3c")
 var _dangers := {}                ## id -> {d: the danger, a: how clearly it shows}
 
 func _follow_dangers(dt: float) -> void:
+	if game.alive and not waiting: _nearby.step(game, dt)
+	else: _nearby.clear()
 	for id: int in _dangers: _dangers[id].on = false
 	if game.alive and not waiting:
 		for d: Dictionary in game.dangers.around.slice(0, 4):
@@ -231,32 +241,96 @@ func _follow_dangers(dt: float) -> void:
 ## Which way a place lies from where you look: up is ahead, down is behind you.
 func _way(at: Vector3) -> Vector2:
 	var d := Vector2(at.x - game.player.pos.x, at.z - game.player.pos.z)
-	return Vector2.UP if d.length() < 0.01 else d.rotated(game.player.yaw).normalized()
+	return Vector2.UP if d.length_squared() < 0.00000001 else d.rotated(game.player.yaw).normalized()
 
-## Dangers stand on a ring round the middle, on the side they come from: yellow when near, orange when
-## one stalks you, red and beating when it attacks. The worst one is also told in words.
+## Intersect the bearing with the screen border. Slide along the border at a corner
+## occupied by the quests, map, discovery card, needs, or skill. Leave the arrow true.
+func _edge(way: Vector2) -> Vector2:
+	var half := size * 0.5
+	var rim := half - Vector2.ONE * 26.0
+	var x := rim.x / maxf(absf(way.x), 0.00001)
+	var y := rim.y / maxf(absf(way.y), 0.00001)
+	var point := half + way * minf(x, y)
+	var quests := _box.end.max(Vector2(276, 168)) + Vector2.ONE * 21.0
+	var chart := 2.0 * Minimap.R + 48.0 if map.visible else 26.0
+	if y < x:
+		var left := quests.x if way.y < 0 else 304.0
+		var right := chart if way.y < 0 else 156.0
+		if way.y < 0 and not map.visible and _card_left > 0.0: right = 380.0
+		point.x = clampf(point.x, minf(left, half.x), maxf(size.x - right, half.x))
+	else:
+		var top := quests.y if way.x < 0 else chart
+		if way.x > 0 and _card_left > 0.0: top = maxf(top, _lesson_box.end.y + 30.0) + 148.0
+		var low := size.y - (302.0 if way.x < 0 else 120.0)
+		if top > low: # Short window with no space between the two corner panels.
+			if way.x > 0: return Vector2(size.x - 156.0, size.y - 26.0)
+			return Vector2(quests.x, 26.0) if way.y < 0 else Vector2(304.0, size.y - 26.0)
+		point.y = clampf(point.y, top, low)
+	return point
+
+## The highest warning gets its place first. A trail of ants or a herd should read
+## as one direction, including where distinct bearings meet at the same corner.
+func _place_sign(signs: Array, at: Vector3, danger: Dictionary) -> bool:
+	var way := _way(at)
+	var point := _edge(way)
+	for other: Dictionary in signs:
+		if way.dot(other.way) > 0.94 or point.distance_squared_to(other.point) < 44.0 * 44.0: return false
+	signs.append({"way": way, "point": point, "danger": danger})
+	return true
+
+func _edge_signs() -> Array:
+	var signs := []
+	var warnings := _dangers.values()
+	warnings.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		if x.on != y.on: return x.on
+		return x.d.level > y.d.level or x.d.level == y.d.level and x.d.far < y.d.far)
+	for e: Dictionary in warnings:
+		_place_sign(signs, e.d.at, e)
+		if signs.size() == 4: break
+	var meals := 0
+	for at: Vector3 in _nearby.food:
+		if _place_sign(signs, at, {}): meals += 1
+		if meals == 3: break
+	return signs
+
+func _draw_sign(point: Vector2, way: Vector2, icon: String, color: Color) -> void:
+	var base := point + way * 14.0
+	var side := way.orthogonal() * 5.0
+	draw_circle(point, 13.5, Color(0.025, 0.05, 0.04, 0.87 * color.a), true, -1.0, true)
+	draw_arc(point, 13.5, 0, TAU, 28, color, 1.7, true)
+	draw_colored_polygon([base + way * 8.0, base + side, base - side], color)
+	Icons.draw(self, icon, point, 9.5, color)
+
+## A single caption explains the food icon, in the same language as the warning.
+func _food_caption(point: Vector2, signs: Array) -> void:
+	var width := font.get_string_size(Say.t("Food"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var start := point + Vector2(21.0 if point.x < size.x * 0.5 else -width - 21.0, 5.0)
+	var box := Rect2(start - Vector2(4, 16), Vector2(width + 8, 21))
+	for other: Dictionary in signs:
+		if other.point != point and box.grow(22.0).has_point(other.point): return
+	draw_rect(box, Color(0.025, 0.05, 0.04, 0.72))
+	_words(start, "Food", 13, GREEN)
+
 func _draw_dangers() -> void:
-	if _dangers.is_empty(): return
+	if waiting or not game.alive or (_dangers.is_empty() and _nearby.food.is_empty()): return
 	var mid := size * 0.5
-	var ring := size.y * 0.21
 	var worst: Dictionary = {}
-	for e: Dictionary in _dangers.values():
+	var signs := _edge_signs()
+	var labelled := false
+	for sign_: Dictionary in signs:
+		var way: Vector2 = sign_.way
+		var e: Dictionary = sign_.danger
+		if e.is_empty():
+			_draw_sign(sign_.point, way, "food", Color("a9e68e"))
+			if not labelled: _food_caption(sign_.point, signs)
+			labelled = true
+			continue
+		if worst.is_empty(): worst = e
 		var d: Dictionary = e.d
-		if worst.is_empty() or e.on and (not worst.on or d.level > worst.d.level or d.level == worst.d.level and d.far < worst.d.far): worst = e
 		var c: Color = [GOLD, AMBER, RED][d.level - 1]
 		var beat := 0.5 + 0.5 * sin(_pulse * [2.5, 5.0, 12.0][d.level - 1])
 		var a: float = e.a * lerpf(0.75, 1.0, beat)
-		var near := clampf(1.0 - d.far / 24.0, 0.0, 1.0)
-		var turn := _way(d.at).angle()
-		var wide: float = lerpf(0.10, 0.34, near) + 0.05 * (d.level - 1)       # the nearer, the wider
-		draw_arc(mid, ring, turn - wide - 0.02, turn + wide + 0.02, 28, Color(0, 0, 0, 0.5 * a), 9.0, true)
-		draw_arc(mid, ring, turn - wide, turn + wide, 28, Color(c, a), 5.0, true)
-		var way := Vector2.from_angle(turn)
-		var tip := mid + way * (ring + 29.0 + (4.0 * beat if d.level == 3 else 0.0))
-		var side: Vector2 = way.orthogonal() * (9.0 + 1.0 * d.level)
-		var root := tip - way * 21.0
-		draw_colored_polygon([tip + way * 3.0, root + side * 1.25 - way * 2.0, root - side * 1.25 - way * 2.0], Color(0, 0, 0, 0.5 * a))
-		draw_colored_polygon([tip, root + side, root - side], Color(c, a))
+		_draw_sign(sign_.point, way, "danger", Color(c, a))
 		if d.level == 3 and e.on:                                         # the edge of the view on that side glows
 			var glow := Color(0.75, 0.05, 0.02, e.a * (0.18 + 0.20 * beat))
 			var none := Color(glow, 0.0)
@@ -265,12 +339,13 @@ func _draw_dangers() -> void:
 			if way.x > 0.38: draw_polygon([Vector2(size.x, 0), Vector2(size.x - m.x, 0), size - Vector2(m.x, 0), size], [glow, none, none, glow])
 			if way.y > 0.38: draw_polygon([Vector2(0, size.y), Vector2(0, size.y - m.y), Vector2(size.x, size.y - m.y), size], [glow, none, none, glow])
 			if way.y < -0.38: draw_polygon([Vector2.ZERO, Vector2(0, m.y), Vector2(size.x, m.y), Vector2(size.x, 0)], [glow, none, none, glow])
+	if worst.is_empty(): return
 	var d: Dictionary = worst.d
 	var c: Color = [GOLD, AMBER, RED][d.level - 1]
 	var text: String = Say.t(d.words)
 	var fs: int = [17, 18, 21][d.level - 1]
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var y := maxf(mid.y - ring - 46.0, _lesson_box.end.y + 22.0)
+	var y := maxf(size.y * 0.29 - 46.0, _lesson_box.end.y + 22.0)
 	draw_rect(Rect2(mid.x - w * 0.5 - 40.0, y - 19.0, w + 56.0, 30.0), Color(0.03, 0.02, 0.015, 0.62 * worst.a))
 	Icons.draw(self, "danger", Vector2(mid.x - w * 0.5 - 20.0, y - 4.0), 9.0, Color(c, worst.a))
 	_plain(Vector2(mid.x - w * 0.5, y + 3.0), text, fs, Color(c.lerp(INK, 0.35), worst.a))
