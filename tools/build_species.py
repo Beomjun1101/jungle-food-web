@@ -195,7 +195,7 @@ Owl butterfly|Caligo idomeneus|hue=.08 size=1.7|Eyespots like an owl. Flies at d
 Postman butterfly|Heliconius melpomene|hue=.0 n=1.3 size=.8|Red warning colours mean it tastes bad
 Sara longwing|Heliconius sara|hue=.62 size=.7|Caterpillars feed together on passion vines
 Glasswing|Haetera piera|hue=.1 size=.7|Clear wings make it nearly invisible
-Eighty-eight|Diaethria clymena|hue=.0 size=.5|A number 88 is painted on each wing
+Eighty-eight|Diaethria clymena|hue=.0 size=.5|Black loops like an 88 on the underside of each hindwing
 Sulphur butterfly|Phoebis sennae|hue=.16 n=1.8 size=.8|Gathers in clouds on riverbanks to drink salt
 Green urania moth|Urania leilus|hue=.4 size=1.2|A day-flying moth that migrates in thousands
 White witch moth|Thysania agrippina|hue=.1 n=.3 size=3|Has one of the widest wingspans of any insect
