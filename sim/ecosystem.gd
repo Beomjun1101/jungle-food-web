@@ -267,6 +267,7 @@ func eat_animal(eater_id: int, prey_id: int) -> bool:
 	if not can_eat(eater_id, prey_id): return false
 	var eater: Dictionary = animals[eater_id]
 	var prey: Dictionary = animals[prey_id]
+	if web.has_trait(eater.species, "parasite"): return _bite(eater, prey.species)
 	var kg := _swallow(eater, prey.species, mass(prey) * 0.75)
 	_remove(prey, eater.species, mass(prey) - kg)
 	taste(eater_id, prey.kind)
@@ -484,13 +485,21 @@ func _forage(a: Dictionary, s: Dictionary) -> void:
 			l = o[1]
 			break
 	if pools.has(l.food): eat_pool(a.id, l.food)
-	elif "parasite" in s.traits: _bite(a, l.food)
+	elif "parasite" in s.traits:
+		if population(l.food) > 0: _bite(a, l.food)
 	else: _hunt(a, l.food)
 
+## A living host keeps its own region even when a bat feeds across the border.
+func drink_blood(eater_id: int, host_id: int, home: Ecosystem) -> bool:
+	if not animals.has(eater_id) or not home.animals.has(host_id): return false
+	var eater: Dictionary = animals[eater_id]
+	var host: Dictionary = home.animals[host_id]
+	if not web.has_trait(eater.species, "parasite") or not may_eat(eater, host): return false
+	return _bite(eater, host.species)
+
 ## Vampire bats drink a little blood and leave the host alive.
-func _bite(a: Dictionary, host: String) -> void:
-	if population(host) == 0: return
-	_swallow(a, host, 0.02)
+func _bite(a: Dictionary, host: String) -> bool:
+	return _swallow(a, host, 0.02) > 0.0
 
 func _hunt(a: Dictionary, prey_sp: String) -> void:
 	var prey := _weakest_of_two(a, prey_sp)

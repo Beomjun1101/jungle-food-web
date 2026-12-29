@@ -17,7 +17,32 @@ func run(t) -> void:
 	_drinks(t)
 	_no_pop(t)
 	_alive(t)
+	_vampire(t)
 	g.free()
+
+func _vampire(t) -> void:
+	_start(t, "ocelot")
+	var w := g.wildlife
+	w.leave_all()
+	w.player.on = false
+	var e := g.eco()
+	var home: Ecosystem
+	for region: Ecosystem in g.forest.regions.values():
+		if region != e: home = region; break
+	var bat := Wildlife.Actor.new()
+	var host := Wildlife.Actor.new()
+	w.enter(bat, e, e.add_animal("vampire"), g.player.pos + Vector3(0, 0.3, 0.2), Wildlife.Life.PERCH)
+	w.enter(host, home, home.add_animal("tapir"), g.player.pos, Wildlife.Life.GROUND)
+	bat.a.energy = 0.2
+	bat.nap = 5.0
+	var bodies := w.carcasses.size()
+	w._sense(host)
+	t.check(host.other == null, "a tapir does not mistake a blood feeder for a predator")
+	w._sense(bat)
+	t.check(bat.hunting and bat.other == host, "a hungry vampire finds a nearby tapir")
+	for i in 6: w._live(bat, 0.05)
+	t.check(bat.a.energy > 0.2 and bat.feeding > 0.0 and e.flow("vampire", "tapir") > 0.0, "the visible bat drinks from a living host")
+	t.check(host in w.actors and home.animals.has(host.id) and host.a.health == 1.0 and w.carcasses.size() == bodies, "the tapir stays alive in its own region")
 
 func _herd(t) -> void:
 	_start(t, "ocelot")

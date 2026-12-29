@@ -480,7 +480,7 @@ func _sense(n: Actor) -> void:
 		var d := n.pos.distance_to(p)
 		if d > 34.0: continue
 		var sp: String = player.species if me else o.a.species
-		var fear := not web.link(sp, n.a.species).is_empty()
+		var fear := not web.link(sp, n.a.species).is_empty() and not web.has_trait(sp, "parasite")
 		var want := not web.link(n.a.species, sp).is_empty()
 		if not fear and not want: continue
 		if me and want and not n.eco.can_eat(n.id, player.id) and n.eco.animals.has(player.id): want = false
@@ -744,6 +744,13 @@ func _try_catch(n: Actor, dist: float) -> void:
 	if dist > 0.35 + n.body.length * 0.42 + prey_long * 0.35: return
 	n.cool = _rng.randf_range(1.2, 2.4)
 	n.body.reach = 0.0
+	if "parasite" in n.s.traits:
+		if o is Actor and n.eco.drink_blood(n.id, o.id, o.eco):
+			n.feeding = n.cool
+			n.hunting = false
+			n.other = null
+			n.brain.alarm = 0.0     # it can settle to feed after the approach
+		return
 	if o is String:
 		happened.emit("attacked", {"by": n, "force": clampf(0.3 * pow(n.eco.mass(n.a) / player.mass, 0.3) * _rng.randf_range(0.8, 1.2), 0.06, 0.95)})
 		return

@@ -50,6 +50,16 @@ func run(t) -> void:
 	t.check(not e.eat_pool(oc.id, "grass"), "ocelot cannot eat grass")
 	var tap := first(e, "tapeti"); tap.energy = 0.3
 	t.check(e.eat_pool(tap.id, "grass") and tap.energy > 0.3, "tapeti eats grass")
+	# Only the hairy-legged vampire drinks from a bird. Neither kind kills its host.
+	var bat := first(e, "vampire")
+	var bird := first(e, "curassow")
+	bat.energy = 0.2
+	bat.kind = "desmodus_rotundus"
+	t.check(not e.eat_animal(bat.id, bird.id), "the common vampire leaves birds alone")
+	bat.kind = "diphylla_ecaudata"
+	var carrion: float = e.pools.carrion
+	t.check(e.eat_animal(bat.id, bird.id) and bat.energy > 0.2, "the hairy-legged vampire feeds on blood")
+	t.check(e.animals.has(bird.id) and bird.health == 1.0 and e.pools.carrion == carrion, "the host survives without a carcass")
 	# poison
 	oc.health = 1.0
 	var bad := first(e, "frog"); bad.kind = "dendrobates_tinctorius"
