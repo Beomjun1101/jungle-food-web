@@ -37,6 +37,17 @@ func _shoals(t) -> void:
 	t.check(most < 0.08, "they swim without jumps (%.3f m in one picture)" % most)
 	var got := 0
 	var before: float = g.eco().pools.smallfish
+	var fish: Dictionary = g.shoals.all[0]
+	var luck := g.rng.state
+	p.animal().energy = 1.0
+	for i in 8: p._snatch(fish)
+	t.check(fish in g.shoals.all and g.eco().pools.smallfish == before, "a full stomach leaves the fish alive")
+	g.eco().pools.smallfish = 0.0
+	p.animal().energy = 0.4
+	for i in 8: p._snatch(fish)
+	t.check(fish in g.shoals.all and p.animal().energy == 0.4, "a failed meal leaves the fish in its school")
+	g.eco().pools.smallfish = before
+	g.rng.state = luck
 	for i in 30:
 		if g.shoals.all.is_empty(): g.shoals.step(0.5)
 		p.animal().energy = 0.4

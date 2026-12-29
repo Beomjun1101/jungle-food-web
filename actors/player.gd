@@ -879,15 +879,15 @@ func _search() -> void:
 
 ## A small fish from a school goes down whole.
 func _snatch(f: Dictionary) -> void:
-	if game.rng.randf() > 0.55 + 0.35 * growth() * power():
+	var had: float = animal().energy
+	var missed: bool = game.rng.randf() > 0.55 + 0.35 * growth() * power()
+	if missed or had > 0.97 or not game.eco_of(id).eat_pool(id, "smallfish", BITE * 0.6):
 		said.emit("It got away.", 1.2)
 		struck.emit("miss", null)
 		f.school.scare = 1.6
 		return
 	struck.emit("hit", null)
 	game.shoals.take(f)
-	var had: float = animal().energy
-	if had > 0.97 or not game.eco_of(id).eat_pool(id, "smallfish", BITE * 0.6): return
 	_feed = 0.5
 	_meal("smallfish", f.school.kind, had, {"small": true})
 	said.emit("You eat: %s" % game.web.kinds[f.school.kind].name, 1.8)
