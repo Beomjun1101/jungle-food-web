@@ -11,8 +11,8 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 | 38, 40 | food web balance, code review and Korean | done |
 | 17-21 | 50 animal species | done |
 | 22-30, 33 | 98 small animals and microbes, plants in the field guide | done |
-| 31, 32 | 103 plants | open: the next step |
-| 34 | background ecosystem without stutter | open |
+| 31, 32 | 103 plants and fungi | model pass done |
+| 34 | background ecosystem without stutter | hourly work reduced, region catch-up open |
 | 39 | speed of the picture, size of the download | open |
 | 35, 36, 37 | aim, Windows and Linux, tests | only when something is wrong there |
 
@@ -24,19 +24,32 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - The guide reuses the current forest library for all 103 plant and fungus entries. Only the selected tree is assembled. Small creatures now fit through a full turn.
 - On an M1 Mac the compatibility renderer showed all 103 plant portraits and all 104 tiny ones without cropping at 1280 × 800. The tiny ones were checked at six angles.
 
+## Forest shapes and the view from the ground
+- All 103 entries in `docs/tasks/plants.txt` use the in-game models. The first 25 use `world/understory.gd`. The others use `TreeFactory` with the species settings in `PlantLibrary`. The two submerged species root at the river bed. Shelf fungi face out from their wood, including on sloping logs. The short piece of wood in a shelf portrait belongs to the guide.
+- Render all eight groups with `tools/plant_sheet.gd -- all <existing directory>`. On macOS the compatibility renderer checked four views of each species. All were visible inside the frame. This checks the portraits, not every random placement.
+- During a walk, hop and strikes from frog height we found a high dry leaf, a flat shrub base and a tongue that could appear disconnected when looking down. The fallen leaves, twig positions, root collar, tongue origin and missed strikes were adjusted. Ground height and shake settings stayed the same.
+
+## Goals and nearby food
+- During growth the corner shows the daily rations still needed, after food preference, snack size and variety are accounted for. One insect is not a fixed unit. The estimate rounds up to hundredths. The actual quest draw is made at birth and saved. These tasks only become active at adulthood. Older young saves get a preview on first load. J explains the conditions, shows progress, and offers a random rise once eligible.
+- Up to three green food marks and four warnings share the edges. Danger gets priority. The nearest eligible food in a direction must have a clear path. A full player sees no green marks. Marks show a direction to explore, not a guaranteed catch. A quick E still searches a patch. Hold E on a body.
+- The relative body temperature in J depends on weather, exposure, water, exertion and animal type. Extreme heat or cold slows natural healing by at most 10%. Saves without this field load at a comfortable temperature.
+- The food web indexes links and shares the diet weights for each kind within an hour. In two 24-hour comparisons with seeds 7 and 42, population and serialized state matched before and after. Long absences may still cause a pause on returning to a region. Measure this separately from the regular background work.
+
 ## Frog hunting
 - The first lesson explains the gold aiming cross. The tongue makes a soft flick as it launches. Only a catch makes the contact sound and flattens the pad against the insect for a 45 ms hold. The forest keeps moving.
-- A missed shot starts returning immediately. The food check, camera movement and swallow time are unchanged. `tests/test_tongue.gd` checks both sound sequences and the timing.
+- A missed shot starts returning immediately. Releasing movement brakes a strike. Only an available attack shows a gold cross. An insect is removed after swallowing. An insect that flees can still escape. `tests/test_tongue.gd` checks both sound sequences and the timing.
 
 ## Frog camera
 - Reproduced dark, oversized green spikes in the compatibility renderer. Disabling just the moss isolated them. Shoots now have folded blades, use the renderer's colour space and yield under the frog. The ground and camera height are unchanged.
 - `tools/look.gd` reads the current plant variants again. For repeatable pictures use `make=1` once, then reuse the spots file. A broad leaf can still fill the upward view from underneath.
-- The old stack of free-floating brown discs was not seen in this check. The current shelf fungi grow on wood. Check the edges of individual caps on sloping logs when revisiting fungi.
+- The old stack of free-floating brown discs was not seen in this check. The current shelf fungi grow on wood. Recheck a reported site from the same coordinates if the stack returns.
+
+## Checked against the handoff
+- Vampire bats feed on a compatible host without killing or scattering it. The local interaction respects the host's region.
+- Failed bites and full hunters leave the fish in its school. Moving to another carcass resets the time spent holding E.
+- An early or duplicate rise request no longer draws from an empty list.
 
 ## Suspicions, not proven
-- Vampire bats may stalk the player like big hunters.
-- A full hunter that snaps at a small fish makes it vanish instead of leaving it.
-- `Progress.lot()` may divide by zero.
 - The spelling "Wimpel piranha" looks wrong. It is a display name, so ask before renaming.
 - Dwarf caimans share the head of the big caimans.
 - *Serrasalmus brandtii* may not live in the Amazon basin. *Gymnopithys bicolor* there may be *G. leucaspis*. Ask the owner before any change of species.
