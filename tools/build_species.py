@@ -53,7 +53,7 @@ Andiroba|Carapa guianensis|h=28 butt=.9 r=.42 hue=.29 bark=grey|Bitter seed oil 
 Virola|Virola surinamensis|h=30 butt=1.1 r=.4 hue=.27 bark=red|Toucans swallow its red-coated seeds
 Inga|Inga edulis|h=17 butt=.2 r=.25 hue=.29 bark=grey n=1.5|Feeds ants with nectar on its leaves, and they guard it
 Breu tree|Protium heptaphyllum|h=19 butt=.4 r=.25 hue=.28 bark=grey n=1.4|Resin smells like incense
-Matamata|Eschweilera coriacea|h=28 butt=.6 r=.38 hue=.30 bark=dark n=1.7|One of the most common trees in the Amazon
+Matamata tree|Eschweilera coriacea|h=28 butt=.6 r=.38 hue=.30 bark=dark n=1.7|One of the most common trees in the Amazon
 Acariquara|Minquartia guianensis|h=24 butt=.5 r=.3 hue=.28 bark=grey|Trunk full of deep holes. The wood hardly rots
 Sandbox tree|Hura crepitans|h=34 butt=.6 r=.6 hue=.27 bark=grey n=.7|Covered in spikes. Fruit explodes and shoots out seeds
 Ant tree|Triplaris americana|h=18 butt=.1 r=.18 hue=.26 bark=pale flower=red|Fierce stinging ants live inside

@@ -89,7 +89,7 @@ in a new place. Two copies are kept; if the newest is damaged, the one before is
 - Only Chromium was tested; Safari and Firefox were not.
 - Soil can look streaky to a frog when the sun is very low.
 - The food web screen is crowded in windows smaller than 1280×720.
-- The Korean names of some species are descriptive, because they have no fixed Korean name.
+- Korean names were checked against Korean sources in December 2026. About 90 matched, and over 60 were corrected. For about 250 no fixed Korean name was found, so ours describe the animal or plant.
 - Ears that move, moving fins and water that parts around the caiman are not made.
 
 ## Pictures
