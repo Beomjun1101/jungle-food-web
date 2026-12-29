@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // one dead leaf seen from very near: rib, side veins, the fine net between them, spots of rot, a darker
 // margin and a paler back. The veins are drawn by rule, not from a picture, so they stay sharp at any distance.
+uniform bool broad = false; // full-size fallen leaves use the same veins as the small fragments
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 global uniform float wetness;
 global uniform vec4 canopy_light;
@@ -13,6 +14,15 @@ void vertex() {
 	own = float(INSTANCE_ID) * 0.137;
 	// what lies on the ground is pressed flat before your eyes, so it is never a wall and never full of holes
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (broad) {
+		// The forest stores a linear leaf colour with a half-strength instance tint.
+		tint = COLOR.rgb * 2.0;
+		if (OUTPUT_IS_SRGB) tint = max(1.055 * pow(tint, vec3(1.0 / 2.4)) - 0.055, vec3(0.0));
+		own = INSTANCE_CUSTOM.z;
+		float press = 1.0 - smoothstep(0.025, 0.075, distance(at.xz, own_eye.xz));
+		VERTEX.y *= 1.0 - 0.82 * press;
+		at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	}
 	float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(at.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
 	if (at.y > top) VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, top - at.y, 0.0);
 	vec3 side = abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);   // this model has no tangents, and browser graphics would paint it black

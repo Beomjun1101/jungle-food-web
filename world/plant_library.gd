@@ -370,7 +370,7 @@ func _litter() -> void:
 		if q[0] != "dry_branches_medium_01": l["tops"] = l.variants.map(func(v: Array) -> Dictionary: return _top_of(v[0][0]))
 		litter.append(l)
 	var dry := []
-	var fallen := _stuff("plant_painted", {"height_m": 9.0, "fallen": true})
+	var fallen := _stuff("litter", {"broad": true})
 	for i in 6:
 		var part := _drawn(_f.dead_leaf, 9.0)
 		part[0].mat = fallen

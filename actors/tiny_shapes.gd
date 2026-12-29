@@ -271,12 +271,32 @@ func _ant(c: Array, o: Dictionary) -> void:
 	feelers(c[2], Vector3(0.04, 0.29, -0.45), 0.26, 0.012, true)
 	legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, 0.40 * float(o.get("legs", 1.0)), 0.020)
 	if o.has("leaf"):       # a cut piece of leaf, held upright in the jaws and leaning back over the body
-		var cut := []
-		for i in 12: cut.append(Vector3(0.012 * sin(i * 2.0), 0.56 + sin(TAU * i / 12) * 0.25, -0.40 + cos(TAU * i / 12) * (0.36 if i in [10, 11, 0, 1, 2] else 0.27)))
-		cut.append_array([cut[0]])
-		sheet([Vector3(0.03, 0.56, -0.40)] + cut, Color(0.05, 0.17, 0.025), Vector3(0.8, 0.6, 0))
-		limb([Vector3(0.0, 0.30, -0.53), Vector3(0.022, 0.56, -0.40), Vector3(0.0, 0.78, -0.30)], 0.010, 0.004, Color(0.14, 0.30, 0.06), 4)
-		limb([Vector3(0, 0.215, -0.52), Vector3(0, 0.33, -0.50)], 0.012, 0.010, Color(0.05, 0.17, 0.025), 4)
+		# A bent cutting. The rib begins in the mandibles, with a thin line
+		# of pale tissue along the fold and an uneven outer edge.
+		var rib := [Vector3(0, 0.24, -0.52), Vector3(0.017, 0.39, -0.49), Vector3(0.0, 0.54, -0.42), Vector3(-0.03, 0.71, -0.33), Vector3(-0.074, 0.805, -0.24)]
+		var green := Color(0.024, 0.091, 0.014)
+		var vein := Color(0.103, 0.18, 0.038)
+		limb(rib, 0.011, 0.0035, vein, 4)
+		for side: float in [-1.0, 1.0]:
+			var edge: Array = [rib[0].lerp(rib[1], 0.57)]
+			for i in range(1, 4):
+				var w: float = [0.0, 0.15, 0.205, 0.143][i] * (1.18 if side > 0 else 0.93)
+				var end: Vector3 = rib[i] + Vector3(0.048 + 0.019 * sin(i * 4.0), 0.044 - side * 0.033, w * side)
+				edge.append(end)
+				limb([rib[i].lerp(rib[i-1], 0.26), end], 0.004, 0.001, vein, 3)
+			edge.append(rib[4])
+			for i in 4:
+				var left: Vector3 = edge[0] if i == 0 else rib[i]
+				var right: Vector3 = rib[i+1]
+				var pts := [left, right, edge[i+1], edge[i]]
+				var normal: Vector3 = (right - left).cross(edge[i+1] - edge[i]).normalized()
+				if normal.length_squared() < 0.5: normal = Vector3.RIGHT
+				if normal.x < 0.0: normal = -normal
+				for corner: int in ([0,1,2] if i == 0 else [0,1,3] if i == 3 else [0,1,2,0,2,3]):
+					var tint := green.lerp(vein, 0.38 if corner < 2 else (0.16 if i == 2 else 0.025))
+					st.set_color(tint.linear_to_srgb())
+					st.set_normal(normal)
+					st.add_vertex(pts[corner])
 
 func _termite(c: Array, o: Dictionary) -> void:
 	var worker := o.has("blue")

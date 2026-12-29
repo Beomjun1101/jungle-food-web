@@ -1223,15 +1223,19 @@ func dead_leaf() -> ArrayMesh:
 	var L := 0.11; var curl := rng.randf_range(0.001, 0.010); var twist := rng.randf_range(-0.006, 0.006)
 	var wide := rng.randf_range(0.020, 0.031)
 	var base := Color.from_hsv(rng.randf_range(0.055, 0.105), rng.randf_range(0.42, 0.66), rng.randf_range(0.42, 0.66)).srgb_to_linear()
-	var K := 6 if detail >= 1.0 else 2
+	var K := 10 if detail >= 1.0 else 2
 	var q := func(t: float, o: float) -> Vector3: return Vector3(o * wide * pow(sin(clampf(t, 0.02, 0.985) * PI), 0.7) , -0.0007 + sin(t * PI) * (curl + absf(o) * 0.004 + o * twist * (t - 0.5)), (t - 0.5) * L)
 	for k in K:
 		for s: float in [-1.0, 1.0]:
 			var t0 := float(k) / K; var t1 := float(k + 1) / K
 			var v := [q.call(t0, 0.0), q.call(t0, s), q.call(t1, s), q.call(t0, 0.0), q.call(t1, s), q.call(t1, 0.0)]
 			for i in 6:
-				var c := base * (1.25 if i in [0, 3, 5] else 0.72 + 0.18 * ((k + i) % 3)); c.a = 1.0
-				_dot(st, v[i], Vector3(-s * 0.25, 1.0, 0.0).normalized(), c)
+				var side := 0.0 if i in [0, 3, 5] else s
+				var t := t0 if i in [0, 1, 3] else t1
+				var c := base * (1.06 if side == 0.0 else 0.84 + 0.1 * sin(t * TAU + s))
+				c.a = 1.0
+				var uv := Vector2(side, t) if detail >= 1.0 else Vector2.INF
+				_dot(st, v[i], Vector3(-side * 0.23, 1.0, -cos(t * PI) * curl * PI / L).normalized(), c, uv)
 	return _commit(st, false)
 
 ## A cross section of a fallen fruit, in millimetres. The final column

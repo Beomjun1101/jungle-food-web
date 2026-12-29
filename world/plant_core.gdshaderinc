@@ -8,7 +8,6 @@ uniform float height_m = 0.6;
 uniform float shine = 0.0;
 uniform bool portrait = false;     // held still in the guide, out of reach of the player
 uniform vec3 guide_tint = vec3(0.5);  // instance colour in the guide
-uniform bool fallen = false;       // large dry leaves settle under a small animal
 uniform float wanted = 0.0;         // 1: you can eat this, and its edges are drawn bright (see Outlines)
 global uniform vec4 wind;
 global uniform vec4 near_life;      // where single plants replace the melted ones: place, radius
@@ -46,7 +45,7 @@ void vertex() {
 	pigment *= 0.5;
 #endif
 #else
-	if (portrait) pigment *= guide_tint;
+	pigment *= portrait ? guide_tint : vec3(0.5);
 #endif
 	paint = min(pigment * 1.6, vec3(0.85));
 	if (OUTPUT_IS_SRGB) {
@@ -91,10 +90,6 @@ void vertex() {
 		// your head and body push a plant aside: it bends back towards its own foot, which stays in the ground
 		vec3 to = VERTEX - CAMERA_POSITION_WORLD;
 		float room = clear_near * 5.0;
-		if (fallen) {
-			float under = 1.0 - smoothstep(0.025, 0.065, length(to.xz));
-			VERTEX.y -= max(0.0, rel.y) * under * 0.78;
-		}
 		float near = 1.0 - smoothstep(room * 0.15, room, length(to));
 		vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
 		vec3 give = vec3(back.x, 0.0, back.y) / max(length(back), 0.001);
@@ -107,7 +102,7 @@ void vertex() {
 		VERTEX.y += lift * touch * clear_near * 4.0 * smoothstep(0.05, 0.35, h);
 		// and dead leaves and seedlings on the ground are pressed flat before you
 		float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(VERTEX.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
-		if (fallen || hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
+		if (hm < own_eye.w * 2.5 + 0.03) VERTEX.y = min(VERTEX.y, max(top, at.y));
 	}
 #endif
 }
