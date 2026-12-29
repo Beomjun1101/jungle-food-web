@@ -246,8 +246,8 @@ Marbled hatchetfish|Carnegiella strigata|kg=.002 hue=.1|Patterned like a dead le
 Freshwater angelfish|Pterophyllum scalare|kg=.02 hue=.15|Tall and flat, to slip between plant stems
 Discus|Symphysodon aequifasciatus|kg=.15 hue=.07 n=.6|Feeds its young with slime from its own skin
 Oscar|Astronotus ocellatus|kg=1 hue=.05 n=.5|A false eye on its tail confuses piranhas
-Splash tetra|Copella arnoldi|kg=.002 hue=.03|Lays eggs on leaves above water and splashes them
-Pencilfish|Nannostomus eques|kg=.001 hue=.08|Swims at a slant, nose up
+Splash tetra|Copella arnoldi|kg=.001 hue=.03|Lays eggs on leaves above water and splashes them
+Pencilfish|Nannostomus eques|kg=.0005 hue=.08|Swims at a slant, nose up
 Bluntnose knifefish|Brachyhypopomus|kg=.02 hue=.09 active=night|Finds its way with weak electricity
 Leaf fish|Monocirrhus polyacanthus|kg=.015 hue=.07 n=.5|Drifts like a dead leaf, then swallows fish
 Silver dollar|Metynnis|kg=.08 hue=.55|A plant-eating relative of piranhas
@@ -255,7 +255,7 @@ Curimata|Prochilodus nigricans|kg=1 hue=.12 n=1.2|Sucks mud from the bottom and 
 Banded cichlid|Heros severus|kg=.2 hue=.2|Holds its young in its mouth
 @piranha
 Red-bellied piranha|Pygocentrus nattereri|kg=.8 hue=.02 n=2|Barks when caught
-Black piranha|Serrasalmus rhombeus|kg=1.8 hue=.0 n=.8|Largest piranha, usually alone
+Black piranha|Serrasalmus rhombeus|kg=1.8 hue=.0 n=.8|Largest piranha of the Amazon, usually alone
 White piranha|Serrasalmus brandtii|kg=.4 hue=.1|Specialist that nips fins
 Wimpel piranha|Catoprion mento|kg=.1 hue=.12 n=.7|Eats mostly the scales of other fish
 @tambaqui
@@ -267,7 +267,7 @@ Redtail catfish|Phractocephalus hemioliopterus|kg=25|Orange tail and a loud grun
 Tiger shovelnose|Pseudoplatystoma tigrinum|kg=15|Striped like a tiger, with a flat snout
 Goliath catfish|Brachyplatystoma rousseauxii|kg=30 n=.5|Makes the longest known freshwater migration
 Armoured pleco|Pterygoplichthys pardalis|kg=.5 n=1.8|Scrapes algae in bony armour
-Banjo catfish|Bunocephalus coracoideus|kg=.02 n=1.2|Lies flat like a dead leaf
+Banjo catfish|Bunocephalus coracoideus|kg=.01 n=1.2|Lies flat like a dead leaf
 Candiru|Vandellia cirrhosa|kg=.001 n=.7|A tiny blood drinker that enters fish gills
 @arapaima
 Arapaima|Arapaima gigas|kg=100 n=.6|Armoured scales resist piranha bites
@@ -277,7 +277,7 @@ Southern electric eel|Electrophorus voltai|kg=15|Strongest living electric shock
 Lowland electric eel|Electrophorus varii|kg=12 n=1.4|Lives in murky lowland rivers
 Marbled swamp eel|Synbranchus marmoratus|kg=.8|Not electric. Crawls over land and changes sex
 @stingray
-Ocellate river stingray|Potamotrygon motoro|kg=10 n=1.3|Orange rings on its back
+Ocellate river stingray|Potamotrygon motoro|kg=10 n=1.3|Orange spots ringed with black on its back
 Discus ray|Paratrygon aiereba|kg=60 n=.4|A great flat disc over a metre wide
 @frog
 Dyeing poison frog|Dendrobates tinctorius|kg=.005 hue=.58 toxic=1|Large, in blue, yellow and black. Males carry tadpoles
@@ -459,7 +459,7 @@ Emperor tamarin|Saguinus imperator|kg=.45 n=.7|A long white moustache
 Pygmy marmoset|Cebuella pygmaea|kg=.12 n=.8|Smallest monkey. Drinks tree sap
 Night monkey|Aotus nigriceps|kg=.9 active=night|The only group of monkeys active at night
 @capuchin
-Brown capuchin|Sapajus apella|kg=3 n=1.4|Uses branches as hammers
+Brown capuchin|Sapajus apella|kg=3 n=1.4|Smashes hard nuts against branches
 White-fronted capuchin|Cebus albifrons|kg=2.6|Lighter build, and travels far each day
 Monk saki|Pithecia monachus|kg=2.3|Shaggy, quiet, and eats hard seeds
 Red-faced uakari|Cacajao calvus|kg=3.2 in=flooded n=.5|Bare red face shows good health

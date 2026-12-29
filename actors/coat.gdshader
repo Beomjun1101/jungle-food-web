@@ -22,10 +22,10 @@ uniform float rings = 0.0;     // ringed tail
 uniform float ripple = 0.0;    // how far the soft edge of a fin waves, in metres
 uniform int zone_count = 0;      // painted places of this species: ovals on the resting body, seen from the side or from above
 uniform vec4 zone_at[24];        // from the side: height, length along the body; from above: away from the middle, length; then half sizes
-uniform vec4 zone_col[24] : source_color;       // colour; a = where: 0 body 1 beak, claws and shell 2 wings, fins and tail feathers 3 everywhere; +10 from above
+uniform vec4 zone_col[24] : source_color;       // colour; a = where: 0 body 1 beak, claws and shell 2 wings, fins and tail feathers 3 everywhere 4 open wings only; +10 from above
 uniform vec2 pattern_span = vec2(-99.0, 99.0);     // the pattern lies between these places along the body
 uniform float flank = 0.0;       // 1 = the pattern only on the sides, -1 = only on the back, 2 = only below
-uniform float core = 0.0;        // 1 = spots, bands and saddles have a middle in the second colour
+uniform float core = 0.0;        // 1 = spots, bands and saddles have a middle in the second colour, rosettes a dark dot
 uniform float ocelli = 0.0;      // round marks by turns left and right of a snake's spine: metres from one to the next; below 0 = rings along the spine
 uniform float rows = 0.0;        // 1 = scales in straight rows, like the plates of a caiman; 2 = every second row shifted, like a large fish
 uniform float bare = -99.0;      // the head in front of this place has no scales
@@ -35,6 +35,7 @@ instance uniform vec4 own = vec4(0.0);   // seed, shade, warmth, dirt
 varying vec3 rest;
 varying float fl;
 varying float upward;
+varying float opened;      // 1 = this part of a wing is spread, 0 = folded against the body
 vec3 h3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float noise(vec3 p) {
 	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -56,8 +57,10 @@ vec4 zoned(vec3 p, float where, float wave) {     // the colour painted here, a 
 		vec2 q = p.yz;
 		if (w > 9.0) { if (upward < 0.15) continue; w -= 10.0; q.x = abs(p.x); }
 		if (w < 2.5 && abs(w - where) > 0.5) continue;
+		if (w > 3.5 && where != 2.0) continue;
 		vec4 z = zone_at[i];
 		float a = 1.0 - smoothstep(0.88, 1.04, length((q - z.xy) / z.zw) + wave);
+		if (w > 3.5) a *= opened;
 		c.rgb = mix(c.rgb, zone_col[i].rgb, a);
 		c.a = a + c.a * (1.0 - a);
 	}
@@ -67,6 +70,7 @@ vec4 zoned(vec3 p, float where, float wave) {     // the colour painted here, a 
 void vertex() {
 	upward = NORMAL.y;
 	rest = vec3(UV, UV2.x);
+	opened = smoothstep(0.35, 0.6, abs(VERTEX.x) / max(abs(UV.x), 0.0001));
 	fl = COLOR.a;
 	float l = fur * fl;
 	if (ripple > 0.0 && COLOR.b > 0.62 && COLOR.b < 0.9) {      // thin fins wave from root to edge; both sides of one move together
@@ -102,6 +106,7 @@ void fragment() {
 		float limb = clamp(COLOR.g * 2.0 + smoothstep(0.35, 0.1, fl) , 0.0, 1.0);
 		float ring = smoothstep(0.24, 0.30, c.x) * (1.0 - smoothstep(0.43, 0.50, c.x)) * smoothstep(0.30, 0.46, noise(q * 2.3));
 		k = mix(ring, 1.0 - smoothstep(0.20, 0.30, c.x), limb * 0.8);
+		k = max(k, core * (1.0 - limb) * step(0.3, c.z) * (1.0 - smoothstep(0.08, 0.13, c.x)));      // small dots inside, as a jaguar has
 		col = mix(col, back * vec3(0.72, 0.60, 0.48), (1.0 - smoothstep(0.24, 0.32, c.x)) * (1.0 - limb) * 0.8 * step(low, 0.75));
 	} else if (pattern == 2) {
 		float d = cells(p / pattern_size * vec3(1.0, 1.0 - 0.8 * core, 1.0) + seed).x;

@@ -2128,7 +2128,7 @@
 "name": "Splash tetra",
 "sci": "Copella arnoldi",
 "difference": "Lays eggs on leaves above water and splashes them",
-"kg": 0.002,
+"kg": 0.001,
 "hue": 0.03,
 "n": 1.0
 },
@@ -2138,7 +2138,7 @@
 "name": "Pencilfish",
 "sci": "Nannostomus eques",
 "difference": "Swims at a slant, nose up",
-"kg": 0.001,
+"kg": 0.0005,
 "hue": 0.08,
 "n": 1.0
 },
@@ -2208,7 +2208,7 @@
 "group": "piranha",
 "name": "Black piranha",
 "sci": "Serrasalmus rhombeus",
-"difference": "Largest piranha, usually alone",
+"difference": "Largest piranha of the Amazon, usually alone",
 "kg": 1.8,
 "hue": 0.0,
 "n": 0.8
@@ -2302,7 +2302,7 @@
 "name": "Banjo catfish",
 "sci": "Bunocephalus coracoideus",
 "difference": "Lies flat like a dead leaf",
-"kg": 0.02,
+"kg": 0.01,
 "n": 1.2
 },
 {
@@ -2364,7 +2364,7 @@
 "group": "stingray",
 "name": "Ocellate river stingray",
 "sci": "Potamotrygon motoro",
-"difference": "Orange rings on its back",
+"difference": "Orange spots ringed with black on its back",
 "kg": 10.0,
 "n": 1.3
 },
@@ -3748,7 +3748,7 @@
 "group": "capuchin",
 "name": "Brown capuchin",
 "sci": "Sapajus apella",
-"difference": "Uses branches as hammers",
+"difference": "Smashes hard nuts against branches",
 "kg": 3.0,
 "n": 1.4
 },

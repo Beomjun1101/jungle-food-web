@@ -220,7 +220,7 @@ Silver dollar|은화고기|풀을 먹는 피라냐의 친척
 Curimata|쿠리마타|바닥의 진흙을 빨아들여 강을 깨끗하게 한다
 Banded cichlid|세베럼|입속에 새끼를 품는다
 Red-bellied piranha|붉은배피라냐|잡히면 짖는 소리를 낸다
-Black piranha|검은피라냐|가장 큰 피라냐로 보통 혼자 다닌다
+Black piranha|검은피라냐|아마존에서 가장 큰 피라냐로 보통 혼자 다닌다
 White piranha|흰피라냐|지느러미를 뜯어 먹는 데 뛰어나다
 Wimpel piranha|윔플피라냐|주로 다른 물고기의 비늘을 먹는다
 Tambaqui|탐바키|이빨로 고무나무 씨를 부순다
@@ -237,7 +237,7 @@ Silver arowana|실버아로와나|몇 미터나 뛰어올라 곤충과 작은 �
 Southern electric eel|볼타전기뱀장어|살아 있는 동물 중 가장 센 전기, 최대 860볼트
 Lowland electric eel|저지대전기뱀장어|흐린 저지대 강에 산다
 Marbled swamp eel|마블드렁허리|전기는 없다. 땅 위를 기고 성별을 바꾼다
-Ocellate river stingray|모토로가오리|등에 주황색 고리 무늬가 있다
+Ocellate river stingray|모토로가오리|등에 검은 테를 두른 주황색 점이 있다
 Discus ray|원반가오리|폭이 1미터가 넘는 크고 납작한 원반
 Dyeing poison frog|염색독화살개구리|크고 파랑, 노랑, 검정이 섞였다. 수컷이 올챙이를 나른다
 Three-striped poison frog|세줄독화살개구리|검은 몸에 초록 줄 두 개
@@ -382,7 +382,7 @@ Saddle-back tamarin|갈색망토타마린|보통 쌍둥이를 낳고 아비가 �
 Emperor tamarin|황제타마린|길고 하얀 콧수염
 Pygmy marmoset|피그미마모셋|가장 작은 원숭이. 나무 수액을 마신다
 Night monkey|올빼미원숭이|밤에 활동하는 유일한 원숭이 무리
-Brown capuchin|갈색꼬리감는원숭이|나뭇가지를 망치로 쓴다
+Brown capuchin|갈색꼬리감는원숭이|단단한 열매를 나뭇가지에 내리쳐 깬다
 White-fronted capuchin|흰이마꼬리감는원숭이|몸이 가볍고 날마다 멀리 다닌다
 Monk saki|수사사키|털이 덥수룩하고 조용하며 단단한 씨를 먹는다
 Red-faced uakari|대머리우아카리|맨 붉은 얼굴은 건강하다는 표시다

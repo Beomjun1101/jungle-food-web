@@ -48,6 +48,7 @@ var _rest: Array = []          ## resting position of each bone
 var _i: Dictionary = {}
 var _legs: Array = []
 var _fold := 1.0
+var _sit := 0.62                   ## how upright a bird sits
 var _folded := 0.86               ## length of the folded wing against the open one
 var _snake: Array = []
 var _tail: Array = []
@@ -76,6 +77,7 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	kind = kind_id
 	var c: Dictionary = coats()[kind_id]
 	shape = c.shape
+	_sit = c.get("sit", 0.62)
 	size = c.scale * float(indiv.get("size", 1.0)) * grown
 	_full = size
 	length = _shapes[shape].length * size
@@ -157,7 +159,7 @@ static func _paint_zones(m: ShaderMaterial, text: String) -> void:
 		var z := one.split(",")
 		var c := Color(z[4])
 		at.append(Vector4(float(z[0]), float(z[1]), float(z[2]), float(z[3])))
-		colours.append(Color(c.r, c.g, c.b, "bhwa".find(z[5].to_lower()) + (10.0 if z[5] == z[5].to_upper() else 0.0)))
+		colours.append(Color(c.r, c.g, c.b, "bhwao".find(z[5].to_lower()) + (10.0 if z[5] == z[5].to_upper() else 0.0)))
 	m.set_shader_parameter("zone_count", at.size())
 	at.resize(24)
 	colours.resize(24)
@@ -559,7 +561,7 @@ func _bird_move(delta: float) -> void:
 	var open := 1.0 - _fold
 	var hips: int = _i.hips
 	var bat := shape.begins_with("bat")
-	var up := lerpf(0.62 if not bat else 0.1, 0.08, open) - feed * 0.7
+	var up := lerpf(_sit if not bat else 0.1, 0.08, open) - feed * 0.7
 	if speed < 1.5 and flying: up = 0.75
 	var flap := sin(_phase)
 	_rot(hips, _rest[hips] + Vector3(0, -flap * 0.10 * open * _height, 0), Basis(Vector3.RIGHT, up) * Basis(Vector3.BACK, -turn * 0.5 * open))
