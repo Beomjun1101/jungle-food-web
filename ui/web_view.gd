@@ -579,7 +579,7 @@ func _panel(id: String) -> void:
 	_scroll = clampf(_scroll, 0.0, maxf(0.0, _tall - (size.y - top - 20.0)))
 	var from := y
 	y -= _scroll
-	y = _list(x, y, w, top, "Eats", web.eats(id).map(func(l: Dictionary) -> Array: return [l.food, l.pref, l.note, eco.flow(id, l.food)]))
+	y = _list(x, y, w, top, "Eats", web.eats(id).map(func(l: Dictionary) -> Array: return [l.food, web.usual(id, l), l.note, eco.flow(id, l.food)]))
 	y = _list(x, y, w, top, "Eaten by", web.eaten_by(id).map(func(l: Dictionary) -> Array: return [l.eater, l.pref, l.note, eco.flow(l.eater, id)]))
 	_tall = y + _scroll - from
 	if _tall > size.y - top - 20.0 and _scroll < _tall - (size.y - top - 20.0) - 4.0:

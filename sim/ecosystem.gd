@@ -248,7 +248,7 @@ func can_eat(eater_id: int, prey_id: int) -> bool:
 ## The rule itself, also for two animals that live in different regions.
 func may_eat(eater: Dictionary, prey: Dictionary) -> bool:
 	var l := web.link(eater.species, prey.species)
-	if l.is_empty(): return false
+	if l.is_empty() or not web.takes(eater.kind, l): return false
 	# a hunter cannot take a relative of its prey that is far too big for it
 	if l.type != "wounded_only" and web.kinds[prey.kind].relative > 3.0 * web.kinds[eater.kind].relative: return false
 	return l.type != "wounded_only" or prey.health < 0.5
@@ -310,7 +310,8 @@ func decompose(kg: float, wet := false) -> void:
 func eat_pool(eater_id: int, food: String, most := 0.5) -> bool:
 	if not animals.has(eater_id) or not pools.has(food): return false
 	var a: Dictionary = animals[eater_id]
-	if web.link(a.species, food).is_empty() or pools[food] <= 0.0: return false
+	var l := web.link(a.species, food)
+	if l.is_empty() or not web.takes(a.kind, l) or pools[food] <= 0.0: return false
 	pools[food] -= _swallow(a, food, minf(pools[food] * 0.2, daily_need(a) * most))
 	return true
 
@@ -469,6 +470,7 @@ func _forage(a: Dictionary, s: Dictionary) -> void:
 	var total := 0.0
 	var options := []
 	for l: Dictionary in s.eats:
+		if not web.takes(a.kind, l): continue
 		var w: float = l.pref * _ease_to_find[l.food]
 		if w > 0.0:
 			total += w

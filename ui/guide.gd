@@ -233,7 +233,7 @@ func text_of(id: String) -> String:
 	if TinyShapes.has(id): t += "\n[b]Length[/b]  %s" % ("Seen through a microscope" if TinyShapes.place_of(id) == "lens" else _long(TinyShapes.size_of(id)))
 	if k.has("kg"): t += "\n[b]Weight[/b]  %s" % _weight(k.kg)
 	t += "\n[b]Met[/b]  %d %s     [b]Eaten[/b]  %d\n\n" % [seen(id), "time" if seen(id) == 1 else "times", _note(id, "eaten")]
-	t += _links("Eats", web.eats(k.group), "food", "Sunlight, water and soil" if s.kind == "producer" else "Falls from the living forest")
+	t += _links("Eats", web.eats(k.group).filter(func(l: Dictionary) -> bool: return web.takes(id, l)), "food", "Sunlight, water and soil" if s.kind == "producer" else "Falls from the living forest")
 	t += _links("Eaten by", web.eaten_by(k.group), "eater", "Nothing hunts it")
 	return t
 

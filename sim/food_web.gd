@@ -39,13 +39,21 @@ func eaten_by(id: String) -> Array:
 		for eater: String in species:
 			for l: Dictionary in eats(eater):
 				if not _eaten_by.has(l.food): _eaten_by[l.food] = []
-				_eaten_by[l.food].append({"eater": eater, "pref": l.pref, "note": l.note, "type": l.type})
+				_eaten_by[l.food].append({"eater": eater, "pref": usual(eater, l), "note": l.note, "type": l.type})
 	return _eaten_by.get(id, [])
 
 func link(eater: String, food: String) -> Dictionary:
 	for l: Dictionary in eats(eater):
 		if l.food == food: return l
 	return {}
+
+## Some food is taken by a few species of a group only: a bulldog bat fishes, a fruit bat does not.
+func takes(kind: String, l: Dictionary) -> bool:
+	return not l.has("only") or kind in l.only
+
+## Weight of a link for the group as a whole: small when only a few of its species eat this.
+func usual(group: String, l: Dictionary) -> float:
+	return l.pref * float(l.only.size()) / maxf(1.0, kinds_of(group).size()) if l.has("only") else l.pref
 
 func has_trait(id: String, t: String) -> bool:
 	return t in species[id].get("traits", [])
@@ -60,8 +68,8 @@ func trophic_level(id: String) -> float:
 				var total := 0.0
 				var sum := 0.0
 				for l: Dictionary in eats(s):
-					total += l.pref
-					sum += l.pref * _levels[l.food]
+					total += usual(s, l)
+					sum += usual(s, l) * _levels[l.food]
 				if total > 0.0: _levels[s] = 1.0 + sum / total
 	return _levels[id]
 

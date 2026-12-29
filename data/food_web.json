@@ -154,7 +154,9 @@
    "kind": "dead",
    "group": "dead",
    "habitats": [
-    "forest"
+    "forest",
+    "flooded",
+    "water"
    ],
    "capacity_kg": 350,
    "regrow": 0,
@@ -183,6 +185,12 @@
      "food": "carrion",
      "pref": 0.2,
      "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "ants",
+     "pref": 0.05,
+     "note": "zombie-ant fungi grow through living ants",
      "type": "eats"
     }
    ],
@@ -531,6 +539,12 @@
      "pref": 1.0,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "carrion",
+     "pref": 0.1,
+     "note": "vulture bees eat meat instead of pollen",
+     "type": "eats"
     }
    ],
    "fact": "Brazil nut trees depend on large bees strong enough to open their flowers."
@@ -686,6 +700,18 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.1,
+     "note": "giant water bugs catch them",
+     "type": "eats"
+    },
+    {
+     "food": "spiders",
+     "pref": 0.05,
+     "note": "helicopter damselflies pluck them from webs",
+     "type": "eats"
     }
    ],
    "fact": "A dragonfly spends most of its life as an underwater hunter."
@@ -718,6 +744,12 @@
      "food": "riverbed",
      "pref": 0.3,
      "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "leaves",
+     "pref": 0.1,
+     "note": "the giant land snail eats them",
      "type": "eats"
     }
    ],
@@ -1118,6 +1150,25 @@
      "pref": 0.3,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "algae",
+     "pref": 0.8,
+     "note": "only the armoured pleco, which scrapes it off wood",
+     "type": "eats",
+     "only": [
+      "pterygoplichthys_pardalis"
+     ]
+    },
+    {
+     "food": "riverbed",
+     "pref": 0.5,
+     "note": "only plecos and banjo catfish",
+     "type": "eats",
+     "only": [
+      "pterygoplichthys_pardalis",
+      "bunocephalus_coracoideus"
+     ]
     }
    ],
    "fact": "It feels its way through dark water with long, sensitive whiskers.",
@@ -1173,6 +1224,15 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 1.0,
+     "note": "only the arowana, which leaps out of the water for them",
+     "type": "eats",
+     "only": [
+      "osteoglossum_bicirrhosum"
+     ]
     }
    ],
    "fact": "This giant fish must come up to breathe air.",
@@ -1455,6 +1515,24 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "only the Surinam toad",
+     "type": "eats",
+     "only": [
+      "pipa_pipa"
+     ]
+    },
+    {
+     "food": "lizard",
+     "pref": 0.3,
+     "note": "only the horned frog",
+     "type": "eats",
+     "only": [
+      "ceratophrys_cornuta"
+     ]
     }
    ],
    "fact": "A serious pest in Australia, but here in its home the web keeps it in check.",
@@ -1596,6 +1674,24 @@
      "pref": 0.4,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 0.6,
+     "note": "only the crocodile tegu",
+     "type": "eats",
+     "only": [
+      "crocodilurus_amazonicus"
+     ]
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.6,
+     "note": "only the crocodile tegu",
+     "type": "eats",
+     "only": [
+      "crocodilurus_amazonicus"
+     ]
     }
    ],
    "fact": "It tastes the air with a forked tongue, like a snake, and raids nests for eggs.",
@@ -1647,6 +1743,24 @@
      "pref": 0.3,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "crickets",
+     "pref": 1.0,
+     "note": "only the forest dragon",
+     "type": "eats",
+     "only": [
+      "enyalioides_laticeps"
+     ]
+    },
+    {
+     "food": "beetles",
+     "pref": 0.8,
+     "note": "only the forest dragon",
+     "type": "eats",
+     "only": [
+      "enyalioides_laticeps"
+     ]
     }
    ],
    "fact": "It drops from high branches into the river to escape.",
@@ -1670,8 +1784,8 @@
     "cold",
     "armored"
    ],
-   "births_per_day": 0.083,
-   "lifespan_days": 56,
+   "births_per_day": 0.06,
+   "lifespan_days": 90,
    "reserve_days": 21.1,
    "eats": [
     {
@@ -1726,8 +1840,8 @@
     "cold",
     "armored"
    ],
-   "births_per_day": 0.076,
-   "lifespan_days": 61,
+   "births_per_day": 0.06,
+   "lifespan_days": 90,
    "reserve_days": 24.8,
    "eats": [
     {
@@ -1759,6 +1873,15 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "only the matamata, which sucks them in",
+     "type": "eats",
+     "only": [
+      "chelus_fimbriata"
+     ]
     }
    ],
    "fact": "Butterflies drink the salty tears of these turtles.",
@@ -1890,6 +2013,24 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.6,
+     "note": "only the aquatic coral snake",
+     "type": "eats",
+     "only": [
+      "micrurus_surinamensis"
+     ]
+    },
+    {
+     "food": "eel",
+     "pref": 0.3,
+     "note": "only the aquatic coral snake",
+     "type": "eats",
+     "only": [
+      "micrurus_surinamensis"
+     ]
     }
    ],
    "fact": "Pits on its face sense the warmth of its prey.",
@@ -2275,6 +2416,12 @@
      "pref": 0.4,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.6,
+     "note": "",
+     "type": "eats"
     }
    ],
    "fact": "The largest predator in the Amazon. Hunting once almost wiped it out.",
@@ -2362,6 +2509,16 @@
      "pref": 0.4,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 1.0,
+     "note": "only pihas and manakins",
+     "type": "eats",
+     "only": [
+      "lipaugus_vociferans",
+      "lepidothrix_coronata"
+     ]
     }
    ],
    "fact": "It follows army ants and eats what they frighten into the open.",
@@ -2384,8 +2541,8 @@
    "traits": [
     "flies"
    ],
-   "births_per_day": 0.115,
-   "lifespan_days": 42,
+   "births_per_day": 0.08,
+   "lifespan_days": 80,
    "reserve_days": 4.0,
    "eats": [
     {
@@ -2679,6 +2836,12 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.4,
+     "note": "",
+     "type": "eats"
     }
    ],
    "fact": "Soft-edged feathers let it fly almost silently.",
@@ -2796,6 +2959,21 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "toucan",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "boa",
+     "pref": 0.3,
+     "note": "only the crested eagle, which takes tree boas",
+     "type": "eats",
+     "only": [
+      "morphnus_guianensis"
+     ]
     }
    ],
    "fact": "Its rear talons can be as long as a grizzly bear's claws.",
@@ -2839,6 +3017,42 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "beetles",
+     "pref": 0.8,
+     "note": "only the ghost bat",
+     "type": "eats",
+     "only": [
+      "diclidurus_albus"
+     ]
+    },
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "only the bulldog bat",
+     "type": "eats",
+     "only": [
+      "noctilio_leporinus"
+     ]
+    },
+    {
+     "food": "antbird",
+     "pref": 0.8,
+     "note": "only the spectral bat",
+     "type": "eats",
+     "only": [
+      "vampyrum_spectrum"
+     ]
+    },
+    {
+     "food": "rat",
+     "pref": 0.2,
+     "note": "only the spectral bat",
+     "type": "eats",
+     "only": [
+      "vampyrum_spectrum"
+     ]
     }
    ],
    "fact": "Bats drop seeds in open clearings and help the forest grow back.",
@@ -2889,6 +3103,15 @@
      "pref": 0.6,
      "note": "blood",
      "type": "eats"
+    },
+    {
+     "food": "curassow",
+     "pref": 0.8,
+     "note": "only the hairy-legged vampire drinks the blood of birds",
+     "type": "eats",
+     "only": [
+      "diphylla_ecaudata"
+     ]
     }
    ],
    "fact": "It laps blood without killing, and shares food with hungry friends.",
@@ -2913,7 +3136,7 @@
     "toxin_resistant"
    ],
    "births_per_day": 0.17,
-   "lifespan_days": 43,
+   "lifespan_days": 28,
    "reserve_days": 4.2,
    "eats": [
     {
@@ -2963,6 +3186,24 @@
      "pref": 0.1,
      "note": "resists its venom",
      "type": "eats"
+    },
+    {
+     "food": "smallfish",
+     "pref": 1.0,
+     "note": "only the water opossum",
+     "type": "eats",
+     "only": [
+      "chironectes_minimus"
+     ]
+    },
+    {
+     "food": "crabs",
+     "pref": 0.8,
+     "note": "only the water opossum",
+     "type": "eats",
+     "only": [
+      "chironectes_minimus"
+     ]
     }
    ],
    "fact": "It resists the venom of vipers, and sometimes eats them.",
@@ -3011,6 +3252,24 @@
      "pref": 0.3,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 1.0,
+     "note": "only the bamboo rat",
+     "type": "eats",
+     "only": [
+      "dactylomys_dactylinus"
+     ]
+    },
+    {
+     "food": "aquatic",
+     "pref": 0.8,
+     "note": "only the water rat",
+     "type": "eats",
+     "only": [
+      "nectomys_rattus"
+     ]
     }
    ],
    "fact": "It can lose its tail to escape a predator. The tail does not grow back.",
@@ -3156,7 +3415,7 @@
    "group": "mammal",
    "habitats": [
     "water",
-    "clearing"
+    "flooded"
    ],
    "mass_kg": 50,
    "start": 13,
@@ -3323,6 +3582,15 @@
      "pref": 0.1,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "treefruit",
+     "pref": 0.4,
+     "note": "only the two-toed sloth",
+     "type": "eats",
+     "only": [
+      "choloepus_didactylus"
+     ]
     }
    ],
    "fact": "Algae and moths live in its fur. It climbs down about once a week.",
@@ -3378,6 +3646,15 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "canopy",
+     "pref": 1.0,
+     "note": "only the pygmy marmoset, which drinks the sap of trees",
+     "type": "eats",
+     "only": [
+      "cebuella_pygmaea"
+     ]
     }
    ],
    "fact": "It often travels with capuchins, which are good at spotting danger.",
@@ -3575,6 +3852,15 @@
      "pref": 0.2,
      "note": "",
      "type": "eats"
+    },
+    {
+     "food": "flowers",
+     "pref": 0.5,
+     "note": "only the kinkajou, which drinks nectar",
+     "type": "eats",
+     "only": [
+      "potos_flavus"
+     ]
     }
    ],
    "fact": "It walks down trees head first by turning its ankles backwards.",
@@ -3830,6 +4116,25 @@
      "pref": 0.2,
      "note": "raids nests for honey",
      "type": "eats"
+    },
+    {
+     "food": "crabs",
+     "pref": 1.0,
+     "note": "only the crab-eating raccoon",
+     "type": "eats",
+     "only": [
+      "procyon_cancrivorus"
+     ]
+    },
+    {
+     "food": "smallfish",
+     "pref": 0.6,
+     "note": "only the raccoon and the short-eared dog",
+     "type": "eats",
+     "only": [
+      "procyon_cancrivorus",
+      "atelocynus_microtis"
+     ]
     }
    ],
    "fact": "It hides unripe fruit and returns when it is ready to eat.",
@@ -4127,6 +4432,12 @@
     {
      "food": "capuchin",
      "pref": 0.1,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "curassow",
+     "pref": 0.2,
      "note": "",
      "type": "eats"
     }
