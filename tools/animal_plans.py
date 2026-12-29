@@ -772,5 +772,6 @@ def caiman(ridge=True):
         skin_tube(b, [ground(x, hd[2] - .0245 - .005 * (1 - (x / .0125) ** 2))[0] for x in np.linspace(-.0125, .0125, 9)], [.0012, .0019, .0022, .0023, .0023, .0023, .0022, .0019, .0012], ["head"] * 9, mat=0, dark=0, n=6)
     outward(b); return b, detail
 # These take the place of the first bats above: the spectral bat, the nectar bat and the fishing bat.
-SHAPES.update({, "bat_large": lambda: fine_bat(), "bat_nectar": lambda: fine_bat(L=.048, r=.0095, head=.0066, wide=.90, snout=.0095, s0=.0036, s1=.0022, ear=(.0042, .0085), leaf=.0042, half=.115, chord=.052, eyer=.0011, leg=.011, foot=.006, claw=.0018, tailskin=.15), "bat_fisher": lambda: fine_bat(L=.095, r=.0185, head=.0125, wide=1.0, snout=.0075, s0=.0085, s1=.0055, ear=(.0055, .0240), point=1., earout=.75, leaf=0, lips=.0052, half=.330, chord=.095, eyer=.0016, leg=.036, foot=.026, claw=.009, tailskin=1.),
+SHAPES.update({
+    "bat_large": lambda: fine_bat(), "bat_nectar": lambda: fine_bat(L=.048, r=.0095, head=.0066, wide=.90, snout=.0095, s0=.0036, s1=.0022, ear=(.0042, .0085), leaf=.0042, half=.115, chord=.052, eyer=.0011, leg=.011, foot=.006, claw=.0018, tailskin=.15), "bat_fisher": lambda: fine_bat(L=.095, r=.0185, head=.0125, wide=1.0, snout=.0075, s0=.0085, s1=.0055, ear=(.0055, .0240), point=1., earout=.75, leaf=0, lips=.0052, half=.330, chord=.095, eyer=.0016, leg=.036, foot=.026, claw=.009, tailskin=1.),
 })
