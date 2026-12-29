@@ -23,6 +23,7 @@ class Actor extends RefCounted:
 	var goal := Vector3.INF         ## perch it is flying or leaping to
 	var from := Vector3.ZERO
 	var trip := 0.0
+	var pinned := 0.0        ## held by a constrictor
 	var think := 0.0
 	var rest := 0.0
 	var feeding := 0.0
@@ -299,6 +300,11 @@ func _live(n: Actor, dt: float) -> void:
 		n.bleed -= dt
 		n.eco.hurt(n.id, dt * 0.006, "blood loss")
 		if not n.eco.animals.has(n.id): return
+	if n.pinned > 0.0:
+		n.pinned = maxf(0.0, n.pinned - dt)
+		n.vel = Vector3.ZERO
+		_place(n, dt)
+		return
 	n.think -= dt
 	if n.think <= 0.0:
 		n.think = _rng.randf_range(0.28, 0.45)

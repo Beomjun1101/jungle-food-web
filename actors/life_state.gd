@@ -21,7 +21,7 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 	var out := {"v": VERSION, "seed": g.land.seed_value, "progress": g.progress.to_dict(), "journal": g.journal.duplicate(true)}
 	out["player"] = {"role": p.role, "x": w.gx(p.pos.x), "y": p.pos.y, "z": w.gz(p.pos.z), "yaw": p.yaw, "pitch": p.pitch, "health": a.health, "energy": a.energy,
 		"animal": {} if not a.has("id") else {"id": a.id, "kind": a.kind, "size": a.size, "quick": a.quick, "boldness": a.boldness, "coat": a.coat, "female": a.female},
-		"water": p.water, "body_heat": p.body_heat, "stamina": p.stamina.value, "exhausted": p.stamina.exhausted, "cool": p.cool, "rest": p.rest_special, "rest_full": p.rest_full, "sniff": p.sniff, "frenzy": p.frenzy, "crouched": p.crouched,
+		"water": p.water, "body_heat": p.body_heat, "stamina": p.stamina.value, "exhausted": p.stamina.exhausted, "cool": p.cool, "rest": p.rest_special, "rest_full": p.rest_full, "sniff": p.sniff, "scan": p.scan, "air": p.air, "surfacing": p._surfacing, "hidden": p._hidden, "frenzy": p.frenzy, "crouched": p.crouched,
 		"bleeding": p.bleeding, "poison": p.poison, "tasted": p._tasted.keys(), "insects": g.bugs.gone.keys().map(func(k: Vector3i) -> Array: return [k.x, k.y, k.z, p._clock - g.bugs.gone[k]]), "small": g.smalls.gone.keys().filter(func(k: Array) -> bool: return p._clock - g.smalls.gone[k] < SmallAnimals.BACK).map(func(k: Array) -> Array: return [k, p._clock - g.smalls.gone[k]]), "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
 	out["world"] = {"origin": w.origin, "hour": g.cycle.hour, "lived": g.lived, "meals": g.meals.duplicate(), "unseen": g._unseen, "home": g._home, "escapes": g._escapes.duplicate(),
 		"attacker": g.last_attacker.duplicate(), "luck": g.rng.state, "errand": {} if g.errand.is_empty() else {"stage": g.errand.stage, "x": w.gx(g.errand.pos.x), "z": w.gz(g.errand.pos.z)}}
@@ -100,7 +100,12 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 	p.cool = num(s, "cool", 0.0, 0.0, 5.0)
 	p.rest_special = num(s, "rest", 0.0, 0.0, 60.0)
 	p.rest_full = num(s, "rest_full", maxf(1.0, p.rest_special), 0.001, 60.0)
-	if p.role == "agouti": p.sniff = num(s, "sniff", 0.0, 0.0, 12.0)
+	if p.takes_air():
+		p.air = num(s, "air", 1.0, 0.0, 1.0)
+		p._surfacing = s.get("surfacing") is bool and s.surfacing
+	if p.role in ["rat", "paca"]: p._hidden = num(s, "hidden", 0.0, 0.0, 2.0)
+	if p.role in ["catfish", "dolphin"]: p.scan = num(s, "scan", 0.0, 0.0, 6.0)
+	if p.r.special == "sniff": p.sniff = num(s, "sniff", 0.0, 0.0, 12.0)
 	p.frenzy = num(s, "frenzy", 0.0, 0.0, 12.0)
 	p.crouched = num(s, "crouched", 0.0, 0.0, 1.0)
 	p.bleeding = num(s, "bleeding", 0.0, 0.0, 1.0)

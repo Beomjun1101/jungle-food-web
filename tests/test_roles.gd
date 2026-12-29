@@ -12,7 +12,7 @@ func run(tt) -> void:
 		var p := g.player
 		t.check(p.role == r and g.eco_of(p.id).animals[p.id].species == r, r + ": you are one of its kind in the web")
 		var h := g.world.ground(p.pos)
-		if r == "piranha": t.check(h < -0.6 and p.pos.y < 0.0 and p.pos.y > h, "a piranha begins under water")
+		if p.is_fish(): t.check(h < -0.6 and p.pos.y < 0.0 and p.pos.y > h, r + " begins under water")
 		else: t.check(h > -0.4, r + " begins on land or at the shore")
 		t.check(p.camera.position.distance_to(p.pos) < p.body.length + 0.1 and p.camera.position.y >= h, r + ": your eyes are in your head")
 		var nearest := INF
@@ -34,13 +34,13 @@ func run(tt) -> void:
 		t.check(p._leap >= 0.0 and p._kind == "jump", "%s: Space jumps (%s)" % [r, was])
 		for i in 30: g.step(0.03)
 		t.check(p.stamina.value < 1.0 and p.pos.is_finite(), r + ": and that costs strength")
-		if r == "piranha":
+		if p.is_fish():
 			for i in 200:
 				p.yaw += 0.05
 				p.pitch = sin(i * 0.1)
 				p.input = {"forward": 1.0, "sprint": true}
 				g.step(0.05)
-				if g.world.ground(p.pos) > -0.25 or p.pos.y > 0.0 or p.pos.y < g.world.ground(p.pos): t.check(false, "a piranha never leaves the water"); break
+				if g.world.ground(p.pos) > -0.25 or p.pos.y > 0.0 or p.pos.y < g.world.ground(p.pos): t.check(false, r + " never leaves the water"); break
 			p.input = {}
 	_growth()
 	_poison()
@@ -96,9 +96,9 @@ func _put(sp: String, d: float) -> Wildlife.Actor:
 	for i in 24:
 		p.yaw = i * TAU / 24
 		at = p.pos + p.fwd() * d
-		if (g.world.ground(at) > 0.1) == (p.role != "piranha") and g.world.push_out(at, 0.35) == at: break
+		if (g.world.ground(at) > 0.1) == (not p.is_fish()) and g.world.push_out(at, 0.35) == at: break
 	g.eco().hold(a.id)
-	g.wildlife.enter(n, g.eco(), a, Vector3(at.x, p.pos.y if p.role == "piranha" else g.world.ground(at), at.z), Wildlife.Life.SWIM if p.role == "piranha" else Wildlife.Life.GROUND)
+	g.wildlife.enter(n, g.eco(), a, Vector3(at.x, p.pos.y if p.is_fish() else g.world.ground(at), at.z), Wildlife.Life.SWIM if p.is_fish() else Wildlife.Life.GROUND)
 	return n
 
 func _growth() -> void:
@@ -378,7 +378,7 @@ func _rise() -> void:
 	g.died.connect(func(w: String) -> void: ended[0] = w)
 	g.eco_of(g.player.id).kill(g.player.id, "puma")
 	g.step(0.03)
-	t.check(ended[0] == "puma" and g.progress.died() == ["frog", "piranha"], "a dead tapeti falls to rank 1")
+	t.check(ended[0] == "puma" and g.progress.died() == Roles.of_rank(1), "a dead tapeti falls to rank 1")
 
 ## Run on real ground, with no other hunters or scavengers stealing the test prey.
 func _skills() -> void:

@@ -79,6 +79,9 @@ func step(dt: float) -> void:
 		var off: Vector3 = f.p - p.pos
 		if off.length() < 0.32: v += off.normalized() * 1.1                   # each one also saves itself
 		f.v = (f.v as Vector3).lerp(v.limit_length(1.9), minf(1.0, dt * 6.0))
+		if float(f.get("stun", 0.0)) > 0.0:
+			f.stun = maxf(0.0, f.stun - dt)
+			f.v = Vector3.ZERO
 		f.p += f.v * dt
 		var speed: float = f.v.length()
 		var nose: Vector3 = (turn * Vector3.FORWARD * 0.25 + f.v).normalized()

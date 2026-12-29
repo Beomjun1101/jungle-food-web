@@ -68,7 +68,7 @@ func _round_trip(t, role: String, g: Game, h: Game) -> void:
 	if role == "agouti": t.check(p.sniff == 11.0 and p.rest_full == 18.0, "the fruit scent and its cooldown resume together")
 	t.check(is_equal_approx(p.rest_special, 17.0), "%s: a skill is not ready sooner" % role)
 	t.check(h.world.global_xz(p.pos).distance_to(was) < 0.6, "%s: same place (%.2f m away)" % [role, h.world.global_xz(p.pos).distance_to(was)])
-	if role == "piranha": t.check(h.world.ground(p.pos) < -0.2 and p.pos.y < 0.0, "a fish wakes up in water")
+	if p.is_fish(): t.check(h.world.ground(p.pos) < -0.2 and p.pos.y < 0.0, "a fish wakes up in water")
 	else: t.check(p.pos.y >= maxf(h.world.ground(p.pos), -10.0) - 0.01, "%s wakes up on the ground" % role)
 	t.check(is_equal_approx(h.cycle.hour, 21.3) and is_equal_approx(h.lived, 31.5) and h.meals == ["panthera_onca"], "%s: same hour, same days lived" % role)
 	t.check(p._places.size() == 1 and p._clock - p._places[0][1] < 1.0, "%s: places you emptied stay empty" % role)

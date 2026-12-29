@@ -13,7 +13,8 @@ const WIDE := 1.35                 ## how much more your attack catches than you
 const FRONT := 1.15                ## how far from the middle of your view you can still strike, in radians
 const TONGUE := [0.06, 0.13, 0.175, 0.28, 0.48]     ## seconds: mouth open, tongue at the insect, stuck, back in the mouth, swallowed
 const PAWS := {"frog": 0.75, "tapeti": 0.35, "ocelot": 0.30, "caiman": 0.45, "jaguar": 0.30,
-	"agouti": 0.32, "otter": 0.38, "puma": 0.30, "blackcaiman": 0.45}    ## how far, as part of the way from chest to eyes
+	"agouti": 0.32, "otter": 0.38, "puma": 0.30, "blackcaiman": 0.45,
+	"rat": 0.36, "paca": 0.36, "armadillo": 0.42, "tegu": 0.45, "tayra": 0.36, "margay": 0.30}    ## how far, as part of the way from chest to eyes
 const ROAR := 1.5                 ## seconds your mouth stays open for it
 const BITE := 0.15                ## a crab or a few insects, as part of a day's food
 
@@ -27,6 +28,11 @@ var pitch := 0.0
 var vel := Vector3.ZERO
 var input: Dictionary = {}        ## forward, side, sprint, crouch, eat (held down)
 var _from_water := false         ## the takeoff point, even if the jaws reach land
+var air := 1.0                     ## reserve for swimmers that breathe at the surface
+var _surfacing := false
+var _hidden := 0.0
+var _lash := 0.0
+var scan := 0.0                   ## seconds of enhanced detection in the river
 var sniff := 0.0                  ## seconds of fruit scent left
 var slick := 0.0                  ## seconds that a frog's skin still pours out poison
 var meal_part := 0.0              ## how much of the next bite from a body is done, 0..1
@@ -92,7 +98,16 @@ var _places: Array = []           ## where you searched for small food lately
 var _clock := 0.0
 
 func animal() -> Dictionary: return game.eco_of(id).animals.get(id, {"health": 0.0, "energy": 0.0, "quick": 1.0, "species": role, "size": 1.0})
-func is_fish() -> bool: return r.moves == "fish"
+func is_fish() -> bool: return r.moves == "fish"     ## fully aquatic movement, including the river dolphin
+func takes_air() -> bool: return role in ["arapaima", "eel", "dolphin"]
+func defensive() -> bool: return role in ["agouti", "rat", "paca", "armadillo"]
+
+## A long tail behind the eyes adds neither jaw reach nor shoulder width.
+func forebody() -> float:
+	if role in ["boa", "anaconda"]: return body.length * 0.24
+	if role == "eel": return body.length * 0.36
+	if role in ["dolphin", "arapaima", "catfish", "tegu"]: return body.length * 0.6
+	return body.length
 func growth() -> float: return game.progress.growth
 func power() -> float: return lerpf(0.55, 1.0, growth())
 func fwd() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
@@ -146,6 +161,11 @@ func dress(a: Dictionary) -> void:
 	cool = 0.0
 	rest_special = 0.0
 	rest_full = 1.0
+	air = 1.0
+	_surfacing = false
+	scan = 0.0
+	_hidden = 0.0
+	_lash = 0.0
 	sniff = 0.0
 	frenzy = 0.0
 	slick = 0.0
@@ -223,7 +243,7 @@ func _open(eye: Vector3, n: Wildlife.Actor) -> bool:
 func strike_reach() -> float:
 	if r.click == "tongue": return reach()
 	if r.click == "kick": return (body.length * 1.7 + 0.5) * WIDE
-	return (r.hit[0] * lerpf(0.8, 1.0, growth()) * r.hit[1] + body.length) * WIDE
+	return (r.hit[0] * lerpf(0.8, 1.0, growth()) * r.hit[1] + forebody()) * WIDE
 
 ## Would a click hit something now? The aiming cross shows it.
 func in_reach() -> bool:
@@ -233,9 +253,9 @@ func in_reach() -> bool:
 		return not _tongue_busy() and game.dangers.stun <= 0.0 and animal().energy <= 0.97 and not game.bugs.target(mouth_eye(), aim(), far).is_empty()
 	if r.click == "kick": return game.wildlife.nearest(pos, far) != null
 	var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
-	if role == "agouti": return target(far, _hunter) != null
+	if defensive(): return target(far, _hunter) != null
 	if target(far, _can_eat) != null: return true
-	return not game.smalls.within(eye, aim(), body.length * WIDE + 0.08, 0.6).is_empty() or not game.web.link(role, "smallfish").is_empty() and not game.shoals.within(eye, aim(), far).is_empty()
+	return not game.smalls.within(eye, aim(), forebody() * WIDE + 0.08, 0.6).is_empty() or not game.web.link(role, "smallfish").is_empty() and not game.shoals.within(eye, aim(), far).is_empty()
 
 func _tongue_busy() -> bool:
 	return _leap >= 0.0 or not tongue.is_empty() or _feed > 0.0
@@ -256,7 +276,7 @@ func attack() -> void:
 			return
 		_kind = "hit"
 		_hit = false
-		_want = target((_go[0] * _go[1] + body.length) * WIDE)
+		_want = target((_go[0] * _go[1] + forebody()) * WIDE)
 		return
 	if _leap >= 0.0 or cool > 0.0:
 		refused.emit(1)
@@ -289,14 +309,14 @@ func _spring(kind: String, m: Array, slot: int) -> bool:
 	_leap = 0.0
 	_kind = kind
 	_go = m
-	_hit = kind in ["jump", "zigzag"]     # these are for getting away, not for catching
+	_hit = kind in ["jump", "zigzag", "scurry", "splash"]     # these are for getting away, not for catching
 	_feed = 0.0
 	_leap_dir = aim() if is_fish() else fwd()
 	_want = null
 	if not _hit:
-		if kind == "rush": return true   # hold the line through the shoal
-		var filter := _hunter if role == "agouti" else (_can_eat if kind in ["bound", "surge"] else Callable())
-		_want = target((m[0] * m[1] + body.length) * WIDE, filter)
+		if kind in ["rush", "gulp"]: return true   # hold the line through the shoal
+		var filter := _hunter if defensive() else (_can_eat if kind in ["bound", "surge"] else Callable())
+		_want = target((m[0] * m[1] + forebody()) * WIDE, filter)
 		if _want != null:      # paws find what the eyes hold, but only a little
 			var to := (_want.pos - pos) * (Vector3.ONE if is_fish() else Vector3(1, 0, 1))
 			if to.length() > 0.05: _leap_dir = _leap_dir.slerp(to.normalized(), minf(1.0, 0.35 / maxf(_leap_dir.angle_to(to), 0.001))).normalized() if _leap_dir.angle_to(to) < 3.0 else _leap_dir
@@ -331,12 +351,101 @@ func _shake_off(n: Wildlife.Actor) -> void:
 	n.sig = 0.0
 	n.think = 4.0
 
+func _hide(seconds: float) -> void:
+	_hidden = seconds
+	for n: Wildlife.Actor in game.wildlife.actors:
+		if n.hunting and n.other is String and n.pos.distance_to(pos) < 12.0: _shake_off(n)
+
+## Digging samples the colony under this patch. Repeated digs deplete the same patch as E.
+func _dig() -> void:
+	if _waiting(): return
+	if animal().energy > 0.97:
+		said.emit("You are full. Hunger comes back as you move.", 2.0)
+		return
+	var here := game.world.global_xz(pos)
+	_places = _places.filter(func(x: Array) -> bool: return _clock - x[1] < 420.0)
+	if _places.any(func(x: Array) -> bool: return x[0].distance_to(here) < r.search):
+		said.emit("You have searched here. Move on.", 2.5)
+		return
+	var e := game.eco_of(id)
+	for group: String in (["termites", "ants"] if hash(here.floor()) % 2 == 0 else ["ants", "termites"]):
+		if e.biomass(group) < 0.05: continue
+		if not _ready_for(r.cost, 4.0): return
+		var had: float = animal().energy
+		if not e.eat_pool(id, group, BITE * 1.6): break
+		var kind := e._pick_kind(group)
+		_places.append([here, _clock])
+		_feed = 1.35
+		_meal(group, kind, had, {"dug": true})
+		said.emit("You eat: %s" % game.web.kinds[kind].name, 2.5)
+		return
+	said.emit("Nothing to eat here.", 2.5)
+
+func _repel() -> void:
+	var shock: bool = r.special == "shock"
+	if not _ready_for(r.cost, 8.0 if shock else 5.0): return
+	var radius := 3.0 if shock else 1.5
+	var hits := 0
+	if shock:
+		game.made_sound.emit("zap")
+		for fish: Dictionary in game.shoals.all:
+			if pos.distance_to(fish.p) <= radius and game.world.clear_way(pos, fish.p):
+				fish.stun = 3.0
+				hits += 1
+	else: _lash = 0.45
+	for n: Wildlife.Actor in game.wildlife.actors:
+		if not _hunter(n) or n.pos.distance_to(pos) > radius + n.body.length * 0.25: continue
+		if shock and (game.world.ground(n.pos) >= 0.0 or n.pos.y > 0.1): continue
+		if not _open(pos if shock else mouth_eye(), n): continue
+		_shake_off(n)
+		n.brain._start_flee(Vector2(pos.x - n.pos.x, pos.z - n.pos.z).normalized())
+		n.vel = (n.pos - pos).normalized() * 2.0
+		hits += 1
+	struck.emit("hit" if hits else "miss", null)
+	_sense()
+
 ## Q: the one skill of your animal.
 func special() -> void:
 	if game.dangers.stun > 0.0:            # your muscles do not obey
 		refused.emit(2)
 		return
+	if r.special in ["scurry", "splash", "dig", "lash", "shock", "gulp", "coil"] and (_leap >= 0.0 or cool > 0.0 or _feed > 0.0):
+		refused.emit(2)
+		return
+	if swimming and r.special in ["dig", "scurry"]:
+		refused.emit(2)
+		said.emit("Go ashore", 1.5)
+		return
 	match r.special:
+		"scurry", "splash", "gulp":
+			if _waiting(): return
+			if r.special == "gulp" and animal().energy > 0.97:
+				said.emit("You are full. Hunger comes back as you move.", 2.0)
+				return
+			if _spring(r.special, r.dash, 2):
+				rest_full = {"scurry": 4.5, "splash": 5.0, "gulp": 6.0}[r.special]
+				rest_special = rest_full
+				if r.special == "scurry": _hide(1.8)
+		"dig": _dig()
+		"whiskers", "echo":
+			if not _ready_for(r.cost, 11.0 if role == "catfish" else 9.0): return
+			scan = 6.0 if role == "catfish" else 5.0
+			_sense()
+		"lash", "shock": _repel()
+		"coil":
+			if _waiting(): return
+			var prey := target(forebody() * 1.25 + 0.45, _can_eat)
+			if prey == null:
+				said.emit("Nothing close enough to hold.", 2.0)
+				refused.emit(2)
+				return
+			if not _spring("coil", [0.0, 1.0, r.cost, 0.0], 2): return
+			_want = prey
+			prey.pinned = 1.05
+			prey.vel = Vector3.ZERO
+			vel = Vector3.ZERO
+			rest_full = 7.0
+			rest_special = rest_full
 		"sniff":
 			if not _ready_for(0.06, 18.0): return
 			sniff = 12.0
@@ -449,7 +558,7 @@ func _hunter(n: Wildlife.Actor) -> bool:
 	return n.other is String or not game.web.link(n.a.species, role).is_empty()
 
 func _strike(n: Wildlife.Actor, held := false) -> void:
-	if role == "agouti":
+	if defensive():
 		if not _hunter(n): return
 		_shake_off(n)
 		n.brain.alarm = 1.0
@@ -463,7 +572,7 @@ func _strike(n: Wildlife.Actor, held := false) -> void:
 		e.put_in(n.a)
 		n.eco = e
 	if not e.can_eat(id, n.id):
-		if is_fish() and n.life == Wildlife.Life.SWIM or is_fish() and n.kind.kg > e.mass(animal()): _nip(n)
+		if role == "piranha" and (n.life == Wildlife.Life.SWIM or n.kind.kg > e.mass(animal())): _nip(n)
 		else:
 			said.emit("%s is not your prey." % n.kind.name if game.web.link(role, n.a.species).is_empty() else "%s is too big or too strong for you." % n.kind.name, 3.0)
 			n.brain.alarm = 1.0
@@ -527,8 +636,11 @@ func _meal(group: String, kind: String, had: float, more: Dictionary = {}, first
 	var data := {"group": group, "kind": kind, "class": game.web.species[group].group, "pref": l.get("pref", 0.6),
 		"share": maxf(0.0, animal().energy - had) * float(game.web.species[role].reserve_days), "frenzy": frenzy > 0.0}
 	data.merge(more, true)
+	if data.get("small", false):
+		if scan > 0.0 and group in ["smallfish", "crabs", "prawns"]: data.scan = r.special
+		if (group == "smallfish" and (role == "otter" or is_fish())) or role in ["tayra", "tegu"]:
+			data.small = false     # staples count towards growth at the full rate
 	if role == "otter" and group == "smallfish":
-		data.small = false     # a staple for an otter
 		data.rush = _kind == "rush" and _leap >= 0.0
 	game.meet(kind, first)
 	game.progress.ate(data)
@@ -543,7 +655,7 @@ func _water_near(p: Vector3, d: float) -> bool:
 ## The nearest water you could step up to and drink from, or INF.
 func shore() -> Vector3:
 	if game.world.ground(pos) < -0.02: return pos
-	var far := 1.6 + body.length
+	var far := 1.6 + forebody()
 	for part: float in [0.2, 0.4, 0.6, 0.8, 1.0]: for k in 12:
 		var q := pos + Vector3(cos(yaw + k * TAU / 12.0), 0, sin(yaw + k * TAU / 12.0)) * far * part
 		if game.world.ground(q) < 0.0: return Vector3(q.x, 0.0, q.z)
@@ -598,8 +710,8 @@ func near_body() -> Dictionary:
 	for c: Dictionary in game.wildlife.carcasses:
 		if not Wildlife.meat(c): continue
 		var to: Vector3 = c.pos - pos
-		if not is_fish() and absf(to.y) < 1.0 + body.length: to.y = 0.0
-		var d: float = to.length() - body.length - c.body.length * 0.3
+		if not is_fish() and absf(to.y) < 1.0 + forebody(): to.y = 0.0
+		var d: float = to.length() - forebody() - c.body.length * 0.3
 		if d >= 0.6 or not _likes_dead(c): continue
 		if is_same(c, _meal_body): return c
 		if d < least:
@@ -608,7 +720,7 @@ func near_body() -> Dictionary:
 	return best
 
 ## Seconds of holding E for one meal: big mouths tear off big pieces, and that takes longer.
-func meal_time() -> float: return 1.6 + 0.4 * r.rank
+func meal_time() -> float: return 1.6 + 0.4 * [0, 1, 2, 3, 3, 4, 4][r.rank]
 
 func can_eat_now() -> bool: return animal().energy <= 0.97 and _leap < 0.0 and _roll <= 0.0 and not _sip and tongue.is_empty()
 
@@ -770,7 +882,7 @@ func _make_face() -> void:
 		add_child(_lick)
 
 ## A cat keeps its claws hidden until it strikes. paw: [half a paw wide, how long the foot is]
-const CLAWS := {"ocelot": [0.027, 0.045], "jaguar": [0.036, 0.050], "puma": [0.032, 0.048]}
+const CLAWS := {"ocelot": [0.027, 0.045], "jaguar": [0.036, 0.050], "puma": [0.032, 0.048], "margay": [0.022, 0.039]}
 
 func _make_claws() -> void:
 	_claws = []
@@ -807,7 +919,8 @@ func _mouth_wants(dt: float) -> Vector2:
 	if _snap > 0.0:
 		_held = 0.12
 		return Vector2(1.0 if _snap > 0.07 else 0.0, 1.0)
-	if _leap >= 0.0 and _kind in ["pounce", "hit", "rush", "bound", "surge"]:
+	if _leap >= 0.0 and _kind in ["pounce", "hit", "rush", "bound", "surge", "gulp", "coil"]:
+		if _kind == "coil" and _leap > 0.14: return Vector2(0.25, 0.65)
 		if _hit or _leap >= _go[1]:
 			_held = 0.16
 			return Vector2(0.0, 1.0)
@@ -817,7 +930,7 @@ func _mouth_wants(dt: float) -> Vector2:
 	if _feed > 0.0:
 		_chewed += dt
 		if _sip: return Vector2(0.35, 0.0)
-		var gnaw := role in ["tapeti", "agouti"]
+		var gnaw := role in ["tapeti", "agouti", "rat", "paca"]
 		var pace := 4.6 if gnaw else (3.2 if is_fish() else 2.1)
 		var deep := 0.6 if gnaw else 0.5
 		return Vector2(deep * pow(maxf(0.0, sin(_chewed * pace * TAU)), 0.7), 0.0 if gnaw else 0.85) * smoothstep(0.0, 0.25, _feed)
@@ -903,7 +1016,7 @@ func plant_meals(edible: Dictionary, reach: float) -> Array:
 	return found
 
 func fruit_trail() -> Array:
-	if role != "agouti" or sniff <= 0.0 or game.eco_of(id).biomass("fruit") < 0.05: return []
+	if r.special != "sniff" or sniff <= 0.0 or game.eco_of(id).biomass("fruit") < 0.05: return []
 	var trail := plant_meals({"fruit": true}, 14.0)
 	trail.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return pos.distance_squared_to(a.point) < pos.distance_squared_to(b.point))
 	return trail
@@ -937,6 +1050,7 @@ func _search() -> void:
 	var able := []
 	var total := 0.0
 	for l: Dictionary in game.web.eats(role):
+		if not game.web.takes(animal().kind, l): continue
 		if not e.pools.has(l.food) or l.food == "carrion" or e.biomass(l.food) < 0.05: continue
 		var wet: bool = game.web.species[l.food].habitats == ["water"]
 		if not is_fish() and wet and not _water_near(pos, 0.9 + body.length * 0.6): continue
@@ -966,13 +1080,14 @@ func _search() -> void:
 			k = real.school.kind if real.has("school") else real.kind
 			if real.has("school"): game.shoals.take(real)
 			else: game.smalls.take(real)
-		_meal(food, k, had, {"small": true})
+		_meal(food, k, had, {"small": true, "shocked": float(real.get("stun", 0.0)) > 0.0})
 		said.emit("You eat: %s" % game.web.kinds[k].name, 2.5)
 
 ## A small fish from a school goes down whole.
 func _snatch(f: Dictionary) -> void:
 	var had: float = animal().energy
-	var missed: bool = not (_kind == "rush" and _leap >= 0.0) and game.rng.randf() > 0.55 + 0.35 * growth() * power()
+	var stunned := float(f.get("stun", 0.0)) > 0.0
+	var missed: bool = not stunned and not (_kind in ["rush", "gulp"] and _leap >= 0.0) and game.rng.randf() > 0.55 + 0.35 * growth() * power()
 	if missed or had > 0.97 or not game.eco_of(id).eat_pool(id, "smallfish", BITE * 0.6):
 		said.emit("It got away.", 1.2)
 		struck.emit("miss", null)
@@ -981,7 +1096,7 @@ func _snatch(f: Dictionary) -> void:
 	struck.emit("hit", null)
 	game.shoals.take(f)
 	_feed = 0.5
-	_meal("smallfish", f.school.kind, had, {"small": true})
+	_meal("smallfish", f.school.kind, had, {"small": true, "shocked": stunned, "gulped": _leap >= 0.0 and _kind == "gulp"})
 	said.emit("You eat: %s" % game.web.kinds[f.school.kind].name, 1.8)
 
 ## Small animals are eaten only where one really is. Plants and fruit stand everywhere.
@@ -1036,6 +1151,9 @@ func step(dt: float) -> void:
 	_clock += dt
 	cool = maxf(0.0, cool - dt)
 	rest_special = maxf(0.0, rest_special - dt)
+	scan = maxf(0.0, scan - dt)
+	_hidden = maxf(0.0, _hidden - dt)
+	_lash = maxf(0.0, _lash - dt)
 	sniff = maxf(0.0, sniff - dt)
 	frenzy = maxf(0.0, frenzy - dt)
 	slick = maxf(0.0, slick - dt)
@@ -1092,13 +1210,15 @@ func step(dt: float) -> void:
 		var climb := maxf(eye.y * 0.8, 0.12)
 		# up a steep root you climb: the next step waits until your feet are up
 		var behind := clampf((game.world.ground(pos) - _y) / maxf(0.02, eye.y * 0.8), 0.0, 1.0) if _leap < 0.0 and not swimming else 0.0
-		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) * lerpf(1.0, 0.1, behind) + _drifted, body.length * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
+		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) * lerpf(1.0, 0.1, behind) + _drifted, forebody() * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
 		# and the side of a log is not walked into: you stay before it until your feet are nearly on top
 		if _leap < 0.0 and not swimming and game.world.ground(next) - _y > maxf(0.015, eye.y * 0.7):
 			var slowly := pos.lerp(next, 0.1)
 			next = Vector3(slowly.x, next.y, slowly.z)
 		var way := Vector3(vel.x, 0, vel.z).normalized()
-		var foot := game.world.tread(pos, _y, next, _sink, way, body.length * 0.35 + Vector2(vel.x, vel.z).length() * 0.08, eye.y * 0.72, dt)
+		var foot := game.world.tread(pos, _y, next, _sink, way, forebody() * 0.35 + Vector2(vel.x, vel.z).length() * 0.08, eye.y * 0.72, dt)
+		if role in ["rat", "margay", "tayra", "tegu"] and not swimming:
+			game.progress.note("moved", {"amount": Vector2(next.x - pos.x, next.z - pos.z).length()})
 		if role == "otter" and swimming and not wish.is_zero_approx():
 			# Count actual strokes, excluding the current and movement blocked by a bank.
 			var travel := (next - pos - _drifted).dot(wish.normalized())
@@ -1130,8 +1250,8 @@ func heat_state() -> String:
 
 ## The river buffers extremes. Mammals stay closer to their own temperature but warm up when running.
 func _warm(dt: float, sun: float, rain: float) -> void:
-	var air: float = game.forest.weather.warmth
-	var around := lerpf(0.46, air, 0.38) if swimming else air + 0.16 * sun - 0.06 * rain
+	var warmth: float = game.forest.weather.warmth
+	var around := lerpf(0.46, warmth, 0.38) if swimming else warmth + 0.16 * sun - 0.06 * rain
 	var cold := game.web.has_trait(role, "cold")
 	var target := around if cold else lerpf(0.5, around, 0.48)
 	var effort := clampf(vel.length() / r.run, 0.0, 1.0)
@@ -1175,27 +1295,34 @@ func _in_leap(dt: float) -> void:
 	_leap += dt
 	var t: float = _leap / _go[1]
 	vel = _leap_dir * _go[0] * lerpf(0.8, 1.0, growth()) * (1.0 if t < 1.0 else 0.0)
+	if _kind == "coil" and not _hit:
+		if t < 0.75: return
+		_hit = true
+		if _want in game.wildlife.actors and _want.eco.animals.has(_want.id) and _want.pos.distance_to(pos) < forebody() * 1.5 + 0.5 + _want.body.length * 0.5 and _open(mouth_eye(), _want):
+			_strike(_want, true)
+		else: struck.emit("miss", null)
 	if not _hit:
 		# Even if the prey is already touching your jaws, give the snap time to show.
 		var first_touch := _leap < 0.07
 		# paws reach down to the ground as well as up to the height of the leap
-		var L := body.length
+		var L := forebody()
 		var front := pos + _leap_dir * L * 0.45
 		var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
 		var touch := func(n: Wildlife.Actor) -> bool:
 			if (n.pos - pos).dot(_leap_dir) <= 0.0: return false
-			if role == "agouti" and not _hunter(n): return false
-			if _kind in ["bound", "surge"] and not _can_eat(n): return false
+			if defensive() and not _hunter(n): return false
+			if (_kind in ["bound", "surge", "coil"] or (is_fish() and role != "piranha")) and not _can_eat(n): return false
 			return _open(eye, n)
 		var held := func(n: Wildlife.Actor) -> bool: return n == _want and touch.call(n)
 		var high := Vector3(front.x, (pos.y if is_fish() else _y) + L * 0.2, front.z)
 		var low := front + Vector3(0, L * 0.2, 0)
 		var n: Wildlife.Actor = null
-		if _kind != "rush":
+		if _kind not in ["rush", "gulp"]:
 			for tries: Array in [[high, held], [low, held], [high, touch], [low, touch]]:
 				if n == null: n = game.wildlife.nearest(tries[0], L * 0.85 * WIDE + 0.03, tries[1])
 		if n == null and _kind not in ["jump", "surge"] and not game.web.link(role, "smallfish").is_empty():
-			var f := game.shoals.within(eye, _leap_dir, L * 0.75 * WIDE + 0.08)
+			var f := game.shoals.within(eye, _leap_dir, L * 0.75 * WIDE + (0.65 if _kind == "gulp" else 0.08))
+			if not f.is_empty() and is_fish() and not game.world.clear_way(eye, f.p): f = {}
 			if _kind == "rush" and f.is_empty():
 				f = game.shoals.within(eye, Vector3(_leap_dir.x, -0.85, _leap_dir.z).normalized(), L * WIDE + 0.25)
 				if not f.is_empty() and not game.world.clear_way(eye, f.p): f = {}
@@ -1203,7 +1330,7 @@ func _in_leap(dt: float) -> void:
 				_hit = true
 				_leap = maxf(_leap, _go[1] * 0.8)
 				_snatch(f)
-		if n == null and not _hit and _kind not in ["jump", "rush", "surge", "bound"] and role != "agouti":
+		if n == null and not _hit and _kind not in ["jump", "rush", "surge", "bound", "gulp", "coil"] and not defensive():
 			var b := game.smalls.within(eye, _leap_dir, L * 0.75 * WIDE + 0.08)
 			if not b.is_empty():
 				_hit = true
@@ -1216,6 +1343,9 @@ func _in_leap(dt: float) -> void:
 			_leap = maxf(_leap, _go[1] * 0.8)
 		if first_touch and _hit: _snap = 0.15
 	if t >= 1.0:
+		if _kind == "splash" and not _from_water and game.world.ground(pos) < -eye_in_body().y * 0.76:
+			_hide(2.0)
+			game.progress.note("splashed", {})
 		if not _hit:
 			struck.emit("miss", null)
 			said.emit("You missed.", 1.2)
@@ -1227,6 +1357,14 @@ func _in_leap(dt: float) -> void:
 func _swim(dt: float) -> void:
 	var w := game.world
 	var next := pos + vel * minf(dt, 0.2) + _drifted
+	if takes_air():
+		if pos.y >= -0.26:
+			air = minf(1.0, air + dt * 1.2)
+			if air >= 0.95: _surfacing = false
+		else:
+			air = maxf(0.0, air - dt / (65.0 if role == "eel" else 90.0))
+			if air <= 0.0: _surfacing = true
+		if _surfacing: next.y = move_toward(pos.y, -0.09, 2.6 * dt)
 	var here := w.ground(pos)
 	_shallow(dt, here)
 	if w.ground(next) > maxf(-0.3, here):
@@ -1236,6 +1374,12 @@ func _swim(dt: float) -> void:
 		elif w.ground(along_z) <= maxf(-0.3, here): next = along_z
 		else: next = Vector3(pos.x, next.y, pos.z)
 	next.y = maxf(clampf(next.y, w.ground(next) + 0.07, -0.07), w.ground(next) + 0.02)
+	if role != "piranha" and not vel.is_zero_approx():
+		# No credit for the current, going up for air or pushing against a bank.
+		var stroke := next - pos - _drifted
+		if _surfacing: stroke.y = 0.0
+		var metres := clampf(stroke.dot(vel.normalized()), 0.0, vel.length() * minf(dt, 0.2))
+		if metres > 0.0: game.progress.note("swam", {"amount": metres})
 	pos = next
 	_y = pos.y
 
@@ -1297,6 +1441,7 @@ func _draw_body(dt: float, arc: float) -> void:
 	body.reach = high if _kind == "pounce" or role in ["puma", "jaguar"] else (0.6 if _leap >= 0.0 else 0.0)
 	body.feed = move_toward(body.feed, 1.0 if _feed > 0.0 else 0.0, dt * 3.0)
 	body.turn = clampf(angle_difference(_body_yaw, yaw), -1.0, 1.0)
+	if _lash > 0.0: body.turn = sin(_lash * TAU / 0.45)
 	# when you look down your head bends back over your paws; in a leap the paws go first
 	var down := smoothstep(-0.2, -0.85, pitch) if not is_fish() else 0.0
 	_over = lerpf(_over, down, minf(1.0, dt * 10.0) if dt > 0.0 else 1.0)
@@ -1343,7 +1488,7 @@ func _draw_body(dt: float, arc: float) -> void:
 func _hang_arms() -> void:
 	var high := camera.position.y - (game.world.ground(camera.position) if not is_fish() else camera.position.y - 0.03)
 	RenderingServer.global_shader_parameter_set("own_eye", Vector4(camera.position.x, camera.position.y, camera.position.z, clampf(high, 0.004, 1.0)))
-	if is_fish(): return
+	if not body._i.has("fr1"): return
 	var sk := body.skeleton
 	var place := sk.transform
 	var n := sk.get_parent()
@@ -1358,15 +1503,16 @@ func _hang_arms() -> void:
 	body.hang(here * (Vector3(wide * side, -low, low * 0.25) * s), here * (Vector3(-wide * side, -low, low * 0.25) * s))
 
 func cover() -> float:
+	if _hidden > 0.0: return 0.96
 	if frozen: return lerpf(0.92, 0.99, growth())
 	if is_fish(): return 0.3 + crouched * 0.3
-	if role in ["caiman", "blackcaiman"] and swimming: return clampf(0.9 - vel.length() * 0.25, 0.1, 0.9)   # only your eyes are above water
+	if role in ["caiman", "blackcaiman", "anaconda"] and swimming: return clampf(0.9 - vel.length() * 0.25, 0.1, 0.9)   # only your eyes are above water
 	var closed := 0.15 if game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z)) < 0.2 else 0.0
 	return clampf(crouched * 0.75 + closed + (0.3 if role == "frog" else 0.0), 0.0, 0.9)
 
 ## How much of your sound others hear.
 func loudness() -> float:
-	if role in ["ocelot", "puma"] and crouched > 0.5: return lerpf(0.25, 0.05, growth())
+	if role in ["ocelot", "puma", "margay"] and crouched > 0.5: return lerpf(0.25, 0.05, growth())
 	return 0.35 if crouched > 0.5 or is_fish() else 1.0
 
 # ------------------------------------------------------------------ special senses
@@ -1382,23 +1528,43 @@ func _blood(reach: float) -> Array:
 func _sense() -> void:
 	sensed = []
 	var reach: float = {"frog": 6.0, "piranha": 45.0, "tapeti": 36.0, "ocelot": 0.0, "caiman": 30.0, "jaguar": 48.0,
-		"agouti": 24.0, "otter": 22.0, "puma": 38.0, "blackcaiman": 36.0}[role] * lerpf(0.6, 1.0, growth())
+		"agouti": 24.0, "otter": 22.0, "puma": 38.0, "blackcaiman": 36.0,
+		"rat": 22.0, "paca": 26.0, "armadillo": 19.0, "tegu": 17.0, "margay": 0.0, "tayra": 33.0,
+		"catfish": 13.0, "eel": 15.0, "arapaima": 20.0, "dolphin": 21.0, "boa": 18.0, "anaconda": 26.0}[role] * lerpf(0.6, 1.0, growth())
 	if role == "piranha":
 		for p: Vector3 in _blood(reach): sensed.append({"pos": p, "power": 1.0 - p.distance_to(pos) / reach, "kind": "blood"})
 		return
+	if scan > 0.0 or role == "eel":
+		var range_ := 18.0 if role == "dolphin" else 7.0
+		var schools := {}
+		for fish: Dictionary in game.shoals.all:
+			var stunned := float(fish.get("stun", 0.0)) > 0.0
+			if (not stunned and scan <= 0.0) or pos.distance_to(fish.p) > range_: continue
+			var key: String = fish.school.kind
+			if not schools.has(key) or pos.distance_to(fish.p) < pos.distance_to(schools[key]): schools[key] = fish.p
+		for point: Vector3 in schools.values(): sensed.append({"pos": point, "power": 1.0, "kind": "goal"})
+		if scan > 0.0:
+			for b: Dictionary in game.smalls.all:
+				if sensed.size() >= 8: break
+				if b.group in ["prawns", "crabs"] and b.p.y < 0.05 and pos.distance_to(b.p) < range_:
+					sensed.append({"pos": b.p, "power": 0.85, "kind": "goal"})
 	var wind: Vector2 = game.forest.weather.wind
 	for n: Wildlife.Actor in game.wildlife.actors:
 		var d := n.pos.distance_to(pos)
+		if role == "dolphin" and scan > 0.0 and d < 28.0 and n.life == Wildlife.Life.SWIM and _can_eat(n):
+			sensed.append({"pos": n.pos, "power": 1.0, "kind": "goal"})
+			continue
 		if _roar > 0.0 and d < 50.0:
 			sensed.append({"pos": n.pos, "power": 1.0, "kind": "fear"})
 			continue
-		if d > reach: continue
+		if reach <= 0.0 or d > reach: continue
 		var v := n.vel.length()
 		var near := 1.0 - d / reach
 		match role:
 			"frog": if v > 0.05: sensed.append({"pos": n.pos, "power": near, "kind": "move"})
-			"tapeti", "agouti": if v > 0.15 or n.body.feed > 0.5: sensed.append({"pos": n.pos, "power": near, "kind": "sound"})
-			"caiman", "blackcaiman", "otter": if v > 0.05 and _water_near(n.pos, 1.0): sensed.append({"pos": n.pos, "power": near, "kind": "ripple"})
-			"jaguar", "puma":
+			"tapeti", "agouti", "armadillo", "rat", "paca": if v > 0.15 or n.body.feed > 0.5: sensed.append({"pos": n.pos, "power": near, "kind": "sound"})
+			"caiman", "blackcaiman", "otter", "anaconda", "catfish", "eel", "arapaima", "dolphin": if v > 0.05 and _water_near(n.pos, 1.0): sensed.append({"pos": n.pos, "power": near, "kind": "ripple"})
+			"tegu", "boa": if v > 0.12 and n.life == Wildlife.Life.GROUND: sensed.append({"pos": n.pos, "power": near, "kind": "move"})
+			"jaguar", "puma", "tayra":
 				var blow := wind.normalized().dot(Vector2(pos.x - n.pos.x, pos.z - n.pos.z).normalized())
 				if blow > 0.2: sensed.append({"pos": n.pos, "power": near * blow, "kind": "scent"})
