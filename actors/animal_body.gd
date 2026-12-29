@@ -5,7 +5,7 @@ extends Node3D
 
 enum Plan { LEGS, HOPPER, BIRD, SNAKE, FISH, WHALE, RAY }
 const SHELLS := 9
-const HOPPERS := ["frog", "treefrog", "toad"]
+const HOPPERS := ["frog", "treefrog", "toad", "pipa"]
 const OARS := {"caiman": 1.25, "otter": 1.05}          ## they swim with the tail and lay their legs back; how deep they lie, in leg lengths
 const BOUNDERS := ["tapeti", "agouti", "acouchi", "paca", "rat", "mouse_opossum", "opossum"]
 

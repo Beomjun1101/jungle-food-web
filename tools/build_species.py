@@ -290,9 +290,9 @@ Zaparo's poison frog|Allobates zaparo|kg=.003 hue=.01 toxic=0 n=.7|Harmless, but
 Brilliant-thighed frog|Allobates femoralis|kg=.003 hue=.09 toxic=0 n=1.6|Brown and not poisonous. Defends a small territory by song
 Yellow-banded poison frog|Dendrobates leucomelas|kg=.004 hue=.15 toxic=1|Sleeps through the driest weeks
 @treefrog
-Giant monkey frog|Phyllomedusa bicolor|kg=.1 hue=.3 toxic=1|Spreads its own waxy sunscreen
+Giant monkey frog|Phyllomedusa bicolor|kg=.1 hue=.3 toxic=1|The largest monkey frog. Walks along branches, and its skin is poisonous
 Tiger-leg monkey frog|Phyllomedusa tomopterna|kg=.012 hue=.32 toxic=1|Orange and black stripes hide under green
-Clown tree frog|Dendropsophus leucophyllatus|kg=.004 hue=.1 toxic=0 n=1.5|Patches like a giraffe
+Clown tree frog|Dendropsophus leucophyllatus|kg=.004 hue=.1 toxic=0 n=1.5|Cream patches on a brown back. The hidden thighs and webs are orange
 Map tree frog|Boana geographica|kg=.02 hue=.09 toxic=0 n=1.2|Its tadpoles swim in a tight black ball
 Milk frog|Trachycephalus resinifictrix|kg=.04 hue=.55 toxic=1|Calls from water inside tree holes
 Glass frog|Hyalinobatrachium iaspidiense|kg=.001 hue=.3 toxic=0 n=.8|You can see its heart through its skin
@@ -314,7 +314,7 @@ Turnip-tailed gecko|Thecadactylus rapicauda|kg=.02 active=night|Stores fat in it
 @tegu
 Gold tegu|Tupinambis teguixin|kg=2.5 n=1.3|Bold nest raider
 Northern caiman lizard|Dracaena guianensis|kg=3 in=water n=.7|Swims, and crushes snails with flat teeth
-Crocodile tegu|Crocodilurus amazonicus|kg=1 in=water|A swimmer with a flat, crested tail
+Crocodile tegu|Crocodilurus amazonicus|kg=.5 in=water|A swimmer with a flat, crested tail
 @iguana
 Green iguana|Iguana iguana|kg=4|Drops from high branches into the river
 Amazon forest dragon|Enyalioides laticeps|kg=.1|Spiny-crested lizard that sleeps on thin stems

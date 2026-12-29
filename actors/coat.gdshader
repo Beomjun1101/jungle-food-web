@@ -181,6 +181,11 @@ void fragment() {
 		if (scales > 0.0) plates = smoothstep(0.03, 0.12, c.y - c.x);
 		col = mix(horn, horn * mix(0.45, 1.25, plates), step(0.0001, scales)) * (0.75 + 0.5 * noise(p * 60.0 + seed));
 		if (zone_count > 0) { vec4 z = zoned(p, 1.0, (wob - 0.5) * 0.1); col = mix(col, z.rgb * (0.85 + 0.3 * noise(p * 60.0 + seed)), z.a); }
+		if (m > 0.55) {      // a plate of a tortoise shell: A runs from its edge to the middle, G lies on the seams
+			col = horn * (0.80 + 0.4 * noise(p * 60.0 + seed)) * (1.0 + 0.10 * sin(COLOR.a * 42.0));      // rings of growth
+			col = mix(col, second * (0.85 + 0.3 * grainy), smoothstep(0.42, 0.78, COLOR.a + (wob - 0.5) * 0.2));
+			col *= 1.0 - 0.65 * COLOR.g;
+		}
 		rough = 0.45;
 	}
 	if (m > 0.62 && m < 0.9) {   // wings, fins and tail feathers: R runs along the edge, A across

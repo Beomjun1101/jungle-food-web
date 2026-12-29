@@ -7,9 +7,9 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 | Roles ([list](TEAM.md)) | What | State |
 |---|---|---|
-| 1-16 | 160 animal species | done, on the site |
+| 1-16 | 160 animal species | done |
 | 38, 40 | food web balance, code review and Korean | done |
-| 17-21 | 50 animal species | **in work with Claude, not in `main` yet. Do not begin these.** |
+| 17-21 | 50 animal species | done |
 | 22-30, 33 | 98 small animals and microbes, plants in the field guide | open: the next step |
 | 31, 32 | 103 plants | open, after the animals |
 | 34 | background ecosystem without stutter | open |
@@ -34,3 +34,8 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 
 ## Open question for the owner
 Should more animals be playable in ranks 2 and 4?
+
+## Small faults known in finished species
+- Uakari: the coat is not shaggy. Twist-necked turtle: shell not flat enough, no groove. Smoky jungle frog: hind legs of a toad.
+- Tinamou, toucan and tapeti come out a little short. The vultures share one body, so their wings are a compromise.
+- Tambaqui: faint ripples on the back. Tetras: fins grey instead of clear.

@@ -270,6 +270,90 @@ def iguana():
         if (e[0] if isinstance(e[0], str) else e[0][0]) == "flap": e[1][:] = root + (e[1] - root) / 20
     return b, 190
 
+def tayra():
+    """A long, low weasel: arched back, long neck, flat head with small round ears, a long bushy tail."""
+    b, _ = cat(L=.47, sh=.245, hh=.27, cr=.060, br=.057, deep=1.25, hump=.022, neck=.155, np_=.50, nr=.047, skull=.045, wide=1.06, snout=.040, s0=.031, s1=.019, drop=.16, ear=(.019, .017, .5), ear_out=1.3, tail=.46, t0=.021, t1=.014, tlift=-.75, tcurl=.12,
+               leg=.029, arm=.027, paw=.024, claws=.013, digits=5, footdark=.7, toefur=.2, eyer=.0068, nose=.010, whisk=.055)
+    tails = [q for q in b.prims if str(q["bone"]).startswith("tail")]; n = len(tails)
+    for i, q in enumerate(tails): q["ra"] += .013 * np.sin(np.pi * (i / n) ** .8); q["rb"] += .013 * np.sin(np.pi * ((i + 1) / n) ** .8); q["fur"] = 1.6; q["k"] = .008 if i == 0 else .002
+    return b, 104
+
+def tapeti():
+    """A small rabbit: short high body with a round rump, long hind feet, short ears, hardly any tail."""
+    b, _ = rod(L=.200, sh=.135, hh=.150, cr=.048, br=.062, deep=1.22, hump=.012, rump=1.14, neck=.048, np_=.80, nr=.042, skull=.041, wide=.88, snout=.030, s0=.031, s1=.019, drop=.30, ear=(.0185, .078, .5), ear_out=.30, earfold=.50, tail=.022, t0=.014, t1=.011, tlift=.3,
+               leg=.027, arm=.015, paw=.0135, pawl=.078, fpaw=.38, hock=.12, eyer=.0110, eyef=.35, eyeh=.32, footdark=.05, tipdark=.4, claws=0, toefur=.3, nose=.0055, whisk=.05)
+    for n in ("hr4", "hl4"): D = b.pos(n); b.cone(n, D + V(0, .003, .004), D + V(0, .0005, -.062), .0135, .0115, k=.012, fur=.4)      # the long sole
+    return b, 70
+
+def tapir():
+    """The arched neck with its short mane runs straight on into the head, and the nose hangs over the mouth as a small trunk."""
+    k = .122; b, _ = hoof(L=.92, sh=.76, hh=.82, cr=.225, br=.240, deep=1.22, hump=.02, rump=1.08, neck=.33, np_=.36, nr=.130, skull=k, wide=.76, snout=.165, s0=.084, s1=.056, drop=.42, ear=(.050, .135, .5), ear_out=.62, earfold=.15, tail=.07, t0=.022, t1=.015, tlift=-1.1,
+                          leg=.076, arm=.066, paw=.050, pawl=.055, hock=.30, eyer=.0135, eyef=.42, eyeh=.12, digits=3, nose=0, fur=.7, jowl=.95)
+    hd, nb = b.pos("head"), b.pos("neck"); f = V(0, -np.sin(.42), -np.cos(.42)); up = V(0, np.cos(.42), -np.sin(.42)); tip = hd + f * (k * .95 + .165) - up * k * .22
+    b.cone("head", hd + f * k * .2 + up * k * .28, tip + up * .016, k * .66, .050, k=.06, fur=.3, flat=.86)      # the straight, high bridge of the nose
+    a, c, e = tip + up * .008, tip + f * .055 - V(0, .022, 0), tip + f * .074 - V(0, .070, 0)
+    b.cone("head", a, c, .054, .044, k=.03, fur=.3, flat=.95); b.cone("head", c, e, .044, .034, k=.02, fur=.3, flat=1.1)
+    for s in (1, -1): b.ball("head", e + V(.013 * s, -.026, -.012), (.0085, .012, .010), k=.008, dark=1, fur=.2)      # nostrils at the end
+    A, B, C = hd + f * k * .25 + up * k * .78, lerp(hd, nb, .45) + V(0, .142, .0), b.pos("chest") + V(0, .215, .03)
+    b.cone(("head", "neck"), A, B, .036, .050, k=.05, fur=1.2, flat=.55, dark=.5); b.cone(("neck", "chest"), B, C, .050, .030, k=.05, fur=1.2, flat=.55, dark=.5)      # crest and mane
+    return b, 77
+
+def smooth_tail(b):
+    """Less blending where the pieces of a tail meet, or a thick tail looks like a string of beads."""
+    for q in b.prims:
+        if str(q["bone"]).startswith("tail") and q["bone"] != "tail0": q["k"] = .0015
+
+def tegu():
+    """A heavy ground lizard: thick neck, pointed head with strong jaws, a round tail longer than the body."""
+    b, _ = liz(L=.205, sh=.062, hh=.062, cr=.034, br=.038, deep=.92, neck=.060, np_=-.12, nr=.0270, skull=.0235, wide=1.0, snout=.040, s0=.0205, s1=.0115, drop=.12, tail=.56, t0=.030, t1=.0045, tlift=-.17, tcurl=.035,
+               leg=.0145, arm=.0125, paw=.0080, pawl=.020, toes=.022, jowl=1.12, eyer=.0040, eyeh=.36, eyef=.32)
+    smooth_tail(b); return b, 170
+
+def water_tegu():
+    """The caiman lizard and the crocodile tegu: a tail flat from side to side with two saw-edged crests.
+    Bones "plate_" carry the rows of large raised scales on the back, "jowls" the jaw muscles of the caiman lizard."""
+    b, _ = liz(L=.21, sh=.058, hh=.058, cr=.032, br=.037, deep=.88, neck=.052, np_=-.10, nr=.0255, skull=.0225, wide=.98, snout=.031, s0=.0200, s1=.0145, drop=.13, tail=.50, t0=.029, t1=.0055, tlift=-.14, tcurl=.028, tailflat=.62,
+               leg=.0145, arm=.0125, paw=.0080, pawl=.020, toes=.020, jowl=1.0, eyer=.0040, eyeh=.40, eyef=.30)
+    smooth_tail(b)
+    hd, hp = b.pos("head"), b.pos("hips"); b.bone("jowls", "head", hd + V(0, -.004, -.004))
+    for s in (1, -1): b.ball("jowls", hd + V(.0165 * s, -.0045, -.002), (.0150, .0180, .0230), k=.010, fur=0)
+    for n, pa in (("c", "chest"), ("s", "spine"), ("h", "hips")): b.bone("plate_" + n, pa, b.pos(pa))
+    ys = np.linspace(.16, .0, 321); parts = {}
+    def keel(bone, x, z, w, l, h):
+        d = field(np.stack([np.full(321, x), ys, np.full(321, z)], 1), b.prims)
+        if not (d < 0).any(): return
+        p = V(x, ys[np.argmax(d < 0)], z); e_ = .002; up = V(*(field((p + V(*(e_ * (i == j) for j in range(3))))[None], b.prims)[0] - field((p - V(*(e_ * (i == j) for j in range(3))))[None], b.prims)[0] for i in range(3))); up /= np.linalg.norm(up)
+        ac = np.cross(up, V(0, 0, 1)); ac /= np.linalg.norm(ac); al = np.cross(ac, up); al *= np.sign(al[2]); vs, ns, fs = parts.setdefault(bone, ([], [], []))
+        c = [p - up * .002 + ac * w * i + al * l * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f, e = p + up * h * .5 - al * l * .6, p + up * h + al * l * .7
+        for t in ((c[0], c[1], f), (c[1], c[2], e), (c[1], e, f), (c[2], c[3], e), (c[3], c[0], f), (c[3], f, e)):
+            m = np.cross(t[1] - t[0], t[2] - t[0]); m /= np.linalg.norm(m)
+            if m @ (sum(t) / 3 - p) < 0: t, m = t[::-1], -m
+            m = m + up * .6; fs.append([len(vs), len(vs) + 1, len(vs) + 2]); vs.extend(t); ns.extend([m / np.linalg.norm(m)] * 3)
+    for i in range(17):
+        z = -.112 + i * .0138; bone = "plate_" + ("c" if z < -.035 else "s" if z < .035 else "h")
+        for j, x in enumerate((.0050, .0150, .0240)):
+            for s in (1, -1): keel(bone, x * s, z + (j % 2) * .0069, .0040, .0060, .0046 - .0006 * j)
+    for i in range(34):      # the two crests of the tail draw together towards its end
+        z = hp[2] + .040 + i * .0128; t = i / 33; bone = "tail%d" % max(0, min(5, int((z - hp[2] - .037) / .0833)))
+        for s in (1, -1): keel(bone, s * lerp(.0105, .0016, t), z, .0020, .0058, lerp(.0062, .0040, t))
+    for bone, (vs, ns, fs) in parts.items(): b.extra.append((bone, np.array(vs), np.array(ns), np.array(fs), np.tile([.1, .25, 0., 0.], (len(vs), 1))))
+    outward(b); return b, 150
+
+def tambaqui():
+    """Deep and oval with a small blunt head, thick lips and a broad tail: also the pirapitinga."""
+    L, d, w = .620, .315, .118; z = lambda t: -L / 2 + L * t
+    b, detail = disc(L=L, d=d, w=w, front=.40, rear=.72, ped=.080, tail=.090, th=.205, fork=.30, eyer=.0115, eyet=.125, eyeh=.055, pect=.080, pelvic=.062, detail=62, adipose=((.86, .003, .0), (.88, .020, .012), (.905, .020, .020), (.92, .006, .020)),
+                     dorsal=((.46, .006, .002), (.50, .072, .034), (.54, .072, .042), (.62, .046, .044), (.69, .022, .034)), anal=((.66, .006, .002), (.70, .054, .026), (.75, .050, .032), (.86, .030, .034), (.95, .016, .018)))
+    b.ball("head", V(0, -.002, z(.022)), (.026, .017, .017), k=.012, fur=0); b.ball("jaw", V(0, -.026, z(.030)), (.027, .014, .021), k=.010, fur=0)      # lips
+    for s in (1, -1):      # the closed mouth
+        rows = [[on_skin(b, V(0, -.0145 - .010 * u + o * .0014 * (1.1 - u), z(.045 + .030 * u)), V(s * np.sin(a), 0, -np.cos(a)), w) + V(s * .001, 0, -.001) for u, a in zip(np.linspace(0, 1, 12), np.linspace(0, np.pi / 2, 12))] for o in (1, -1)]
+        sheet(b, rows, ["head"] * 12, mat=.25, thick=.0002)
+    outward(b); return b, detail
+
+def tetra():
+    """A neon or cardinal tetra: a slim spindle with a large eye, a small high dorsal fin and the little fat fin behind it."""
+    return fish(L=.030, d=.0088, w=.0042, head=.36, snout=.12, full=1.25, ped=.32, eyer=.00150, eyeh=.20, dorsal=(.45, .56, .0050), anal=(.62, .82, .0034), pect=.0042, pelv=.0034, adipose=.0011, tail=.0070, th=.0092, fork=.50, detail=88)
+
 def fine_head(b, detail, colour):
     """Cuts the head out of the soft body and builds it again with smaller faces, for a face with fine markings. colour works like tint."""
     rest = [q for q in b.prims if q["bone"] not in ("head", "jaw")]; b.prims = [q for q in b.prims if q["bone"] in ("head", "jaw")]
@@ -430,12 +514,6 @@ def fish(L=.20, d=.050, w=.022, head=.32, snout=.35, jaw=0., tail=.05, th=.07, f
         for i in range(barb):
             p = V(w * barbel[0] * s, -d * .05 * (i + 1), z(barbel[1])); dr = V(s * (.7 - .3 * i), -.35 - .2 * i, .25 + .5 * i); spike(b, "head", p, dr * L * .16, d * barbel[2], mat=.25, dark=.3)
     return b, detail
-
-def outward(b):
-    """Turns the faces of all sheets and tubes the way their normals look, so that light falls on the side that is seen."""
-    for i in range(len(b.extra)):
-        bn, v, n, f, col = b.extra[i]; t = v[f]
-        if (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * n[f].mean(1)).sum() < 0: b.extra[i] = (bn, v, n, f[:, ::-1], col)
 
 def tube(b, bones, pts, radii, mat=.25, n=7):
     """A thin round limb through some points; bones = one name (or a shared pair) per point."""
@@ -952,41 +1030,331 @@ def spider_monkey():
     k = .046; b, _ = monk(L=.30, sh=.46, hh=.42, cr=.066, br=.060, deep=1.28, neck=.060, nr=.038, skull=k, snout=.022, s0=.026, s1=.019, tail=.80, t0=.020, t1=.011, tcurl=.52, leg=.020, arm=.018, paw=.0125, pawl=.090, eyer=.0066, ear=(.012, .015, .5))
     ape_head(b, k, .10, .0062, .62); ape_zones(b, k, .10, 0, 0); return b, 118
 
+def lump(b, bone, c, r, turn=None, n=3, dark=0.):
+    """A small round swelling of the skin with its own bone, so that a relative can do without it (parts=name:0)."""
+    v, m, f = ball_mesh(V(0, 0, 0), 1., n); r = np.array(r, float) * np.ones(3); R = np.eye(3) if turn is None else turn
+    m = (m / r) @ R.T; m /= np.linalg.norm(m, axis=1, keepdims=True); k = len(v)
+    b.extra.append((bone, (v * r) @ R.T + c, m, f, np.stack([np.clip(.5 - m[:, 1] * .75, 0, 1), np.full(k, dark), np.zeros(k), np.zeros(k)], 1)))
+
+def limbs(b, sd, s, par, pts, radii, toes, k=.004):
+    """A leg of a toad: three soft parts, and toes too thin for the soft body. toes = tip (from the foot), radius."""
+    n = ("f" if par == "chest" else "h") + sd
+    for i, p in enumerate(pts): b.bone(n + str(i + 1), par if i == 0 else n + str(i), p * V(s, 1, 1))
+    q = [p * V(s, 1, 1) for p in pts]
+    for i, (r0, r1) in enumerate(radii): b.cone(n + str(i + 1), q[i], q[i + 1], r0, r1, k=k if i == 0 else k * .5, fur=0)
+    b.ball(n + "4", q[3], radii[2][1] * 1.05, k=k * .4, fur=0)
+    for tip, r in toes:
+        d = np.array(tip, float) * V(s, 1, 1); pipe(b, n + "4", [q[3], q[3] + d * .5 + V(0, r * .5, 0), q[3] + d * .9, q[3] + d], [r * 1.25, r, r * .85, r * .5], 0, .10, .35, 6)
+
+def toad():
+    """A sitting toad or horned frog. Parts of single species have bones of their own, left out with parts=<name>:0 -
+    gland (behind the eye), ridge (bone over the eye), crest (the wide bony crests of the leaf litter toad), snout (its point), brow (horns), wart."""
+    b = Body(); hp, ch, hd = V(0, .0150, .026), V(0, .0225, -.012), V(0, .0290, -.029); e = .0044
+    b.bone("hips", None, hp); b.bone("spine", "hips", hp * .6 + ch * .4); b.bone("chest", "spine", ch); b.bone("neck", "chest", hd * .6 + ch * .4); b.bone("head", "neck", hd); b.bone("jaw", "head", hd + V(0, -.006, .004))
+    b.cone(("hips", "chest"), hp + V(0, .001, 0), ch + V(0, .001, 0), .0145, .0165, k=.012, fur=0); b.ball("spine", V(0, .0172, .006), (.0250, .0162, .030), k=.012, fur=0); b.ball("hips", V(0, .0135, .026), (.0190, .0120, .0165), k=.010, fur=0)
+    b.ball("head", hd + V(0, -.001, 0), (.0190, .0098, .0170), k=.008, fur=0); b.ball("jaw", hd + V(0, -.0075, .0005), (.0186, .0075, .0166), k=.004, fur=0)
+    lid = hd + V(.0118, .0062, -.0030)
+    for s in (1, -1): b.ball("head", lid * V(s, 1, 1), e * 1.22, k=.004, fur=0)
+    skin = list(b.prims)
+    for s, sd in ((1, "r"), (-1, "l")):
+        limbs(b, sd, s, "hips", [V(.0130, .0145, .026), V(.0300, .0160, .005), V(.0275, .0052, .031), V(.0315, .0034, .020)], [(.0105, .0070), (.0068, .0044), (.0040, .0032)], [((-.006 + i * .0042, -.0020, -.0165 + abs(i - 2.8) * .0034), .0016) for i in range(5)])
+        limbs(b, sd, s, "chest", [V(.0165, .0190, -.012), V(.0290, .0130, -.007), V(.0265, .0048, -.021), V(.0255, .0033, -.025)], [(.0078, .0060), (.0060, .0042), (.0040, .0034)], [((-.0085 + i * .0045, -.0019, -.0095 + abs(i - 1.6) * .0024), .0015) for i in range(4)])
+    eye(b, lid + V(.0020, .0004, -.0013), e)
+    lips = [on_skin(b, hd + V(0, -.0046, 0), V(np.sin(a), 0, -np.cos(a)), .05) for a in np.linspace(-1.9, 1.9, 23)]; pipe(b, "head", lips, [.0002] + [.0005] * 21 + [.0002], 0, .85, .3, 5)
+    whole = b.prims; b.prims = skin
+    for s, sd in ((1, "r"), (-1, "l")):
+        m = V(s, 1, 1); at = lambda name, p, par: (b.bone(name + "_" + sd, par, p * m), name + "_" + sd)[1]
+        g = hd + V(.0140, .0030, .0140); lump(b, at("gland", g, "neck"), g * m, (.0056, .0042, .0098), rot("y", .30 * s), 7)
+        p = lid + V(-.0010, .0040, .0); pipe(b, at("ridge", p, "head"), [x * m for x in (hd + V(.0045, .0050, -.0140), lid + V(-.0040, .0034, -.0040), lid + V(-.0022, .0052, .0010), lid + V(.0030, .0036, .0052))], [.0008, .0013, .0015, .0009], 0, 0, .1, 6)
+        p = hd + V(.0145, .0060, .0080); lump(b, at("crest", p, "head"), p * m, (.0022, .0050, .0105), rot("y", .22 * s) @ rot("z", -.75 * s), 7)
+        p = lid + V(.0010, .0040, .0); pipe(b, at("brow", p, "head"), [x * m for x in (p - V(0, .0030, 0), p + V(.0008, .0012, .0004), p + V(.0020, .0050, .0012), p + V(.0026, .0076, .0018))], [.0040, .0031, .0014, .0003], 0, 0, .1, 9)
+    p = hd + V(0, -.0002, -.0120); pipe(b, b.bone("snout", "head", p), [p, p + V(0, .0002, -.0048), p + V(0, .0004, -.0082), p + V(0, .0005, -.0100)], [.0082, .0058, .0030, .0010], 0, 0, .3, 12)
+    for n, par in (("wart_c", "chest"), ("wart_s", "spine"), ("wart_h", "hips")): b.bone(n, par, b.pos(par))
+    rnd = np.random.default_rng(7); seen = []
+    for _ in range(900):
+        z, a = rnd.uniform(-.013, .038), rnd.uniform(-1.75, 1.75); r = rnd.uniform(.0007, .0017) * (1.25 if abs(abs(a) - .45) < .2 else .85)
+        d = V(np.sin(a), np.cos(a), 0); q = on_skin(b, V(0, .0160, z), d, .05)
+        if len(seen) < 95 and all(np.linalg.norm(q - x) > .0026 + r for x in seen): seen.append(q); lump(b, "wart_c" if z < .0 else "wart_s" if z < .017 else "wart_h", q, (r, r, r))
+    b.prims = whole; return b, 50
+
+def pipa():
+    """The Surinam toad: flat as a leaf, pointed head, tiny eyes on top, star-tipped fingers, great webbed hind feet."""
+    b = Body(); hp, ch, hd = V(0, .0125, .038), V(0, .0130, -.022), V(0, .0125, -.046)
+    b.bone("hips", None, hp); b.bone("spine", "hips", hp * .6 + ch * .4); b.bone("chest", "spine", ch); b.bone("neck", "chest", hd * .6 + ch * .4); b.bone("head", "neck", hd); b.bone("jaw", "head", hd + V(0, -.004, -.004))
+    b.ball("spine", V(0, .0130, .010), (.0390, .0118, .050), k=.010, fur=0); b.ball("hips", V(0, .0125, .040), (.0290, .0105, .024), k=.010, fur=0); b.ball("chest", V(0, .0125, -.024), (.0330, .0105, .026), k=.010, fur=0)
+    b.cone("head", hd, hd + V(0, -.0010, -.026), .0090, .0036, k=.008, fur=0, flat=2.7); b.cone("jaw", hd + V(0, -.0035, 0), hd + V(0, -.0035, -.024), .0066, .0026, k=.002, fur=0, flat=2.7)
+    eye(b, on_skin(b, hd + V(.0095, 0, -.0130), V(0, 1, 0), .02) + V(0, .0002, 0), .0015)
+    for s, sd in ((1, "r"), (-1, "l")):
+        foot = V(.0560, .0045, .056); toe = lambda a, u: V(np.sin(a), 0, np.cos(a)) * .034 * u * (1 - .10 * np.cos(a * 2)) + V(0, -.0032 * u, 0)
+        limbs(b, sd, s, "hips", [V(.0240, .0125, .040), V(.0500, .0135, .020), V(.0520, .0080, .050), foot], [(.0115, .0085), (.0080, .0048), (.0046, .0040)], [(toe(-.25 + i * .42, 1.), .0013) for i in range(5)], .006)
+        g = [[(foot + toe(a, u * (.93 - .10 * abs(np.sin((a + .25) / .42 * np.pi))))) * V(s, 1, 1) for a in np.linspace(-.25, 1.43, 17)] for u in np.linspace(.05, 1, 5)]
+        sheet(b, g, ["h" + sd + "4"] * 17, thick=.0003)
+        hand = V(.0390, .0042, -.061); fingers = [V(np.sin(a), -.14, -np.cos(a)) * .0170 for a in (-.75, -.25, .25, .75)]
+        limbs(b, sd, s, "chest", [V(.0240, .0125, -.030), V(.0430, .0120, -.034), V(.0400, .0062, -.055), hand], [(.0066, .0046), (.0044, .0032), (.0031, .0028)], [(d, .0010) for d in fingers])
+        for i, d in enumerate(fingers):
+            for a in (-.9, -.3, .3, .9): a += -.75 + i * .5; spike(b, "f" + sd + "4", (hand + d * .95) * V(s, 1, 1), V(np.sin(a) * s, 0, -np.cos(a)) * .0032, .0005, mat=0, dark=.1, n=3)      # the star on each finger
+    return b, 66
+
+def tortoise():
+    """Every plate of the shell is a piece of its own (material .58): five along the middle, four on each side, a row along the rim.
+    The seams are dark, and the middle of a plate has the second colour of the coat."""
+    b, _ = liz(L=.24, sh=.10, hh=.10, cr=.052, br=.052, neck=.085, np_=.25, nr=.022, skull=.026, snout=.012, s0=.018, s1=.011, tail=.03, t0=.010, t1=.004, leg=.026, arm=.024, paw=.020, pawl=.016, sprawl=.35, digits=4, claws=.008, eyer=.0050)
+    o, A, C, H, low = V(0, .114, .004), .110, .178, .094, .036; E, N = 2.5, 2.667
+    b.prims = [q for q in b.prims if q["bone"] not in ("spine", ("chest", "hips"))]      # the trunk lies inside the shell
+    for q in b.prims:
+        if q["bone"] in ("chest", "hips"): q["r"] = q["r"] * V(1, .5, 1); q["c"] = V(0, .110, q["c"][2])
+    def rim(p):
+        q = np.abs((p - o) / V(A, 1, C)); y = (p - o)[:, 1]; r = (q[:, 0] ** E + q[:, 2] ** E) ** (1 / E); return ((r ** N + np.abs(y / np.where(y > 0, H, low)) ** N) ** (1 / N) - 1) * H
+    b.prims.append(dict(t="e", bone="spine", c=o, r=V(A, H, C), of=[dict(t="e", c=o, r=V(1, 1, 1), k=.01, rot=None, sub=False)], rim=rim, k=.004, dark=0, skin=2, fur=0, rot=None, sub=False))
+    norm = lambda x, z: (abs(x) ** E + abs(z) ** E) ** (1 / E)
+    def flat(x, z): r = norm(x, z); return np.array([x, z]) * (2 / np.pi * np.arcsin(min(1, r) ** (N / 2)) / max(r, 1e-6))      # from the plan of the shell to a map with little stretching
+    def skin(q):
+        r = max(norm(*q), 1e-6); a = min(r, 1.) * np.pi / 2; f = np.sin(a) ** (2 / N) / r; return o + V(A * q[0] * f, H * max(0, np.cos(a)) ** (2 / N) - max(0, r - 1) * .10, C * q[1] * f)
+    def plate(edge, high, pale=1.):      # edge(s, t): a place on the map, s and t from 0 to 1
+        T = np.array([0, .06, .15, .30, .5, .70, .85, .94, 1]); vs, up, col, fs, n = [], [], [], [], len(T)
+        for t in T:
+            for s in T:
+                p = skin(edge(s, t)); h = 1e-4; g = np.array([rim((p + h * V(i == 0, i == 1, i == 2))[None])[0] - rim((p - h * V(i == 0, i == 1, i == 2))[None])[0] for i in range(3)]); g /= np.linalg.norm(g) + 1e-12
+                up.append(g); d = min(s, 1 - s, t, 1 - t); mid = max(0, 1 - ((2 * abs(s - .5)) ** 2.6 + (2 * abs(t - .5)) ** 2.6) ** (1 / 2.6)); vs.append(p + g * (.0004 + high * min(1, d / .22) ** .6)); col.append([0, 1. if d == 0 else .25 if d < .1 else 0, .58, mid * pale])
+        for i in range(n - 1):
+            for j in range(n - 1): q = i * n + j; fs += [[q, q + 1, q + n], [q + 1, q + n + 1, q + n]]
+        vs, fs = np.array(vs), np.array(fs); m = np.cross(vs[fs[:, 1]] - vs[fs[:, 0]], vs[fs[:, 2]] - vs[fs[:, 0]]); out = vs - o; m *= np.sign((m * out[fs[:, 0]]).sum(1))[:, None]
+        nm = np.array(up) * 1e-6      # where a corner has no width, the way the shell faces
+        for k in range(3): np.add.at(nm, fs[:, k], m)
+        b.extra.append(("spine", vs, nm / (np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12), fs, np.array(col)))
+    R = .989; zs = np.array([-1, -.62, -.21, .21, .62, 1]) * .962; W0, W1 = .27, .42; w = lambda z: np.interp(z, *zip(*sorted([(x, W0) for x in zs] + [((zs[i] + zs[i + 1]) / 2, W1) for i in range(5)])))
+    for i in range(5): plate(lambda s, t: flat((2 * s - 1) * w(lerp(zs[i], zs[i + 1], t)), lerp(zs[i], zs[i + 1], t)), .0040)
+    arc = lambda a, r: np.array([np.sign(np.cos(a)) * abs(np.cos(a)) ** (2 / E), np.sign(np.sin(a)) * abs(np.sin(a)) ** (2 / E)]) * r      # around the shell, -pi/2 = in front
+    inner = [zs[0], (zs[1] + zs[2]) / 2, (zs[2] + zs[3]) / 2, (zs[3] + zs[4]) / 2, zs[5]]; a0 = np.arcsin((-zs[0] / R) ** (E / 2)); outer = [-a0, -.55, .02, .58, a0]
+    for sd in (1, -1):
+        for i in range(4):
+            plate(lambda s, t: V(sd, 1) * lerp(flat(w(lerp(inner[i], inner[i + 1], t)), lerp(inner[i], inner[i + 1], t)), flat(*arc(lerp(outer[i], outer[i + 1], t), R)), s), .0042)
+        for i in range(11):
+            a = np.linspace(-np.pi / 2, np.pi / 2, 12); q0 = norm(*flat(*arc(0, R))); plate(lambda s, t: V(sd, 1) * arc(lerp(a[i], a[i + 1], t), lerp(q0, 1.07, s)), .0022, .55)
+    b.crisp = .004; return b, 66
+
+def topaz():
+    """Mark = wings and the two long tail feathers, which bend outwards and cross; second = the short tail."""
+    h = .0083; b, _ = bird(L=.058, r=.0112, neck=.0130, nr=.0080, na=.6, head=h, beak=.021, b0=.0013, b1=.0005, half=.078, chord=.024, tail=.036, tw=.012, forkd=.25, leg=.011, lr=.0006, toe=.005, eyer=.0016, tip=.25, sweep=.35)
+    fine_legs(b, .0005, .0050); fine_bill(b, h, .021, .00125, .07); b.crisp = .003; tb = b.pos("tail0")
+    for e in b.extra:
+        if of_wing(e): e[4][:, 0] = .5; e[4][:, 1] = 1
+        elif of_tail(e): e[4][:, 0] = .72
+    for s in (1, -1):
+        mid = lambda u: tb + V(s * (.0030 + .0200 * np.sin(np.pi * u * 1.30)), .0016 + .0004 * s - .010 * u * u, .105 * u)
+        sheet(b, [[mid(u) + V(x, -.6 * s * x, 0) * .0021 * (1 - .8 * max(0, u - .8) * 5) for x in (-1, 0, 1)] for u in np.linspace(0, 1, 20)], ["tail0"] * 3, dark=1., thick=.0001)
+    b.tint = back_arms(b); return b, 88
+
+def toucan():
+    """The great bill is light but as long as the body is deep; bare blue skin around the eye, a square tail."""
+    h = .034; b, _ = bird(L=.21, r=.048, neck=.060, nr=.034, na=.75, head=h, beak=.165, b0=.027, b1=.010, hook=.16, half=.25, chord=.14, tail=.17, tw=.036, leg=.080, lr=.0055, toe=.036, eyer=.0050, beakflat=.55)
+    fine_legs(b, .0045, .036); b.crisp = .003; hd = b.pos("head"); q = on_skin(b, hd + V(0, h * .22, -h * .42), V(1, 0, 0), .1)
+    for s in (1, -1): b.ball("head", (q - V(.0040, 0, 0)) * V(s, 1, 1), (.0055, .0125, .0135), k=.002, skin=1, fur=0)
+    for e in b.extra:
+        if isinstance(e[0], str) and e[0] == "head" and e[4][0, 2] == 1: e[1][:, 0] += np.sign(e[1][:, 0].mean()) * .0012
+    b.tint = back_arms(b); return b, 96
+
+def tinamou():
+    """A plump, almost tailless body carried level, a thin neck and a small head."""
+    h = .021; b, _ = bird(L=.30, r=.060, neck=.120, nr=.0185, na=1.05, head=h, beak=.028, b0=.006, b1=.002, half=.215, chord=.17, tail=.040, tw=.034, leg=.125, lr=.0065, toe=.032, eyer=.0050)
+    fwd = V(0, 0, -.040); leg = lambda n: isinstance(n, str) and n[:2] in ("hr", "hl")      # feet under the middle of the level body
+    b.bones = [(n, pa, q + fwd if leg(n) else q) for n, pa, q in b.bones]
+    for q in b.prims:
+        if leg(q["bone"]): q["a"] = q["a"] + fwd; q["b"] = q["b"] + fwd
+    fine_legs(b, .0055, .034); fine_bill(b, h, .027, .0050, .10); b.crisp = .003
+    for e in b.extra:
+        if of_wing(e) or of_tail(e): e[4][:, 0] *= .35
+    b.tint = back_arms(b); return b, 88
+
+def trumpeter():
+    """Hunched: the chest hangs low and the back is the highest point behind the thin neck."""
+    h = .026; b, _ = bird(L=.24, r=.072, neck=.180, nr=.021, na=1.15, head=h, beak=.034, b0=.0085, b1=.003, half=.30, chord=.25, tail=.05, tw=.040, leg=.300, lr=.006, toe=.045, eyer=.0056)
+    fine_legs(b, .0050, .045); fine_bill(b, h, .034, .0078, .10); down = V(0, -.030, 0); front = lambda n: n in ("chest", "neck", "head", "jaw") or n[0] == "w"
+    b.bones = [(n, pa, q + down if front(n) else q) for n, pa, q in b.bones]
+    for q in b.prims:
+        if front(q["bone"] if isinstance(q["bone"], str) else q["bone"][0]):
+            for key in ("a", "b", "c"):
+                if key in q: q[key] = q[key] + down
+    first = lambda e: e[0] if isinstance(e[0], str) else e[0][0] if isinstance(e[0][0], str) else e[0][0][0]
+    b.extra = [(e[0], e[1] + down, *e[2:]) if front(first(e)) else e for e in b.extra]
+    b.ball("hips", V(0, .020, .005), (.056, .050, .085), k=.05); b.more_kg = -1.1      # loose feathers weigh little
+    return b, 100
+
+def tucuxi():
+    """Short beak, round forehead, and a low three-cornered fin with a broad base in the middle of the back."""
+    L, dd = 1.20, .290; b, _ = fish(L=L, d=dd, w=.262, eyer=.0085, dorsal=None, anal=None, pect=.230, tail=.150, th=.360, fork=.40, fluke=True, beak=.12, snout=.15, head=.36, ped=.20, eyeh=.10)
+    g = [[V(0, dd * .42 + .118 * u - .020 * x * (1 - u), lerp(lerp(-.075, .118, u), lerp(.125, .128, u) - .030 * np.sin(np.pi * u), x)) for x in np.linspace(0, 1, 10)] for u in np.linspace(0, 1, 7)]
+    sheet(b, g, ["hips" if x < .5 else "tail0" for x in np.linspace(0, 1, 10)], thick=.0045); b.more_kg = 34      # so that 45 kg gives a body of 1.5 m
+    return b, 105
+
+def viper():
+    """A broad arrow head with swollen cheeks (the venom glands) on a thin neck."""
+    r, head = .024, .029; b, _ = snake(L=1.1, r=r, head=head, hw=1.05, neck=.45, tail=.09, eyer=.0030); c = V(0, r * .72, -.55 - head * .9)
+    for s in (1, -1): b.ball("head", c + V(head * .66 * s, -head * .10, head * .50), (head * .52, head * .42, head * .72), k=head * .35, fur=0)
+    b.fine = -.50; return b, 270
+
+def uakari():
+    """A shaggy monkey with a bald red head and a stump of a tail."""
+    k = .047; b, _ = monk(cr=.072, br=.064, nr=.046, neck=.060, skull=k, tail=.13, t0=.025, t1=.019, tcurl=0, tlift=-.7, fur=1.8, ear=(.014, .019, .5), tipdark=0, nose=0, face=0)
+    ape_head(b, k, .10, .0078, .50, sink=.45); hd = b.pos("head")
+    for s, n in ((1, "ear_r"), (-1, "ear_l")): shift(b, n, V(s * k * .46, -k * .52, k * .08))
+    for s in (1, -1):                                                   # a lean face: brow ridge and cheekbones stand out
+        b.ball("head", hd + k * V(s * .32, .28, -1.10), k * V(.32, .13, .20), k=k * .12); b.ball("head", hd + k * V(s * .46, -.20, -.98), k * V(.22, .15, .26), k=k * .14)
+    for q in b.prims:
+        if q["bone"] in ("head", "jaw", "ear_r", "ear_l"): q["skin"], q["fur"], q["dark"] = 1, 0, 0
+    def tint(v, nm, c, w): bald = c[:, 2] > .12; c[:, 2] = np.where(bald, .25, 0); c[:, 3] = np.where(bald, 0, np.maximum(c[:, 3], .5)); return c      # no pale ring between fur and skin
+    b.tint = tint; b.crisp = .004; b.fine = hd[2] + .02; return b, 88
+
+def shell(b, y0, H, sx, sz, knob=0., rough=0.):
+    """A turtle's shell with its real plates: 5 along the middle, 4 on each side, 12 pairs round the rim. They lie on a dark skin that shows in the seams.
+    knob = height of the cones on the plates, rough = how jagged the rim is."""
+    U = [0, .2, .4, .6, .75, .87, .95, 1.0, 1.06, 1.12, 1.2, 1.35, 1.6, 2.0]; R_ = [0, .2, .4, .6, .75, .87, .95, 1.0, 1.035, 1.01, .93, .78, .5, 0]
+    Y = [np.sqrt(1 - u * u) * H for u in U[:7]] + [H * .16, 0, -H * .10, -.010, -.018, -.023, -.024]; fineu = np.linspace(0, 2, 401)
+    soft = lambda a: np.convolve(np.pad(np.interp(fineu, U, a), 6, mode="reflect", reflect_type="odd"), np.ones(13) / 13, "valid"); RR, YY = soft(R_), soft(Y)
+    def at(d, u):      # d = direction from the middle (x, z), u = way from the top over the rim to the middle below
+        r = np.interp(u, fineu, RR); return np.stack([d[:, 0] * r * sx * (1 + .07 * d[:, 1] * r), y0 + np.interp(u, fineu, YY), d[:, 1] * r * sz], 1)
+    def grown(vs, fs, out):      # normals from the faces
+        n = np.zeros_like(vs); q = np.cross(vs[fs[:, 1]] - vs[fs[:, 0]], vs[fs[:, 2]] - vs[fs[:, 0]]); q *= np.sign((q * out[fs].sum(1)).sum(1))[:, None]
+        for i in range(3): np.add.at(n, fs[:, i], q)
+        return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+    m, us = 48, np.array([0, .15, .3, .45, .6, .72, .82, .9, .96, 1.0, 1.06, 1.12, 1.2, 1.35, 1.6, 2.0]); a = np.arange(m + 1) * 2 * np.pi / m; d = np.stack([np.sin(a), -np.cos(a)], 1)
+    vs = np.concatenate([at(d, np.full(m + 1, u)) * V(.985, 1, .985) - V(0, .0028 * min(1, max(0, 1.3 - u) * 4), 0) for u in us]); fs = np.array([t for i in range(len(us) - 1) for j in range(m) for q in [i * (m + 1) + j] for t in ([q, q + 1, q + m + 1], [q + 1, q + m + 2, q + m + 1])])
+    out = vs - V(0, y0 - .004, 0); n = grown(vs, fs, out * V(1, 6, 1)); n[0::m + 1] = n[m::m + 1] = n[0::m + 1] + n[m::m + 1]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; n[:m + 1] = V(0, 1, 0); n[-m - 1:] = V(0, -1, 0)
+    mat = np.repeat(np.where(us > 1.15, .5, .25), m + 1); b.extra.append(("spine", vs, n, fs, np.stack([0 * mat, 0 * mat, mat, 0 * mat], 1)))
+    b.more_kg = 1000 * np.pi * sx * sz * (H * 2 / 3 + .018)
+    def plate(P, place, bump=0., mid=None):      # rings from the seam to the middle of one plate
+        P = np.array(P, float); c = P.mean(0) if mid is None else np.array(mid, float); w = place(P); size = np.linalg.norm(w - place(c[None]), axis=1).mean(); vs = []
+        for off, lift in ((.0007, -.0030), (.0024, .0010), (size * .30, .0015 + bump * .25), (size * .52, .0012 + bump * .48), (size * .74, .0015 + bump * .80), (size * .93, .0013 + bump))[:6 if bump else 4]:
+            q = c + (P - c) * (1 - min(.97, off / size)); e = 1e-3; A = place(q); tx, tz = place(q + V(e, 0)) - A, place(q + V(0, e)) - A
+            nn = np.cross(tz, tx); nn /= np.linalg.norm(nn, axis=1, keepdims=True); nn *= np.sign((nn * (A - V(0, y0 - .004, 0)) * V(1, 6, 1)).sum(1))[:, None]; vs.append(A + nn * lift)
+        k = len(P); r = len(vs); vs = np.concatenate(vs + [vs[-1].mean(0)[None]]); fs = [t for i in range(r - 1) for j in range(k) for q, x in [(i * k + j, i * k + (j + 1) % k)] for t in ([q, x, q + k], [x, x + k, q + k])] + [[(r - 1) * k + j, (r - 1) * k + (j + 1) % k, r * k] for j in range(k)]
+        fs = np.array(fs); n = grown(vs, fs, (vs - V(0, y0 - .004, 0)) * V(1, 6, 1)); b.extra.append(("spine", vs, n, fs, np.tile([.2, 0, .5, 0], (len(vs), 1))))
+    def top(q): u = np.linalg.norm(q, axis=1); return at(q / np.maximum(u, 1e-9)[:, None], u)
+    rim = .82; w = lambda z: .25 + .08 * abs(((z + .42) / .41) % 1 * 2 - 1); arc = lambda x, s: (x, s * np.sqrt(rim ** 2 - x * x)); S = lambda a, c, k: list(np.linspace(a, c, k, endpoint=False))
+    end = np.sqrt(rim ** 2 - .28 ** 2); Z = [-end, -.60, -.21, .20, .59, end]; C = [-end, -.42, -.01, .40, end]
+    for i in range(5):
+        lo, hi = Z[i], Z[i + 1]; wide = lambda z: .28 if abs(z) > .7 else w(z)
+        side = [(wide(z), z) for z in S(lo, hi, 10)]; far = [arc(x, 1) if i == 4 else (x, hi) for x in S(wide(hi), -wide(hi), 7)]; near = [arc(x, -1) if i == 0 else (x, lo) for x in S(-wide(lo), wide(lo), 7)]
+        plate(side + far + [(-x, z) for x, z in [(wide(z), z) for z in S(hi, lo, 10)]] + near, top, knob, None if not knob else (0, lerp(lo, hi, .62)))
+    for s in (1, -1):
+        for i in range(4):
+            lo, hi = C[i], C[i + 1]; wide = lambda z: .28 if abs(z) > .7 else w(z); xo = lambda z: np.sqrt(rim ** 2 - z * z); a0, a1 = np.arctan2(xo(lo), -lo), np.arctan2(xo(hi), -hi)
+            P = [(rim * np.sin(a), -rim * np.cos(a)) for a in S(a0, a1, 12)] + ([(x, hi) for x in S(xo(hi), wide(hi), 7)] if i < 3 else []) + [(wide(z), z) for z in S(hi, lo, 10)] + ([(x, lo) for x in S(wide(lo), xo(lo), 7)] if i else [])
+            plate([(x * s, z) for x, z in P], top, knob * .85, None if not knob else (.52 * s, lerp(max(lo, -.70), min(hi, .66), .60)))
+        for i in range(12):
+            a0, a1 = i * np.pi / 12, (i + 1) * np.pi / 12; A = np.array([.02, .07, .3, .5, .7, .93, .98]); Q = [rim + .004, rim + .015, .90, .96, 1.0, 1.04, 1.08, 1.13, 1.18]; g = []
+            for j, u in enumerate(Q):
+                an = a0 + (a1 - a0) * A; di = np.stack([np.sin(an) * s, -np.cos(an)], 1); v = at(di, np.full(7, u)); up = V(0, 1, 0) * np.clip((1.02 - u) / .1, 0, 1) - V(0, 1, 0) * np.clip((u - 1.08) / .1, 0, 1)
+                bulge = rough * np.clip((u - .9) / .15, 0, 1) * (1 - np.abs(A * 2 - 1)); h = np.where((A < .05) | (A > .95) | (j == 0), -.0025, .0010)
+                g.append(v + np.stack([di[:, 0] * (bulge + h), up[1] * h, di[:, 1] * (bulge + h)], 1))
+            vs = np.array(g).reshape(-1, 3); fs = np.array([t for j in range(8) for k in range(6) for q in [j * 7 + k] for t in ([q, q + 1, q + 7], [q + 1, q + 8, q + 7])])
+            b.extra.append(("spine", vs, grown(vs, fs, (vs - V(0, y0 - .004, 0)) * V(1, 6, 1)), fs, np.tile([.2, 0, .5, 0], (len(vs), 1))))
+
+def river_turtle(**k):
+    """Head, neck and paddling legs of a turtle, still without its shell. Only the head carries marks; the rest is leathery skin."""
+    b, _ = liz(**{**dict(L=.24, sh=.055, hh=.055, cr=.040, br=.040, neck=.085, np_=.08, nr=.020, skull=.024, snout=.020, s0=.016, s1=.007, tail=.035, t0=.009, t1=.003, leg=.017, arm=.017, paw=.016, pawl=.032, sprawl=1.9, digits=5, claws=.009, eyer=.0045), **k})
+    b.prims = [q for q in b.prims if q["bone"] not in ("spine", "chest", "hips", ("chest", "hips"))]; b.ball("spine", V(0, .060, 0), (.085, .012, .135), k=.01, skin=1, fur=0)
+    for q in b.prims:
+        if q["bone"] not in ("head", "jaw"): q["skin"], q["dark"] = 1, 0
+    b.crisp = .003; return b
+
+def turtle():
+    """A low smooth shell, as river turtles have."""
+    b = river_turtle(); shell(b, .062, .060, .140, .185); return b, 92
+
+def matamata():
+    """Three rows of cones on the shell, a long broad neck with fringes, a flat three-cornered head with a snorkel."""
+    b = river_turtle(neck=.130, np_=.0, claws=.012); b.prims = [q for q in b.prims if not set(q["bone"] if isinstance(q["bone"], tuple) else (q["bone"],)) & {"neck", "head", "jaw"}]; b.extra = [e for e in b.extra if e[0] != "head"]
+    n, h = b.pos("neck") + V(0, -.012, 0), b.pos("head")
+    b.cone("chest", n + V(0, 0, .06), n + V(0, 0, -.01), .021, .021, k=.01, skin=1, fur=0, flat=1.8); b.cone(("neck", "head"), n, h + V(0, -.006, .005), .021, .016, k=.012, skin=1, fur=0, flat=1.75)
+    b.ball("head", h + V(0, -.002, -.018), (.046, .015, .030), k=.012, fur=0); b.ball("head", h + V(0, -.002, -.046), (.029, .012, .032), k=.014, fur=0); b.ball("jaw", h + V(0, -.012, -.030), (.040, .009, .042), k=.006, fur=0)
+    pipe(b, "head", [h + V(0, .001 + .003 * t, -.062 - .042 * t) for t in np.linspace(0, 1, 5)], [.0085, .0072, .0056, .0048, .0044], 0, .3)
+    for s in (1, -1):
+        b.cone("head", h + V(.030 * s, .001, -.020), h + V(.062 * s, .003, .006), .012, .0045, k=.010, fur=0)      # skin flap over the ear
+        for i in range(5): spike(b, "neck", n + V((.035 - .0015 * i) * s, .000, -.020 - .019 * i), V(.017 * s, -.004, .004), .0045, mat=.25, dark=0)
+        for i in range(2): spike(b, "jaw", h + V((.010 + .014 * i) * s, -.017, -.052 + .018 * i), V(.003 * s, -.014, 0), .0035, mat=.25, dark=0)
+    eye(b, h + V(.0185, .0085, -.060), .0034); shell(b, .062, .042, .128, .185, .016, .007); b.more_kg += 4.5      # so that 12 kg gives a shell of 45 cm
+    return b, 100
+
+def loft(b, bone, c, k, path, low=.3, n=14):
+    """A smooth horn made of rings, for bills. path: height, place forward, half height, half width, all times k from c."""
+    at = [c + k * V(0, y, z) for y, z, _, _ in path]; t = np.gradient(np.array(at), axis=0); vs, ns, fs = [], [], []
+    for p, w, (_, _, ry, rx) in zip(at, t, path):
+        w = w / np.linalg.norm(w); up = V(0, -w[2], w[1])
+        for j in range(n): a = 2 * np.pi * j / n; vs.append(p + k * (V(np.sin(a) * rx, 0, 0) + up * np.cos(a) * ry)); q = V(np.sin(a) / rx, 0, 0) + up * np.cos(a) / ry; ns.append(q / np.linalg.norm(q))
+    for i in range(len(at) - 1):
+        for j in range(n): q, r = i * n + j, i * n + (j + 1) % n; fs += [[q, q + n, r], [r, q + n, r + n]]
+    e = len(vs); vs.append(at[-1] + t[-1] * .15); ns.append(t[-1] / np.linalg.norm(t[-1])); fs += [[e - n + j, e, e - n + (j + 1) % n] for j in range(n)]
+    b.extra.append((bone, np.array(vs), np.array(ns), np.array(fs), np.tile([low, 0, .5, 0], (len(vs), 1))))
+
+def vulture():
+    """A New World vulture: small bare head on a thin bare neck, a long bill that hooks only at its end, feathered shins, thin toes.
+    Bare head, bill and legs are all painted as horn, so that a coat colours them with h zones. Second = flight feathers and tail; mark = the hand of the
+    wing from below. The bones "ruff" (collar) and "wattle" (flesh on the bill) are for the king vulture: the others leave them out with parts=."""
+    h, nr = .031, .0225; b, _ = bird(L=.36, r=.082, neck=.125, nr=nr, na=.72, head=h, wide=.80, beak=.05, half=.70, chord=.31, tail=.25, tw=.075, leg=.190, lr=.0095, toe=.055, eyer=.0050, bare=1., slot=.9, tip=.6, sweep=.16)
+    b.crisp = .003; fine_legs(b, .0078, .060); hd, nb = b.pos("head"), b.pos("neck"); r = V(1, 1, 1)
+    for n in ("hr", "hl"): B, C = b.pos(n + "2"), b.pos(n + "3"); b.cone(n + "2", B, lerp(B, C, .90), .023, .0105, k=.02)
+    b.prims = [q for q in b.prims if not (q["skin"] == 2 and q["bone"] in ("head", "jaw"))]
+    b.cone("hips", b.pos("hips") + V(0, .006, .03), b.pos("tail0") + V(0, -.004, .045), .056, .018, k=.04)      # the rump runs out into the tail
+    loft(b, "head", hd, h, ((.00, -.60, .46, .42), (.00, -1.05, .37, .32), (.00, -1.45, .30, .235), (.02, -1.80, .28, .20), (-.01, -2.12, .27, .18), (-.13, -2.38, .22, .135), (-.36, -2.50, .13, .08), (-.60, -2.47, .025, .02)))
+    loft(b, "jaw", hd, h, ((-.30, -.60, .25, .36), (-.32, -1.10, .19, .26), (-.32, -1.65, .14, .18), (-.31, -2.05, .10, .13), (-.26, -2.26, .03, .06)))
+    ax = (hd - nb) / np.linalg.norm(hd - nb); side = V(0, ax[2], -ax[1]); mid = lerp(nb, hd, .34); b.bone("ruff", "neck", mid)
+    for i in range(16):                                                 # a collar of loose feathers where the bare neck begins
+        a = i * np.pi / 8 + .2; o = V(np.sin(a), 0, 0) + side * np.cos(a); q = mid + o * nr * .85
+        pipe(b, "ruff", [q - o * .008, q + o * .012 + ax * .005, q + o * .021 - ax * .010, q + o * .022 - ax * .028], [.008, .0125, .0110, .003], 0, .75, .3, 6)
+    b.bone("wattle", "head", hd + V(0, .30, -1.2) * h)
+    for y, z, q in ((.46, -1.22, (.17, .26, .30)), (.52, -1.46, (.16, .30, .22)), (.42, -1.68, (.14, .24, .20)), (.34, -1.90, (.10, .15, .18))):
+        v, nm, f = ball_mesh(hd + V(0, y, z) * h, V(*q) * h, 6); nm = nm / V(*q); nm /= np.linalg.norm(nm, axis=1, keepdims=True); b.extra.append(("wattle", v, nm, f, np.tile([.3, 0, .25, 0], (len(v), 1))))
+    for e in b.extra:
+        if of_wing(e):
+            under = e[2][:, 1].mean() < 0; u = e[4][:, 0].copy(); hand = np.array([x[1] == x[0][:2] + "3" and x[2] > .9 if not isinstance(x, str) else x.endswith("3") for x in e[0]])
+            e[4][:, 0] = np.maximum(u * .78, .72 * hand); e[4][:, 1] = under * hand * ramp(u, .02, .12) * ramp(u, .92, .72)
+        elif of_tail(e): e[4][:, 0] = .72
+    def weigh(v, W):                                                    # the shoulder stays with the chest, or folding the wing pulls a hole into the breast
+        for n in ("wr1", "wl1"): i, k = b.idx(n), 1 - ramp(np.abs(v[:, 0]), .055, .092); W[:, b.idx("chest")] += W[:, i] * k; W[:, i] *= 1 - k
+        return W
+    b.weigh = weigh
+    arms = back_arms(b)
+    def tint(v, nm, c, w): c = arms(v, nm, c, w); c[:, 2] = np.minimum(c[:, 2] * 2, .5); return c
+    b.more_kg = -3.5                                                    # loose feathers and air: without this the game would make vultures a third too small
+    b.tint = tint; return b, 135
+
 SHAPES.update({
+    "pipa": lambda: pipa(),
     "manatee": lambda: manatee(detail=92), "sloth_two": lambda: sloth(two=True), "saki": lambda: saki(),      # takes the place of the plain one in build_animals.py,
     "songbird": lambda: songbird(),
     "manakin": lambda: manakin(),
     "antpitta": lambda: bird(L=.072, r=.031, neck=.016, nr=.021, na=.9, head=.0185, beak=.019, b0=.0042, b1=.0010, half=.072, chord=.055, tail=.018, tw=.012, leg=.072, lr=.0022, toe=.018, eyer=.0038, detail=95),
     "hummingbird": lambda: hummingbird(),
     "hermit": lambda: hermit(),
-    "topaz": lambda: bird(L=.055, r=.0130, neck=.013, nr=.0085, na=.6, head=.0085, beak=.022, b0=.0015, b1=.0005, half=.078, chord=.024, tail=.110, tw=.010, forkd=1.2, leg=.010, lr=.0007, toe=.006, eyer=.0018, tip=.25, sweep=.35),
+    "topaz": lambda: topaz(),
     "macaw": lambda: bird(L=.26, r=.064, neck=.055, nr=.045, na=.8, head=.044, beak=.046, b0=.027, b1=.004, hook=.85, half=.52, chord=.17, tail=.48, tw=.034, forkd=-.9, leg=.085, lr=.009, toe=.032, eyer=.0050, talon=.012),
     "parrot": lambda: parrot(L=.18, r=.046, neck=.032, nr=.0355, na=.85, head=.0335, beak=.028, b0=.019, half=.33, chord=.13, tail=.135, tw=.034, forkd=-.15, leg=.054, lr=.0052, toe=.026, eyer=.0052, detail=110),
     "parakeet": lambda: parrot(bk=.95, L=.095, r=.0235, neck=.018, nr=.0180, na=.85, head=.0177, beak=.014, b0=.0100, half=.185, chord=.065, tail=.080, tw=.0155, forkd=-.75, leg=.029, lr=.0026, toe=.013, eyer=.0030, detail=110),
     "fan_parrot": lambda: bird(L=.17, r=.037, neck=.030, nr=.028, na=.85, head=.029, beak=.024, b0=.016, b1=.003, hook=.85, half=.30, chord=.12, tail=.165, tw=.036, leg=.050, lr=.0068, toe=.022, eyer=.0046, ruff=1.45, detail=125),
-    "toucan": lambda: bird(L=.21, r=.054, neck=.060, nr=.036, na=.75, head=.036, beak=.165, b0=.030, b1=.010, hook=.16, half=.33, chord=.15, tail=.16, tw=.040, leg=.085, lr=.007, toe=.032, eyer=.0052, beakflat=.55),
+    "toucan": lambda: toucan(),
     "aracari": lambda: bird(L=.16, r=.036, neck=.045, nr=.025, na=.75, head=.026, beak=.095, b0=.0175, b1=.0055, hook=.16, half=.24, chord=.11, tail=.150, tw=.026, forkd=-.6, leg=.060, lr=.005, toe=.024, eyer=.0042, beakflat=.60),
     "hoatzin": lambda: hoatzin(),
     "curassow": lambda: bird(L=.36, r=.092, neck=.190, nr=.036, na=1.05, head=.035, beak=.040, b0=.018, b1=.005, hook=.35, half=.48, chord=.28, tail=.33, tw=.095, leg=.250, lr=.0095, toe=.060, eyer=.0060, casque=.030),
     "guan": lambda: guan(),
-    "trumpeter": lambda: bird(L=.24, r=.078, neck=.200, nr=.028, na=1.1, head=.028, beak=.030, b0=.010, b1=.003, half=.38, chord=.22, tail=.05, tw=.040, leg=.330, lr=.008, toe=.045, eyer=.0060),
-    "tinamou": lambda: bird(L=.24, r=.082, neck=.110, nr=.024, na=1.0, head=.022, beak=.024, b0=.006, b1=.002, half=.34, chord=.18, tail=.045, tw=.040, leg=.160, lr=.007, toe=.032, eyer=.0055),
+    "trumpeter": lambda: trumpeter(),
+    "tinamou": lambda: tinamou(),
     "kingfisher": lambda: bird(L=.130, r=.030, neck=.022, nr=.0225, na=.7, head=.0265, beak=.078, b0=.0100, b1=.0014, half=.20, chord=.090, tail=.118, tw=.024, leg=.026, lr=.0045, toe=.014, eyer=.0040, shag=1.25, detail=120),
     "heron": lambda: heron(),
     "sunbittern": lambda: sunbittern(),
     "owl": lambda: owl(),
     "potoo": lambda: potoo(L=.25, r=.046, neck=.018, nr=.040, na=.7, head=.040, beak=.013, b0=.0065, b1=.002, hook=1.0, wide=1.22, half=.42, chord=.19, tail=.27, tw=.042, leg=.036, lr=.0045, toe=.020, eyer=.0125, beakflat=1.5, shoulder=1.0, detail=130),
-    "vulture": lambda: bird(L=.36, r=.098, neck=.115, nr=.036, na=.8, head=.036, beak=.055, b0=.0155, b1=.005, hook=.55, half=.86, chord=.34, tail=.24, tw=.090, leg=.190, lr=.011, toe=.055, eyer=.0055, bare=.9, slot=.9, tip=.6),
+    "vulture": lambda: vulture(),
     "eagle": lambda: raptor(L=.34, r=.082, neck=.080, nr=.047, na=.85, head=.047, beak=.040, b0=.0165, b1=.0035, hook=.95, half=.61, chord=.34, tail=.42, tw=.075, leg=.200, lr=.0145, toe=.055, eyer=.0080, talon=.036, slot=.8, tip=.6),
     "bat": lambda: small_bat(), "bat_large": lambda: bat(L=.11, r=.022, head=.0165, snout=.017, ear=(.011, .026), leaf=.010, half=.42, chord=.16, eyer=.0022), "bat_nectar": lambda: bat(L=.055, r=.012, head=.0090, snout=.012, ear=(.005, .009), leaf=.004, half=.125, chord=.055, eyer=.0013),
-    "snake": lambda: snake(), "viper": lambda: snake(L=1.1, r=.024, head=.029, hw=1.12, neck=.45, tail=.09, eyer=.0030), "boa": lambda: snake(L=2.4, r=.046, head=.040, hw=.95, neck=.60, tail=.10, eyer=.0042, detail=440),
+    "snake": lambda: snake(), "viper": lambda: viper(), "boa": lambda: snake(L=2.4, r=.046, head=.040, hw=.95, neck=.60, tail=.10, eyer=.0042, detail=440),
     "treeboa": lambda: snake(L=1.6, r=.021, head=.027, hw=1.05, neck=.45, tail=.14, eyer=.0042, flat=.75), "anaconda": lambda: snake(L=4.6, r=.105, head=.070, hw=.95, neck=.62, tail=.11, eyer=.0066, eyeh=.36, detail=400), "coral": lambda: snake(L=.9, r=.0125, head=.0135, hw=1.05, neck=.88, tail=.07, eyer=.0011, detail=480), "swampeel": lambda: snake(L=.9, r=.0175, head=.0190, hw=.92, neck=1.08, tail=.30, eyer=.0014, blunt=.85, detail=290), "tetra": lambda: fish(L=.030, d=.0085, w=.0045, eyer=.0016, dorsal=(.42, .58, .007), anal=(.55, .82, .005), pect=.006, tail=.008, th=.011), "hatchet": lambda: hatchet(), "angelfish": lambda: angel(), "discus": lambda: disc(), "cichlid": lambda: fish(L=.240, d=.115, w=.050, eyer=.0085, dorsal=(.26, .93, .034), anal=(.58, .93, .036), pect=.045, tail=.068, th=.086, fork=-.22, head=.38, ped=.38, full=2.1, pelv=.050, lips=.055), "pencil": lambda: fish(L=.045, d=.0078, w=.0050, eyer=.0014, dorsal=(.54, .64, .0075), anal=(.76, .85, .0050), pect=.006, tail=.0095, th=.012, fork=.5, pelv=.0050, eyeh=.12, snout=.25, ped=.42), "knife": lambda: fish(L=.220, d=.026, w=.011, eyer=.0014, dorsal=None, anal=(.20, .80, .009), pect=.013, tail=.003, th=.0016, ped=.10, whip=.86, head=.16, snout=.05, eyeh=.35, detail=150), "curimata": lambda: fish(L=.330, d=.105, w=.055, eyer=.0085, dorsal=(.40, .56, .060), anal=(.76, .86, .030), pect=.050, tail=.088, th=.120, fork=.55, adipose=.012, ped=.27, full=1.5, pelv=.045, lips=.022), "wimple": lambda: disc(L=.130, d=.094, w=.022, front=.55, rear=.95, ped=.022, tail=.030, th=.052, fork=.5, eyer=.0056, eyet=.17, eyeh=.12, jaw=1, pect=.024, pelvic=.012, streamer=.080, adipose=((.83, .003, .001), (.87, .006, .003), (.93, .005, .004)),
         dorsal=((.43, .003, .001), (.49, .027, .016), (.55, .025, .016), (.63, .017, .013), (.71, .008, .007)), anal=((.57, .003, .001), (.63, .020, .013), (.72, .015, .012), (.82, .010, .009), (.94, .006, .005))),
     "piranha": lambda: piranha(), "tambaqui": lambda: fish(L=.620, d=.330, w=.120, eyer=.0160, dorsal=(.48, .68, .080), anal=(.70, .90, .060), pect=.090, tail=.110, th=.220, fork=.4, snout=.15, head=.36, adipose=.030), "matrincha": lambda: fish(L=.460, d=.130, w=.060, head=.40, snout=.30, eyer=.0105, dorsal=(.48, .60, .050), anal=(.66, .90, .034), pect=.058, tail=.092, th=.135, fork=.55, ped=.28, full=1.45, lips=.026, pelv=.045, adipose=.013, detail=105), "catfish": lambda: fish(L=.950, d=.170, w=.190, eyer=.0085, dorsal=(.33, .45, .110), anal=(.70, .82, .060), pect=.150, tail=.150, th=.220, fork=.62, barb=3, snout=.02, head=.30, ped=.24, adipose=.040, eyeh=.45, flathead=.30, barbel=(.24, .03, .026), tip=.25, seam=.03), "pleco": lambda: bottom_fish(T=(.02, .09, .18, .28, .36, .50, .65, .80, .92, 1.), H=(.15, .30, .42, .49, .50, .41, .30, .20, .15, .16), W=(.25, .40, .48, .50, .48, .38, .26, .15, .08, .07)), "candiru": lambda: fish(L=.045, d=.0040, w=.0036, eyer=.0005, dorsal=(.70, .79, .0020), anal=(.73, .81, .0018), pect=.0032, tail=.0045, th=.0046, fork=0, ped=.6, snout=.12, head=.16, eyeh=.5, barb=1, barbel=(.20, .03, .06), tip=.26, seam=.02), "banjo": lambda: bottom_fish(L=.110, d=.0165, w=.034, T=(.02, .08, .16, .25, .33, .43, .57, .75, .90, 1.), H=(.18, .32, .44, .50, .48, .37, .27, .20, .16, .16), W=(.20, .36, .47, .50, .42, .24, .14, .10, .07, .06), dorsal=(.36, .43, .013, .6), anal=(.62, .72, .006), adipose=0, tail=.017, th=.015, low=0,
                                  pect=.024, pelv=.011, spine=.0013, barb=.024, barbs=2, eyet=.12, eyer=.0009, knobs=9, sucker=0, detail=116),
     "arapaima": lambda: bonytongue(up=.62, eyeat=(.075, .42), mouth=((.008, .30), (.072, -.35)), lip=.05, pelv=(.60, .100), L=2.05, d=.335, w=.255, eyer=.0170, dorsal=(.72, .955, .100), anal=(.75, .955, .090), pect=.170, tail=.130, th=.180, fork=-.3, snout=.34, jaw=0, ped=.42, head=.24),
     "arowana": lambda: bonytongue(up=.92, eyeat=(.066, .42), mouth=((.010, .45), (.095, -.62)), lip=.045, chin=.055, pelv=(.37, .080), L=.780, d=.128, w=.050, eyer=.0125, dorsal=(.58, .97, .040), anal=(.44, .97, .050), pect=.130, tail=.045, th=.058, fork=-.3, snout=.12, jaw=0, ped=.30, head=.24),
-    "eel": lambda: fish(L=1.70, d=.150, w=.115, eyer=.0050, dorsal=None, anal=(.15, .99, .050), pect=.070, tail=.02, th=.03, fork=0, ped=.22, head=.10, snout=.15, eyeh=.5, soft=.01, broad=1.08, detail=220), "leaffish": lambda: fish(L=.085, d=.040, w=.010, eyer=.0030, dorsal=(.30, .95, .011), anal=(.42, .95, .011), pect=.012, tail=.012, th=.015, fork=-.2, head=.46, snout=.62, ped=.17, chin=.0055, detail=80), "ray": lambda: ray(), "dolphin": lambda: fish(L=1.75, d=.470, w=.430, eyer=.0100, dorsal=(.48, .84, .055), anal=None, pect=.420, tail=.240, th=.520, fork=.45, fluke=True, beak=.28, snout=.15, head=.34, ped=.20, eyeh=.15), "tucuxi": lambda: fish(L=1.20, d=.280, w=.240, eyer=.0100, dorsal=(.48, .64, .150), anal=None, pect=.180, tail=.160, th=.360, fork=.45, fluke=True, beak=.12, snout=.15, head=.36, ped=.20, eyeh=.15),
+    "eel": lambda: fish(L=1.70, d=.150, w=.115, eyer=.0050, dorsal=None, anal=(.15, .99, .050), pect=.070, tail=.02, th=.03, fork=0, ped=.22, head=.10, snout=.15, eyeh=.5, soft=.01, broad=1.08, detail=220), "leaffish": lambda: fish(L=.085, d=.040, w=.010, eyer=.0030, dorsal=(.30, .95, .011), anal=(.42, .95, .011), pect=.012, tail=.012, th=.015, fork=-.2, head=.46, snout=.62, ped=.17, chin=.0055, detail=80), "ray": lambda: ray(), "dolphin": lambda: fish(L=1.75, d=.470, w=.430, eyer=.0100, dorsal=(.48, .84, .055), anal=None, pect=.420, tail=.240, th=.520, fork=.45, fluke=True, beak=.28, snout=.15, head=.34, ped=.20, eyeh=.15), "tucuxi": lambda: tucuxi(),
 })
 def skin_tube(b, pts, radii, bones, mat=.25, dark=.2, n=7):
     """A thin round limb through the given points, too fine for the soft shapes. One bone (or a blend) per point."""
@@ -1113,4 +1481,97 @@ def caiman(ridge=True):
 # These take the place of the first bats above: the spectral bat, the nectar bat and the fishing bat.
 SHAPES.update({
     "bat_large": lambda: fine_bat(), "bat_nectar": lambda: fine_bat(L=.048, r=.0095, head=.0066, wide=.90, snout=.0095, s0=.0036, s1=.0022, ear=(.0042, .0085), leaf=.0042, half=.115, chord=.052, eyer=.0011, leg=.011, foot=.006, claw=.0018, tailskin=.15), "bat_fisher": lambda: fine_bat(L=.095, r=.0185, head=.0125, wide=1.0, snout=.0075, s0=.0085, s1=.0055, ear=(.0055, .0240), point=1., earout=.75, leaf=0, lips=.0052, half=.330, chord=.095, eyer=.0016, leg=.036, foot=.026, claw=.009, tailskin=1.),
+    "turtle": lambda: turtle(),
+    "matamata": lambda: matamata(),
+    "uakari": lambda: uakari(),
+})
+SHAPES.update({      # these take the place of two plain fish above
+    "tambaqui": lambda: tambaqui(),
+    "tetra": lambda: tetra(),
+})
+
+
+def shaped_pupils(b, across, up, look, rim=1.25):
+    """Redraws the last two eyes with an oval pupil: half its width and height as angles. Lying for tree frogs, upright for tree boas."""
+    for k in (len(b.extra) - 2, len(b.extra) - 1):
+        bone, v, n, f, col = b.extra[k]; r = np.ptp(v[:, 1]) / 2; c = v[0] - n[0] * r; s = np.sign(c[0])
+        w = V(s * look[0], look[1], look[2]); w /= np.linalg.norm(w); u = V(0, 1, 0) - w[1] * w; u /= np.linalg.norm(u); h = np.cross(w, u)
+        ns, rs, ups, fs, N = [w], [1.], [.5], [], 24
+        rings = [("p", .55, .97), ("p", .97, .955), ("p", 1.03, .943), ("r", .45, .90), ("r", .97, .832), ("r", 1.0, .80), ("e", .30, .70), ("e", 1., .3)]
+        for kind, t, look_r in rings:
+            for j in range(N):
+                o = j * 2 * np.pi / N; edge = 1 / np.hypot(np.cos(o) / across, np.sin(o) / up)
+                a = edge * t if kind == "p" else lerp(edge * 1.03, rim, t) if kind == "r" else lerp(rim, 2.4, t)
+                ns.append(np.cos(a) * w + np.sin(a) * (np.cos(o) * h + np.sin(o) * u)); rs.append(look_r)
+        for j in range(N): fs.append([0, 1 + j, 1 + (j + 1) % N])
+        for i in range(len(rings) - 1):
+            for j in range(N): p, q = 1 + i * N + j, 1 + i * N + (j + 1) % N; fs += [[p, p + N, q], [q, p + N, q + N]]
+        ns = np.array(ns); b.extra[k] = (bone, c + ns * r, ns, np.array(fs), np.stack([rs, ns[:, 1] * .5 + .5, np.ones(len(ns)), np.zeros(len(ns))], 1))
+
+def tree_frog(monkey=False, detail=64):
+    """A tree frog: eyes at the sides of a flat head, thin separate toes with round pads, webs between them.
+    monkey = a monkey frog: narrow, blunt face, upright pupils, a long gland behind each eye, a grasping first toe and no webs."""
+    b, _ = frog(cr=.0128 if monkey else .0140, br=.0104 if monkey else .0118, leg=.0046 if monkey else .0052, arm=.0033 if monkey else .0036, long=1.15)
+    b.prims = [q for q in b.prims if q["bone"] not in ("head", "jaw", "hr4", "hl4", "fr4", "fl4")]; b.extra = []; hd = b.pos("head"); pad = .0016 if monkey else .0021
+    skull, nose, nz = ((.0122, .0094, .0130), (.0092, .0078, .0076), -.0098) if monkey else ((.0138, .0086, .0142), (.0098, .0064, .0084), -.0125)
+    b.ball("head", hd + V(0, 0, -.002), skull, k=.009, fur=0); b.ball("head", hd + V(0, -.0014, nz), nose, k=.008, fur=0)
+    b.ball("jaw", hd + V(0, -.0060, -.0040), (skull[0] * .93, .0052, .0205 + nz * .4), k=.004, fur=0)
+    er = .0043 if monkey else .0047; at = V(skull[0] * .80, .0050, -.0078); look = V(.86, .14, -.48)
+    for s in (1, -1):
+        m = V(s, 1, 1); b.ball("head", hd + at * m - look * m * er * .34 + V(0, .0003, 0), er * 1.13, k=.0035, fur=0)
+        if monkey: b.cone(("head", "chest"), hd + V(s * .0098, .0050, .001), b.pos("chest") + V(s * .0100, .0060, .012), .0026, .0008, k=.005, fur=0)
+        for n, w, d in (("h", (.0026, .0014, .0050), -.004), ("f", (.0028, .0015, .0028), -.001)):
+            p = n + "rl"[s < 0]; b.ball(p + "4", b.pos(p + "4") + V(0, -.0013 if n == "f" else -.0017, d), w, k=.002, fur=0)
+    eye(b, hd + at, er); shaped_pupils(b, .20 if monkey else .60, .62 if monkey else .34, look)
+    # the line of the mouth, the nostrils and the round eardrum
+    start = hd + V(0, -.0046, -.004); line = []
+    for o in np.linspace(-1.75, 1.75, 23):
+        d = V(np.sin(o), 0, -np.cos(o)); lo, hi = 0., .04
+        for _ in range(26):
+            m = (lo + hi) / 2
+            if field((start + d * m)[None], b.prims)[0] < 0: lo = m
+            else: hi = m
+        line.append(start + d * (lo + .00004) + V(0, .0012 * abs(o) / 1.75, 0))
+    skin_tube(b, line, [.00006] + [.00030] * 21 + [.00006], ["head"] * 23, mat=0, dark=.55, n=5)
+    def bump(p, d, r, dark, sink):
+        lo, hi = 0., .04
+        for _ in range(26):
+            m = (lo + hi) / 2
+            if field((p + d * m)[None], b.prims)[0] < 0: lo = m
+            else: hi = m
+        v, n, f = ball_mesh(p + d * (lo - r * sink), r, 7); b.extra.append(("head", v, n, f, np.tile([.3, dark, 0, 0], (len(v), 1))))
+    for s in (1, -1):
+        d = V(s * .42, .30, -.85); bump(hd + V(0, .0002, nz), d / np.linalg.norm(d), .00055, 1., .3)
+        if not monkey: bump(hd + V(0, .0006, .0040), V(s, 0, 0), .0021, .16, .86)
+    # toes from the inner to the outer one: length, angle outward; how far the web reaches
+    for n, root, turn, toes, long, web in (("h", 0., .30, ((.62, -.62), (.70, -.28), (.86, -.04), (1., .16), (.84, .42)), .0290, .84), ("f", 0., .12, ((.66, -.72), (.80, -.22), (1., .16), (.84, .62)), .0155, .22)):
+        if monkey: toes = ((.62, -1.7),) + toes[1:]
+        for s, sd in ((1, "r"), (-1, "l")):
+            bone = n + sd + "4"; o = b.pos(bone); rows = []
+            for L, a in toes:
+                a += turn; d = V(np.sin(a) * s, 0, -np.cos(a)); L = L * long
+                pts = [V(o[0], .0021, o[2] - .001) + d * L * t + V(0, h, 0) for t, h in ((.0, 0), (.3, .0002), (.55, .0006), (.8, -.0001), (1., -.0010))]
+                skin_tube(b, pts, [.0013, .0012, .0010, .0009, .0009], [bone] * 5, mat=0, dark=0, n=7); rows.append(pts)
+                q = V(1., .42, 1.); v, k, f = ball_mesh(V(0, 0, 0), 1., 6); k = k / q; k /= np.linalg.norm(k, axis=1, keepdims=True)
+                b.extra.append((bone, v * q * pad + pts[-1] + V(0, .0001, 0), k, f, np.stack([np.clip(.5 - k[:, 1] * .75, 0, 1), np.zeros(len(k)), np.zeros(len(k)), np.zeros(len(k))], 1)))
+            if not monkey:
+                along = lambda pts, t: np.array([np.interp(t, (0, .3, .55, .8, 1.), [p[i] for p in pts]) for i in range(3)])
+                for A, B in zip(rows, rows[1:]):
+                    g = [[lerp(along(A, t * web * (1 - .34 * np.sin(np.pi * u))), along(B, t * web * (1 - .34 * np.sin(np.pi * u))), u) - V(0, .0002, 0) for u in np.linspace(0, 1, 6)] for t in np.linspace(.12, 1, 4)]
+                    sheet(b, g, [bone] * 6, mat=0, thick=.00008)
+                    for e in b.extra[-2:]: e[4][:, 0] = np.clip(.5 - e[2][:, 1] * .75, .25, .9); e[4][:, 3] = 0
+    if monkey:
+        def tint(v, nm, c, w):      # the green lies only on top; flanks and the hidden sides of the legs have the colour of the belly
+            trunk = np.clip(1 - w(*[x + i for x in ("fr", "fl", "hr", "hl") for i in "1234"]) * 1.5, 0, 1)
+            side = np.clip(.62 - (nm[:, 1] - .42) * 1.3, 0, 1) * (1 - trunk * ramp(v[:, 1] - np.interp(v[:, 2], (-.03, .03), (.0315, .0225)), -.0015, .0015))
+            c[:, 0] = lerp(side, c[:, 0] * (1 - ramp(v[:, 1], .0312, .0330)), ramp(-v[:, 2], .019, .024)); return c
+        b.tint = tint
+    outward(b); return b, detail
+
+def tree_boa(**k):
+    b, d = snake(**k); shaped_pupils(b, .13, .62, V(.90, .12, -.42), rim=1.2); return b, d
+SHAPES.update({
+    "treefrog": lambda: tree_frog(),
+    "monkeyfrog": lambda: tree_frog(monkey=True),
+    "treeboa": lambda: tree_boa(L=1.6, r=.021, head=.026, hw=1.02, neck=.45, tail=.14, eyer=.0044, flat=.75, detail=360),
 })

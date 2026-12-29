@@ -248,9 +248,9 @@ Mimic poison frog|흉내독화살개구리|다른 독화살개구리를 흉내 �
 Zaparo's poison frog|자파로개구리|해롭지 않지만 독화살개구리의 색을 입었다
 Brilliant-thighed frog|빛나는허벅지개구리|갈색이고 독이 없다. 노래로 작은 영역을 지킨다
 Yellow-banded poison frog|노란띠독화살개구리|가장 건조한 몇 주를 잠으로 보낸다
-Giant monkey frog|큰원숭이개구리|스스로 만든 왁스 자외선 차단제를 바른다
+Giant monkey frog|큰원숭이개구리|가장 큰 원숭이개구리. 가지 위를 걸어 다니고 피부에 독이 있다
 Tiger-leg monkey frog|호랑이다리개구리|초록 아래에 주황과 검정 줄무늬를 숨긴다
-Clown tree frog|광대나무개구리|기린 같은 얼룩무늬
+Clown tree frog|광대나무개구리|갈색 등에 크림색 얼룩무늬. 숨은 허벅지와 물갈퀴는 주황색이다
 Map tree frog|지도나무개구리|올챙이가 빽빽한 검은 공처럼 헤엄친다
 Milk frog|우유개구리|나무 구멍의 물속에서 운다
 Glass frog|유리개구리|피부 너머로 심장이 보인다

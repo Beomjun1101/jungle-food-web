@@ -6,12 +6,12 @@ extends RefCounted
 ## id: [shape, real length in metres, where it lives, [body, second colour, legs or marks], more]
 ## where: soil, trunk, air, bed (of the water), top (of the water), drift (in the water), lens (only seen through a microscope)
 const KINDS := {
-	"atta_cephalotes": ["ant", 0.009, "soil", ["6b2a12", "7d3516", "5a2410"], {"head": 1.3, "spines": 3}],
-	"atta_sexdens": ["ant", 0.009, "soil", ["3f1a10", "56230f", "381609"], {"head": 1.35, "spines": 3, "hair": true}],
-	"paraponera_clavata": ["ant", 0.024, "trunk", ["1d1210", "2a1713", "140c0a"], {"hair": true, "sting": true}],
-	"odontomachus_bauri": ["ant", 0.010, "soil", ["35180f", "4a2212", "5f3a1c"], {"jaws": 0.42, "thin": true}],
-	"azteca_alfari": ["ant", 0.004, "trunk", ["7a4a1c", "54300f", "8a5a26"], {}],
-	"myrmelachista_schumanni": ["ant", 0.003, "trunk", ["b98a35", "8a5c20", "c79c4a"], {}],
+	"atta_cephalotes": ["ant", 0.009, "soil", ["7a3614", "8a3f17", "6a2e12"], {"head": 1.3, "spines": 3, "lobes": 1.0, "gaster": 0.72, "nodes": 2, "legs": 1.15, "leaf": true}],
+	"atta_sexdens": ["ant", 0.009, "soil", ["4a1f12", "58260f", "40190b"], {"head": 1.35, "spines": 3, "hair": true, "lobes": 1.0, "gaster": 0.72, "nodes": 2, "legs": 1.15}],
+	"paraponera_clavata": ["ant", 0.024, "trunk", ["26120d", "2e150f", "1e0e0a"], {"hair": true, "sting": true, "stout": true, "legs": 1.1}],
+	"odontomachus_bauri": ["ant", 0.010, "soil", ["35180f", "4a2212", "7a4a24"], {"trap": 0.20, "thin": true, "legs": 1.2}],
+	"azteca_alfari": ["ant", 0.004, "trunk", ["7a4a1c", "54300f", "8a5a26"], {"head": 1.12, "lobes": 0.7}],
+	"myrmelachista_schumanni": ["ant", 0.003, "trunk", ["b98a35", "8a5c20", "c79c4a"], {"head": 1.1, "legs": 0.8}],
 	"cephalotes_atratus": ["ant", 0.012, "trunk", ["0d0c0c", "151313", "0d0c0c"], {"head": 1.6, "flat": 0.55, "spines": 4}],
 	"dinoponera_gigantea": ["ant", 0.030, "soil", ["0b0a0b", "141113", "0b0a0b"], {"thin": true, "sting": true}],
 	"camponotus_femoratus": ["ant", 0.007, "trunk", ["2b130b", "43200f", "6b3c1a"], {}],
@@ -227,21 +227,45 @@ func _ant(c: Array, o: Dictionary) -> void:
 	var h: float = o.get("head", 1.0)
 	var f: float = o.get("flat", 1.0)
 	var t: float = 0.75 if o.has("thin") else 1.0
-	ball(Vector3(0, 0.25, -0.35), Vector3(0.115 * h, 0.095 * f * minf(h, 1.3), 0.135 * minf(h, 1.35)), c[1])
+	var g: float = o.get("gaster", 1.0)
+	var trap := o.has("trap")
+	ball(Vector3(0, 0.25, -0.35), Vector3(0.115 * h * (0.86 if trap else 1.0), 0.095 * f * minf(h, 1.3), 0.135 * minf(h, 1.35) * (1.2 if trap else 1.0)), c[1], Basis(), 14)
+	# a heart-shaped head: two lobes behind, full of jaw muscle
+	if o.has("lobes"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.058 * h, 0.262, -0.29), Vector3(0.066 * h, 0.088 * minf(h, 1.3), 0.12) * lerpf(0.8, 1.0, o.lobes), c[1], Basis(Vector3.UP, s * 0.25), 12)
+	if trap: ball(Vector3(0, 0.245, -0.44), Vector3(0.105, 0.070, 0.06), c[1], Basis(), 12)
 	ball(Vector3(0, 0.27, -0.14), Vector3(0.075 * t, 0.075 * f, 0.09), c[0], Basis(), 8)
 	ball(Vector3(0, 0.24, -0.02), Vector3(0.06 * t, 0.06 * f, 0.10), c[0], Basis(), 8)
 	ball(Vector3(0, 0.23, 0.09), Vector3(0.032, 0.055, 0.035), c[0], Basis(), 6)
-	ball(Vector3(0, 0.25, 0.29), Vector3(0.14 * t, 0.13 * f, 0.20), (c[1] as Color).lerp(c[0], 0.5))
-	for i in 3: ball(Vector3(0, 0.25, 0.20 + i * 0.075), Vector3(0.142 * t, 0.132 * f, 0.012) * [0.93, 0.98, 0.84][i], (c[0] as Color) * 0.6, Basis(), 10)
+	if o.has("nodes"): ball(Vector3(0, 0.235, 0.135), Vector3(0.048, 0.050, 0.034), c[0], Basis(), 8)
+	if trap: limb([Vector3(0, 0.26, 0.09), Vector3(0, 0.35, 0.115)], 0.024, 0.002, c[0], 6)
+	if o.has("stout"):      # broad shoulders, one big scale on the waist, and a long abdomen pinched after its first ring
+		for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.050, 0.305, -0.18), Vector3(0.030, 0.032, 0.034), c[0], Basis(), 8)
+		ball(Vector3(0, 0.255, 0.085), Vector3(0.052, 0.085, 0.045), c[0], Basis(), 8)
+		ball(Vector3(0, 0.25, 0.185), Vector3(0.108, 0.108, 0.092), c[0], Basis(), 14)
+		ball(Vector3(0, 0.245, 0.34), Vector3(0.112, 0.108, 0.150), (c[1] as Color).lerp(c[0], 0.5), Basis(), 14)
+	else:
+		var back := 0.09 + 0.20 * g + (0.05 if o.has("nodes") else 0.0)
+		ball(Vector3(0, 0.25, back), Vector3(0.14 * t, 0.13 * f, 0.20) * g, (c[1] as Color).lerp(c[0], 0.5), Basis(), 14)
+		for i in 3: ball(Vector3(0, 0.25, back + (i * 0.075 - 0.09) * g), Vector3(0.142 * t * g, 0.132 * f * g, 0.012) * [0.93, 0.98, 0.84][i], (c[0] as Color) * 0.6, Basis(), 14)
 	if not o.has("blind"): eyes(Vector3(0.10 * h, 0.27, -0.37), 0.020, Color(0.01, 0.01, 0.01))
 	var j: float = o.get("jaws", 0.09)
 	for s: float in [-1.0, 1.0]:
 		var a := Vector3(s * 0.045 * h, 0.22, -0.46)
-		limb([a, a + Vector3(s * (0.10 if o.has("hook") else 0.03), 0, -j * 0.6), a + Vector3(-s * 0.03, -0.01, -j)], 0.020, 0.006, (c[0] as Color) * 0.7, 4)
+		if trap:            # cocked: held wide open, straight, with a hooked end
+			a = Vector3(s * 0.05, 0.235, -0.475)
+			limb([a, a + Vector3(s * 0.55, 0, -0.35) * o.trap, a + Vector3(s, 0, -0.42) * o.trap, a + Vector3(s * 1.02, -0.02, -0.66) * o.trap], 0.018, 0.007, (c[0] as Color) * 0.8, 6)
+		else: limb([a, a + Vector3(s * (0.10 if o.has("hook") else 0.03), 0, -j * 0.6), a + Vector3(-s * 0.03, -0.01, -j)], 0.020, 0.006, (c[0] as Color) * 0.7, 4)
 		for i in int(o.get("spines", 0)): limb([Vector3(s * 0.05, 0.31 * lerpf(1.0, f, 0.4), -0.20 + i * 0.07), Vector3(s * 0.10, 0.40 * lerpf(1.0, f, 0.4), -0.19 + i * 0.09)], 0.012, 0.001, c[0], 4)
 	if o.has("sting"): limb([Vector3(0, 0.22, 0.46), Vector3(0, 0.17, 0.56)], 0.014, 0.001, c[0], 4)
 	feelers(c[2], Vector3(0.04, 0.29, -0.45), 0.26, 0.012, true)
-	legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, 0.40, 0.020)
+	legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, 0.40 * float(o.get("legs", 1.0)), 0.020)
+	if o.has("leaf"):       # a cut piece of leaf, held upright in the jaws and leaning back over the body
+		var cut := []
+		for i in 12: cut.append(Vector3(0.012 * sin(i * 2.0), 0.56 + sin(TAU * i / 12) * 0.25, -0.40 + cos(TAU * i / 12) * (0.36 if i in [10, 11, 0, 1, 2] else 0.27)))
+		cut.append_array([cut[0]])
+		sheet([Vector3(0.03, 0.56, -0.40)] + cut, Color(0.05, 0.17, 0.025), Vector3(0.8, 0.6, 0))
+		limb([Vector3(0.0, 0.30, -0.53), Vector3(0.022, 0.56, -0.40), Vector3(0.0, 0.78, -0.30)], 0.010, 0.004, Color(0.14, 0.30, 0.06), 4)
+		limb([Vector3(0, 0.215, -0.52), Vector3(0, 0.33, -0.50)], 0.012, 0.010, Color(0.05, 0.17, 0.025), 4)
 
 func _termite(c: Array, o: Dictionary) -> void:
 	ball(Vector3(0, 0.17, -0.33), Vector3(0.11, 0.10, 0.15), c[0])
