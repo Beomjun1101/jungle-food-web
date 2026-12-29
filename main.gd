@@ -304,7 +304,7 @@ func _build_screens() -> void:
 	_button(b, "Copy the result to send it", func() -> void: DisplayServer.clipboard_set(settings.checked))
 	_space(b, 10)
 	_label(b, "How to play", 24)
-	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
+	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["Hold C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
 			["F and M", "outlines round food, and the small map"], ["Hold E", "eat from a dead body; a short press drinks or finds small food"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
@@ -359,6 +359,7 @@ func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.000
 func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish(), game.player.r.colour)
 
 func _go(m: Mode) -> void:
+	if m != Mode.PLAY: _crouch = false
 	if mode == Mode.PLAY and m == Mode.PAUSE: _save()
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
@@ -636,6 +637,9 @@ func _span(h: float) -> String:
 # ------------------------------------------------------------------ controls
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.physical_keycode == KEY_C and not e.pressed:
+		_crouch = false
+		return
 	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if waits() and e.physical_keycode in [KEY_C, KEY_X, KEY_E, KEY_SPACE, KEY_Q, KEY_F, KEY_M]: return      # the forest stands still, and so do you
@@ -660,7 +664,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					hud.map.on = settings.map
 					for f: Callable in _marks: f.call()
 					if what == "outline": game.said.emit("What you can eat has an outline." if settings.outline else "Outlines are off.", 1.8)
-			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
+			KEY_C: if mode == Mode.PLAY: _crouch = true
 			KEY_X:
 				if mode == Mode.PLAY and not lessons.over:
 					lessons.skip()
@@ -723,6 +727,8 @@ func _process(dt: float) -> void:
 		var turn := edge_turn(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size) * dt * settings.mouse
 		game.player.yaw -= turn.x * 2.4
 		game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.25, 1.2)
+	# A key-up can be lost when the window loses focus.
+	if _crouch and (not Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_SHIFT)): _crouch = false
 	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch, "eat": Input.is_physical_key_pressed(KEY_E)}
 	advance(dt)

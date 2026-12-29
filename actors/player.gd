@@ -48,6 +48,7 @@ var frenzy_full := 7.5
 var frozen := false
 var bleeding := 0.0               ## health you will still lose from open wounds
 var poison := 0.0                 ## and from poison in your body
+var detected := {}                ## prey with stronger outlines, never a screen or map marker
 var sensed: Array = []            ## what your special sense shows: {pos, power, kind}
 var body: AnimalBody
 var camera := Camera3D.new()
@@ -158,6 +159,7 @@ func dress(a: Dictionary) -> void:
 	game.shoals.forget()
 	game.smalls.forget()
 	sensed = []
+	detected.clear()
 	cool = 0.0
 	rest_special = 0.0
 	rest_full = 1.0
@@ -305,6 +307,8 @@ func _spring(kind: String, m: Array, slot: int) -> bool:
 		said.emit("Too tired. Rest a moment.", 2.0)
 		return false
 	_let_go()
+	_hidden = 0.0
+	frozen = false
 	_from_water = swimming
 	_leap = 0.0
 	_kind = kind
@@ -354,7 +358,11 @@ func _shake_off(n: Wildlife.Actor) -> void:
 func _hide(seconds: float) -> void:
 	_hidden = seconds
 	for n: Wildlife.Actor in game.wildlife.actors:
-		if n.hunting and n.other is String and n.pos.distance_to(pos) < 12.0: _shake_off(n)
+		if n.hunting and n.other is String and n.pos.distance_to(pos) < 12.0:
+			if n.pos.distance_to(pos) <= Wildlife.close_range(n.body.length): continue
+			_shake_off(n)
+			n.think = 0.25
+			n.brain._timer = 0.25
 
 ## Digging samples the colony under this patch. Repeated digs deplete the same patch as E.
 func _dig() -> void:
@@ -751,7 +759,7 @@ func _hold_meal(dt: float, sprint: bool) -> void:
 ## The same rule as in the ecosystem, also for an animal on the other side of a region border.
 func _can_eat(n: Wildlife.Actor) -> bool:
 	var l := game.web.link(role, n.a.species)
-	return not l.is_empty() and n.kind.relative <= 3.0 * game.web.kinds[animal().kind].relative and (l.type != "wounded_only" or n.a.health < 0.5)
+	return not l.is_empty() and game.web.takes(animal().kind, l) and n.kind.relative <= 3.0 * game.web.kinds[animal().kind].relative and (l.type != "wounded_only" or n.a.health < 0.5)
 
 # ------------------------------------------------------------------ the frog's tongue
 
@@ -1174,13 +1182,13 @@ func step(dt: float) -> void:
 	var ahead := aim() if is_fish() else fwd()
 	var wish := (ahead * f + Vector3(cos(yaw), 0, -sin(yaw)) * s).limit_length(1.0)
 	var sprint: bool = input.get("sprint", false) and f > 0.1 and not stamina.exhausted and _leap < 0.0
-	var crouch: bool = input.get("crouch", false) and not sprint
+	var crouch: bool = input.get("crouch", false) and not input.get("sprint", false) and _leap < 0.0
 	if _leap < 0.0 and cool <= 0.0: stamina.step(dt, sprint and wish.length() > 0.1)   # no rest while you land
 	_needs(dt, a, sprint, wish.length() > 0.1)
 	if not game.eco_of(id).animals.has(id): return
 	crouched = move_toward(crouched, 1.0 if crouch else 0.0, dt * 4.0)
-	_still = _still + dt if vel.length() < 0.05 and _leap < 0.0 else 0.0
-	frozen = role == "tapeti" and crouched > 0.9 and _still > lerpf(2.5, 1.0, growth())
+	_still = _still + dt if wish.is_zero_approx() and vel.length() < 0.05 and _leap < 0.0 else 0.0
+	frozen = role == "tapeti" and crouch and crouched > 0.9 and _still > lerpf(2.5, 1.0, growth())
 	# a hungry, thirsty or wounded animal is slower; a young one has shorter legs
 	var fit := lerpf(0.72, 1.0, clampf(minf(minf(a.energy * 4.0, a.health * 1.6), water * 5.0), 0.0, 1.0)) * float(a.quick) * lerpf(0.8, 1.0, growth())
 	var top: float = r.run if sprint else (r.stalk if crouch else r.walk)
@@ -1507,8 +1515,9 @@ func cover() -> float:
 	if frozen: return lerpf(0.92, 0.99, growth())
 	if is_fish(): return 0.3 + crouched * 0.3
 	if role in ["caiman", "blackcaiman", "anaconda"] and swimming: return clampf(0.9 - vel.length() * 0.25, 0.1, 0.9)   # only your eyes are above water
-	var closed := 0.15 if game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z)) < 0.2 else 0.0
-	return clampf(crouched * 0.75 + closed + (0.3 if role == "frog" else 0.0), 0.0, 0.9)
+	var closed := 0.24 if game.world.land.clearing(game.world.gx(pos.x), game.world.gz(pos.z)) < 0.2 else 0.0
+	var low := lerpf(0.14, 0.48, clampf(_still * 2.0, 0.0, 1.0))
+	return minf(0.9, crouched * low + closed + (0.18 if role == "frog" else 0.0))
 
 ## How much of your sound others hear.
 func loudness() -> float:
@@ -1527,40 +1536,28 @@ func _blood(reach: float) -> Array:
 
 func _sense() -> void:
 	sensed = []
+	detected.clear()
 	var reach: float = {"frog": 6.0, "piranha": 45.0, "tapeti": 36.0, "ocelot": 0.0, "caiman": 30.0, "jaguar": 48.0,
 		"agouti": 24.0, "otter": 22.0, "puma": 38.0, "blackcaiman": 36.0,
 		"rat": 22.0, "paca": 26.0, "armadillo": 19.0, "tegu": 17.0, "margay": 0.0, "tayra": 33.0,
 		"catfish": 13.0, "eel": 15.0, "arapaima": 20.0, "dolphin": 21.0, "boa": 18.0, "anaconda": 26.0}[role] * lerpf(0.6, 1.0, growth())
-	if role == "piranha":
-		for p: Vector3 in _blood(reach): sensed.append({"pos": p, "power": 1.0 - p.distance_to(pos) / reach, "kind": "blood"})
-		return
-	if scan > 0.0 or role == "eel":
-		var range_ := 18.0 if role == "dolphin" else 7.0
-		var schools := {}
-		for fish: Dictionary in game.shoals.all:
-			var stunned := float(fish.get("stun", 0.0)) > 0.0
-			if (not stunned and scan <= 0.0) or pos.distance_to(fish.p) > range_: continue
-			var key: String = fish.school.kind
-			if not schools.has(key) or pos.distance_to(fish.p) < pos.distance_to(schools[key]): schools[key] = fish.p
-		for point: Vector3 in schools.values(): sensed.append({"pos": point, "power": 1.0, "kind": "goal"})
-		if scan > 0.0:
-			for b: Dictionary in game.smalls.all:
-				if sensed.size() >= 8: break
-				if b.group in ["prawns", "crabs"] and b.p.y < 0.05 and pos.distance_to(b.p) < range_:
-					sensed.append({"pos": b.p, "power": 0.85, "kind": "goal"})
 	var wind: Vector2 = game.forest.weather.wind
 	for n: Wildlife.Actor in game.wildlife.actors:
 		var d := n.pos.distance_to(pos)
 		if role == "dolphin" and scan > 0.0 and d < 28.0 and n.life == Wildlife.Life.SWIM and _can_eat(n):
-			sensed.append({"pos": n.pos, "power": 1.0, "kind": "goal"})
+			detected[n.id] = true
 			continue
 		if _roar > 0.0 and d < 50.0:
-			sensed.append({"pos": n.pos, "power": 1.0, "kind": "fear"})
+			if _can_eat(n): detected[n.id] = true
+			else: sensed.append({"pos": n.pos, "power": 1.0, "kind": "fear"})
 			continue
 		if reach <= 0.0 or d > reach: continue
 		var v := n.vel.length()
 		var near := 1.0 - d / reach
+		var previous := sensed.size()
 		match role:
+			"piranha":
+				if (n.a.health < 0.85 or n.bleed > 0.0) and game.world.ground(n.pos) < 0.0 and _can_eat(n): detected[n.id] = true
 			"frog": if v > 0.05: sensed.append({"pos": n.pos, "power": near, "kind": "move"})
 			"tapeti", "agouti", "armadillo", "rat", "paca": if v > 0.15 or n.body.feed > 0.5: sensed.append({"pos": n.pos, "power": near, "kind": "sound"})
 			"caiman", "blackcaiman", "otter", "anaconda", "catfish", "eel", "arapaima", "dolphin": if v > 0.05 and _water_near(n.pos, 1.0): sensed.append({"pos": n.pos, "power": near, "kind": "ripple"})
@@ -1568,3 +1565,6 @@ func _sense() -> void:
 			"jaguar", "puma", "tayra":
 				var blow := wind.normalized().dot(Vector2(pos.x - n.pos.x, pos.z - n.pos.z).normalized())
 				if blow > 0.2: sensed.append({"pos": n.pos, "power": near * blow, "kind": "scent"})
+		if sensed.size() > previous and _can_eat(n):
+			sensed.pop_back()
+			detected[n.id] = true

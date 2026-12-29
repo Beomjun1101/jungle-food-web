@@ -192,6 +192,25 @@ func _freeze() -> void:
 		cat.pos = p.pos + p.fwd() * 7.0
 		g.step(0.03)
 	t.check(g.progress.quests[0].done, "a hunter that passes a frozen tapeti finishes the quest")
+	cat.a.energy = 0.4
+	g.forest.weather.wind = Vector2.ZERO
+	g.wildlife.light = 0.1
+	g.wildlife._sense(cat)
+	t.check(not cat.hunting, "a quiet hidden animal can avoid a distant hunter")
+	cat.pos = p.pos + p.fwd() * 0.9
+	g.wildlife._sense(cat)
+	t.check(cat.hunting and cat.other is String and cat.sig > 0.9, "a hungry puma notices a hidden tapeti within a step, even at night")
+	var bottom := cat.pos
+	cat.pos.y = g.world.ground(bottom) - cat.body.length
+	g.wildlife._sense(cat)
+	t.check(not cat.hunting, "close detection cannot see through terrain")
+	cat.pos = bottom
+	p.input = {"crouch": true, "forward": 1.0}
+	p.step(0.05)
+	t.check(not p.frozen and p.cover() < 0.6, "moving breaks the freeze")
+	p.input = {"crouch": true, "forward": 1.0, "sprint": true}
+	for i in 6: p.step(0.05)
+	t.check(p.crouched == 0.0, "sprinting stands up")
 	p.input = {}
 
 func _jaguar() -> void:
@@ -199,7 +218,7 @@ func _jaguar() -> void:
 	g.progress.growth = 1.0
 	var deer := _put("deer", 12.0)
 	g.player.special()
-	t.check(deer.brain.alarm > 0.9 and g.player.sensed.size() > 0, "a roar scares prey and shows it")
+	t.check(deer.brain.alarm > 0.9 and g.player.detected.has(deer.id) and g.player.sensed.is_empty(), "a roar scares prey and highlights its outline only")
 	g.wildlife.leave_all()
 	var tries := 0
 	var e := g.eco()

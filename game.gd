@@ -340,7 +340,7 @@ func step(dt: float) -> void:
 	wildlife.hour = cycle.hour
 	_thunder(dt)
 	wildlife.light = 1.0 - cycle.darkness() * 0.9
-	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "length": player.body.length, "loud": player.loudness(),
+	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "eye": player.mouth_eye().y - player.pos.y, "length": player.body.length, "loud": player.loudness(),
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
 	var moving := wildlife.wakes(player.pos)

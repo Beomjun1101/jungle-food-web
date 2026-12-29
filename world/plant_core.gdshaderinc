@@ -192,7 +192,7 @@ void fragment() {
 #else
 		line = 1.0 - smoothstep(0.42, 0.42 + max(fwidth(a) * 1.6, 0.12), a);
 #endif
-		vec3 lime = vec3(0.45, 1.0, 0.16);
+		vec3 lime = wanted > 1.5 && length(VERTEX) < 14.0 ? vec3(1.0, 0.72, 0.08) : vec3(0.45, 1.0, 0.16);
 		EMISSION = mix(EMISSION, lime * 0.9, line);
 		ALBEDO = mix(ALBEDO, lime * 0.3, line);
 	}

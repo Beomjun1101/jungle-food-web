@@ -8,10 +8,10 @@ func check(ok: bool, what: String) -> void:
 	if ok: good += 1
 	else: bad += 1; print("FAIL  ", what)
 
-func key(k: Key) -> void:
+func key(k: Key, down := true) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = k
-	e.pressed = true
+	e.pressed = down
 	m._unhandled_input(e)
 
 func press(text: String) -> bool:
@@ -57,11 +57,14 @@ func _run() -> void:
 	for i in 3: m._process(0.03)
 	key(KEY_C)
 	check(m._crouch, "C crouches")
+	key(KEY_C, false)
+	check(not m._crouch, "releasing C stands up")
+	key(KEY_C)
 	key(KEY_ESCAPE)
 	check(m.mode == M.PAUSE, "Escape pauses")
 	check(absf(SaveFile.read("user://menus_test.sav").data.world.lived - m.game.lived) < 0.001, "pausing saves")
 	key(KEY_C)
-	check(m._crouch, "C does nothing in a menu")
+	check(not m._crouch, "pause clears crouch and C does nothing in a menu")
 	var hour := m.game.cycle.hour
 	for i in 5: m._process(0.2)
 	check(m.game.cycle.hour == hour, "time stands still in a menu")
@@ -108,7 +111,7 @@ func _run() -> void:
 	key(KEY_F)
 	key(KEY_TAB)
 	key(KEY_TAB)
-	check(m.mode == M.PLAY and m._crouch, "Tab and Tab again: you go on as you were")
+	check(m.mode == M.PLAY and not m._crouch, "Tab and Tab again: you go on as you were")
 	m.game.player.animal().health = 0.5
 	key(KEY_ESCAPE)
 	press("Save and go to the start screen")

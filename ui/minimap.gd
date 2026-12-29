@@ -18,7 +18,6 @@ var _tex: ImageTexture
 var _has: Array = []                ## which square of the world each dot of the picture holds
 var _from := 0
 var _mid := Vector2i(1 << 30, 0)
-var fruit: Array[Vector3] = []     ## places the agouti or tayra can smell while its skill lasts
 var _marks: Array = []              ## [place, colour, size]
 var _trunks: Array = []
 var _wait := 0.0
@@ -97,9 +96,8 @@ func _look_round() -> void:
 	for n: Wildlife.Actor in game.wildlife.actors:
 		if n.pos.distance_to(p.pos) > far or not sees(n): continue
 		var hunts := not game.web.link(n.a.species, p.role).is_empty()
-		_marks.append([n.pos, Hud.RED if hunts else (Hud.GREEN if p._can_eat(n) else Color(Hud.INK, 0.65)), 3.4 if hunts else 2.8])
-	for c: Dictionary in game.wildlife.carcasses:
-		if c.pos.distance_to(p.pos) < far and Wildlife.meat(c) and p._likes_dead(c) and w.clear_view(p.camera.position, c.pos + Vector3(0, 0.1, 0)): _marks.append([c.pos, Hud.GOLD, 2.8])
+		if hunts or not p._can_eat(n):
+			_marks.append([n.pos, Hud.RED if hunts else Color(Hud.INK, 0.65), 3.4 if hunts else 2.8])
 	for s: Dictionary in p.sensed: if s.pos.distance_to(p.pos) < far: _marks.append([s.pos, Color(Hud.SENSE[s.kind], 0.7), 2.4])
 
 ## In front of your eyes, and nothing between.
@@ -137,11 +135,6 @@ func _draw() -> void:
 		if q.length() > R - 3.0: continue
 		draw_circle(mid + q, m[2] + 1.2, Color(0, 0, 0, 0.6), true, -1.0, true)
 		draw_circle(mid + q, m[2], m[1], true, -1.0, true)
-	for place: Vector3 in fruit:
-		var q := at(place)
-		if q.length() > R - 5.0: continue
-		draw_circle(mid + q, 5.0, Color(0.02, 0.05, 0.03, 0.9), true, -1.0, true)
-		draw_circle(mid + q, 3.6, Color("dcf59a"), true, -1.0, true)
 	draw_colored_polygon([mid + Vector2(0, -8), mid + Vector2(5.5, 6), mid + Vector2(0, 3), mid + Vector2(-5.5, 6)], Hud.INK)
 	draw_arc(mid, R, 0, TAU, 72, Color(Hud.INK, 0.35), 1.5, true)
 	var north := Vector2(0, -R).rotated(game.player.yaw)

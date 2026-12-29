@@ -34,6 +34,13 @@ func _lines(t) -> void:
 	var o := Outlines.new(g)
 	o.step(1.0)
 	t.check(made.rat.body.mesh.material_overlay != null, "prey has a line round it")
+	var map := Minimap.new()
+	_tree.root.add_child(map)
+	map.setup(g)
+	made.rat.pos = g.player.pos + g.player.fwd() * 0.8
+	map._look_round()
+	t.check(map.sees(made.rat) and not map._marks.any(func(dot: Array) -> bool: return dot[0] == made.rat.pos), "edible prey has no minimap dot")
+	map.free()
 	t.check(made.jaguar.body.mesh.material_overlay == null, "a jaguar is no food for an ocelot")
 	o.on = false
 	o.step(1.0)

@@ -471,6 +471,10 @@ func _where(o: Variant) -> Variant:
 	if o is String: return player.pos if player.on else null
 	return o.pos if o in actors else null
 
+## Within a few steps, stillness and camouflage fail. Solid cover still works.
+static func close_range(length: float) -> float:
+	return clampf(1.0 + length * 0.55, 1.1, 2.5)
+
 ## Looks, listens and smells for whoever matters most: danger first, then food.
 func _sense(n: Actor) -> void:
 	var danger := 0.0
@@ -496,13 +500,23 @@ func _sense(n: Actor) -> void:
 		var v: float = player.speed if me else o.vel.length()
 		var big: float = clampf(player.length if me else o.body.length, 0.05, 2.5)
 		var cover: float = player.cover if me else 0.15
-		var sees := world.clear_view(n.pos + Vector3(0, n.body.length * 0.3 + 0.1, 0), p + Vector3(0, 0.25, 0))
+		var eyes := n.pos + Vector3.UP * (n.body.length * 0.3 + 0.1)
+		var target := p + Vector3.UP * (float(player.get("eye", 0.25)) if me else 0.25)
+		var beside := me and want and d <= close_range(n.body.length)
+		var sees := world.clear_way(eyes, target) if beside else world.clear_view(eyes, target)
 		var lit := light
 		if n.s.active == "night": lit = maxf(light, 0.75)
 		var got := Detection.sight(d / sqrt(big), lit, 0.18 + v * 0.45, cover, sees)
 		got = maxf(got, Detection.sound(d, (1.5 + v * v * 0.42 * (player.loud if me else 1.0)) * (1.0 - 0.55 * forest.weather.rain)))     # rain drowns out steps
 		var wind: Vector2 = forest.weather.wind
 		got = maxf(got, Detection.scent(d, wind.normalized().dot(Vector2(n.pos.x - p.x, n.pos.z - p.z).normalized())))
+		if me and want:
+			if beside and sees:
+				got = 1.0
+			elif cover > 0.6:
+				# In cover a faint sound or a trace of scent is not a precise target.
+				got *= 1.0 - 0.85 * cover
+				if got <= 0.12 or (beside and not sees): want = false
 		if fear and got > danger: danger = got; foe = o
 		if want and got * web.link(n.a.species, sp).pref > food: food = got; meal = o
 	n.hunting = meal != null and danger < 0.25 and n.a.energy < 0.85

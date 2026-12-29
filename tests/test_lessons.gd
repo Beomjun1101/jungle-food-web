@@ -108,18 +108,8 @@ func _new_skill(t, l: Lessons) -> void:
 		p.scan = 0.0
 		t.check(not Hud.skill(g).on and Hud.skill(g).ready < 1.0, who + ": scan ends before cooldown")
 	if who in ["agouti", "tayra"]:
-		var hud := Hud.new()
-		hud.setup(g, load(Hud.FONT))
-		var trail: Array = p.fruit_trail()
-		hud._nearby.step(g, 0.01)
-		var seen := hud._nearby.fruit
-		t.check(seen.is_empty() == trail.is_empty() and seen.size() <= 4 and hud.map.fruit == seen, "the map and the screen point to the same fruit")
-		for point: Vector3 in seen:
-			t.check(trail.any(func(f: Dictionary) -> bool: return f.point == point), "each scent mark belongs to a real fruit")
+		var trail := p.fruit_trail()
 		p.animal().energy = 1.0
-		hud._nearby.step(g, 0.01)
-		t.check(hud._nearby.food.is_empty() and hud._nearby.fruit.is_empty() == trail.is_empty(), who + ": can still smell fruit after a meal")
+		t.check(trail == p.fruit_trail(), who + ": can still smell fruit after a meal")
 		p.sniff = 0.0
-		hud._nearby.step(g, 0.01)
-		t.check(hud.map.fruit.is_empty() and hud._nearby.fruit.is_empty(), "no fruit mark outlasts the skill")
-		hud.free()
+		t.check(p.fruit_trail().is_empty(), "no scent outlasts the skill")
