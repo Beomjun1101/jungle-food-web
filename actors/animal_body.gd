@@ -48,6 +48,7 @@ var _rest: Array = []          ## resting position of each bone
 var _i: Dictionary = {}
 var _legs: Array = []
 var _fold := 1.0
+var _folded := 0.86               ## length of the folded wing against the open one
 var _snake: Array = []
 var _tail: Array = []
 var _shell_mat: ShaderMaterial
@@ -110,6 +111,8 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	for i in 40:
 		if _i.has("s%d" % i): _snake.append(_i["s%d" % i])
 	if _bird: stand = -_rest[_i.hr4].y * size
+	# a folded wing is bent twice, so it is short: it covers the side and ends over the root of the tail
+	if _bird: _folded = clampf(_rest[_i.chest].distance_to(_rest[_i.get("tail0", _i.hips)]) * 1.55 / (_rest[_i.wr1].distance_to(_rest[_i.wr3]) * 1.75), 0.30, 0.86)
 	_height = maxf(0.02, _rest[_i.hips].y - (_rest[_i.hr4].y if _i.has("hr4") else 0.0)) if _i.has("hips") else 0.05
 
 static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
@@ -572,12 +575,12 @@ func _bird_move(delta: float) -> void:
 		var up2 := sin(_phase - 0.7) * lerpf(0.35, 0.03, soar)
 		var up3 := sin(_phase - 1.3) * lerpf(0.45, 0.05, soar) + soar * 0.12
 		var spread := Basis(Vector3.BACK, s * up1)
-		var closed := Basis(Vector3.BACK, -s * 0.62) * Basis(Vector3.UP, -s * 1.47)
+		var closed := Basis(Vector3.BACK, -s * 0.42) * Basis(Vector3.UP, -s * 1.50) * Basis(Vector3.BACK, -s * 0.07)      # flat against the side
 		var w1 := Basis(spread.get_rotation_quaternion().slerp(closed.get_rotation_quaternion(), smoothstep(0.0, 1.0, _fold)))
 		if bat:
 			_bat_wing(n, s, body, [spread, spread * Basis(Vector3.BACK, s * up2 * open), spread * Basis(Vector3.BACK, s * (up2 + up3) * open)])
 			continue
-		_rot(_i[n + "1"], _from_parent(_i[n + "1"]), body * w1 * Basis.from_scale(Vector3(lerpf(1.0, 0.86, _fold), 1, lerpf(1.0, 0.36, _fold))))  # feathers slide over each other
+		_rot(_i[n + "1"], _from_parent(_i[n + "1"]), body * w1 * Basis.from_scale(Vector3(lerpf(1.0, _folded, _fold), 1, lerpf(1.0, 0.62, _fold))))  # feathers slide over each other
 		skeleton.set_bone_pose_rotation(_i[n + "2"], Quaternion(Vector3.BACK, s * up2 * open) * Quaternion(Vector3.UP, s * _fold * 0.08))
 		skeleton.set_bone_pose_rotation(_i[n + "3"], Quaternion(Vector3.BACK, s * up3 * open) * Quaternion(Vector3.UP, s * _fold * 0.10))
 	var v := speed / size
