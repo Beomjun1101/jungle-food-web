@@ -960,6 +960,7 @@ func _draw_body(dt: float, arc: float) -> void:
 	var high := clampf(arc / maxf(0.01, _go[3]) * 1.6, 0.0, 1.0) if _leap >= 0.0 else 0.0
 	body.speed = v
 	body.crouch = crouched
+	body.afloat = move_toward(body.afloat, 1.0 if swimming else 0.0, dt * 2.0)
 	body.air = high
 	body.reach = high if _kind == "pounce" or role == "jaguar" else (0.6 if _leap >= 0.0 else 0.0)
 	body.feed = move_toward(body.feed, 1.0 if _feed > 0.0 else 0.0, dt * 3.0)

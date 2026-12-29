@@ -19,6 +19,7 @@ uniform float wetlook = 0.0;
 uniform float slit = 0.0;
 uniform float feather = 0.0;
 uniform float rings = 0.0;     // ringed tail
+uniform float ripple = 0.0;    // how far the soft edge of a fin waves, in metres
 uniform float layer = 0.0;     // 0 = the body itself, up to 1 = tips of the fur
 instance uniform vec4 own = vec4(0.0);   // seed, shade, warmth, dirt
 varying vec3 rest;
@@ -41,6 +42,10 @@ void vertex() {
 	rest = vec3(UV, UV2.x);
 	fl = COLOR.a;
 	float l = fur * fl;
+	if (ripple > 0.0 && COLOR.b > 0.62 && COLOR.b < 0.9) {      // thin fins wave from root to edge; both sides of one move together
+		float way = dot(NORMAL, vec3(0.31, 0.57, 0.76)) < 0.0 ? -1.0 : 1.0;
+		VERTEX += NORMAL * way * ripple * COLOR.r * COLOR.r * sin(TIME * 5.2 + own.x * 40.0 - COLOR.a * 4.5 - COLOR.r * 1.8);
+	}
 	VERTEX += NORMAL * layer * l + vec3(0.0, -0.25, 0.55) * layer * layer * l;
 }
 void fragment() {

@@ -50,7 +50,10 @@ void fragment() {
 	ALBEDO = col * mix(0.62, mix(0.34, 0.60, smoothstep(0.0, -0.3, wp.y)), wet) * mix(1.0, 0.7, wetness) * (0.75 + 0.5 * n2);
 	NORMAL_MAP = mix(textureGrad(an, turn(u, floor(cell * 8.0)), dx, dy).rgb, texture(bn, u * 0.75).rgb, max(k, wet));
 	if (close > 0.0) NORMAL_MAP = mix(NORMAL_MAP, textureGrad(bn, turn(u * 7.0, 2.0), dx * 7.0, dy * 7.0).rgb, close * 0.8);
-	NORMAL_MAP_DEPTH = 1.3;
+	// a sun near the horizon would light only the sides of the crumbs that face it and leave the rest black
+	NORMAL_MAP_DEPTH = 1.3 * mix(1.0, 0.22, canopy_light.a) * mix(0.45, 1.0, smoothstep(0.0, 0.45, dot(normalize(NORMAL), VIEW)));
+	// open sky lights the soil from above, also while the sun is too low to reach it
+	EMISSION = ALBEDO * canopy_light.rgb * mix(0.45, 1.1, close) * (1.0 - sunk);
 	// wet soil shines in air; under water nothing does
 	// a low sun may not turn every crumb into a mirror: rough, and weaker the flatter you look
 	ROUGHNESS = mix(mix(mix(0.95, 0.78, wetness), 0.55, wet), 0.95, sunk);

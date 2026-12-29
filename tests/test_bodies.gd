@@ -39,3 +39,45 @@ func run(t) -> void:
 	t.check(lowest > 0.0 and lowest < 0.05, "a walking cat's paws touch the ground, not below it (%.3f)" % lowest)
 	t.check(cat.length > 0.9 and cat.length < 1.4, "an ocelot is about a metre long with its tail (%.2f)" % cat.length)
 	cat.free()
+	_small_moves(t)
+
+## Ears turn to a sound and lie flat in fear; side fins lie against a fast fish and open to brake.
+func _small_moves(t) -> void:
+	var a := {"coat": 0.4, "size": 1.0, "boldness": 0.5}
+	var c := AnimalBody.make("mazama_americana", a)
+	t.root.add_child(c)
+	var turned := func(e: String) -> float: return c.skeleton.get_bone_pose_rotation(c._i[e]).get_euler().y
+	c.hark = 1.2                 # something on its left
+	for i in 40: c.animate(0.05)
+	t.check(turned.call("ear_l") > 0.8 and turned.call("ear_r") > 0.2 and turned.call("ear_r") < 0.7, "both ears turn to a sound on the left, the left one further (%.2f, %.2f)" % [turned.call("ear_l"), turned.call("ear_r")])
+	c.hark = -1.2
+	for i in 40: c.animate(0.05)
+	t.check(turned.call("ear_r") < -0.8, "and to the right")
+	c.fear = 1.0
+	for i in 40: c.animate(0.05)
+	t.check(c._press > 0.99 and absf(turned.call("ear_r")) < 0.1, "fear presses them back")
+	c.free()
+	var f := AnimalBody.make("pygocentrus_nattereri", a)
+	t.root.add_child(f)
+	var back := func() -> float: return (f.skeleton.get_bone_pose_rotation(f._i.wr1) * Vector3.RIGHT).z      # how far the tip of the right fin points to the tail
+	f.speed = f.length * 4.0
+	for i in 40: f.animate(0.05)
+	var fast: float = back.call()
+	f.speed = 0.0
+	for i in 3: f.animate(0.05)
+	t.check(fast > 0.6 and back.call() < fast - 0.3, "side fins lie back at speed (%.2f) and open to stop (%.2f)" % [fast, back.call()])
+	f.free()
+	# a swimming otter lays its legs back and drives itself with its tail
+	var o := AnimalBody.make("pteronura_brasiliensis", a)
+	t.root.add_child(o)
+	o.speed = 0.0
+	o.animate(0.05)
+	var stood: Vector3 = o.skeleton.get_bone_global_pose(o._i.hr4).origin
+	o.afloat = 1.0; o.speed = 1.5
+	var swing := 0.0
+	for i in 60:
+		o.animate(0.05)
+		swing = maxf(swing, absf(o.skeleton.get_bone_global_pose(o._tail[-1]).origin.x))
+	var foot: Vector3 = o.skeleton.get_bone_global_pose(o._i.hr4).origin
+	t.check(foot.z > stood.z + 0.05 and foot.y > stood.y and swing > 0.03, "a swimming otter trails its legs (%.2f back) and swings its tail (%.2f)" % [foot.z - stood.z, swing])
+	o.free()

@@ -59,6 +59,21 @@ func _web(t) -> void:
 	t.check(absf(v.pan.x) < 5000.0, "the web cannot be lost")
 	v.reset()
 	t.check(v.zoom == 1.0 and v.pan == Vector2.ZERO and v.selected == "ocelot", "Reset view brings everything back")
+	# in a small window nothing touches, nothing is cut off and nothing hides under the buttons
+	for s: Vector2 in [Vector2(1067, 667), Vector2(1280, 720), Vector2(1600, 900)]:
+		v.size = s
+		for i in 2: v._legend()
+		v._spread()
+		var touch := 0
+		var out := 0
+		for a: String in v._fit:
+			var q := v._at(a, v._fit)
+			if q.y - v._radius(a) < 112.0 or q.x < 10.0 or q.x > s.x - v.side_w() - 20.0: out += 1
+			for b: String in v._fit: if a < b and q.distance_to(v._at(b, v._fit)) < 20.0 * v._roomy(): touch += 1
+		t.check(touch == 0 and out == 0 and v._marks.size() == WebView.NAMES.size(), "the web fits a window of %s (%d dots touch, %d outside, %d colours explained)" % [s, touch, out, v._marks.size()])
+	v.size = Vector2(1280, 720)
+	v._spread()
+	for i in 60: v._process(0.03)
 	# choosing
 	_move(v, v._at("deer"))
 	_click(v, v._at("deer"))

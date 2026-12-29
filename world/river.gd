@@ -57,6 +57,30 @@ func setup(w: World, surface: ShaderMaterial) -> void:
 	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(leaves)
 
+const WAKES := 6
+
+## What one body does to the top of the water, or nothing when it is too deep, too slow or ashore.
+static func wake(w: World, p: Vector3, yaw: float, v: Vector2, body: AnimalBody) -> Array:
+	if w.ground(p) > -0.04: return []
+	var speed := (v - w.river.at(p)).length()        # drifting with the water leaves no trace
+	var tall := maxf(body._height * body.size, body.length * 0.10)
+	var under := -(p.y + tall)                      # water above its back
+	var strong := smoothstep(0.12, 0.7, speed) * (1.0 - smoothstep(0.0, maxf(0.12, tall * 0.8), under)) * smoothstep(0.08, 0.5, body.length)
+	if strong < 0.02: return []
+	return [Vector2(p.x, p.z), Vector2(-sin(yaw), -cos(yaw)), speed, body.length, body.length * 0.14, strong]
+
+## Gives the picture of the water the strongest few.
+func part(all: Array) -> void:
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[5] * a[3] > b[5] * b[3])
+	var at_ := PackedVector4Array(); var by := PackedVector4Array()
+	for i in WAKES:
+		var on := i < all.size()
+		at_.append(Vector4(all[i][0].x, all[i][0].y, all[i][1].x, all[i][1].y) if on else Vector4.ZERO)
+		by.append(Vector4(all[i][2], all[i][3], all[i][4], all[i][5]) if on else Vector4.ZERO)
+	_surface.set_shader_parameter("wake_at", at_)
+	_surface.set_shader_parameter("wake_by", by)
+	_surface.set_shader_parameter("wake_count", mini(all.size(), WAKES))
+
 ## The current at a place in the picture, in metres per second. No water, no current.
 func at(p: Vector3) -> Vector2: return world.land.flow(world.gx(p.x), world.gz(p.z)) * force
 

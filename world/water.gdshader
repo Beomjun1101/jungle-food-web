@@ -22,6 +22,31 @@ vec2 rings(vec2 p, float size, float off) {
 	float edge = d - age * size * 0.32;
 	return to / max(d, 0.001) * sin(edge * 90.0 / size * 0.32) * exp(-abs(edge) * 22.0 / size) * (1.0 - age);
 }
+// swimmers part the water: waves run out from the shoulders in a V, and smaller ones follow behind
+uniform vec4 wake_at[6];           // place, heading
+uniform vec4 wake_by[6];           // speed, length, half width, strength
+uniform int wake_count = 0;
+vec3 wakes(vec2 p) {               // slope of the water, and white water
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < wake_count; i++) {
+		vec2 f = wake_at[i].zw; vec4 by = wake_by[i];
+		vec2 d = p - wake_at[i].xy;
+		float back = by.y * 0.5 - dot(d, f);           // metres behind the nose
+		float reach = by.y * 1.5 + by.x * 3.5;
+		if (back < -by.y * 0.3 || back > reach) continue;
+		vec2 r = vec2(-f.y, f.x);
+		float side = dot(d, r);
+		float arm = by.z * smoothstep(-by.y * 0.15, by.y * 0.35, back) + max(back, 0.0) * 0.36;
+		float wide = clamp(0.64 * by.x * by.x, by.z * 0.8, 1.1);       // the length of a wave follows from the speed
+		float e = (abs(side) - arm) / wide;
+		float fade = by.w * (1.0 - smoothstep(0.25, 1.0, back / reach)) * smoothstep(-by.y * 0.3, 0.0, back);
+		vec2 out_ = normalize(r * clamp(side / (by.z * 0.7), -1.0, 1.0) + f * 0.35);
+		sum.xy += out_ * sin(e * 6.283) * exp(-e * e * 1.6) * fade;
+		sum.xy += f * sin(back / wide * 6.283) * 0.35 * smoothstep(0.2, -0.6, e) * fade * smoothstep(by.y * 0.8, by.y * 1.2, back);
+		sum.z += fade * exp(-e * e * 9.0) * smoothstep(1.4, 3.0, by.x) * (1.0 - smoothstep(0.0, by.y * 1.6, back));
+	}
+	return sum;
+}
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -43,8 +68,10 @@ void fragment() {
 		vec2 ring = rings(wp.xz, 0.42, 0.0) + rings(wp.xz + 3.7, 0.29, 5.0) + rings(wp.xz + 9.1, 0.61, 9.0);
 		n.xy = clamp(n.xy + ring * 0.42 * (1.0 - smoothstep(12.0, 22.0, length(VERTEX))), 0.0, 1.0);
 	}
+	vec3 cut = wake_count > 0 ? wakes(wp.xz) : vec3(0.0);
+	n.xy = clamp(n.xy + cut.xy * 0.38, 0.0, 1.0);
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = 0.20 + 0.16 * wind.z + 0.34 * smoothstep(0.05, 0.9, swift);
+	NORMAL_MAP_DEPTH = 0.20 + 0.16 * wind.z + 0.34 * smoothstep(0.05, 0.9, swift) + 0.45 * min(1.0, length(cut.xy));
 	vec2 suv = SCREEN_UV + (n.xy - 0.5) * 0.03;
 	float d = texture(depth_tex, suv).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -69,9 +96,14 @@ void fragment() {
 	float gaps = smoothstep(0.30, 0.85, texture(grain, (wp.xz + (n.xy - 0.5) * 3.0) * 0.03125).r);
 	ALBEDO = vec3(0.012, 0.009, 0.004);
 	EMISSION = through * (1.0 - fres) * 0.85 + canopy_light.rgb * (0.22 + 0.38 * gaps) * (fres * 1.7 + 0.04);
-	float foam = smoothstep(0.24, 0.42, scum) * (smoothstep(0.12, 0.6, swift) * 0.42 + smoothstep(0.5, 0.05, deep) * 0.18) * (1.0 - smoothstep(18.0, 40.0, length(VERTEX)));
+	float foam = smoothstep(0.30, 0.50, scum) * (smoothstep(0.25, 0.9, swift) * 0.24 + smoothstep(0.5, 0.05, deep) * 0.18) * (1.0 - smoothstep(18.0, 40.0, length(VERTEX)));
+	foam = min(0.8, foam + cut.z * 0.7 * smoothstep(0.15, 0.6, texture(grain, wp.xz * 1.9).r));
 	EMISSION = mix(EMISSION, canopy_light.rgb * vec3(0.95, 0.88, 0.70) * 0.8, foam);
-	ROUGHNESS = 0.05 + foam * 0.5;
+	// the side of a wave that leans away from you mirrors more sky, the other side shows the dark water
+	vec3 eye = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float lean = dot(cut.xy, normalize(wp.xz - eye.xz + 0.0001));
+	EMISSION = EMISSION * (1.0 - 0.45 * clamp(-lean, 0.0, 1.0)) + canopy_light.rgb * 0.17 * clamp(lean, 0.0, 1.0);
+	ROUGHNESS = 0.05 + foam * 0.5 + 0.16 * min(1.0, length(cut.xy));
 	SPECULAR = 0.5;
 	ALPHA = clamp(deep * 14.0, 0.0, 1.0);
 	if (!FRONT_FACING) {

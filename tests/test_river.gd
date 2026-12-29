@@ -174,4 +174,16 @@ func _tides(t) -> void:
 	var still_well: float = p.animal().health
 	p._shallow(1.0, -0.05)
 	t.check(still_well == well and p.animal().health < well, "only a puddle harms it")
+	# whoever swims at the top parts the water
+	var otter := AnimalBody.make("pteronura_brasiliensis", {"size": 1.0, "coat": 0.2, "boldness": 0.5})
+	var wet := p.pos
+	for i in 900:
+		var q := p.pos + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i) * 1.5
+		if g.world.ground(q) < g.world.ground(wet): wet = q
+	wet.y = -0.1
+	var swift := g.world.river.at(wet) + Vector2(0, -2.0)
+	t.check(not River.wake(g.world, wet, 0.0, swift, otter).is_empty(), "a swimming otter leaves a wake")
+	t.check(River.wake(g.world, wet, 0.0, g.world.river.at(wet), otter).is_empty(), "one that drifts leaves none")
+	t.check(River.wake(g.world, wet - Vector3(0, 2, 0), 0.0, swift, otter).is_empty(), "nor does one deep below")
+	otter.free()
 	g.free()

@@ -28,5 +28,5 @@ void fragment() {
 	ROUGHNESS = mix(0.85, 0.52, wetness);
 	NORMAL_MAP = vec3(0.5 + (fine - 0.5) * 0.5, 0.5 + vein * 0.25 - rib * 0.2, 1.0);
 	BACKLIGHT = tint * 0.35;
-	EMISSION = col * canopy_light.rgb * 0.12;
+	EMISSION = col * canopy_light.rgb * 0.32;
 }

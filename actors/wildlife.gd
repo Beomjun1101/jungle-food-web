@@ -509,7 +509,8 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	if v > 0.1 and Vector2(n.pos.x - to.x, n.pos.z - to.z).length() > v * dt * 0.7: n.brain._dir = n.brain._dir.rotated(1.1 if n.id % 2 == 0 else -1.1)   # go round it
 	var h := world.ground(n.pos)
 	var swim := h < -0.12
-	n.pos.y = maxf(h, -n.body._height * n.body.size * 0.55 if swim else h)
+	n.pos.y = maxf(h, -n.body._height * n.body.size * (AnimalBody.OARS.get(n.body.shape, 0.55)) if swim else h)
+	n.body.afloat = move_toward(n.body.afloat, 1.0 if swim else 0.0, dt * 2.0)
 	n.body.crouch = move_toward(n.body.crouch, 1.0 if n.brain.state == AnimalBrain.STALK else (0.9 if n.asleep else (0.35 if n.brain.state == AnimalBrain.ALERT and n.a.boldness < 0.4 else 0.0)), dt * 2.5)
 	if n.body.plan == AnimalBody.Plan.HOPPER and v > 0.05:
 		n.body.air = maxf(0.0, sin(n.body._phase * TAU))
@@ -779,6 +780,20 @@ func _place(n: Actor, dt: float) -> void:
 		var l: Vector3 = b.basis.inverse() * (at - n.pos)
 		if l.z < 0.5 * absf(l.x): aim = Vector2(clampf(atan2(-l.x, -l.z), -1.1, 1.1), 0.0)
 	b.look = b.look.lerp(aim, minf(1.0, dt * 6.0))
+	b.hark = INF
+	if at != null and n.brain.state != AnimalBrain.CALM and not n.asleep:
+		var h: Vector3 = b.basis.inverse() * (at - n.pos)
+		b.hark = atan2(-h.x, -h.z)
+	b.fear = 1.0 if n.brain.state in [AnimalBrain.FLEE, AnimalBrain.CHARGE] else 0.0
+
+## Everything that moves the top of the water near you: [middle, heading, speed, length, width, how strong].
+func wakes(eye: Vector3) -> Array:
+	var out := []
+	for n: Actor in actors:
+		if n.life == Life.PERCH or n.life == Life.SOAR or n.pos.distance_to(eye) > 40.0: continue
+		var w := River.wake(world, n.pos, n.yaw, Vector2(n.vel.x, n.vel.z), n.body)
+		if not w.is_empty(): out.append(w)
+	return out
 
 func nearest(p: Vector3, r: float, filter := Callable()) -> Actor:
 	var best: Actor = null

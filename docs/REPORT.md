@@ -40,6 +40,10 @@ How sure each point is:
 - A river that flows and carries things, with 19 new species in five new groups from algae to prawns
 - Water that rises and falls with the seasons and the rain, and gives water life more or less room
 - The Amazonian manatee, with its own body, eating the floating meadows
+- Ears that turn to a sound, each by itself, and lie flat in fear; fins that wave, fold at speed and open to brake
+- Caimans and otters swim with the tail, lie low in the water and leave a V of waves behind them, and so do you
+- Soil and dead leaves near a frog's eyes keep their light at sunrise and sunset, without dark streaks
+- The food web fits small windows: dots never touch, names keep off other dots, and every colour is explained
 - Dangers that are not hunters: currents, eels, stingrays, vipers, herds, falling branches
 - The whole game in English and Korean
 - In a browser only the changed pieces are downloaded again
@@ -86,11 +90,8 @@ in a new place. Two copies are kept; if the newest is damaged, the one before is
 
 - Frames per second on a real Mac and a real graphics card are not measured yet.
 - The Mac app was built and its contents checked, but it was not started on a Mac.
-- Only Chromium was tested; Safari and Firefox were not.
-- Soil can look streaky to a frog when the sun is very low.
-- The food web screen is crowded in windows smaller than 1280×720.
+- The browser version was opened without errors in Chromium, Firefox 153 and WebKitGTK 2.52, which shares its engine with Safari. Safari itself, on a Mac, was not tested.
 - Korean names were checked against Korean sources in December 2026. About 90 matched, and over 60 were corrected. For about 250 no fixed Korean name was found, so ours describe the animal or plant.
-- Ears that move, moving fins and water that parts around the caiman are not made.
 
 ## Pictures
 

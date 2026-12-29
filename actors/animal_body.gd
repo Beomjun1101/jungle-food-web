@@ -6,6 +6,7 @@ extends Node3D
 enum Plan { LEGS, HOPPER, BIRD, SNAKE, FISH, WHALE, RAY }
 const SHELLS := 9
 const HOPPERS := ["frog", "treefrog", "toad"]
+const OARS := {"caiman": 1.25, "otter": 1.05}          ## they swim with the tail and lay their legs back; how deep they lie, in leg lengths
 const BOUNDERS := ["tapeti", "agouti", "paca", "rat", "mouse_opossum", "opossum"]
 
 static var _coats: Dictionary = {}
@@ -29,12 +30,19 @@ var feed := 0.0
 var reach := 0.0               ## 0..1 paws thrown forward in a pounce or strike
 var own := 0.0                    ## 1 for the body you wear yourself: its paws reach up into your view
 var peek := 0.0                   ## 0..1: the front feet stand forward, under your own lowered eyes
+var afloat := 0.0              ## 0..1 swimming
 var air := 0.0                 ## 0..1 off the ground
 var flying := false
 var look := Vector2.ZERO       ## yaw, pitch of the head
+var hark := INF                ## where the ears listen: an angle to the left of the nose, INF = nothing special
+var fear := 0.0                ## 0..1 ears pressed back
 var dead := 0.0
 
 var _phase := 0.0
+var _ears := [0.0, 0.0]          ## how far each ear is turned to the left now
+var _press := 0.0
+var _brake := 0.0
+var _was := 0.0
 var _time := 0.0
 var _rest: Array = []          ## resting position of each bone
 var _i: Dictionary = {}
@@ -89,6 +97,7 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	elif _i.has("wr2"): plan = Plan.RAY
 	elif not _i.has("hr1"): plan = Plan.WHALE if shape in ["dolphin", "tucuxi", "manatee"] else Plan.FISH
 	elif shape in HOPPERS: plan = Plan.HOPPER
+	if plan in [Plan.FISH, Plan.WHALE, Plan.RAY]: _materials[kind_id].set_shader_parameter("ripple", _shapes[shape].length * (0.012 if plan == Plan.FISH else 0.004))
 	for n: String in ["fr", "fl", "hr", "hl"]:
 		if _i.has(n + "4"):
 			var j := [_i[n + "1"], _i[n + "2"], _i[n + "3"], _i[n + "4"]]
@@ -338,13 +347,12 @@ func _walk(delta: float) -> void:
 	_rot(_i.neck, _from_parent(_i.neck), Basis(Vector3.UP, (look.x + idle.x) * 0.5) * Basis(Vector3.RIGHT, (look.y + idle.y) * 0.5 + nod - feed * 1.25 - crouch * 0.35 + reach * 0.15))
 	_rot(_i.head, _from_parent(_i.head), Basis(Vector3.UP, look.x + idle.x) * Basis(Vector3.RIGHT, look.y + idle.y - feed * 0.95 + sin(_time * 11.0) * 0.06 * feed))
 	skeleton.set_bone_pose_rotation(_i.jaw, Quaternion(Vector3.RIGHT, -0.35 * maxf(reach, feed * (0.5 + 0.5 * sin(_time * 11.0)))))
-	for e: String in ["ear_r", "ear_l"]:
-		if _i.has(e):
-			var flick := pow(maxf(0.0, sin(_time * 0.9 + (2.0 if e == "ear_r" else 0.0))), 40.0) * 0.5
-			skeleton.set_bone_pose_rotation(_i[e], Quaternion(Vector3.RIGHT, 0.55 * run + flick))
+	_listen(delta, maxf(0.55 * run, fear))
+	var row := afloat if shape in OARS else 0.0
 	for i in _tail.size():
 		var k := float(i) / _tail.size()
 		var sway := sin(_time * (1.1 + 3.0 * going) - i * 0.6) * (0.06 + 0.10 * k) - turn * 0.10
+		if row > 0.0: sway = lerpf(sway, sin(_time * (1.6 + 2.6 * minf(2.5, v / _shapes[shape].length)) - i * 0.75) * (0.08 + 0.30 * k) * (0.35 + 0.65 * going) - turn * 0.16, row)
 		skeleton.set_bone_pose_rotation(_tail[i], Quaternion(Vector3.UP, sway) * Quaternion(Vector3.RIGHT, 0.10 * run + 0.10 * crouch * (0.5 - k)))
 	# legs
 	for l: Dictionary in _legs:
@@ -363,7 +371,28 @@ func _walk(delta: float) -> void:
 		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * (0.75 + own * 0.5), _height * (0.72 + own * 0.30), _rest[l.j[0]].z - _height * 0.92), reach)
 		var bend: float = s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0)
 		if l.front: bend = lerpf(bend, -0.35, reach * own)          # your own paws spread out towards the prey
+		if row > 0.0:
+			var root: Vector3 = _rest[l.j[0]]
+			var kick := sin(_time * 2.2 + (1.6 if l.right else 0.0)) * _height * 0.10
+			foot = foot.lerp(Vector3(lerpf(root.x, foot.x, 0.25), root.y - _height * 0.22 + kick, root.z + _height * (1.3 if l.front else 1.5)), row)
+			bend = lerpf(bend, 1.1, row)
 		_leg(l, foot, bend)
+
+## Each ear turns by itself. It points at what the animal has heard, even behind it, and at rest
+## the two look around in turn. A frightened or striking animal presses both back.
+func _listen(delta: float, back: float) -> void:
+	_press = move_toward(_press, maxf(back, reach), delta * 5.0)
+	for k in 2:
+		var e: String = ["ear_l", "ear_r"][k]
+		if not _i.has(e): continue
+		var side := 1.0 if k == 0 else -1.0
+		var want := side * (0.10 + 0.45 * maxf(0.0, sin(floorf(_time * 0.55 + k * 0.5) * 2.4 + k * 1.7)))      # it picks a new direction every two seconds
+		if hark < INF:
+			var to := wrapf(hark, -PI, PI) * side          # towards its own side an ear turns far, across the head only a little
+			want = side * (clampf(to, -0.45, 1.5) if absf(to) < 2.6 else 1.5)
+		_ears[k] = lerpf(_ears[k], want * (1.0 - _press), minf(1.0, delta * 9.0))
+		var flick := pow(maxf(0.0, sin(_time * 0.9 + k * 2.0)), 40.0) * 0.5
+		skeleton.set_bone_pose_rotation(_i[e], Quaternion(Vector3.UP, _ears[k]) * Quaternion(Vector3.RIGHT, _press * 0.95 + flick))
 
 ## Bends one leg so its foot lands exactly on target.
 func _leg(l: Dictionary, foot: Vector3, lifted: float) -> void:
@@ -465,7 +494,15 @@ func _swim(delta: float) -> void:
 	for i in 3: skeleton.set_bone_pose_rotation(_i["tail%d" % i], Quaternion(axis, sin(_phase - (i + 1) * (1.4 if eel else 0.75)) * amp * (0.9 + i * 0.75) - turn * 0.14 * float(axis == Vector3.UP)))
 	skeleton.set_bone_pose_rotation(_i.head, Quaternion(axis, -sin(_phase) * amp * 0.3) * Quaternion(Vector3.UP, look.x * 0.3))
 	skeleton.set_bone_pose_rotation(_i.jaw, Quaternion(Vector3.RIGHT, -0.4 * maxf(reach, feed * absf(sin(_time * 9.0)))))
-	for s: float in [1.0, -1.0]: skeleton.set_bone_pose_rotation(_i["wr1" if s > 0.0 else "wl1"], Quaternion(Vector3.BACK, s * (sin(_time * 3.1 + s) * 0.30 - 0.15)))
+	# side fins: at rest they scull in turn, at speed they lie against the body, and to stop or turn they open like brakes
+	var swift := smoothstep(0.35, 1.6, v / _shapes[shape].length)
+	if delta > 0.0: _brake = lerpf(_brake, clampf((_was - v) / delta / _shapes[shape].length * 0.6, 0.0, 1.0), minf(1.0, delta * 6.0))
+	_was = v
+	for s: float in [1.0, -1.0]:
+		var open := maxf(_brake, clampf(-turn * s, 0.0, 1.0))        # turning left, the left fin holds the water
+		var scull := sin(_time * 3.1 + s * 1.2) * lerpf(0.34, 0.05, swift)
+		var tuck := swift * 0.95 * (1.0 - open) * (0.5 if plan == Plan.WHALE else 1.0) + cos(_time * 3.1 + s * 1.2) * 0.16 * (1.0 - swift)
+		skeleton.set_bone_pose_rotation(_i["wr1" if s > 0.0 else "wl1"], Quaternion(Vector3.UP, -s * tuck) * Quaternion(Vector3.BACK, s * (scull - 0.15 + open * 0.35)) * Quaternion(Vector3.RIGHT, open * 0.7))
 
 func _glide(delta: float) -> void:
 	_phase += delta * (2.0 + 6.0 * speed / size)

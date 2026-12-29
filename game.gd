@@ -316,6 +316,11 @@ func step(dt: float) -> void:
 	wildlife.player = {"on": alive, "id": player.id, "species": player.role, "pos": player.pos, "speed": Vector2(player.vel.x, player.vel.z).length(), "crouch": player.crouched, "cover": player.cover(), "length": player.body.length, "loud": player.loudness(),
 		"mass": eco().mass(player.animal()) if alive and eco_of(player.id).animals.has(player.id) else 1.0}
 	wildlife.step(dt, player.pos, player.fwd())
+	var moving := wildlife.wakes(player.pos)
+	if alive and player.swimming:
+		var mine := River.wake(world, player.pos, player.yaw, Vector2(player.vel.x, player.vel.z), player.body)
+		if not mine.is_empty(): moving.append(mine)
+	world.river.part(moving)
 	bugs.step(dt)
 	dangers.step(dt)
 	trails.step(dt)

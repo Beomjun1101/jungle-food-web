@@ -65,13 +65,13 @@ const DAY := [
 	[0.0, Color(0.010, 0.016, 0.035), Color(0.022, 0.034, 0.055), Color(0.22, 0.34, 0.58), 0.52],
 	[4.3, Color(0.010, 0.017, 0.038), Color(0.026, 0.038, 0.062), Color(0.22, 0.34, 0.58), 0.52],
 	[5.3, Color(0.045, 0.075, 0.150), Color(0.170, 0.200, 0.270), Color(0.32, 0.42, 0.58), 0.46],
-	[6.0, Color(0.16, 0.24, 0.40), Color(0.66, 0.46, 0.36), Color(0.50, 0.50, 0.52), 0.62],
-	[7.0, Color(0.30, 0.46, 0.70), Color(1.00, 0.72, 0.42), Color(0.68, 0.66, 0.50), 1.08],
+	[6.0, Color(0.16, 0.24, 0.40), Color(0.66, 0.46, 0.36), Color(0.50, 0.50, 0.52), 0.90],
+	[7.0, Color(0.30, 0.46, 0.70), Color(1.00, 0.72, 0.42), Color(0.68, 0.66, 0.50), 1.34],
 	[8.8, Color(0.36, 0.56, 0.80), Color(0.78, 0.81, 0.63), Color(0.60, 0.74, 0.56), 1.46],
 	[12.0, Color(0.28, 0.53, 0.88), Color(0.68, 0.80, 0.74), Color(0.58, 0.73, 0.60), 1.60],
 	[14.8, Color(0.34, 0.55, 0.80), Color(0.76, 0.78, 0.60), Color(0.64, 0.73, 0.54), 1.50],
-	[16.8, Color(0.34, 0.46, 0.67), Color(0.98, 0.72, 0.42), Color(0.70, 0.65, 0.47), 1.18],
-	[18.0, Color(0.22, 0.26, 0.46), Color(1.00, 0.50, 0.25), Color(0.58, 0.49, 0.45), 0.74],
+	[16.8, Color(0.34, 0.46, 0.67), Color(0.98, 0.72, 0.42), Color(0.70, 0.65, 0.47), 1.38],
+	[18.0, Color(0.22, 0.26, 0.46), Color(1.00, 0.50, 0.25), Color(0.58, 0.49, 0.45), 1.02],
 	[18.9, Color(0.085, 0.10, 0.25), Color(0.38, 0.26, 0.38), Color(0.33, 0.36, 0.56), 0.50],
 	[20.2, Color(0.015, 0.022, 0.05), Color(0.035, 0.045, 0.085), Color(0.23, 0.33, 0.58), 0.50],
 	[24.0, Color(0.010, 0.016, 0.035), Color(0.022, 0.034, 0.055), Color(0.22, 0.34, 0.58), 0.52],
@@ -112,8 +112,10 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	sun.light_color = sunlight.lerp(Color(0.55, 0.70, 1.0), moon).lerp(Color(0.80, 0.86, 0.92), cloud * 0.6 * day)
 	sun.light_energy = day * lerpf(8.0, 1.1, pow(cloud, 1.4)) + moon * 0.62 * (1.0 - 0.75 * cloud)
 	sun.light_volumetric_fog_energy = 0.75
-	sun.shadow_opacity = 1.0 - 0.55 * smoothstep(0.4, 1.0, cloud)
-	sun.shadow_blur = lerpf(1.0, 3.2, maxf(cloud, 0.45 * warm))      # soft under cloud and when the sun is low
+	# light that comes in flat has passed a hundred metres of leaves: its shadows are soft and never black
+	var flat := (1.0 - smoothstep(0.06, 0.34, up)) * day
+	sun.shadow_opacity = (1.0 - 0.55 * smoothstep(0.4, 1.0, cloud)) * (1.0 - 0.45 * smoothstep(0.0, 0.4, flat))
+	sun.shadow_blur = lerpf(1.0, 3.2, maxf(cloud, maxf(0.45 * warm, smoothstep(0.0, 0.4, flat))))      # soft under cloud and when the sun is low
 	sun.visible = sun.light_energy > 0.01
 
 	var gray := Color.from_hsv(0.52, 0.10, c.low.get_luminance() * lerpf(1.0, 0.72, rain))
@@ -165,4 +167,6 @@ func apply(cycle: DayCycle, weather: Dictionary, night_eyes: float, under := fal
 	RenderingServer.global_shader_parameter_set("wind", Vector4(weather.wind.x, weather.wind.y, clampf(weather.wind.length(), 0.2, 1.5), 0))
 	RenderingServer.global_shader_parameter_set("wetness", clampf(wet + dawn * 0.15, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("rainfall", Rainfall.falling(weather))
-	RenderingServer.global_shader_parameter_set("canopy_light", horizon * lerpf(0.5, 0.85, day) * lerpf(1.0, 0.8, cloud))
+	var sky_light := horizon * lerpf(0.5, 0.85, day) * lerpf(1.0, 0.8, cloud)
+	sky_light.a = 1.0 - smoothstep(0.08, 0.55, absf(up))          # how flat the light comes in
+	RenderingServer.global_shader_parameter_set("canopy_light", sky_light)
