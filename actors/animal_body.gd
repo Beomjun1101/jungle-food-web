@@ -145,12 +145,12 @@ static func _material(kind_id: String, c: Dictionary) -> ShaderMaterial:
 ## Places of a species that have their own colour. See the head of tools/build_coats.py.
 static func _paint_zones(m: ShaderMaterial, text: String) -> void:
 	var at := PackedVector4Array()
-	var colours := PackedVector4Array()
+	var colours := PackedColorArray()
 	for one: String in text.split(";"):
 		var z := one.split(",")
-		var c := Color(z[4]).srgb_to_linear()
+		var c := Color(z[4])
 		at.append(Vector4(float(z[0]), float(z[1]), float(z[2]), float(z[3])))
-		colours.append(Vector4(c.r, c.g, c.b, "bhwa".find(z[5].to_lower()) + (10.0 if z[5] == z[5].to_upper() else 0.0)))
+		colours.append(Color(c.r, c.g, c.b, "bhwa".find(z[5].to_lower()) + (10.0 if z[5] == z[5].to_upper() else 0.0)))
 	m.set_shader_parameter("zone_count", at.size())
 	at.resize(24)
 	colours.resize(24)

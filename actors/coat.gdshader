@@ -22,7 +22,7 @@ uniform float rings = 0.0;     // ringed tail
 uniform float ripple = 0.0;    // how far the soft edge of a fin waves, in metres
 uniform int zone_count = 0;      // painted places of this species: ovals on the resting body, seen from the side or from above
 uniform vec4 zone_at[24];        // from the side: height, length along the body; from above: away from the middle, length; then half sizes
-uniform vec4 zone_col[24];       // colour; a = where: 0 body 1 beak, claws and shell 2 wings, fins and tail feathers 3 everywhere; +10 from above
+uniform vec4 zone_col[24] : source_color;       // colour; a = where: 0 body 1 beak, claws and shell 2 wings, fins and tail feathers 3 everywhere; +10 from above
 uniform vec2 pattern_span = vec2(-99.0, 99.0);     // the pattern lies between these places along the body
 uniform float flank = 0.0;       // 1 = the pattern only on the sides, -1 = only on the back, 2 = only below
 uniform float core = 0.0;        // 1 = spots, bands and saddles have a middle in the second colour
