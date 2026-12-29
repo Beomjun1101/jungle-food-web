@@ -20,7 +20,7 @@ func clear() -> void:
 func step(g: Game, dt: float) -> void:
 	var p := g.player
 	var a := p.animal()
-	var sniffing: bool = p.role == "agouti" and p.sniff > 0.0
+	var sniffing: bool = p.r.special == "sniff" and p.sniff > 0.0
 	var full: bool = a.energy > 0.97
 	if not a.has("kind") or (full and not sniffing):
 		clear()
@@ -48,7 +48,7 @@ func step(g: Game, dt: float) -> void:
 	for link: Dictionary in g.web.eats(p.role):
 		if g.web.takes(a.kind, link) and eco.pools.get(link.food, 0.0) > 0.0:
 			edible[link.food] = true
-	var reach: float = {"frog": 0.8, "tapeti": 4.0, "agouti": 4.0, "piranha": 6.0}.get(p.role, p.r.near * 0.7)
+	var reach: float = {"frog": 0.8, "tapeti": 4.0, "agouti": 4.0, "rat": 3.0, "paca": 5.0, "armadillo": 4.0, "piranha": 6.0}.get(p.role, p.r.near * 0.7)
 	if p.role == "frog":
 		for b: Dictionary in g.bugs.all:
 			if b.state == "" and edible.has(b.group) and Bugs.fits(b.kind):
@@ -65,10 +65,11 @@ func step(g: Game, dt: float) -> void:
 			if edible.has(b.group): _offer(p, b.p, reach)
 		if edible.has("smallfish"):
 			for fish: Dictionary in g.shoals.all: _offer(p, fish.p, reach)
-		if p.role in ["tapeti", "agouti", "piranha"]:
-			for group: String in edible.keys():
-				if group not in PlantLibrary.GROUND or eco.biomass(group) < 0.05: edible.erase(group)
-			for plant: Dictionary in p.plant_meals(edible, reach): _offer(p, plant.point, reach, 0.06)
+		# The species diet already excludes plants the particular animal cannot eat.
+		for group: String in edible.keys():
+			if group not in PlantLibrary.GROUND or eco.biomass(group) < 0.05: edible.erase(group)
+		if not edible.is_empty():
+			for plant: Dictionary in p.plant_meals(edible, minf(reach, 6.0)): _offer(p, plant.point, reach, 0.06)
 	# Check sight only for the closest in each direction, never for every blade or ant.
 	var choices := _sectors.values()
 	choices.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.d2 < y.d2)

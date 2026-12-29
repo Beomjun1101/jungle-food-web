@@ -4,6 +4,18 @@ extends RefCounted
 ## it. They step aside in danger, can be skipped, and never come twice.
 
 const EAT := {
+	"rat": ["Press E by fallen fruit or fungi", "Eat leaves or beetles too. Press Q to escape a hunter."],
+	"paca": ["Press E for fruit, leaves or grass", "Stay near a river. Press Q to dash into the water."],
+	"armadillo": ["Press E to forage or Q to dig for insects", "Look for ants, termites, beetles and worms."],
+	"tegu": ["Press E for small prey or hold E over a kill", "Try fruit, beetles and snails. Click to hunt lizards."],
+	"tayra": ["Press E by fruit or hold E over a kill", "Follow fruit scents with Q. Click to hunt rats and rabbits."],
+	"margay": ["Hold E over prey you have killed", "Creep up on a rat or lizard and press Q to pounce."],
+	"catfish": ["Click to catch small fish or press E for crabs", "Use Q to feel for food with your whiskers."],
+	"eel": ["Click at small fish or press E for prawns", "Swim close before you release an electric shock."],
+	"boa": ["Hold E over prey you have killed", "Wait for a rat or rabbit. Press Q when it comes close."],
+	"arapaima": ["Aim at a school of fish and press Q", "A small fish goes down whole. Hold E over a larger kill."],
+	"dolphin": ["Click at small fish or press E for prawns", "Press Q to locate prey by its echo. Hold E over a kill."],
+	"anaconda": ["Hold E over prey you have killed", "Wait by the bank for a paca or capybara. Press Q up close."],
 	"frog": ["Click at an insect close to you", "Creep closer. Click when the cross turns gold."],
 	"piranha": ["Hold E over a dead animal to eat, or press E for small food", "Small fish, seeds and the dead feed you."],
 	"tapeti": ["Press E beside green plants", "You eat leaves, grass and fallen fruit. Keep listening."],
@@ -51,11 +63,14 @@ func begin(g: Game, known: Array) -> void:
 		_add("run", "Shift", "Hold Shift to %s" % run.get(d.moves, "run"), "It costs strength. Strength comes back when you go slowly.")
 		if not fish: _add("crouch", "C", "Press C to go low and quiet", "Others see and hear you less. Press C again to stand up.")
 	elif fish: _add("move", "W", "Swim: W goes where you look", "")
+	if g.player.takes_air():
+		_add("tell", "", "Swim up for air", "Look up and swim to the surface. When your air runs out, you rise automatically.")
 	if who != "frog": _add("strike", "Click", "Click to attack: %s" % d.strike[0].to_lower(), d.strike[1])
 	_add("jump", "Space", "Press Space: %s" % d.leap[0].to_lower(), d.leap[1])
 	_add("special", "Q", "Q is your skill: %s" % d.skill[0].to_lower(), d.skill[1])
 	_add("tell", "", d.sense[0], d.sense[1])
-	_add("eat", "Click" if who == "frog" else "E", EAT[who][0], EAT[who][1])
+	var meal_key: String = {"frog": "Click", "arapaima": "Q"}.get(who, "E")
+	_add("eat", meal_key, EAT[who][0], EAT[who][1])
 	if d.moves == "walk": _add("drink", "E", "Go to the edge of the water and press E", "Rivers lie in the low ground. The sign E appears when you are close enough.")
 	elif who == "frog": _add("tell", "", "Keep your skin wet", "Sun dries you out. Shade, rain and water make you moist again.")
 	var hunters := g.web.eaten_by(who).map(func(l: Dictionary) -> String: return WebView.MANY.get(l.eater, g.web.species[l.eater].name).to_lower())

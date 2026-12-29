@@ -9,9 +9,12 @@ const RED := Color("e06a55")
 const GOLD := Color("e3a94f")
 const GREEN := Color("a9d17e")
 const BLUE := Color("6db7e0")
+const FIXED_COST := {"sniff": 0.06, "roll": 0.30, "frenzy": 0.10, "roar": 0.15}
 ## The sign for the skill of each animal.
 const SKILLS := {"frog": "poison", "piranha": "frenzy", "tapeti": "strength", "ocelot": "claw", "caiman": "roll", "jaguar": "roar",
-	"agouti": "sniff", "otter": "rush", "puma": "bound", "blackcaiman": "surge"}
+	"agouti": "sniff", "otter": "rush", "puma": "bound", "blackcaiman": "surge",
+	"rat": "scurry", "paca": "splash", "armadillo": "dig", "tegu": "lash", "tayra": "sniff", "margay": "claw", "catfish": "whiskers",
+	"eel": "shock", "boa": "coil", "arapaima": "gulp", "dolphin": "echo", "anaconda": "coil"}
 var game: Game
 var font: Font
 var waiting := false              ## the page has let go of the mouse
@@ -83,6 +86,7 @@ static func effects(g: Game) -> Array:
 	var a := p.animal()
 	var out := []
 	var add := func(id: String, icon: String, text: String, c: Color, urgent: bool, part := -1.0) -> void: out.append({"id": id, "icon": icon, "text": text, "color": c, "urgent": urgent, "part": part})
+	if p.air < 0.22: add.call("air", "air", "Swim up for air", BLUE, true, p.air)
 	if a.health < 0.3: add.call("health", "health", "Badly wounded", RED, true)
 	for n: Wildlife.Actor in g.wildlife.actors:
 		if n.hunting and n.other is String and n.brain.state == AnimalBrain.CHARGE:
@@ -104,12 +108,16 @@ static func effects(g: Game) -> Array:
 ## Your skill and how ready it is, 0..1.
 static func skill(g: Game) -> Dictionary:
 	var p := g.player
-	var active: bool = p.frenzy > 0.0 or p.slick > 0.0 or p.sniff > 0.0 or (p._leap >= 0.0 and p._kind == p.r.special)
-	var busy: bool = g.dangers.stun > 0.0 or (p.r.special in ["rush", "bound", "surge"] and (p._leap >= 0.0 or p.cool > 0.0))
-	var cost: float = p.r.dash[2] if not p.r.dash.is_empty() else (0.06 if p.r.special == "sniff" else 0.12)
+	var active: bool = p.frenzy > 0.0 or p.slick > 0.0 or p.sniff > 0.0 or p.scan > 0.0 or (p._leap >= 0.0 and p._kind == p.r.special)
+	var locked: bool = p.r.special in ["scurry", "splash", "dig", "lash", "shock", "coil", "gulp"]
+	var busy: bool = g.dangers.stun > 0.0 or (locked and p._feed > 0.0)
+	if locked or p.r.special in ["rush", "bound", "surge"]: busy = busy or p._leap >= 0.0 or p.cool > 0.0
+	if p.r.special in ["pounce", "zigzag"] and p._leap >= 0.0: busy = true
+	if p.r.special in ["dig", "gulp"] and p.animal().energy > 0.97: busy = true
+	var cost: float = p.r.dash[2] if not p.r.dash.is_empty() else p.r.get("cost", FIXED_COST.get(p.r.special, 0.12))
 	var need := ""
 	if p.r.special in ["rush", "surge"] and not p.swimming: need = "Swim first"
-	if p.r.special == "bound" and p.swimming: need = "Go ashore"
+	if p.r.special in ["bound", "scurry", "dig", "pounce", "zigzag"] and p.swimming: need = "Go ashore"
 	return {"name": p.r.skill[0], "key": "Q", "icon": SKILLS[p.role], "ready": clampf(1.0 - p.rest_special / maxf(p.rest_full, 0.001), 0.0, 1.0),
 		"tired": p.stamina.exhausted or p.stamina.value < cost, "on": active, "busy": busy, "need": need}
 
@@ -332,7 +340,7 @@ func _draw_dangers() -> void:
 		var way: Vector2 = sign_.way
 		var e: Dictionary = sign_.danger
 		if e.is_empty():
-			var icon := "growth" if game.player.role in ["agouti", "tapeti"] else "food"
+			var icon := "growth" if game.player.role in ["agouti", "tapeti", "paca", "rat"] else "food"
 			_draw_sign(sign_.point, way, "sniff" if sign_.scent else icon, Color("dcf59a") if sign_.scent else Color("a9e68e"))
 			if not labelled: _food_caption(sign_.point, signs, "Fruit" if sign_.scent else "Food")
 			labelled = true
@@ -422,7 +430,7 @@ func _draw_needs(v: Array) -> void:
 		y -= 24.0
 	y -= 8.0
 	for e: Dictionary in effects(game).filter(func(x: Dictionary) -> bool: return x.id != "danger").slice(0, 5):      # who attacks stands in the middle
-		var a: float = 0.95 if not e.urgent else 0.7 + 0.3 * sin(_pulse * 7.0)
+		var a: float = 0.95 if not e.urgent else 0.85 + 0.15 * sin(_pulse * 7.0)
 		_dim(Vector2(41, y), 13.0, a)
 		Icons.draw(self, e.icon, Vector2(41, y), 9.0, Color(e.color, a))
 		if e.part >= 0.0: draw_arc(Vector2(41, y), 14.5, -PI * 0.5, -PI * 0.5 + TAU * e.part, 32, Color(e.color, a), 2.0, true)
@@ -435,7 +443,6 @@ func _draw_lesson() -> void:
 	if lessons == null or lessons.over or lessons.quiet or waiting: return
 	var s := lessons.current()
 	if s.is_empty(): return
-	var lines: Array = [s.text]
 	var w := font.get_string_size(Say.t(s.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var key := 0.0
 	if s.key != "": key = font.get_string_size(Say.t(s.key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0
@@ -443,9 +450,10 @@ func _draw_lesson() -> void:
 	var wide := maxf(w + key, more) + 44.0
 	var tall := 92.0 if s.more != "" else 68.0
 	var at := Vector2((size.x - wide) * 0.5, 58.0)
-	if at.x < _box.end.x + 12.0:         # never over the quests: beside them, or below
-		if _box.end.x + 24.0 + wide < size.x: at.x = _box.end.x + 12.0
-		else: at.y = _box.end.y + 12.0
+	var left := _box.end.x + 12.0
+	var right := (map.get_rect().position.x if map.visible else size.x) - 12.0
+	if wide <= right - left: at.x = clampf(at.x, left, right - wide)
+	else: at.y = maxf(_box.end.y, map.get_rect().end.y if map.visible else 0.0) + 12.0
 	_lesson_box = Rect2(at, Vector2(wide, tall))
 	draw_rect(_lesson_box, Color(0.035, 0.055, 0.045, 0.82))
 	draw_rect(Rect2(at + Vector2(0, tall - 3), Vector2(wide * (1.0 if lessons.ticked() else lessons.part), 3)), GREEN)
@@ -474,8 +482,9 @@ func _draw_skill() -> void:
 	elif s.ready < 1.0:
 		draw_arc(at, 26.0, 0, TAU, 44, Color(0, 0, 0, 0.4 * a), 2.8, true)
 		if s.ready > 0.0: draw_arc(at, 26.0, -PI * 0.5, -PI * 0.5 + TAU * s.ready, 44, Color(GOLD, a), 2.8, true)
-	if game.player.sniff > 0.0 or (not s.on and s.ready < 1.0):
-		var seconds := str(ceili(game.player.sniff if s.on else game.player.rest_special))
+	var active_time := maxf(game.player.sniff, game.player.scan)
+	if active_time > 0.0 or (not s.on and s.ready < 1.0):
+		var seconds := str(ceili(active_time if s.on else game.player.rest_special))
 		var badge := at + Vector2(17, 14)
 		_dim(badge, 10.0, a * 1.8)
 		_words(badge + Vector2(-_width(seconds, 12) * 0.5, 4.0), seconds, 12, Color(GREEN if s.on else GOLD, a))
@@ -570,7 +579,8 @@ func status_box() -> Rect2:
 	var young := p.growth < 1.0
 	var title: String = Roles.ALL[p.role].name
 	if young: title = "Young " + title.to_lower()
-	var wide := maxf(236, _width(title, 15) + 66)
+	var wide := maxf(236, _width("Stage %d" % p.rank(), 13) + _width(title, 15) + 76)
+	if young: wide = maxf(wide, _width(food_line(p), 14))
 	for q: Dictionary in p.goals():
 		wide = maxf(wide, _width(task_title(p.role, q.id), 14) + 82)
 	var tall := 38.0 if p.goals().is_empty() else 59.0 + 19.0 * p.goals().size()
@@ -591,7 +601,9 @@ func _draw_status() -> void:
 	draw_style_box(box, _box)
 	var right := _box.end.x - 12.0
 	var width := right - 32.0
-	_plain(Vector2(32, 44), title, 15, INK)
+	var stage := "Stage %d" % p.rank()
+	_plain(Vector2(32, 44), stage, 13, GOLD)
+	_plain(Vector2(44 + _width(stage, 13), 44), title, 15, INK)
 	if p.goals().is_empty(): return
 	var y := 68.0
 	var ready := true
@@ -609,9 +621,9 @@ func _draw_status() -> void:
 		_right(right, 44, "%d/%d" % [completed, p.quests.size()], 15, GREEN)
 	draw_line(Vector2(32, y - 17), Vector2(right, y - 17), Color(INK, 0.19))
 	var heading := "After growth" if young else "Quests"
-	var target := "Rank %d" % (p.rank() + 1) if p.rank() < 4 else "Legend"
+	var target := "Rank %d" % (p.rank() + 1) if p.rank() < Roles.MAX_RANK else "Legend"
 	if ready and not p.practice:
-		heading = "Press J to rise" if p.rank() < 4 else "New life as a legend"
+		heading = "Press J to rise" if p.rank() < Roles.MAX_RANK else "New life as a legend"
 	_plain(Vector2(32, y), heading, 13, GOLD)
 	_right(right, y, Say.t(target) + "   J", 13, Color(INK, 0.85))
 	for q: Dictionary in p.goals():
@@ -626,7 +638,7 @@ const SENSE := {"move": Color("e8f0c0"), "blood": Color("e0503c"), "sound": Colo
 func _draw_senses() -> void:
 	var cam := game.player.camera
 	if not cam.is_inside_tree(): return
-	# Mark the actual fallen fruit while the agouti follows its scent. The border
+	# Mark the actual fallen fruit while following its scent. The border
 	# already shows which way to turn when the fruit is behind the player.
 	for fruit: Vector3 in _nearby.fruit:
 		if cam.is_position_behind(fruit): continue

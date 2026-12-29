@@ -275,11 +275,17 @@ func _build_screens() -> void:
 	_button(b, "Return to the start screen", to_title)
 	if not Plain.page(): _button(b, "Quit", _quit)
 	b = _screen(Mode.STATUS, 0.88)
-	b.offset_right = 900
+	# Keep the title, rise and back buttons in view when a short window needs scrolling.
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.anchor_left = 0.065
+	b.anchor_right = 0.935
+	b.offset_top = 36
+	b.offset_bottom = -30
 	_status_title = _label(b, "", 36)
 	_status = RichTextLabel.new()
 	_status.bbcode_enabled = true
-	_status.fit_content = true
+	_status.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_status.scroll_active = true
 	b.add_child(_status)
 	_rise = VBoxContainer.new()
 	b.add_child(_rise)
@@ -558,11 +564,15 @@ func _write_status() -> void:
 	var p := game.progress
 	var d: Dictionary = Roles.ALL[p.role]
 	_status_title.text = ("Young %s" if p.growth < 1.0 else "%s") % (d.name.to_lower() if p.growth < 1.0 else d.name)
-	var t := ""
-	for k in range(4, 0, -1):
+	var t := "[b]%s[/b]  [color=#e3a94f]%s[/color]\n" % ["Stage %d of %d" % [p.rank(), Roles.MAX_RANK], "Next animal is drawn at random" if p.rank() < Roles.MAX_RANK else "Legend"]
+	for k in range(Roles.MAX_RANK, 0, -1):
 		var here := k == p.rank()
-		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
-		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
+		var names := PackedStringArray()
+		for who: String in Roles.of_rank(k):
+			var species: String = Roles.ALL[who].name
+			names.append("[color=#d8f19f][b]%s[/b][/color]" % species if who == p.role else species)
+		var colour := "eef3e6" if k == p.rank() + 1 else "a7b5a1"
+		t += "[color=#%s]%s  %d   %s[/color]\n" % [colour, "\u25cf" if here else "\u25cb", k, "  \u00b7  ".join(names)]
 	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
 	t += "\n[color=#a9bba0]%s: %s[/color]  [color=#a9bba0]%s[/color]\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
 	var heat := game.player.heat_state()
@@ -575,16 +585,17 @@ func _write_status() -> void:
 		t += "[b]Growth %d%%[/b]  [color=#a9d17e]%s[/color]\n" % [int(p.growth * 100.0), Hud.food_line(p)]
 		t += "[color=#b5c2ad]The amount left accounts for diet. Varied, preferred food helps you grow faster.\nWhen you are fully grown, your quests open.[/color]\n\n"
 	if not p.goals().is_empty():
-		t += "[b]Quests[/b]  [color=#e3a94f]%s[/color]\n" % ("Next animal is drawn at random" if p.rank() < 4 else "Legend")
+		t += "[b]Quests[/b]\n"
 		for q: Dictionary in p.goals():
 			t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
 	t += "\n"
 	for s: Array in _abilities(d): t += "[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
 	_status.text = t
+	_status.scroll_to_line(0)
 	for c: Node in _rise.get_children():
 		_rise.remove_child(c)
 		c.queue_free()
-	if not p.options().is_empty(): _button(_rise, "Rise: chance gives you an animal of the next rank" if p.rank() < 4 else "Begin a new life, as a legend", be_born)
+	if not p.options().is_empty(): _button(_rise, "Rise: chance gives you an animal of the next rank" if p.rank() < Roles.MAX_RANK else "Begin a new life, as a legend", be_born)
 
 func _quit() -> void:
 	_save()

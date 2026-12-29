@@ -18,7 +18,15 @@ func run(t) -> void:
 		t.check(["look", "move", "run", "jump", "special", "eat", "web", "die"].all(func(x: String) -> bool: return x in ids), "%s: learns to look, move, run, jump, use its skill, eat, read the web, and what death costs %s" % [r, ids])
 		t.check(("drink" in ids) == (Roles.ALL[r].moves == "walk"), "%s: learns to drink only if it must" % r)
 		t.check(l.steps.all(func(s: Dictionary) -> bool: return s.text.length() < 130 and s.text != ""), "%s: every lesson is short" % r)
-		if r in ["agouti", "otter", "puma", "blackcaiman"]: _new_skill(t, l)
+		var needs_air := r in ["eel", "arapaima", "dolphin"]
+		t.check(l.steps.any(func(row: Dictionary) -> bool: return row.text == "Swim up for air") == needs_air, r + ": surface lessons match breathing")
+		var skill := Hud.skill(g)
+		t.check(Icons.SHAPES.has(skill.icon) and skill.name == g.player.r.skill[0], r + ": Q has the right name and a drawable icon")
+		if needs_air:
+			g.player.air = 0.19
+			t.check(Hud.effects(g).any(func(e: Dictionary) -> bool: return e.id == "air" and e.urgent and is_equal_approx(e.part, 0.19)), r + ": the low air warning shows the reserve")
+			g.player.air = 1.0
+		if r in ["agouti", "otter", "puma", "blackcaiman", "tayra", "rat", "paca", "catfish", "dolphin", "arapaima"]: _new_skill(t, l)
 	# doing it
 	g.progress = g.practise("ocelot")
 	g.begin()
@@ -79,12 +87,12 @@ func _new_skill(t, l: Lessons) -> void:
 	var p := g.player
 	var who := p.role
 	l.to("eat")
-	t.check(l.current().key == "E" and l.current().text == Lessons.EAT[who][0], "%s: the meal lesson uses the correct key and diet" % who)
+	t.check(l.current().key == ("Q" if who == "arapaima" else "E") and l.current().text == Lessons.EAT[who][0], "%s: the meal lesson uses the correct key and diet" % who)
 	l.to("special")
 	var s := Hud.skill(g)
 	t.check(s.key == l.current().key and s.name == p.r.skill[0] and s.icon == p.r.special and Icons.SHAPES.has(s.icon), "%s: the lesson and skill icon agree" % who)
-	if p.r.special in ["rush", "surge", "bound"]:
-		p.swimming = p.r.special == "bound"
+	if p.r.special in ["rush", "surge", "bound", "scurry"]:
+		p.swimming = p.r.special in ["bound", "scurry"]
 		t.check(Hud.skill(g).need != "", "%s: the HUD explains when the ground or water is wrong" % who)
 		p.swimming = not p.swimming
 		t.check(Hud.skill(g).need == "", "%s: the prompt clears in the right habitat" % who)
@@ -95,7 +103,11 @@ func _new_skill(t, l: Lessons) -> void:
 	p.special()
 	l.step(0.01)
 	t.check(l.ticked() and Hud.skill(g).on and Hud.skill(g).ready < 0.01, "%s: Q completes the lesson and starts its cooldown" % who)
-	if who == "agouti":
+	if who in ["catfish", "dolphin"]:
+		t.check(p.scan > 0.0 and Hud.skill(g).on, who + ": scan time appears during detection")
+		p.scan = 0.0
+		t.check(not Hud.skill(g).on and Hud.skill(g).ready < 1.0, who + ": scan ends before cooldown")
+	if who in ["agouti", "tayra"]:
 		var hud := Hud.new()
 		hud.setup(g, load(Hud.FONT))
 		var trail: Array = p.fruit_trail()
@@ -106,7 +118,7 @@ func _new_skill(t, l: Lessons) -> void:
 			t.check(trail.any(func(f: Dictionary) -> bool: return f.point == point), "each scent mark belongs to a real fruit")
 		p.animal().energy = 1.0
 		hud._nearby.step(g, 0.01)
-		t.check(hud._nearby.food.is_empty() and hud._nearby.fruit.is_empty() == trail.is_empty(), "the agouti can still smell fruit after a meal")
+		t.check(hud._nearby.food.is_empty() and hud._nearby.fruit.is_empty() == trail.is_empty(), who + ": can still smell fruit after a meal")
 		p.sniff = 0.0
 		hud._nearby.step(g, 0.01)
 		t.check(hud.map.fruit.is_empty() and hud._nearby.fruit.is_empty(), "no fruit mark outlasts the skill")

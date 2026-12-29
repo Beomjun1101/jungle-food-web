@@ -18,7 +18,7 @@ var _tex: ImageTexture
 var _has: Array = []                ## which square of the world each dot of the picture holds
 var _from := 0
 var _mid := Vector2i(1 << 30, 0)
-var fruit: Array[Vector3] = []     ## places the agouti can smell while its skill lasts
+var fruit: Array[Vector3] = []     ## places the agouti or tayra can smell while its skill lasts
 var _marks: Array = []              ## [place, colour, size]
 var _trunks: Array = []
 var _wait := 0.0
@@ -47,7 +47,7 @@ func step(dt: float) -> void:
 	var p := game.player
 	if _role != p.role:
 		_role = p.role
-		_cell = {"frog": 0.5, "piranha": 1.4, "tapeti": 1.2, "agouti": 1.2, "otter": 1.6}.get(_role, 2.2)
+		_cell = {"frog": 0.5, "piranha": 1.4, "tapeti": 1.2, "agouti": 1.2, "rat": 0.9, "paca": 1.4, "armadillo": 1.2, "tegu": 1.4, "tayra": 1.4, "margay": 1.4, "otter": 1.6}.get(_role, 2.2)
 		_has.fill(null)
 		_wait = 0.0
 		_mid = Vector2i(1 << 30, 0)
