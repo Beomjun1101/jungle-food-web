@@ -10,7 +10,8 @@ func run(t) -> void:
 		_start(role)
 		if role != "frog": _own_face(t, role)
 		if p.r.click == "bite": _miss(t, role)
-		if not p.is_fish(): _paws(t, role)
+		if p.body.plan == AnimalBody.Plan.SNAKE: _slither(t, role)
+		elif not p.is_fish(): _paws(t, role)
 	_pounce(t)
 	_bite(t)
 	_steady(t)
@@ -89,12 +90,27 @@ func _paws(t, role: String) -> void:
 		for k in 2: low[k] = minf(low[k], f[k].y); high[k] = maxf(high[k], f[k].y)
 	t.check(high[0] - low[0] > 0.12 and high[1] - low[1] > 0.12, "%s: and they step as you walk %s %s" % [role, str(low), str(high)])
 
+func _slither(t, role: String) -> void:
+	_prey("tapeti", 30.0)
+	g.wildlife.leave_all()
+	t.check(p.body._legs.is_empty() and p.body._snake.size() > 5, role + ": the spine drives a legless body")
+	var joint: int = p.body._snake[5]
+	var first := p.body.skeleton.get_bone_global_pose(joint).origin
+	var sweep := 0.0
+	p.input = {"forward": 1.0}
+	p.pitch = -0.95
+	for i in 80:
+		p.step(0.02)
+		sweep = maxf(sweep, absf(p.body.skeleton.get_bone_global_pose(joint).origin.x - first.x))
+	t.check(sweep * p.body.size > 0.01, role + ": the body bends from side to side while moving")
+	t.check(p.camera.position.is_finite() and p.camera.position.y > g.world.ground(p.camera.position), role + ": the eyes stay above the ground")
+
 func _pounce(t) -> void:
-	for role: String in ["ocelot", "jaguar", "puma"]:
+	for role: String in ["ocelot", "jaguar", "puma", "margay"]:
 		_start(role)
 		_prey("tapeti", 30.0)
 		g.wildlife.leave_all()
-		if role == "ocelot": p.special()
+		if p.r.special == "pounce": p.special()
 		else: p.attack()
 		var seen := false
 		for i in 40:

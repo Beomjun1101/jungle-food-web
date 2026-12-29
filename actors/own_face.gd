@@ -6,11 +6,25 @@ extends Node3D
 ## long, flat: how much a short face is drawn out forward and pressed down for its owner.
 ## low: how far below the middle of the picture the closed muzzle stays, in degrees. back: how far behind the eyeballs
 ## you look from, as part of the muzzle's length. open: how far the jaw turns. jut: how far it comes forward in a bite.
+## seam: where to split two lips bound to the same bone, from head (0) to hinge (1).
+## roof: how far the palate can arch as a fraction of the snout length.
 ## broad: how much wider than the muzzle the jaw is drawn, so that its teeth show on both sides. lift: how far the skull bends back.
 const LOOK := {
 	"frog": {},
+	"rat": {"roof": 0.018, "long": 1.72, "flat": 0.63, "slim": 0.54, "sink": 0.42, "low": 27.0, "back": 0.20, "open": 0.29, "jut": 0.56, "raise": 0.14, "broad": 1.25, "lift": 0.13, "teeth": {"incisors": 0.58}},
+	"paca": {"long": 1.53, "flat": 0.64, "slim": 0.58, "sink": 0.39, "low": 25.0, "back": 0.2, "open": 0.20, "jut": 0.88, "raise": 0.71, "broad": 1.44, "lift": 0.15, "teeth": {"incisors": 0.90}},
+	"armadillo": {"roof": 0.018, "long": 1.26, "flat": 0.73, "slim": 0.78, "sink": 0.39, "low": 24.0, "back": 0.18, "open": 0.21, "jut": 0.25, "raise": 0.02, "broad": 1.46, "lift": 0.13, "teeth": {"many": 7, "long": 0.005, "thin": 0.34, "fang": 0.4, "row": 0.62, "chin": 1}},
+	"tegu": {"roof": 0.018, "long": 1.37, "flat": 0.72, "slim": 0.78, "sink": 0.36, "low": 23.0, "back": 0.11, "open": 0.30, "jut": 0.38, "raise": 0.08, "broad": 1.65, "lift": 0.15, "teeth": {"many": 11, "long": 0.0045, "thin": 0.23, "fang": 0.75, "more": 0.5, "row": 0.86, "chin": -1}},
+	"tayra": {"long": 1.75, "flat": 0.62, "slim": 0.62, "sink": 0.41, "low": 23.5, "back": 0.22, "open": 0.33, "jut": 0.59, "raise": 0.18, "broad": 1.76, "lift": 0.16, "teeth": {"many": 7, "long": 0.006, "thin": 0.20, "fang": 0.65, "more": 1.8, "row": 0.78, "chin": -2}},
+	"margay": {"long": 2.35, "flat": 0.56, "slim": 0.50, "sink": 0.43, "low": 22.5, "back": 0.22, "open": 0.41, "jut": 0.96, "raise": 0.59, "broad": 2.20, "lift": 0.16, "teeth": {"many": 7, "long": 0.0072, "thin": 0.16, "fang": 0.64, "more": 2.1, "row": 0.80, "chin": -4}},
+	"catfish": {"hide": 1.5, "seam": 0.16, "long": 1.16, "flat": 0.74, "slim": 0.9, "sink": 0.20, "low": 25.0, "back": 0.11, "open": 0.40, "jut": 0.46, "raise": 0.20, "broad": 1.17, "lift": 0.16, "teeth": {"many": 14, "long": 0.008, "thin": 0.29, "fang": 0.5, "row": 0.75, "chin": 1}},
+	"eel": {"hide": 1.45, "long": 1.70, "flat": 0.58, "slim": 0.68, "sink": 0.40, "low": 24.0, "back": 0.12, "open": 0.39, "jut": 0.36, "raise": 0.14, "broad": 1.35, "lift": 0.14, "teeth": {"many": 8, "long": 0.004, "thin": 0.24, "fang": 0.5, "row": 0.82, "chin": 1}},
+	"arapaima": {"hide": 1.6, "seam": 0.06, "long": 1.36, "flat": 0.60, "slim": 0.91, "sink": 0.31, "low": 24.0, "back": 0.13, "open": 0.47, "jut": 0.58, "raise": 0.27, "broad": 1.55, "lift": 0.12, "teeth": {"many": 12, "long": 0.009, "thin": 0.20, "fang": 0.62, "row": 0.86, "chin": 1}},
+	"dolphin": {"roof": 0.018, "long": 1.0, "flat": 0.72, "slim": 0.96, "sink": 0.34, "low": 25.0, "back": 0.09, "open": 0.19, "jut": 0.21, "raise": 0.10, "broad": 1.60, "lift": 0.18, "teeth": {"many": 20, "long": 0.0075, "thin": 0.26, "fang": 0.7, "row": 0.77, "chin": 1}},
+	"boa": {"roof": 0.018, "seam": 0.14, "long": 1.96, "flat": 0.67, "slim": 0.62, "sink": 0.45, "low": 25.0, "back": 0.18, "open": 0.38, "jut": 0.44, "raise": 0.09, "broad": 1.26, "lift": 0.17, "teeth": {"many": 12, "long": 0.0023, "thin": 0.20, "fang": 0.75, "row": 0.87, "chin": 1}},
+	"anaconda": {"roof": 0.018, "seam": 0.18, "long": 1.92, "flat": 0.68, "slim": 0.66, "sink": 0.43, "low": 24.0, "back": 0.2, "open": 0.39, "jut": 0.42, "raise": 0.07, "broad": 1.22, "lift": 0.17, "teeth": {"many": 13, "long": 0.0021, "thin": 0.21, "fang": 0.70, "row": 0.84, "chin": 1}},
 	"piranha": {"hide": 1.6, "long": 1.9, "flat": 0.45, "slim": 0.8, "sink": 0.35, "low": 24.0, "back": 0.05, "open": 0.45, "jut": 0.45, "raise": 0.3, "broad": 1.5, "lift": 0.10, "teeth": {"many": 9, "long": 0.022, "thin": 0.36, "flat": 0.35, "fang": 0.9, "row": 0.9}},
-	"agouti": {"long": 1.60, "flat": 0.68, "slim": 0.61, "sink": 0.39, "low": 26.0, "back": 0.18, "open": 0.28, "jut": 0.73, "raise": 0.262, "broad": 1.4, "lift": 0.15, "teeth": {"incisors": true}},
+	"agouti": {"long": 1.60, "flat": 0.68, "slim": 0.61, "sink": 0.39, "low": 26.0, "back": 0.18, "open": 0.28, "jut": 0.73, "raise": 0.262, "broad": 1.4, "lift": 0.15, "teeth": {"incisors": 1.0}},
 	"otter": {"long": 1.96, "flat": 0.58, "slim": 0.56, "sink": 0.40, "low": 23.5, "back": 0.24, "open": 0.36, "jut": 0.71, "raise": 0.39, "broad": 2.06, "lift": 0.14, "teeth": {"many": 7, "long": 0.0060, "thin": 0.20, "fang": 0.64, "more": 1.8, "row": 0.78, "chin": -3}},
 	"puma": {"long": 2.30, "flat": 0.56, "slim": 0.52, "sink": 0.41, "low": 22.5, "back": 0.22, "open": 0.41, "jut": 0.84, "raise": 0.42, "broad": 2.10, "lift": 0.16, "teeth": {"many": 7, "long": 0.0072, "thin": 0.16, "fang": 0.64, "more": 2.1, "row": 0.80, "chin": -4}},
 	"blackcaiman": {"low": 23.0, "back": 0.11, "behind": 0.10, "open": 0.27, "jut": 0.19, "raise": 0.10, "broad": 1.53, "lift": 0.235, "teeth": {"many": 18, "long": 0.009, "thin": 0.19, "fang": 0.64, "more": 0.9, "row": 0.87, "chin": 1}},
@@ -70,12 +84,16 @@ func pose(gape: float, toss: float) -> void:
 	# your eyes sit on the skull, so the face can only turn around them: it never swings through your view
 	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
 	var about := Transform3D(Basis(), _hinge)
+	# While resting, a snake's two flexible lower jaw halves fit inside the skull.
+	# They spread apart as it bites to expose its hooked teeth.
+	if _body.plan == AnimalBody.Plan.SNAKE:
+		about.basis = Basis.from_scale(Vector3(lerpf(0.71, 1.0, toss), 1.0, 1.0))
 	# a fish has its eyes at its sides and sees nothing of itself, until its jaws shoot forward
 	if look.has("hide"):
 		place.origin.y -= _tip * float(look.hide) * s * (1.0 - toss)
 		visible = toss > 0.03
 	muzzle.transform = place
-	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise), -float(look.jut)) * _tip * toss) * about.affine_inverse()
+	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise), -float(look.jut)) * _tip * toss) * Transform3D(Basis(), -_hinge)
 
 ## Puts a bite of food between your teeth, or takes it away.
 func hold(what: String, still: float, chew: float) -> void:
@@ -138,20 +156,26 @@ func _morsel(what: String) -> Mesh:
 func nose() -> Vector3: return muzzle.transform * _nose
 
 ## The wet inside of the mouth: a floor on the jaw and a roof under the muzzle.
-func _flesh(rim: Dictionary, step: float, eye: Vector3, lower: bool, L: float, tip: float) -> Mesh:
+func _flesh(rim: Dictionary, step: float, eye: Vector3, lower: bool, L: float, tip: float, roof: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ways: Array = rim.keys().filter(func(k: int) -> bool: return rim[k][0 if lower else 2] > 0.0 and is_finite(rim[k][1 if lower else 3]) and (lower or k * step > tip * 0.45 and k * step < tip * 0.8))
 	ways.sort()
+	# A snake's body may be forty times longer than the nose. Limit the curve
+	# of the roof to the mouth itself or the gum shows through the skin above.
+	var depth := minf(L * 0.006, tip * roof) if roof > 0.0 else L * 0.006
 	var up := 1.0 if lower else -1.0
 	for n in ways.size():
 		var e: Array = rim[ways[n]]
-		var x: float = (e[0] if lower else e[2]) * (0.80 if lower else 0.70)
+		var x: float = e[0] * (0.90 if roof > 0.0 else 0.80) if lower else e[2] * 0.70
 		var y: float = (e[1] if lower else e[3]) + up * L * 0.0015
+		if not lower and roof > 0.0:
+			y -= depth
+			if is_finite(e[1]): y = minf(y, e[1] - depth)
 		for j in 5:
 			var u := (j - 2) / 2.0
 			st.set_color(Color(0.42, 0.13, 0.12).lerp(Color(0.24, 0.05, 0.05), 1.0 - float(n) / ways.size()))
-			st.add_vertex(Vector3(u * x, y - up * L * 0.006 * (1.0 - u * u), eye.z - ways[n] * step))
+			st.add_vertex(Vector3(u * x, y - up * depth * (1.0 - u * u), eye.z - ways[n] * step))
 	for n in ways.size() - 1: for j in 4:
 		var a := n * 5 + j
 		for k: int in ([a, a + 5, a + 1, a + 1, a + 5, a + 6]): st.add_index(k)
@@ -192,6 +216,14 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 	eye.x = 0.0
 	# A short face falls away so steeply that its owner sees nothing of it. Drawn out a little, the bridge of the nose shows.
 	var hinge: Vector3 = _rest[_i.jaw]
+	# A few skulls bind both lips to the head. Split their skin along the mouth
+	# before shaping the first-person view so the lower half can pivot on the jaw.
+	var lower := PackedByteArray()
+	if bite.has("seam"):
+		var skull: Vector3 = _rest[_i.head]
+		var line := lerpf(skull.y, hinge.y, bite.seam)
+		lower.resize(v.size())
+		for i in v.size(): lower[i] = 1 if v[i].y < line else 0
 	var long: float = bite.get("long", 1.0); var flat: float = bite.get("flat", 1.0)
 	if long != 1.0 or flat != 1.0:
 		var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -218,15 +250,16 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 		for i in v.size(): v[i].y -= maxf(0.0, v[i].z - eye.z + tip * 0.75) * sink
 		a[Mesh.ARRAY_VERTEX] = v
 	var reach_back := tip * (float(bite.back) + float(bite.get("behind", 1.2)))      # skin as far as under your own eye, so that it has no open end
-	var step: float = L * 0.006
+	var step: float = minf(L * 0.006, tip * 0.06) if not lower.is_empty() else L * 0.006
 	for i in v.size():
-		if c[i].b > 0.62 or (body.shape == "agouti" and c[i].b > 0.3): continue  # eyes, fins, edge-on whiskers
+		if c[i].b > 0.62 or (body.shape in ["agouti", "rat", "paca", "catfish"] and c[i].b > 0.3): continue  # eyes, fins, edge-on whiskers
 		var j := 0.0; var h := 0.0
 		for k in per:
 			if jaw.has(bones[i * per + k]): j += weights[i * per + k]
 			if head.has(bones[i * per + k]): h += weights[i * per + k]
-		if j + h < 0.6 or v[i].z > (eye.z + reach_back if j <= most * 0.45 else hinge.z): continue
-		part[i] = 2 if j > most * 0.45 else 1
+		var below := lower[i] == 1 if not lower.is_empty() else j > most * 0.45
+		if j + h < 0.6 or v[i].z > (hinge.z if below else eye.z + reach_back): continue
+		part[i] = 2 if below else 1
 		if part[i] == 2: v[i].x *= float(bite.broad)
 		tip = maxf(tip, eye.z - v[i].z)
 	# where you look from: just high enough that the front half of the muzzle stays low in the picture
@@ -239,7 +272,7 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 		if part[i] == 1 and v[i].y > view.y - (view.z - v[i].z) * slope * 0.98: part[i] = 0
 	a[Mesh.ARRAY_VERTEX] = v
 	for i in v.size():
-		if part[i] == 0 or c[i].b > 0.3: continue            # whiskers do not count
+		if part[i] == 0 or c[i].b > (0.16 if body.shape == "catfish" else 0.3): continue            # whiskers do not count
 		var at := floori((eye.z - v[i].z) / step)
 		if not rim.has(at): rim[at] = [0.0, -INF, 0.0, INF]
 		if part[i] == 2: rim[at][0] = maxf(rim[at][0], absf(v[i].x)); rim[at][1] = maxf(rim[at][1], v[i].y)
@@ -269,7 +302,7 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		out["muzzle" if want == 1 else "jaw"] = m
-		out["flesh%d" % want] = _flesh(rim, step, eye, want == 2, L, tip)
+		out["flesh%d" % want] = _flesh(rim, step, eye, want == 2, L, tip, bite.get("roof", 0.0))
 		if bite.has("teeth"): out["teeth%d" % want] = _teeth(rim, step, eye, bite.teeth, want == 2, L)
 	return out
 
@@ -286,7 +319,7 @@ func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bo
 	if t.has("incisors"):
 		var at: int = last if lower else ways[roundi((ways.size() - 1) * 0.82)]
 		var base := Vector3(0, rim[at][1 if lower else 3], eye.z - at * step)
-		return _incisors(base, lower, L)
+		return _incisors(base, lower, L * float(t.incisors))
 	var from := start if start < 0 else int(last * (1.0 - float(t.get("row", 0.8))))
 	var up := 1.0 if lower else -1.0
 	for i in int(t.many):
@@ -309,6 +342,10 @@ func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bo
 		for side: float in [-1.0, 1.0]:
 			var x: float = (e[0] if lower else e[2]) * lerpf(0.90, 0.55, pow(f, 6.0)) * (1.0 + (0.0 if lower else 0.35) * fang) * side
 			var y: float = e[1] if lower else e[3]
+			if not lower and _body.plan == AnimalBody.Plan.SNAKE:
+				# The upper teeth sit inside the lip of the broad, low skull.
+				x *= 0.68
+				y -= 0.002 * L
 			cone(st, Vector3(x, y - up * L * 0.002, eye.z - along * step), Vector3(-side * long * 0.12, up * long, -long * 0.10), long * float(t.thin) * (1.0 + 0.5 * fang), t.get("flat", 1.0))
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.86, 0.82, 0.70)
@@ -317,7 +354,7 @@ func _teeth(rim: Dictionary, step: float, eye: Vector3, t: Dictionary, lower: bo
 	st.set_material(m)
 	return st.commit()
 
-## The agouti cuts with two curved blades at the front of each jaw.
+## A rodent cuts with two curved blades at the front of each jaw.
 func _incisors(base: Vector3, lower: bool, L: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
