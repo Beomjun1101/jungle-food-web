@@ -12,15 +12,15 @@ const KINDS := {
 	"odontomachus_bauri": ["ant", 0.010, "soil", ["35180f", "4a2212", "7a4a24"], {"trap": 0.20, "thin": true, "legs": 1.2}],
 	"azteca_alfari": ["ant", 0.004, "trunk", ["7a4a1c", "54300f", "8a5a26"], {"head": 1.12, "lobes": 0.7}],
 	"myrmelachista_schumanni": ["ant", 0.003, "trunk", ["b98a35", "8a5c20", "c79c4a"], {"head": 1.1, "legs": 0.8}],
-	"cephalotes_atratus": ["ant", 0.012, "trunk", ["0d0c0c", "151313", "0d0c0c"], {"head": 1.6, "flat": 0.55, "spines": 4}],
-	"dinoponera_gigantea": ["ant", 0.030, "soil", ["0b0a0b", "141113", "0b0a0b"], {"thin": true, "sting": true}],
-	"camponotus_femoratus": ["ant", 0.007, "trunk", ["2b130b", "43200f", "6b3c1a"], {}],
-	"pheidole_biconstricta": ["ant", 0.005, "soil", ["6d3513", "55270e", "80461d"], {"head": 1.9}],
-	"solenopsis_saevissima": ["ant", 0.005, "soil", ["8c3213", "4a1a0a", "97401c"], {}],
-	"allomerus_decemarticulatus": ["ant", 0.003, "trunk", ["a3672a", "8a5220", "b17a3a"], {}],
-	"eciton_burchellii": ["ant", 0.010, "soil", ["8a4a1b", "a85d22", "6a3512"], {"head": 1.4, "jaws": 0.26, "hook": true}],
-	"eciton_hamatum": ["ant", 0.011, "soil", ["b06a22", "c9802c", "9a5718"], {"head": 1.6, "jaws": 0.34, "hook": true}],
-	"labidus_praedator": ["ant", 0.008, "soil", ["3a170d", "54200f", "4b2010"], {"blind": true}],
+	"cephalotes_atratus": ["ant", 0.012, "trunk", ["17161b", "181821", "17151a"], {"head": 1.52, "flat": 0.63, "spines": 3, "nodes": 2, "gaster": 0.89, "legs": 0.89}],
+	"dinoponera_gigantea": ["ant", 0.030, "soil", ["1a191d", "211c20", "171518"], {"stout": true, "sting": true, "head": 1.17, "jaws": 0.14, "legs": 1.28}],
+	"camponotus_femoratus": ["ant", 0.007, "trunk", ["221914", "151317", "92623b"], {"head": 1.15, "lobes": 0.5, "legs": 1.18}],
+	"pheidole_biconstricta": ["ant", 0.005, "soil", ["693019", "79381e", "95542a"], {"head": 1.83, "lobes": 1.0, "nodes": 2, "gaster": 0.74, "jaws": 0.13, "legs": 0.84}],
+	"solenopsis_saevissima": ["ant", 0.005, "soil", ["9d391a", "51210e", "a44720"], {"nodes": 2, "gaster": 0.92, "legs": 0.82}],
+	"allomerus_decemarticulatus": ["ant", 0.003, "trunk", ["945224", "794221", "b87b45"], {"head": 1.15, "flat": 0.83, "nodes": 2, "gaster": 0.84, "legs": 0.72}],
+	"eciton_burchellii": ["ant", 0.010, "soil", ["462016", "b97d46", "572b19"], {"head": 1.44, "jaws": 0.29, "hook": true, "nodes": 2, "gaster": 0.8, "legs": 1.29}],
+	"eciton_hamatum": ["ant", 0.011, "soil", ["98501e", "dc9644", "9d521e"], {"head": 1.56, "jaws": 0.34, "hook": true, "nodes": 2, "gaster": 0.77, "legs": 1.23}],
+	"labidus_praedator": ["ant", 0.008, "soil", ["321918", "201318", "542318"], {"blind": true, "head": 1.22, "nodes": 2, "jaws": 0.14, "gaster": 0.86}],
 	"nasutitermes_corniger": ["termite", 0.005, "trunk", ["5b2c10", "d8c49a", "c9ae7c"], {"nose": true}],
 	"cornitermes_cumulans": ["termite", 0.007, "soil", ["b0661f", "e0cfa6", "cfb682"], {"jaws": 0.28}],
 	"neocapritermes_taracua": ["termite", 0.006, "soil", ["c98a3a", "e8dcc0", "d3bd90"], {"jaws": 0.40, "bend": true, "blue": true}],
@@ -28,16 +28,16 @@ const KINDS := {
 	"scheloribates": ["mite", 0.0010, "soil", ["6e2f10", "8a4318", "8a4a20"], {}],
 	"galumna": ["mite", 0.0012, "soil", ["2a1108", "431b0b", "5c2c12"], {"shield": true}],
 	"sminthuridae": ["springtail", 0.0018, "soil", ["b9a23a", "6d4e7a", "9c8a50"], {}],
-	"titanus_giganteus": ["beetle", 0.150, "trunk", ["23110a", "3a1d0f", "1a0d08"], {"feelers": 0.8, "jaws": 0.13, "slim": 0.8, "ribs": true}],
-	"dynastes_hercules": ["beetle", 0.110, "trunk", ["8a8a3a", "0b0a09", "0f0d0c"], {"horn": 0.75, "spots": true, "wide": 1.15}],
-	"acrocinus_longimanus": ["beetle", 0.070, "trunk", ["1b1512", "b8502a", "2a1c16"], {"feelers": 1.5, "arms": 1.3, "harlequin": true}],
-	"oxysternon_conspicillatum": ["beetle", 0.025, "soil", ["0a7a3c", "0b8f6a", "10301f"], {"horn": 0.25, "shine": true, "wide": 1.3}],
-	"oxelytrum_discicolle": ["beetle", 0.018, "soil", ["191715", "b58a24", "1a1715"], {"wide": 1.25, "flat": 0.6, "collar": true}],
-	"pyrophorus_noctilucus": ["beetle", 0.035, "trunk", ["2b1c14", "3a281c", "20150f"], {"slim": 0.75, "lamps": true}],
-	"rhynchophorus_palmarum": ["beetle", 0.040, "trunk", ["0c0b0b", "151313", "0c0b0b"], {"snout": 0.32, "ribs": true}],
-	"stolas": ["beetle", 0.012, "trunk", ["1f6b3a", "c09a30", "2a2015"], {"skirt": true, "wide": 1.35}],
-	"euchroma_giganteum": ["beetle", 0.065, "trunk", ["2f7d3a", "8a3a5a", "1a3a2a"], {"slim": 0.9, "shine": true, "eyespots": true}],
-	"coelosis_biloba": ["beetle", 0.040, "soil", ["3a140a", "2a0f08", "2a100a"], {"horn": 0.35, "wide": 1.2}],
+	"titanus_giganteus": ["beetle", 0.150, "trunk", ["4b2113", "24140e", "211711"], {"feelers": 0.82, "jaws": 0.13, "wide": 0.81, "ribs": true}],
+	"dynastes_hercules": ["beetle", 0.110, "trunk", ["99904f", "141312", "161211"], {"hercules": true, "wide": 1.09, "flat": 1.22}],
+	"acrocinus_longimanus": ["beetle", 0.070, "trunk", ["221b1c", "be4023", "2b1a12"], {"feelers": 1.32, "harlequin": true, "flat": 0.86}],
+	"oxysternon_conspicillatum": ["beetle", 0.025, "soil", ["0e7663", "108f60", "13222b"], {"dung": true, "shine": true, "wide": 1.35, "flat": 1.28}],
+	"oxelytrum_discicolle": ["beetle", 0.018, "soil", ["211d1c", "c76a25", "1f1b1b"], {"wide": 1.23, "flat": 0.63, "collar": true, "ribs": true}],
+	"pyrophorus_noctilucus": ["beetle", 0.035, "trunk", ["38251a", "392519", "2b1d14"], {"wide": 0.74, "flat": 0.81, "lamps": true, "ribs": true}],
+	"rhynchophorus_palmarum": ["beetle", 0.040, "trunk", ["211d1c", "191617", "151416"], {"snout": true, "ribs": true}],
+	"stolas": ["beetle", 0.012, "trunk", ["285d35", "948146", "3c2716"], {"skirt": true, "wide": 1.45, "flat": 1.02}],
+	"euchroma_giganteum": ["beetle", 0.065, "trunk", ["29715e", "357869", "172c2d"], {"wide": 0.88, "shine": true, "eyespots": true, "ribs": true}],
+	"coelosis_biloba": ["beetle", 0.040, "soil", ["562418", "351710", "30140d"], {"rhino": true, "wide": 1.11, "flat": 1.14, "ribs": true}],
 	"typophyllum": ["katydid", 0.045, "trunk", ["6a8a3a", "8a6a3a", "5c7a34"], {"leaf": true, "bites": true}],
 	"panacanthus_cuspidatus": ["katydid", 0.060, "trunk", ["4a8a3a", "c9c26a", "4a8a3a"], {"thorns": true}],
 	"pterochroza_ocellata": ["katydid", 0.055, "trunk", ["8a6034", "b0432a", "7a5230"], {"leaf": true, "eyes": true}],
@@ -56,12 +56,12 @@ const KINDS := {
 	"siproeta_stelenes": ["butterfly", 0.045, "air", ["2a1c10", "7ad84a", "2a1c10"], {"pattern": 9, "scallops": true, "point": true}],
 	"hamadryas_feronia": ["butterfly", 0.038, "trunk", ["8a96a0", "dcdcd4", "4a525a"], {"pattern": 10, "scallops": true, "lift": 0.07}],
 	"consul_fabius": ["butterfly", 0.040, "air", ["c8641a", "18100c", "2a1a10"], {"pattern": 11, "point": true, "leaf": true}],
-	"euglossa_imperialis": ["bee", 0.014, "air", ["17a04a", "1fc06a", "0f5a2c"], {"shine": true, "tongue": true}],
-	"melipona_seminigra": ["bee", 0.010, "air", ["1c1410", "b8742a", "20160f"], {"stripes": true}],
-	"xylocopa_frontalis": ["bee", 0.032, "air", ["12100f", "2a1a10", "0c0b0b"], {"fat": 1.3}],
-	"tetragonisca_angustula": ["bee", 0.005, "air", ["d8a040", "e8bc60", "4a3018"], {"fat": 0.8}],
-	"trigona_hypogea": ["bee", 0.006, "soil", ["1a100c", "2e1a12", "1a100c"], {"fat": 0.85}],
-	"eulaema_meriana": ["bee", 0.028, "air", ["100e0d", "d07a1c", "0f0d0c"], {"fat": 1.25, "tail": true}],
+	"euglossa_imperialis": ["bee", 0.014, "air", ["098550", "179d61", "056350"], {"wing": "96b6ab", "tongue": true}],
+	"melipona_seminigra": ["bee", 0.010, "air", ["2b1b15", "98592b", "311c13"], {"wing": "a38357", "fat": 1.05, "stripes": true}],
+	"xylocopa_frontalis": ["bee", 0.032, "air", ["151318", "1b1821", "16131c"], {"wing": "45345e", "fat": 1.18, "carpenter": true}],
+	"tetragonisca_angustula": ["bee", 0.005, "air", ["2a1c12", "d8932a", "533016"], {"wing": "d2b986", "fat": 0.73, "gold": true}],
+	"trigona_hypogea": ["bee", 0.006, "soil", ["1c1210", "362017", "291811"], {"wing": "775737", "fat": 0.87, "jaws": true}],
+	"eulaema_meriana": ["bee", 0.028, "air", ["181416", "d2661a", "1c1615"], {"wing": "935e33", "fat": 1.15, "tail": true}],
 	"haemagogus_janthinomys": ["mosquito", 0.005, "air", ["2a4aa0", "6a3a9a", "20202a"], {"shine": true}],
 	"anopheles_darlingi": ["mosquito", 0.005, "air", ["4a3a2c", "6a5a46", "d8d0c0"], {"tilt": true}],
 	"tabanus": ["fly", 0.018, "air", ["5a4a38", "8a7658", "2a2018"], {"eyes": "2a9a5a"}],
@@ -301,36 +301,154 @@ func _springtail(c: Array, _o: Dictionary) -> void:
 	legs(c[2], 3, 0.08, 0.22, -0.14, 0.10, 0.20, 0.024)
 	limb([Vector3(0, 0.14, 0.34), Vector3(0, 0.05, 0.12), Vector3(0, 0.05, -0.05)], 0.030, 0.012, c[1], 4)
 
-func _beetle(c: Array, o: Dictionary) -> void:
-	var w: float = o.get("wide", 1.0) * o.get("slim", 1.0)
-	var f: float = o.get("flat", 1.0)
-	var case: Color = c[0]; var front: Color = c[1]
-	ball(Vector3(0, 0.13, 0.14), Vector3(0.215 * w, 0.10 * f, 0.35), (c[2] as Color), Basis(), 12)
-	# two wing cases with a seam between them
-	for s: float in [-1.0, 1.0]:
-		ball(Vector3(s * 0.095 * w, 0.175, 0.15), Vector3(0.135 * w, 0.125 * f, 0.355), case, Basis(), 12)
-		if o.has("ribs"): for i in 3: limb([Vector3(s * (0.05 + i * 0.055) * w, 0.292 * lerpf(1.0, f, 0.6) - i * 0.018, -0.06), Vector3(s * (0.05 + i * 0.05) * w, 0.302 * lerpf(1.0, f, 0.6) - i * 0.02, 0.15), Vector3(s * (0.04 + i * 0.04) * w, 0.262 * lerpf(1.0, f, 0.6) - i * 0.02, 0.36)], 0.007, 0.006, case * 0.5, 4)
-		if o.has("spots"): for i in 5: ball(Vector3(s * (0.10 + 0.05 * sin(i * 2.6)), 0.285 - 0.02 * (i % 2), 0.0 + i * 0.075), Vector3(0.018, 0.012, 0.016), front, Basis(), 6)
-		if o.has("harlequin"): for i in 4: ball(Vector3(s * (0.09 + 0.045 * (i % 2)), 0.275 - 0.028 * (i % 2), -0.06 + i * 0.12), Vector3(0.055, 0.025, 0.026), front if i % 2 == 0 else Color(0.55, 0.55, 0.30), Basis(Vector3.UP, s * 0.7), 8)
-	ball(Vector3(0, 0.17, -0.25), Vector3(0.19 * w, 0.115 * lerpf(f, 1.0, 0.3), 0.13), front, Basis(), 12)
-	if o.has("collar"): ball(Vector3(0, 0.20, -0.25), Vector3(0.07, 0.10, 0.08), c[0] * 0.5, Basis(), 8)
-	if o.has("lamps"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.11, 0.235, -0.19), Vector3(0.035, 0.025, 0.035), Color(0.65, 1.6, 0.25), Basis(), 8)
-	if o.has("eyespots"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.085, 0.255, -0.24), Vector3(0.045, 0.028, 0.045), Color(0.01, 0.01, 0.01), Basis(), 8)
+# Paint directly into the shell. Separate little balls for markings
+# would float above the elytra on species of different widths.
+func _beetle_paint(c: Array, o: Dictionary, row: int, column: int) -> Color:
+	var shell: Color = c[0]
+	if column == 0: return shell.darkened(0.82)
+	if column >= 9: return c[2]
+	if o.has("harlequin"):
+		# Interlocking cream and red strokes on the paired wing covers.
+		var stroke: String = [
+			"22100111", "01220012", "00222100", "11002211",
+			"01110022", "20011102", "22001100", "02200211",
+			"10222201", "11000220", "01110022", "20111000",
+			"22001111", "02200022", "10022110", "11100002"][row]
+		if stroke[column - 1] == "1": return Color("b2a481").srgb_to_linear()
+		if stroke[column - 1] == "2": return c[1]
+	if o.has("eyespots"):
+		shell = shell.lerp(Color("4d3a78").srgb_to_linear(), 0.42 + 0.34 * sin(column * 0.77 + row * 0.15) + 0.08 * sin(row * 2.6 + column))
+	if o.has("ribs") and column % 2 == 0: shell = shell.darkened(0.20)
+	if o.has("skirt") and (column >= 7 or (row + column * 2) % 7 < 2): return c[1]
+	return shell
+
+func _beetle_case(c: Array, o: Dictionary, w: float, f: float) -> void:
+	# Each profile starts just behind the neck and closes at the tail.
+	var profile := [0.0, 0.68, 0.86, 0.93, 0.97, 0.99, 1.0, 1.0, 1.0, 0.99, 0.97, 0.94, 0.89, 0.82, 0.71, 0.50, 0.0]
+	if o.has("eyespots") or o.has("lamps") or o.has("feelers"):
+		profile = [0.0, 0.80, 0.98, 1.0, 0.98, 0.97, 0.96, 0.94, 0.93, 0.91, 0.89, 0.85, 0.80, 0.73, 0.61, 0.42, 0.0]
+	var last := []
+	for i in profile.size():
+		var t := i / 16.0
+		var radius: float = profile[i]
+		var z := lerpf(-0.206, 0.50, t)
+		var slope: float = (profile[mini(16, i + 1)] - profile[maxi(0, i - 1)]) / 0.088
+		var edge := []
+		for j in 33:
+			var x := mini(j, 32 - j)
+			var a := (0.041 if x == 1 else (x - 1.0) * PI / 14.0 if x > 1 and x < 9 else x * PI / 16.0)
+			if j > 16: a = -a
+			var top := 0.149 * f if x <= 8 else 0.094 * f
+			var width := 0.216 * w
+			var p := Vector3(width * sin(a) * radius, 0.157 + top * cos(a) * radius, z)
+			if x == 0: p.y -= 0.008 * radius
+			if o.has("ribs") and x in [2, 4, 6]: p.y += 0.006 * radius
+			var n := Vector3(sin(a) / width, cos(a) / top, -slope).normalized()
+			edge.append([p, n])
+		if i > 0: for j in 32:
+			_insect_band(last, edge, j, _beetle_paint(c, o, i - 1, mini(j, 31 - j)))
+		last = edge
+	if o.has("hercules"):
+		for s: float in [-1.0, 1.0]:
+			for dot: Vector3 in [Vector3(4, 0.32, 0.014), Vector3(6, 0.79, 0.021), Vector3(7, 1.14, 0.011), Vector3(10, 0.50, 0.017), Vector3(12, 0.87, 0.012), Vector3(13, 0.22, 0.009)]:
+				var r: float = profile[int(dot.x)]
+				var center := Vector3(s * 0.216 * w * sin(dot.y) * r, 0.157 + 0.149 * f * cos(dot.y) * r, -0.206 + dot.x * 0.706 / 16)
+				ball(center, Vector3(dot.z, dot.z * 0.34, dot.z), c[1], Basis(Vector3.BACK, -s * dot.y), 7)
 	if o.has("skirt"):
-		var ring := []
-		for i in 17: ring.append(Vector3(cos(TAU * i / 16) * 0.40, 0.09, sin(TAU * i / 16) * 0.48))
-		sheet([Vector3(0, 0.14, 0)] + ring, c[1])
-	ball(Vector3(0, 0.145, -0.40), Vector3(0.105 * minf(w, 1.0), 0.085, 0.085), front * 0.8)
-	eyes(Vector3(0.09 * minf(w, 1.0), 0.17, -0.42), 0.026, Color(0.01, 0.01, 0.01))
-	if o.has("horn"):
-		var h: float = o.horn
-		limb([Vector3(0, 0.24, -0.30), Vector3(0, 0.30, -0.36 - h * 0.45), Vector3(0, 0.22, -0.34 - h)], 0.055, 0.008, c[2], 6)
-		limb([Vector3(0, 0.14, -0.45), Vector3(0, 0.12, -0.45 - h * 0.35), Vector3(0, 0.20, -0.45 - h * 0.65)], 0.040, 0.007, c[2], 6)
-	if o.has("snout"): limb([Vector3(0, 0.14, -0.44), Vector3(0, 0.11, -0.44 - float(o.snout) * 0.6), Vector3(0, 0.05, -0.42 - float(o.snout))], 0.045, 0.024, c[2], 7)
-	if o.has("jaws"): for s: float in [-1.0, 1.0]: limb([Vector3(s * 0.05, 0.13, -0.46), Vector3(s * 0.075, 0.13, -0.46 - float(o.jaws) * 0.6), Vector3(s * 0.01, 0.13, -0.46 - float(o.jaws))], 0.028, 0.005, c[2], 5)
-	feelers(c[2], Vector3(0.07, 0.17, -0.44), float(o.get("feelers", 0.22)), 0.014, not o.has("feelers"))
-	legs(c[2], 3, 0.12 * w, 0.12, -0.20, 0.16, 0.30, 0.024)
-	if o.has("arms"): for s: float in [-1.0, 1.0]: limb([Vector3(s * 0.12, 0.13, -0.26), Vector3(s * 0.52, 0.28, -0.52), Vector3(s * 0.50, 0.10, -0.90), Vector3(s * 0.38, 0.0, -1.20)], 0.026, 0.012, c[2], 5)
+		var rim: Color = c[1].lerp(c[0], 0.38)
+		for i in 32:
+			var edge := []
+			for j in [i, i + 1]:
+				var a: float = TAU * j / 32
+				edge.append(Vector3(sin(a) * 0.22, 0.163, cos(a) * 0.36))
+				edge.append(Vector3(sin(a) * 0.397, 0.088, cos(a) * 0.50))
+			sheet([edge[0], edge[2], edge[3], edge[1]], rim)
+
+func _beetle_horns(o: Dictionary, dark: Color) -> void:
+	if o.has("hercules"):
+		# The long upper horn belongs to the thorax. Its teeth point down.
+		limb([Vector3(0, 0.221, -0.267), Vector3(0, 0.337, -0.38), Vector3(0, 0.38, -0.70), Vector3(0, 0.31, -1.025), Vector3(0, 0.235, -1.154)], 0.082, 0.005, dark, 9)
+		limb([Vector3(0, 0.337, -0.54), Vector3(0, 0.255, -0.56)], 0.026, 0.002, dark)
+		limb([Vector3(0, 0.17, -0.423), Vector3(0, 0.131, -0.62), Vector3(0, 0.167, -0.844), Vector3(0, 0.25, -0.98)], 0.048, 0.003, dark, 8)
+		for i in 3:
+			var at := Vector3(0, 0.141 + i * 0.009, -0.69 - i * 0.072)
+			limb([at, at + Vector3(0, 0.05, 0.017)], 0.018, 0.002, dark)
+	elif o.has("dung") or o.has("rhino"):
+		# The scarab has a recurved head horn and a pair of shoulders.
+		var height := 0.53 if o.has("dung") else 0.439
+		limb([Vector3(0, 0.17, -0.439), Vector3(0, 0.295, -0.507), Vector3(0, 0.393, -0.494), Vector3(0, height, -0.39)], 0.048, 0.003, dark, 8)
+		for s: float in [-1.0, 1.0]:
+			var at := Vector3(s * 0.092, 0.229, -0.285)
+			limb([at, at + Vector3(s * 0.01, 0.086, -0.044), at + Vector3(-s * 0.028, 0.131, -0.114)], 0.053, 0.005, dark, 7)
+
+func _beetle_legs(c: Array, o: Dictionary, s: float, w: float) -> void:
+	var shell: Color = c[2]
+	var scarab := o.has("dung") or o.has("rhino") or o.has("hercules")
+	for i in 3:
+		var t := i - 1.0
+		var hip := Vector3(s * 0.088 * w, 0.122, -0.256 + i * 0.175)
+		var knee := Vector3(s * (0.175 * w + 0.112), 0.139 if o.has("skirt") else 0.205, hip.z + t * 0.126)
+		var ankle := Vector3(s * (0.19 * w + 0.171), 0.037, hip.z + t * 0.244)
+		var toe := ankle + Vector3(s * 0.066, -0.033, t * 0.088)
+		if o.has("harlequin") and i == 0:
+			knee = Vector3(s * 0.48, 0.29, -0.707)
+			ankle = Vector3(s * 0.456, 0.034, -1.094)
+			toe = Vector3(s * 0.329, 0.004, -1.235)
+		var thick := 0.036 if scarab else 0.026
+		limb([hip, knee], thick * 1.14, thick * 0.73, shell, 6)
+		var shin := thick * (1.0 if scarab else 0.55)
+		ball(knee, Vector3.ONE * thick * 0.78, shell, Basis(), 6)
+		limb([knee, ankle], thick * 0.72, shin, shell, 6)
+		ball(ankle, Vector3.ONE * shin, shell, Basis(), 6)
+		limb([ankle, toe], 0.016, 0.005, shell)
+		if scarab and i == 0:
+			for k in 3:
+				var base := knee.lerp(ankle, 0.47 + k * 0.2)
+				limb([base, base + Vector3(s * 0.062, 0.024, -0.016)], 0.019, 0.002, shell)
+		if o.has("harlequin"):
+			limb([hip.lerp(knee, 0.47), hip.lerp(knee, 0.67)], 0.028, 0.026, c[1], 6)
+			limb([knee.lerp(ankle, 0.2), knee.lerp(ankle, 0.38)], 0.022, 0.021, c[1], 6)
+
+func _beetle(c: Array, o: Dictionary) -> void:
+	var w: float = o.get("wide", 1.0)
+	var f: float = o.get("flat", 1.0)
+	var dark: Color = c[2]
+	var collar: Color = c[0] if o.has("harlequin") or o.has("skirt") else c[1]
+	var shoulder := 0.201 * w
+	var high := minf(0.146, 0.132 * f)
+	_beetle_case(c, o, w, f)
+	ball(Vector3(0, 0.16, -0.242), Vector3(shoulder, high, 0.164), collar, Basis(), 16)
+	if o.has("collar"):
+		ball(Vector3(0, 0.16 + 0.64 * high, -0.242), Vector3(0.127, 0.034, 0.105), c[0], Basis(), 12)
+	var head := 0.118 * minf(w, 1.1)
+	ball(Vector3(0, 0.137, -0.39), Vector3(head, 0.082, 0.105), dark if o.has("collar") else collar.darkened(0.24), Basis(), 12)
+	_beetle_horns(o, dark)
+	if o.has("snout"):
+		limb([Vector3(0, 0.14, -0.44), Vector3(0, 0.12, -0.63), Vector3(0, 0.05, -0.756)], 0.044, 0.022, dark, 8)
+		ball(Vector3(0, 0.051, -0.754), Vector3(0.03, 0.02, 0.02), dark, Basis(), 8)
+	for s: float in [-1.0, 1.0]:
+		ball(Vector3(s * 0.89 * head, 0.157, -0.414), Vector3(0.021, 0.035, 0.035), Color("100f14").srgb_to_linear(), Basis(), 9)
+		if o.has("lamps") or o.has("eyespots"):
+			var mark := Color(0.022, 0.013, 0.02) if o.has("eyespots") else Color(0.66, 1.0, 0.13)
+			var at := Vector3(s * 0.58 * shoulder, 0.16 + high * 0.736, -0.295 if o.has("eyespots") else -0.19)
+			ball(at, Vector3(0.042, 0.021, 0.044), mark, Basis(Vector3.BACK, -s * 0.43), 10)
+		if o.has("jaws"):
+			limb([Vector3(s * 0.042, 0.136, -0.45), Vector3(s * 0.074, 0.13, -0.548), Vector3(s * 0.005, 0.136, -0.46 - float(o.jaws))], 0.031, 0.005, dark, 6)
+		if o.has("feelers"):
+			var base := Vector3(s * 0.071, 0.166, -0.421)
+			var length: float = o.feelers
+			limb([base, base + Vector3(s * 0.17, 0.14, -0.03) * length, base + Vector3(s * 0.39, 0.195, 0.15) * length, base + Vector3(s * 0.52, 0.15, 0.5) * length, base + Vector3(s * 0.52, 0.017, 0.83) * length], 0.018, 0.004, dark)
+			for i in 3:
+				if o.has("harlequin") and i != 1: continue
+				var spike := Vector3(s * shoulder * 0.81, 0.17, -0.31 + i * 0.066)
+				limb([spike, spike + Vector3(s * 0.075, 0.015, 0.038)], 0.022, 0.001, c[1])
+		else:
+			var root := Vector3(s * 0.022, 0.139, -0.565) if o.has("snout") else Vector3(s * 0.062, 0.14, -0.452)
+			var tip := root + Vector3(s * 0.163, -0.053, -0.117)
+			limb([root, root + Vector3(s * 0.078, 0.028, -0.087), tip], 0.012, 0.006, dark)
+			if not (o.has("lamps") or o.has("eyespots") or o.has("skirt")):
+				ball(tip, Vector3(0.017, 0.016, 0.026), dark, Basis(), 7)
+		_beetle_legs(c, o, s, w)
 
 func _katydid(c: Array, o: Dictionary) -> void:
 	ball(Vector3(0, 0.27, 0.05), Vector3(0.085, 0.10, 0.32), c[0])
@@ -429,17 +547,106 @@ func _outline(o: Dictionary, w: int) -> PackedVector2Array:
 	var peak := 0.59 if o.has("point") else 0.51
 	return PackedVector2Array([Vector2(0.18, -0.22), Vector2(0.42, -0.4), Vector2(0.72, -0.51), Vector2(0.96,-peak), Vector2(1.01, -0.35), Vector2(0.96, -0.14), Vector2(0.80, 0.075), Vector2(0.61, 0.18), Vector2(0.36, 0.17)])
 
+# Both the bees and the beetles have markings on a continuous shell.
+# Each section is a ring of [position, normal] pairs, starting at the top.
+func _insect_band(a: Array, b: Array, j: int, color: Color) -> void:
+	st.set_color(color.linear_to_srgb())
+	if a[j][0] != a[j + 1][0]:
+		for q: Array in [a[j], a[j + 1], b[j]]:
+			st.set_normal(q[1])
+			st.add_vertex(q[0])
+	if b[j][0] != b[j + 1][0]:
+		for q: Array in [b[j], a[j + 1], b[j + 1]]:
+			st.set_normal(q[1])
+			st.add_vertex(q[0])
+
+func _bee_abdomen(c: Array, o: Dictionary, f: float) -> void:
+	var r := 0.155 * f
+	var last := []
+	# The broad front of the abdomen tapers into the last three segments.
+	var widths := [0.0, 0.68, 0.93, 1.0, 0.99, 0.92, 0.79, 0.54, 0.0]
+	for i in widths.size():
+		var t: float = [0.0, 0.125, 0.25, 0.375, 0.50, 0.665, 0.81, 0.935, 1.0][i]
+		var center := Vector3(0, 0.268 - t * t * 0.04, 0.016 + t * 0.49)
+		var edge := []
+		var slope: float = (widths[mini(i + 1, 8)] - widths[maxi(i - 1, 0)]) * r / 0.1225
+		for j in 15:
+			var a := TAU * j / 14.0
+			var point := center + Vector3(sin(a), 0.88 * cos(a), 0) * r * float(widths[i])
+			var normal := Vector3(sin(a), cos(a) / 0.88, -slope).normalized()
+			edge.append([point, normal])
+		if i > 0:
+			var mark: Color = c[1]
+			if o.has("tail"): mark = Color("e3bc65").srgb_to_linear() if i < 6 else c[1]
+			elif o.has("gold") and i < 7: mark = c[0]
+			var base: Color = c[1] if (o.has("gold") and i < 7) or (o.has("tail") and i >= 6) else c[0]
+			var band := 0.34 if o.has("stripes") or o.has("tail") else 0.15
+			var seam := []
+			for j in 15:
+				seam.append([last[j][0].lerp(edge[j][0], 1.0 - band) + Vector3(edge[j][1]) * 0.004, edge[j][1]])
+			for j in 14:
+				_insect_band(last, seam, j, base)
+				_insect_band(seam, edge, j, mark if i in [3, 4, 5, 6] else base.darkened(0.14))
+		last = edge
+
+# A broad forewing with a rounded marginal cell; the smaller hindwing
+# joins the thorax farther back and below the leading wing.
+func _bee_wing(root: Vector3, side: float, fore: bool, tint: Color, carpenter: bool) -> void:
+	var out := Vector3(side * (0.64 if fore else 0.32), 0.22 if fore else 0.15, 0.82).normalized()
+	var crosswise := Vector3(-side * out.z, 0, absf(out.x)).normalized()
+	crosswise = crosswise.rotated(out, side * (0.29 if fore else 0.2))
+	var normal := out.cross(crosswise) * -side
+	var length := 0.67 if fore else 0.46
+	var width := 0.195 if fore else 0.123
+	var edge := []
+	for uv: Vector2 in [Vector2.ZERO, Vector2(0.36, -0.24), Vector2(0.78, -0.29), Vector2(0.93, -0.19), Vector2(1, 0.07), Vector2(0.96, 0.38), Vector2(0.79, 0.59), Vector2(0.51, 0.56), Vector2(0.22, 0.34)]:
+		edge.append(root + out * length * uv.x + crosswise * width * uv.y)
+	# The material is shared with the whole bee. Alpha here exposes the
+	# opposite legs through the head in the compatibility renderer.
+	if not carpenter: tint = tint.lerp(Color("80776c").srgb_to_linear(), 0.32)
+	var membrane := edge.duplicate()
+	if side < 0: membrane.reverse()
+	sheet(membrane, tint, normal)
+	var ink := Color("43332b").srgb_to_linear() if not carpenter else Color("281c44").srgb_to_linear()
+	limb([root, edge[1], edge[2], edge[3], edge[4]], 0.006, 0.002, ink, 4)
+	limb([edge[4], edge[5], edge[6], edge[7], edge[8], root], 0.0025, 0.002, ink, 3)
+	var joint := root + out * length * 0.53 + crosswise * width * 0.09
+	limb([root, joint, edge[5]], 0.004, 0.002, ink, 3)
+	if fore:
+		limb([edge[1], joint, edge[2]], 0.003, 0.002, ink, 3)
+		limb([edge[7], joint, edge[6]], 0.0025, 0.002, ink, 3)
+		limb([edge[2], edge[3]], 0.008, 0.002, ink, 4)
+
 func _bee(c: Array, o: Dictionary) -> void:
 	var f: float = o.get("fat", 1.0)
-	ball(Vector3(0, 0.30, -0.12), Vector3(0.18 * f, 0.18 * f, 0.18), c[0], Basis(), 12)
-	ball(Vector3(0, 0.27, -0.36), Vector3(0.15 * f, 0.135 * f, 0.09), c[0])
-	eyes(Vector3(0.12 * f, 0.29, -0.38), 0.06, Color(0.03, 0.02, 0.02))
-	for i in 6: ball(Vector3(0, 0.27 - i * 0.008, 0.10 + i * 0.07), Vector3(0.18 * f, 0.165 * f, 0.055) * (1.0 - 0.035 * i * i * 0.5), c[1] if (o.has("stripes") and i % 2 == 0) or (o.has("tail") and i > 3) or (not o.has("stripes") and not o.has("tail") and i % 2 == 1) else c[0], Basis(), 11)
-	if o.has("tongue"): limb([Vector3(0, 0.20, -0.42), Vector3(0, 0.12, -0.30), Vector3(0, 0.10, 0.25)], 0.014, 0.006, c[2], 4)
-	feelers(c[2], Vector3(0.05, 0.33, -0.43), 0.18, 0.014, true)
-	legs(c[2], 3, 0.09, 0.20, -0.20, 0.04, 0.22, 0.024)
-	for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.22, 0.10, 0.20), Vector3(0.035, 0.06, 0.05), c[2], Basis(), 6)
-	wings(Color(0.42, 0.40, 0.34), Vector3(0.10, 0.44, -0.12), [[0.62, 0.22, 0.85, 0.12], [0.44, 0.17, 1.10, 0.08]], (c[2] as Color) * 0.6)
+	var wing := Color(o.wing).srgb_to_linear()
+	var eye := Color("1d191c").srgb_to_linear()
+	var face: Color = c[1] if o.has("gold") else c[0]
+	ball(Vector3(0, 0.28, -0.12), Vector3(0.165 * f, 0.165 * f, 0.196), c[0], Basis(), 14)
+	ball(Vector3(0, 0.256, -0.365), Vector3(0.154 * f, 0.142 * f, 0.114), face, Basis(), 14)
+	_bee_abdomen(c, o, f)
+	if o.has("tongue"):
+		limb([Vector3(0, 0.19, -0.435), Vector3(0, 0.11, -0.34), Vector3(0, 0.085, 0.30)], 0.013, 0.003, Color(0.035, 0.018, 0.01), 5)
+	feelers(c[2], Vector3(0.042 * f, 0.28, -0.454), 0.19, 0.012, true)
+	for s: float in [-1.0, 1.0]:
+		ball(Vector3(s * 0.121 * f, 0.273, -0.396), Vector3(0.049 * f, 0.102 * f, 0.068), eye, Basis(Vector3.BACK, -s * 0.14), 12)
+		var jaw := Vector3(s * 0.045 * f, 0.256 - 0.078 * f, -0.43)
+		limb([jaw, jaw + Vector3(0, -0.035, -0.04), jaw + Vector3(-s * 0.05 * f, -0.045, -0.052)], 0.025 if o.has("jaws") else 0.016, 0.005, c[2], 5)
+		_bee_wing(Vector3(s * 0.091 * f, 0.28 + 0.112 * f, -0.16), s, true, wing, o.has("carpenter"))
+		_bee_wing(Vector3(s * 0.085 * f, 0.28 + 0.103 * f, -0.057), s, false, wing, o.has("carpenter"))
+		for i in 3:
+			var hip := Vector3(s * 0.072 * f, 0.205, -0.223 + 0.098 * i)
+			var knee := Vector3(s * (0.171 * f + 0.023 * i), 0.175, -0.268 + 0.181 * i)
+			var ankle := Vector3(s * (0.203 * f + 0.018 * i), 0.049, -0.297 + 0.279 * i)
+			var foot := ankle + Vector3(s * 0.026, -0.046, 0.093 * (i - 1))
+			limb([hip, knee], 0.024, 0.018, c[2])
+			ball(knee, Vector3.ONE * 0.019, c[2], Basis(), 6)
+			limb([knee, ankle], 0.017, 0.014, c[2])
+			ball(ankle, Vector3.ONE * 0.015, c[2], Basis(), 6)
+			limb([ankle, foot, foot + Vector3(s * 0.026, 0, 0.017)], 0.015, 0.003, c[2])
+			if i == 2:
+				var tibia := 0.06 if o.has("tongue") else 0.037
+				ball(knee.lerp(ankle, 0.55), Vector3(0.028, tibia, 0.106), c[2], Basis(Vector3.RIGHT, 0.65), 10)
 
 func _fly(c: Array, o: Dictionary) -> void:
 	ball(Vector3(0, 0.30, -0.10), Vector3(0.16, 0.16, 0.19), c[0], Basis(), 12)
