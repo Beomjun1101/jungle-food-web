@@ -26,7 +26,7 @@ const CURVES := {
 const OF := {"macaw": "bird", "toucan": "bird", "hoatzin": "bird", "antbird": "bird", "hummingbird": "bird", "kingfisher": "bird", "curassow": "bird",
 	"vulture": "soar", "harpy": "day", "iguana": "sun", "lizard": "sun", "tegu": "sun", "tortoise": "sun", "turtle": "sun", "groundsnake": "sun",
 	"deer": "dusk", "agouti": "dusk", "capybara": "dusk", "tapir": "dusk", "tapeti": "dusk", "paca": "night", "puma": "cat", "jaguar": "cat",
-	"bat": "bat", "vampire": "bat", "frog": "damp", "sloth": "any", "anteater": "any", "anaconda": "any", "dolphin": "any",
+	"bat": "bat", "vampire": "bat", "frog": "damp", "sloth": "any", "anteater": "any", "anaconda": "any", "dolphin": "any", "manatee": "any",
 	"ocelot": "night", "margay": "night", "owl": "night", "treefrog": "night", "toad": "night", "viper": "night", "boa": "night", "rat": "night", "opossum": "night",
 	"armadillo": "night", "caiman": "night", "blackcaiman": "night", "catfish": "night", "eel": "night", "stingray": "night",
 	"squirrelmonkey": "day", "capuchin": "day", "howler": "day", "coati": "day", "peccary": "day", "tayra": "day", "otter": "day",

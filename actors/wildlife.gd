@@ -70,7 +70,7 @@ const HERD := {"peccary": 7, "capybara": 5, "coati": 6, "squirrelmonkey": 6, "ca
 const FLYERS := ["macaw", "toucan", "hoatzin", "kingfisher", "owl", "antbird", "hummingbird", "bat", "vampire", "curassow", "harpy"]     # a harpy hunts from a branch, not from the sky
 const SOARERS := ["vulture"]
 const TREE := ["sloth", "squirrelmonkey", "capuchin", "howler", "treefrog", "iguana"]
-const WATER := ["smallfish", "piranha", "tambaqui", "catfish", "arapaima", "eel", "stingray", "dolphin"]
+const WATER := ["smallfish", "piranha", "tambaqui", "catfish", "arapaima", "eel", "stingray", "dolphin", "manatee"]
 const BANK := ["caiman", "blackcaiman", "turtle", "otter", "anaconda", "capybara"]
 
 func setup(w: World, f: Forest, r_seed: int) -> void:
@@ -79,14 +79,17 @@ func setup(w: World, f: Forest, r_seed: int) -> void:
 	web = f.web
 	_rng.seed = r_seed
 
-func shift(move: Vector3) -> void:
+## land: only what stands, lies or sits on land moves; fish and floating bodies stay with the water.
+func shift(move: Vector3, land := false) -> void:
 	for n: Actor in actors:
+		if land and n.life == Life.SWIM: continue
 		n.pos += move
 		n.from += move
 		if n.goal != Vector3.INF: n.goal += move
 		if n.spot != Vector3.INF: n.spot += move
 		n.body.position += move
 	for c: Dictionary in carcasses:
+		if land and world.ground(c.pos) < -0.3 and c.pos.y > world.ground(c.pos) - move.y + 0.10: continue
 		c.pos += move
 		c.body.position += move
 		if c.decay != null: c.decay.position += move
@@ -186,11 +189,12 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3, unseen := false) -> Actor:
 	var h := world.ground(p)
 	match life:
 		Life.SWIM:
+			var deep := maxf(0.55, 0.36 * _long(kind.kg))        # large bodies keep to the river
 			for i in 14:
-				if h < -0.55: break
+				if h < -deep: break
 				p += Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-9, 9))
 				h = world.ground(p)
-			if h > -0.5: return null
+			if h > 0.05 - deep: return null
 			p.y = lerpf(h + 0.15, -0.12, _rng.randf())
 		Life.PERCH:
 			var q := _perch(p, 16.0, a.species)
@@ -211,6 +215,8 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3, unseen := false) -> Actor:
 	var n := Actor.new()
 	enter(n, eco, a, p, life)
 	return n
+
+static func _long(kg: float) -> float: return 0.46 * pow(kg, 0.333)       # metres, for something shaped to swim
 
 ## Gives a held animal its body at p.
 func enter(n: Actor, eco: Ecosystem, a: Dictionary, p: Vector3, life: Life) -> void:
@@ -316,7 +322,7 @@ func _nap(n: Actor, dt: float) -> void:
 	n.nap -= dt
 	if n.nap > 0.0: return
 	n.nap = _rng.randf_range(6.0, 18.0)
-	if n.life == Life.SOAR: return
+	if n.life == Life.SOAR or n.goal != Vector3.INF: return       # nobody falls asleep on the way to a branch
 	var lively := n.eco.liveliness(n.a, hour)
 	# hunger keeps an animal on its feet
 	n.asleep = n.feeding <= 0.0 and _rng.randf() > lively * 1.3 + maxf(0.0, 0.35 - n.a.energy) * 1.5
@@ -610,16 +616,25 @@ func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 	if n.brain.state == AnimalBrain.CALM and act.speed <= n.slow * 0.6 and flow.length() > 0.08 and n.lead == null and n.spot == Vector3.INF:
 		dir = -flow.normalized()             # a resting fish turns its nose into the current and holds its place
 		want = n.slow * 0.05
-	if world.ground(n.pos + Vector3(dir.x, 0, dir.y) * (0.8 + want * 0.5)) > -0.4:   # turn before the bank
+	var keel := maxf(0.4, n.body.length * 0.28)
+	if world.ground(n.pos + Vector3(dir.x, 0, dir.y) * (0.8 + want * 0.5)) > -keel:   # turn before the bank
 		dir = dir.rotated(1.2 if n.id % 2 == 0 else -1.2)
 		n.brain._dir = dir
+	var here := world.ground(n.pos)
+	if here > -keel - 0.05:                              # the water falls: away to where it is deeper
+		var down := world.slope(n.pos, 1.0)
+		if Vector2(down.x, down.z).length() > 0.02:
+			dir = Vector2(down.x, down.z).normalized()
+			n.brain._dir = dir
+			want = maxf(want, n.slow)
+	if here > -0.12: n.eco.hurt(n.id, dt * 0.02, "the dry season")
 	var diff := angle_difference(n.yaw, atan2(-dir.x, -dir.y))
 	n.yaw += clampf(diff, -dt * 3.5, dt * 3.5)
 	n.body.turn = clampf(diff, -1.0, 1.0)
 	var v := move_toward(n.vel.length(), want, dt * n.fast * 2.0)
 	n.vel = Vector3(-sin(n.yaw), 0, -cos(n.yaw)) * v
 	var next := n.pos + (n.vel + Vector3(flow.x, 0, flow.y) * (0.0 if want < n.slow * 0.1 else 0.3)) * dt
-	if world.ground(next) < -0.3: n.pos = next
+	if world.ground(next) < -0.3 or world.ground(next) < here: n.pos = next
 	else: n.vel *= 0.2
 	var deep := world.ground(n.pos)
 	var mid := lerpf(deep + n.body.length * 0.12 + 0.04, -0.10 - n.body.length * 0.05, 0.5 + 0.4 * sin(n.body._time * 0.12 + n.a.coat * 9.0))
@@ -718,6 +733,9 @@ func _rot(c: Dictionary, dt: float) -> void:
 		c.body.position.y = c.pos.y
 	if wet and c.age > 40.0 and c.pos.y > bed + 0.06:          # it floats for a while, then sinks
 		c.pos.y = maxf(bed + 0.05, c.pos.y - dt * 0.12)
+		c.body.position.y = c.pos.y
+	if c.pos.y < bed:                            # the water has gone from under it
+		c.pos.y = bed + 0.01
 		c.body.position.y = c.pos.y
 	if c.decay == null and c.age > 4.0:
 		c.decay = Decay.new()

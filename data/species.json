@@ -3983,6 +3983,15 @@
 "difference": "Small, grey, and leaps clear of the water",
 "kg": 45.0,
 "n": 1.0
+},
+{
+"id": "trichechus_inunguis",
+"group": "manatee",
+"name": "Amazonian manatee",
+"sci": "Trichechus inunguis",
+"difference": "Has no nails on its flippers, unlike all other manatees",
+"kg": 380.0,
+"n": 1.0
 }
 ]
 }

@@ -50,6 +50,7 @@ func climbing() -> void:
 	press(m._screens[Main.Mode.DEAD], "Be born again")
 	await planted()
 	check(m.session.climb.rank() == 1 and m.game.alive, "back to rank 1, and nobody asks which animal")
+	m.session.climb = Progress.new(4)         # whatever the draw gave
 	m._live_as("piranha")
 	await planted()
 	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
@@ -101,6 +102,7 @@ func _run() -> void:
 	await process_frame
 	while m.mode == Main.Mode.LOADING: await process_frame
 	check(m.mode == Main.Mode.PLAY and Roles.ALL[m.game.player.role].rank == 1 and m.session.climb.role == m.game.player.role, "you are born as one of the lowest animals")
+	m.session.climb = Progress.new(4)
 	m._live_as("frog")
 	while m.mode == Main.Mode.LOADING: await process_frame
 	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:

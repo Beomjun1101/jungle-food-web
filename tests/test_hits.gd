@@ -38,7 +38,7 @@ func run(t) -> void:
 	t.check(c in g.wildlife.carcasses and c.kg > 0.0, "and the rest of the body stays")
 	# --- eating on from the same body is a meal, but not another animal
 	_wait_(); p.animal().energy = 0.3
-	p.pos = g.wildlife.carcasses[-1].pos + Vector3(0.3, 0, 0)
+	p.pos = c.pos + Vector3(0.3, 0, 0)
 	_hold()
 	t.check(fed.size() == 2, "eating from the body feeds you again")
 	t.check(g.meals.size() == 1 and g.journal[n.kind.id].eaten == 1, "but it is still the same animal")

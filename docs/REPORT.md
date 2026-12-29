@@ -1,6 +1,6 @@
 # What changed, and how it was tested
 
-This covers the work since version `cf41da7`. It holds 410 species, 85 feeding groups and six playable animals.
+This covers the work since version `cf41da7`. It holds 411 species, 86 feeding groups and six playable animals.
 
 How sure each point is:
 
@@ -38,6 +38,8 @@ How sure each point is:
 - Birth by chance among the lowest animals; death ends the climb
 - Weather by chance with four seasons, ten minutes of day and ten of night, mist only from the weather
 - A river that flows and carries things, with 19 new species in five new groups from algae to prawns
+- Water that rises and falls with the seasons and the rain, and gives water life more or less room
+- The Amazonian manatee, with its own body, eating the floating meadows
 - Dangers that are not hunters: currents, eels, stingrays, vipers, herds, falling branches
 - The whole game in English and Korean
 - In a browser only the changed pieces are downloaded again
@@ -85,10 +87,8 @@ in a new place. Two copies are kept; if the newest is damaged, the one before is
 - Frames per second on a real Mac and a real graphics card are not measured yet.
 - The Mac app was built and its contents checked, but it was not started on a Mac.
 - Only Chromium was tested; Safari and Firefox were not.
-- The deer's coat is a little too orange, and soil can look streaky to a frog when the sun is very low.
+- Soil can look streaky to a frog when the sun is very low.
 - The food web screen is crowded in windows smaller than 1280×720.
-- The river keeps its level: the seasons change the rain, not yet the height of the water.
-- Manatees are missing, because there is no body for them yet.
 - The Korean names of some species are descriptive, because they have no fixed Korean name.
 - Ears that move, moving fins and water that parts around the caiman are not made.
 

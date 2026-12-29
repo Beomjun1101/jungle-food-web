@@ -1,5 +1,5 @@
 extends RefCounted
-## The 410 real species inside the 85 feeding groups.
+## The 411 real species inside the 86 feeding groups.
 func one(e: Ecosystem, group: String, kind: String) -> Dictionary:
 	var a := e.add_animal(group)
 	a.kind = kind

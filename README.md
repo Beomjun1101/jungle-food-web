@@ -1,7 +1,7 @@
 # Jungle Food Web
 
 Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a complete food web:
-85 feeding groups that hold 410 real species, in an endless forest that never repeats.
+86 feeding groups that hold 411 real species, in an endless forest that never repeats.
 
 
 **Play in the browser: https://beomjun1101.github.io/jungle-food-web/** (computer with keyboard and mouse; loads about 70 MB
@@ -35,7 +35,9 @@ Every animal has the same keys: **Click** attacks, **Space** jumps, **Q** is its
 - **Bodies stay.** What is killed lies there. Hold E over it: the ring around the E fills, and you have eaten. What you
   leave feeds vultures, flies, beetles, ants and fungi, until only bones are left and the soil is richer.
 - **The river flows** and carries leaves, foam, bodies and swimmers. It has its own web: algae, plankton, prawns, mud and
-  the microbes that clean the water, up to river dolphins and black caimans.
+  the microbes that clean the water, up to river dolphins, manatees and black caimans.
+- **The water rises and falls.** The seasons move it by 84 cm, and rain adds up to 24 cm more. The low forest goes under
+  in the wet season; in the dry season creeks shrink, fish crowd together, and a fish that stays too long dries out.
 - **Day and night** last ten minutes each. Animals wake, hunt and sleep at their real hours.
 - **Weather** comes by chance: clear 60 % of the time, light rain 20 %, wind 10 %, heavy rain 2.5 %, and overcast, mist or
   storm 7.5 %. Four seasons shift these odds, and a thin mist rises after rain.
@@ -73,7 +75,7 @@ You can change it later: press Esc and choose Picture or **Check speed again**.
 | E | Drink, or find small food |
 | J | Status and quests |
 | Tab | The food web around you |
-| G | Field guide: all 410 species, and which you have met |
+| G | Field guide: all 411 species, and which you have met |
 | X | Skip the lessons of the first minutes |
 | Esc | Pause and settings |
 

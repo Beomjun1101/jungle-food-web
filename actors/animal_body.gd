@@ -87,7 +87,7 @@ func _build(kind_id: String, indiv: Dictionary, grown: float) -> void:
 	if _i.has("s0"): plan = Plan.SNAKE
 	elif _bird: plan = Plan.BIRD
 	elif _i.has("wr2"): plan = Plan.RAY
-	elif not _i.has("hr1"): plan = Plan.WHALE if shape in ["dolphin", "tucuxi"] else Plan.FISH
+	elif not _i.has("hr1"): plan = Plan.WHALE if shape in ["dolphin", "tucuxi", "manatee"] else Plan.FISH
 	elif shape in HOPPERS: plan = Plan.HOPPER
 	for n: String in ["fr", "fl", "hr", "hl"]:
 		if _i.has(n + "4"):

@@ -192,7 +192,7 @@ ateles_chamek|spider_monkey|17140f 1f1b16 0c0a08 17140f|plain|fur=1.2 skin=5a403
 lagothrix_lagothricha|howler|5a5046 3a332c 1c1814 6a6054|plain|fur=1.1 skin=14100d
 nasua_nasua|coati|7a4c28 c8904c 241810 e0ccac|plain|fur=1.2 rings=1
 potos_flavus|coati|a87838 d8a85c 5a3c18 a87838|plain|fur=1
-mazama_americana|deer|9a4c24 d8b890 5a3420 6a4a38|plain|fur=.5
+mazama_americana|deer|7c4426 cdb090 4a2c1c 6a4a38|plain|fur=.5
 mazama_nemorivaga|deer|7a5c40 d0c0a8 3a2a1c 7a5c40|plain|fur=.5
 pecari_tajacu|peccary|4a443c 6a6256 d8ccb0 4a443c|speckle .02 .5|fur=1.6
 tayassu_pecari|peccary|3a2c22 4a3a2c ece4d4 3a2c22|speckle .02 .3|fur=1.6
@@ -209,6 +209,7 @@ pteronura_brasiliensis|otter|4a2e1c 5a3a26 ecdcb8 4a2e1c|plain|fur=.4 wet=1
 lontra_longicaudis|otter|6a4c34 c8b494 3a2818 6a4c34|plain|fur=.4 wet=1
 inia_geoffrensis|dolphin|c08a88 dca8a4 8a7478 c08a88|patches .5 .3|wet=1 skin=b88884
 sotalia_fluviatilis|tucuxi|6a7680 d8b8b0 3f484f 6a7680|plain|wet=1 skin=6a7680
+trichechus_inunguis|manatee|303231 4a4847 8a7a76 303231|plain|wet=1 skin=303231
 """
 species = {s["id"]: s for s in json.load(open(ROOT + "/data/species.json"))["species"]}
 web = {s["id"]: s for s in json.load(open(ROOT + "/data/food_web.json"))["species"]}

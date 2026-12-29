@@ -36,7 +36,7 @@ func _web(t) -> void:
 	v.size = Vector2(1280, 720)
 	v.journal = {"panthera_onca": {"eaten": 0}}
 	v.visible = true
-	t.check(v._pos.size() == 85, "all 85 groups have a place")
+	t.check(v._pos.size() == 86, "all 86 groups have a place")
 	# zoom keeps what is under the pointer
 	var p := v._at("deer")
 	v.zoom_at(p, 2.0)
@@ -101,8 +101,8 @@ func _guide(t) -> void:
 	v.setup(g.web)
 	g.journal = {"panthera_onca": {"eaten": 0, "seen": 3}, "sylvilagus_brasiliensis": {"eaten": 5, "seen": 2}, "euterpe_precatoria": {"eaten": 1, "seen": 1}}
 	v.open(g.journal)
-	t.check(v.rows().size() == 410, "every species has a line, met or not (%d)" % v.rows().size())
-	t.check(v.progress_text().contains("3 of 410"), "it tells how far you are: %s" % v.progress_text())
+	t.check(v.rows().size() == 411, "every species has a line, met or not (%d)" % v.rows().size())
+	t.check(v.progress_text().contains("3 of 411"), "it tells how far you are: %s" % v.progress_text())
 	v.group = "mammal"
 	t.check(v.rows().size() < 200 and v.rows().all(func(k: Dictionary) -> bool: return g.web.species[k.group].group == "mammal"), "you can look at mammals only")
 	v.group = ""

@@ -52,7 +52,7 @@ func update(center: Vector2, hours: float) -> void:
 		_carry -= 1.0
 		hour += 1.0
 		if int(hour / 24.0) != _day: _new_day()
-		for r: Ecosystem in regions.values(): r.step_hours(1.0)
+		for r: Ecosystem in regions.values(): _hour_of(r)
 		_wander()
 
 ## The same, but one region at a time, so the picture never stutters. Call every frame.
@@ -61,7 +61,7 @@ func work(center: Vector2, hours: float) -> void:
 	_carry += hours
 	if not _todo.is_empty():
 		var k: Vector2i = _todo.pop_front()
-		if regions.has(k): regions[k].step_hours(1.0)
+		if regions.has(k): _hour_of(regions[k])
 		if _todo.is_empty(): _wander()
 		return
 	if _carry < 1.0: return
@@ -74,6 +74,10 @@ func work(center: Vector2, hours: float) -> void:
 	if int(hour / 24.0) != _day: _new_day()
 	_todo = regions.keys()
 
+func _hour_of(r: Ecosystem) -> void:
+	r.water_stands(sky.level())
+	r.step_hours(1.0)
+
 func _wake(k: Vector2i) -> Ecosystem:
 	if regions.has(k): return regions[k]
 	var r: Ecosystem = _asleep.get(k)
@@ -84,6 +88,7 @@ func _wake(k: Vector2i) -> Ecosystem:
 		r.shared_weather = true
 		r.hour = hour
 	r.weather = weather
+	r.water_stands(sky.level())
 	regions[k] = r
 	var missed := hour - r.hour
 	if missed > 0.0:

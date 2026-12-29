@@ -2,6 +2,7 @@ extends RefCounted
 ## The river moves, carries things along, and holds a food web of its own.
 func run(t) -> void:
 	_drift_meal(t)
+	_tides(t)
 	var g := Game.new()
 	g.headless_setup(7)
 	var land := g.land
@@ -114,4 +115,63 @@ func _drift_meal(t) -> void:
 	p.input = {"eat": true}
 	for i in 200: g.step(0.05)
 	t.check(c.kg < 1.99 and p.animal().energy > 0.3, "a piranha eats a body that drifts in fast water (%.2f kg left, water %.2f m/s)" % [c.kg, g.world.river.at(p.pos).length()])
+	g.free()
+
+## The water rises and falls with the seasons and the rain, and everything on land keeps its place.
+func _tides(t) -> void:
+	var sky := Weather.new(3)
+	var low := INF
+	var high := -INF
+	var quick := 0.0
+	for i in 12 * 24 * 10:
+		var was := sky.level()
+		sky.step(0.1, fposmod(i * 0.1, 24.0))
+		quick = maxf(quick, absf(sky.level() - was))
+		low = minf(low, sky.level()); high = maxf(high, sky.level())
+	t.check(low < -0.35 and high > 0.42 and high < 0.7 and quick < 0.01, "in a year the river falls to %.2f m and rises to %.2f m, never in a jump" % [low, high])
+	var again := Weather.new(9)
+	again.load_dict(sky.to_dict())
+	t.check(is_equal_approx(again.level(), sky.level()), "a saved forest keeps its water")
+	var g := Game.new()
+	t.root.add_child(g)
+	g.set_process(false)
+	g.setup(7, 0, 3)
+	g.progress = g.practise("ocelot")
+	g.begin()
+	g.forest.sky.day = 9.0; g.forest.sky.swell = 0.0
+	g.step(0.02)
+	var p := g.player
+	var gap := p.pos.y - g.world.ground(p.pos)
+	var dry := g.world.ground(p.pos)
+	var perched := g.wildlife.actors.filter(func(n: Wildlife.Actor) -> bool: return n.life == Wildlife.Life.PERCH and n.goal == Vector3.INF)
+	var seats := perched.map(func(n: Wildlife.Actor) -> float: return n.pos.y - g.world.ground(n.pos))
+	g.forest.sky.day = 3.0
+	g._water_moves()
+	t.check(absf(g.world.ground(p.pos) - (dry - 0.84)) < 0.01 and absf(p.pos.y - g.world.ground(p.pos) - gap) < 0.01, "the water comes 84 cm nearer, and you still stand on the ground")
+	var off := 0.0
+	for i in perched.size(): off = maxf(off, absf(perched[i].pos.y - g.world.ground(perched[i].pos) - seats[i]))
+	t.check(off < 0.01, "birds stay on their branches (%d of them)" % perched.size())
+	for c: Dictionary in g.world._chunks.values():
+		if c.near and c.float != null: t.check(absf(c.node.position.y + c.float.position.y) < 0.001, "water lilies float") if absf(c.node.position.y + c.float.position.y) >= 0.001 else null
+	# the ecosystem feels it
+	var e := g.eco()
+	if e._habitat.water > 0.1:
+		e.water_stands(0.6)
+		var full: float = e.capacity["smallfish"]
+		e.water_stands(-0.4)
+		t.check(e.capacity["smallfish"] < full, "high water gives fish more room (%.0f and %.0f kg)" % [full, e.capacity["smallfish"]])
+	# a fish in a drying creek is warned, and suffers when only a puddle is left
+	g.progress = g.practise("piranha")
+	g.live_again()
+	p = g.player
+	var told := [""]
+	p.said.connect(func(x: String, _s: float) -> void: if "falling" in x: told[0] = x)
+	g.forest.sky.day = 6.0
+	p._shallow(0.1, -0.35)
+	t.check(told[0] != "", "when the water falls, a fish is warned in time")
+	var well: float = p.animal().health
+	p._shallow(1.0, -0.35)
+	var still_well: float = p.animal().health
+	p._shallow(1.0, -0.05)
+	t.check(still_well == well and p.animal().health < well, "only a puddle harms it")
 	g.free()

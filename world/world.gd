@@ -28,6 +28,7 @@ var _lock := Mutex.new()
 var _ground := ShaderMaterial.new()
 var _water: MeshInstance3D
 var river := River.new()
+var tide := 0.0                  ## how high the water stands. The picture keeps the water at 0, and the land sinks
 var _patch := FastNoiseLite.new()
 
 func setup(l: Land, w: FoodWeb, q: int, f: Forest) -> void:
@@ -73,6 +74,18 @@ func gz(z: float) -> float: return z + origin.y * SHIFT
 ## Height of what you stand on here: the soil, or a log, root or termite mound lying on it.
 func ground(p: Vector3) -> float: return maxf(soil(p), _top(p))
 
+## The water rises or falls to this height, in steps too small to see. Returns by how much.
+func set_tide(level: float) -> float:
+	var to := snappedf(level, 0.003)
+	var up := to - tide
+	if absf(up) < 0.001: return 0.0
+	tide = to
+	for c: Dictionary in _chunks.values():
+		c.node.position.y = -tide
+		if c.float != null: c.float.position.y = tide
+	_seen_from = Vector3.INF
+	return up
+
 func _top(p: Vector3) -> float:
 	var best := -INF
 	var k := Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK))
@@ -81,7 +94,7 @@ func _top(p: Vector3) -> float:
 	var q := Vector2(p.x - c.node.position.x, p.z - c.node.position.z)
 	for t: Dictionary in c.tops:
 		if (t.mid as Vector2).distance_squared_to(q) < t.reach: best = maxf(best, top_at(t, q.x, q.y))
-	return best
+	return best - tide
 
 ## Upper surface of a solid thing at this place in its square, or -INF beside it.
 static func top_at(t: Dictionary, x: float, z: float) -> float:
@@ -109,9 +122,9 @@ func soil(p: Vector3) -> float:
 	var i := floori(x)
 	var j := floori(z)
 	var c: Variant = _chunks.get(Vector2i(floori(float(i) / GRID), floori(float(j) / GRID)))
-	if c != null and c.near: return _on_triangle(c.hs, posmod(i, GRID) + 1, posmod(j, GRID) + 1, x - i, z - j)
+	if c != null and c.near: return _on_triangle(c.hs, posmod(i, GRID) + 1, posmod(j, GRID) + 1, x - i, z - j) - tide
 	var h := PackedFloat32Array([land.height(i * STEP, j * STEP), land.height((i + 1) * STEP, j * STEP), land.height(i * STEP, (j + 1) * STEP), land.height((i + 1) * STEP, (j + 1) * STEP)])
-	return _between(h[0], h[1], h[2], h[3], x - i, z - j)
+	return _between(h[0], h[1], h[2], h[3], x - i, z - j) - tide
 
 static func _on_triangle(hs: PackedFloat32Array, i: int, j: int, fx: float, fz: float) -> float:
 	var q := j * (GRID + 3) + i
@@ -240,7 +253,7 @@ func compute(k: Vector2i, near: bool, full: bool) -> Dictionary:
 ## level: how fine the trees are (-1 = keep those that stand). near: soil and everything on it as well.
 func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true, fine := true) -> Dictionary:
 	var o := {"k": k, "level": level, "near": near, "fine": fine, "here": here, "ox": k.x * CHUNK, "oz": k.y * CHUNK, "items": [], "solid": [], "tops": [], "logs": [], "cells": {}, "taken": {}, "buf": {},
-		"hs": PackedFloat32Array(), "bake_trees": Bake.new(), "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_shade": Bake.new(), "todo": []}
+		"hs": PackedFloat32Array(), "bake_trees": Bake.new(), "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_shade": Bake.new(), "bake_float": Bake.new(), "todo": []}
 	var todo: Array = o.todo
 	if near or level >= 0:
 		var n := GRID if near else 8
@@ -261,14 +274,14 @@ func _job(k: Vector2i, level: int, near: bool, here: Dictionary, draw := true, f
 	if draw and (near or level >= 0): todo.append(_ground_mesh.bind(o, GRID if near else 8))
 	if draw and level >= 0: todo.append(func() -> void:
 		for i in range(0, o.solid.size(), 6): todo.append(_melt_trees.bind(o, i))
-		for b: Bake in [o.bake_trees, o.bake_shade, o.bake_floor, o.bake_small]: todo.append(b.pack))
+		for b: Bake in [o.bake_trees, o.bake_shade, o.bake_floor, o.bake_small, o.bake_float]: todo.append(b.pack))
 	return o
 
 ## The same plants of a square you now come near to, drawn better.
 func _finer(k: Vector2i) -> Dictionary:
-	var o := {"k": k, "level": -1, "near": false, "fine": true, "again": true, "items": _chunks[k].items, "solid": [], "bake_floor": Bake.new(), "bake_small": Bake.new(), "todo": []}
+	var o := {"k": k, "level": -1, "near": false, "fine": true, "again": true, "items": _chunks[k].items, "solid": [], "bake_floor": Bake.new(), "bake_small": Bake.new(), "bake_float": Bake.new(), "todo": []}
 	for it: Dictionary in o.items: for from in range(0, it.xf.size(), 60): o.todo.append(_melt.bind(o, it, from))
-	for b: Bake in [o.bake_floor, o.bake_small]: o.todo.append(b.pack)
+	for b: Bake in [o.bake_floor, o.bake_small, o.bake_float]: o.todo.append(b.pack)
 	return o
 
 func _work(o: Dictionary) -> void:
@@ -585,6 +598,7 @@ func _plant_floor(o: Dictionary, group: String, part: int, tries: int) -> void:
 			var p := smoothstep(-0.25, 0.35, _patch.get_noise_3d(o.ox + x, o.oz + z, l.noise))
 			if h > -0.12 or h < -1.7 or land.flow(o.ox + x, o.oz + z).length() > 0.34 or rng.randf() > lerpf(1.0, p * p, l.patchy): continue
 			_put(o, id, id, l, vi, reach, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, Land.WATER, z)), own)
+			o.buf[id + str(vi)]["floats"] = true
 			continue
 		if l.grows != "" and _on_wood(o, rng, id, l, vi, s, own, reach): continue
 		if l.grows == "wood" or not _likes(o, rng, l, x, z): continue
@@ -635,7 +649,7 @@ func _on_wood(o: Dictionary, rng: RandomNumberGenerator, id: String, l: Dictiona
 func _melt(o: Dictionary, it: Dictionary, from: int) -> void:
 	var l: Dictionary = it.look
 	if it.reach < 20.0 and not o.fine: return       # nobody sees a mushroom from there
-	var bake: Bake = o.bake_small if it.reach < 20.0 else o.bake_floor
+	var bake: Bake = o.bake_float if it.has("floats") else o.bake_small if it.reach < 20.0 else o.bake_floor
 	var shapes: Array = (l.mid if o.fine else l.sparse)[it.vi]
 	for i in range(from, mini(from + 60, it.xf.size())):
 		var x: Transform3D = it.xf[i]
@@ -673,15 +687,16 @@ func _build(o: Dictionary) -> void:
 	_busy.erase(o.k)
 	if not _chunks.has(o.k):
 		var node := Node3D.new()
-		node.position = Vector3(o.k.x * CHUNK - origin.x * SHIFT, 0, o.k.y * CHUNK - origin.y * SHIFT)
+		node.position = Vector3(o.k.x * CHUNK - origin.x * SHIFT, -tide, o.k.y * CHUNK - origin.y * SHIFT)
 		add_child(node)
-		_chunks[o.k] = {"node": node, "near": false, "fine": false, "level": 9, "solid": [], "hs": PackedFloat32Array(), "items": [], "cells": {}, "tops": [], "ground": null, "trees": null, "shade": null, "floor": null, "small": null}
+		_chunks[o.k] = {"node": node, "near": false, "fine": false, "level": 9, "solid": [], "hs": PackedFloat32Array(), "items": [], "cells": {}, "tops": [], "ground": null, "trees": null, "shade": null, "floor": null, "small": null, "float": null}
 	var c: Dictionary = _chunks[o.k]
 	if o.has("again"):
 		if c.near and is_same(c.items, o.items):
 			c.fine = true
 			_later(c, "floor", o.bake_floor)
 			_later(c, "small", o.bake_small)
+			_later(c, "float", o.bake_float)
 		return
 	if o.has("ground") and (o.near or not c.near):
 		var gm := ArrayMesh.new()
@@ -701,8 +716,12 @@ func _build(o: Dictionary) -> void:
 		c.hs = o.hs; c.items = o.items; c.cells = o.cells; c.tops = o.tops
 		_swap(c, "floor", null)
 		_swap(c, "small", null)
+		_swap(c, "float", null)
 		_later(c, "floor", o.bake_floor)
 		_later(c, "small", o.bake_small)
+		_later(c, "float", o.bake_float)
+		c.float.visibility_range_end = [40.0, 60.0, 84.0][quality]
+		c.float.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		c.floor.visibility_range_end = [40.0, 60.0, 84.0][quality]
 		c.small.visibility_range_end = [20.0, 30.0, 40.0][quality]
 		c.floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality == 2 and o.fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -717,6 +736,7 @@ func _swap(c: Dictionary, what: String, m: Mesh) -> void:
 	if c[what] == null:
 		c[what] = MeshInstance3D.new()
 		c.node.add_child(c[what])
+		if what == "float": c.float.position.y = tide
 	c[what].mesh = m
 	if what == "shade":
 		c.shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -725,7 +745,7 @@ func _swap(c: Dictionary, what: String, m: Mesh) -> void:
 
 func _clear_floor(c: Dictionary) -> void:
 	c.near = false; c.items = []; c.cells = {}; c.tops = []
-	for what: String in ["floor", "small"]: c[what].mesh = null
+	for what: String in ["floor", "small", "float"]: c[what].mesh = null
 
 ## Squares whose floor is drawn with all leaves; the ring outside them gets fewer, larger ones.
 func fine_ring() -> int: return 0 if quality == 0 else 1
@@ -748,12 +768,13 @@ func _come_close(p: Vector3) -> void:
 			for e: Array in c.cells.get(Vector2i(i, j), []):
 				var it: Dictionary = e[0]
 				var f: Transform3D = it.xf[e[1]]
+				if it.has("floats"): f.origin.y = tide
 				if f.origin.distance_squared_to(q) >= R * R: continue
 				if not sets.has(it.key): sets[it.key] = [it, PackedFloat32Array()]
 				var own: Color = it.own[e[1]]
 				var t: Color = it.look.tone
 				var b := f.basis
-				sets[it.key][1].append_array([b.x.x, b.y.x, b.z.x, f.origin.x + o.x, b.x.y, b.y.y, b.z.y, f.origin.y, b.x.z, b.y.z, b.z.z, f.origin.z + o.z, t.r, t.g, t.b, 1.0, own.r, own.g, own.b, own.a])
+				sets[it.key][1].append_array([b.x.x, b.y.x, b.z.x, f.origin.x + o.x, b.x.y, b.y.y, b.z.y, f.origin.y + o.y, b.x.z, b.y.z, b.z.z, f.origin.z + o.z, t.r, t.g, t.b, 1.0, own.r, own.g, own.b, own.a])
 	for key: String in _single:
 		if not sets.has(key): for m: MultiMeshInstance3D in _single[key]: m.visible = false
 	for key: String in sets:

@@ -96,12 +96,12 @@ func _fit() -> void:
 
 ## Makes the forest step by step, so the bar moves and the window never looks frozen.
 func _grow() -> void:
-	await _stage("Growing 410 species", 0.02)
+	await _stage("Growing 411 species", 0.02)
 	var lib := PlantLibrary.start(FoodWeb.load_file("res://data/food_web.json"), seed_value)
 	var next := Time.get_ticks_msec() + 60
 	while lib.work():
 		if Time.get_ticks_msec() < next: continue
-		await _stage("Growing 410 species", 0.02 + 0.55 * lib.done())
+		await _stage("Growing 411 species", 0.02 + 0.55 * lib.done())
 		next = Time.get_ticks_msec() + 60
 	await _stage("Planting the forest around you", 0.6)
 	load_world()
@@ -620,6 +620,13 @@ func _describe(r: String) -> void:
 static func _abilities(d: Dictionary) -> Array:
 	return [["Q", d.skill[0], d.skill[1]], ["Click", d.strike[0], d.strike[1]], ["Space", d.leap[0], d.leap[1]], ["Always", d.sense[0], d.sense[1]]]
 
+static func _river_words(sky: Weather) -> String:
+	var cm := roundi(sky.level() * 100.0)
+	var way := sky.tendency()
+	var high := ["The river stands %d cm above its middle height and falls.", "The river stands %d cm above its middle height.", "The river stands %d cm above its middle height and rises."]
+	var low := ["The river stands %d cm below its middle height and falls.", "The river stands %d cm below its middle height.", "The river stands %d cm below its middle height and rises."]
+	return (high if cm >= 0 else low)[way + 1] % absi(cm)
+
 func _write_status() -> void:
 	var p := game.progress
 	var d: Dictionary = Roles.ALL[p.role]
@@ -630,7 +637,7 @@ func _write_status() -> void:
 		var names := " or ".join(Roles.of_rank(k).map(func(r: String) -> String: return Roles.ALL[r].name))
 		t += "[color=#%s]%s  %d   %s[/color]\n" % ["eef3e6" if here else "7d8c76", "\u25cf" if here else "\u25cb", k, d.name if here else names]
 	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
-	t += "\n[color=#8fa088]%s: %s[/color]\n\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind]
+	t += "\n[color=#8fa088]%s: %s[/color]\n[color=#8fa088]%s[/color]\n\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
 	if p.growth < 1.0:
 		t += "[b]Growth %d%%[/b]\n[color=#b5c2ad]Eat different foods. The same food again and again helps less.\nWhen you are fully grown, your quests open.[/color]\n" % int(p.growth * 100.0)
 	else:
@@ -663,7 +670,7 @@ func _on_died(why: String) -> void:
 	var by := ""
 	if game.web.species.has(why): by = "You were killed by %s." % _a(game.last_attacker.name if game.last_attacker.group == why else game.web.species[why].name)
 	else: by = {"hunger": "You starved.", "poison": "You were killed by poison.", "thirst": "You dried out." if game.player.role == "frog" else "You died of thirst.", "blood loss": "You bled to death.", "a rival": "You were killed by a rival.", "old age": "You died of old age.",
-		"the river": "You drowned in the current.", "a falling branch": "You were killed by a falling branch."}.get(why, "You died: %s." % why)
+		"the river": "You drowned in the current.", "the dry season": "The water dried up around you.", "a falling branch": "You were killed by a falling branch."}.get(why, "You died: %s." % why)
 	_death.text = by
 	var names := {}
 	for k: String in game.meals: names[game.web.kinds[k].name] = names.get(game.web.kinds[k].name, 0) + 1

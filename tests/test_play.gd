@@ -24,6 +24,7 @@ func run(t) -> void:
 	t.check(sneak > 0.6 and sneak < 1.0, "stalking speed %.2f m/s" % sneak)
 	p.stamina.value = 1.0
 	var run_ := _go(g, {"forward": 1.0, "sprint": true}, 1.2)
+	run_ /= p.animal().quick          # some are born a little faster
 	t.check(run_ > 6.0 and run_ < 10.0, "sprint speed %.2f m/s" % run_)
 	t.check(p.stamina.value < 0.95, "sprinting tires you")
 	# a pounce that lands

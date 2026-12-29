@@ -88,7 +88,7 @@ func _make_row() -> void:
 	_surface.set_shader_parameter("current_at", _mid)
 
 func step(dt: float, p: Vector3, weather: Dictionary) -> void:
-	force = 0.8 + 0.45 * float(weather.get("wet", 0.4)) + 0.75 * float(weather.get("rain", 0.0))
+	force = 0.8 + 0.3 * world.tide + 0.45 * float(weather.get("wet", 0.4)) + 0.75 * float(weather.get("rain", 0.0))
 	_surface.set_shader_parameter("force", force * TOP)
 	if _mid == Vector2.INF: fill(p)
 	elif _row >= 0: _make_row()

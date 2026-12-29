@@ -929,15 +929,27 @@ func _in_leap(dt: float) -> void:
 func _swim(dt: float) -> void:
 	var w := game.world
 	var next := pos + vel * minf(dt, 0.2) + _drifted
-	if w.ground(next) > -0.3:
+	var here := w.ground(pos)
+	_shallow(dt, here)
+	if w.ground(next) > maxf(-0.3, here):
 		var along_x := Vector3(next.x, next.y, pos.z)
 		var along_z := Vector3(pos.x, next.y, next.z)
-		if w.ground(along_x) <= -0.3: next = along_x
-		elif w.ground(along_z) <= -0.3: next = along_z
+		if w.ground(along_x) <= maxf(-0.3, here): next = along_x
+		elif w.ground(along_z) <= maxf(-0.3, here): next = along_z
 		else: next = Vector3(pos.x, next.y, pos.z)
-	next.y = clampf(next.y, w.ground(next) + 0.07, -0.07)
+	next.y = maxf(clampf(next.y, w.ground(next) + 0.07, -0.07), w.ground(next) + 0.02)
 	pos = next
 	_y = pos.y
+
+## Creeks dry out in the dry season. A fish that stays too long lies in a puddle.
+func _shallow(dt: float, bed: float) -> void:
+	_dry_word = maxf(0.0, _dry_word - dt)
+	if bed < -0.42: return
+	if _dry_word <= 0.0 and game.forest.sky.tendency() < 0:
+		_dry_word = 40.0
+		said.emit("The water is falling. Swim to a deeper place before this one dries out.", 5.0)
+	if bed > -0.14: game.eco_of(id).hurt(id, dt * 0.012, "the dry season")
+var _dry_word := 0.0
 
 func _draw_body(dt: float, arc: float) -> void:
 	var v := vel.length() if is_fish() else Vector2(vel.x, vel.z).length()

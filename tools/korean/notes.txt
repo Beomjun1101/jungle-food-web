@@ -53,3 +53,5 @@ a rival|경쟁자
 a rival more than a meal|먹이보다는 경쟁자
 its main food|주식이다
 a family can kill one|가족이 함께하면 죽일 수 있다
+only calves|새끼만
+flooded meadows in the wet season|우기에 잠긴 풀밭

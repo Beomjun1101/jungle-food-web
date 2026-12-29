@@ -1,6 +1,6 @@
 class_name Guide
 extends Control
-## The field guide: one line for each of the 410 species. What you have not met stays a secret,
+## The field guide: one line for each of the 411 species. What you have not met stays a secret,
 ## with a hint where to look.
 
 signal show_in_web(group: String)

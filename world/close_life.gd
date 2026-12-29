@@ -221,6 +221,7 @@ func step(dt: float) -> void:
 	_crumbs.visible = not p.is_fish()
 	_moss.visible = not p.is_fish()
 	var w := game.world
+	for n: Node3D in [_leaves, _twigs, _crumbs, _moss, _weeds]: n.position.y = -w.tide        # they lie on the land
 	if _origin != Vector2(w.origin):
 		_origin = Vector2(w.origin)
 		_fresh = true
@@ -236,7 +237,7 @@ func step(dt: float) -> void:
 func _spot(c: Vector2i, cell: float, dice: RandomNumberGenerator) -> Vector3:
 	var g := (Vector2(c) + Vector2(dice.randf(), dice.randf())) * cell
 	var at := Vector3(g.x - _origin.x * World.SHIFT, 0, g.y - _origin.y * World.SHIFT)
-	at.y = game.world.ground(at)
+	at.y = game.world.ground(at) + game.world.tide
 	return at
 
 func _lay_leaf(i: int, c: Vector2i) -> void:
@@ -246,13 +247,13 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	var up := game.world.slope(at, 0.05)
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.13)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.18))
 	var long := 0.018 + 0.075 * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
-	if _role == "piranha" and at.y >= 0.0: long = 0.0001
+	if _role == "piranha" and at.y >= game.world.tide: long = 0.0001
 	if _role == "frog" and game.bugs.swept(at): long = minf(long, 0.012)       # small animals keep their own paths open
 	var tint := Color.from_hsv(dice.randf_range(0.045, 0.105), dice.randf_range(0.30, 0.56), dice.randf_range(0.34, 0.66)).srgb_to_linear()
 	if dice.randf() < 0.07: tint = Color.from_hsv(dice.randf_range(0.17, 0.27), 0.55, 0.5).srgb_to_linear()
 	if i % 6 == 0:
 		var stick := long * 2.6
-		if _role == "piranha" and dice.randf() < 0.05 and at.y < -0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
+		if _role == "piranha" and dice.randf() < 0.05 and at.y < game.world.tide - 0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
 		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (0.003 + stick * 0.006)))
 		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
 	_leaves.multimesh.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.3, 1.5), 1.0) * long), at - up * long * 0.02))
@@ -295,7 +296,7 @@ func _grow_weeds(mid: Vector2i) -> void:
 			at.y = w.ground(at)
 			if at.y > -0.35: continue
 			var tall := minf(dice.randf_range(0.25, 1.1), -at.y * 0.85)
-			_weeds.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(0.6 + tall * 0.6, tall, 1.0)), at))
+			_weeds.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, dice.randf() * TAU) * Basis.from_scale(Vector3(0.6 + tall * 0.6, tall, 1.0)), at + Vector3(0, w.tide, 0)))
 			_weeds.multimesh.set_instance_color(n, Color.from_hsv(dice.randf_range(0.17, 0.27), dice.randf_range(0.45, 0.7), dice.randf_range(0.35, 0.6)))
 			n += 1
 	_weeds.multimesh.visible_instance_count = n

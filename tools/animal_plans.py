@@ -143,7 +143,37 @@ def ray(L=.40, w=.38, h=.045, tail=.42, detail=130):
     for i in range(5): q = p + V(0, 0, tail / 5); bn = b.bone("tail%d" % i, pr, p); b.cone(bn, p, q, lerp(h * .42, h * .06, i / 5), lerp(h * .42, h * .06, (i + 1) / 5), k=.01, fur=0); p, pr = q, bn
     spike(b, "tail2", V(0, h * .1, L * .42 + tail * .45), V(0, h * .3, .05), h * .06, dark=.2); return b, detail
 
+def manatee(L=2.20, d=.60, w=.66, detail=130):
+    """A barrel with a small head, a square drooping muzzle, two long flippers and one round flat tail."""
+    b = Body(); z = lambda t: -L / 2 + L * t
+    b.bone("hips", None, V(0, 0, z(.42))); b.bone("chest", "hips", V(0, 0, z(.32))); b.bone("head", "chest", V(0, 0, z(.20))); b.bone("jaw", "head", V(0, -d * .20, z(.10)))
+    for i, t in enumerate((.56, .70, .82)): b.bone("tail%d" % i, "hips" if i == 0 else "tail%d" % (i - 1), V(0, 0, z(t)))
+    T = [0.06, .13, .20, .28, .37, .47, .57, .67, .76, .84]; H = [.17, .24, .285, .39, .475, .50, .465, .37, .25, .15]
+    seg = ["head", "head", "chest", "hips", "hips", "tail0", "tail0", "tail1", "tail2"]
+    for i in range(9): b.cone((seg[i], seg[min(8, i + 1)]), V(0, 0, z(T[i])), V(0, 0, z(T[i + 1])), d * H[i], d * H[i + 1], k=d * .10, fur=0, flat=w / d)
+    b.ball("head", V(0, -d * .10, z(.045)), (w * .155, d * .150, L * .040), k=d * .09, fur=0)               # the muzzle hangs down over the plants
+    for s in (1, -1): b.ball("head", V(w * .085 * s, -d * .165, z(.038)), (w * .085, d * .105, L * .030), k=d * .05, fur=0, dark=.15)
+    b.ball("jaw", V(0, -d * .205, z(.085)), (w * .11, d * .06, L * .040), k=d * .05, fur=0)
+    for s in (1, -1): b.ball("head", V(w * .055 * s, d * .005, z(.018)), (w * .020, d * .016, L * .006), k=d * .01, fur=0, dark=.75)      # nostrils
+    side = V(0, d * .10, z(.105)); lo, hi = 0., w
+    for _ in range(24):
+        m = (lo + hi) / 2
+        if field((side + V(m, 0, 0))[None], b.prims)[0] < 0: lo = m
+        else: hi = m
+    eye(b, side + V(lo - .0080 * .62, 0, 0), .0080)
+    g = []                                                              # the tail: a round paddle
+    for u in np.linspace(0, 1, 10):
+        half = lerp(d * .15, w * .42, np.sin(np.pi * min(1, u * .5 / .62)) ** .8) if u < .62 else w * .42 * np.sqrt(max(0, 1 - ((u - .62) / .385) ** 2))
+        g.append([V(x * half, d * .05 * (1 - abs(x)) * (1 - u), z(.80) + L * .20 * u) for x in np.linspace(-1, 1, 15)])
+    sheet(b, g, ["tail2"] * 15, thick=d * .035)
+    b.cone("tail2", V(0, 0, z(.82)), V(0, 0, z(.95)), d * .13, d * .03, k=d * .06, fur=0, flat=1.5)
+    for s, sd in ((1, "r"), (-1, "l")):
+        n = "w%s1" % sd; A = V(w * .33 * s, -d * .22, z(.27)); B = A + V(.10 * s, -.13, .10); C = B + V(.03 * s, -.10, .17)
+        b.bone(n, "chest", A); b.cone(n, A, B, d * .105, d * .095, k=d * .06, fur=0, flat=.55); b.cone(n, B, C, d * .095, d * .055, k=d * .04, fur=0, flat=.45)
+    return b, detail
+
 SHAPES.update({
+    "manatee": lambda: manatee(),
     "songbird": lambda: bird(L=.085, r=.021, neck=.018, nr=.013, head=.0125, beak=.014, b0=.0035, b1=.0008, half=.115, chord=.055, tail=.055, tw=.018, leg=.038, lr=.0012, toe=.013, eyer=.0024),
     "manakin": lambda: bird(L=.060, r=.018, neck=.012, nr=.012, head=.012, beak=.008, b0=.0036, b1=.0010, half=.090, chord=.045, tail=.026, tw=.013, leg=.026, lr=.0010, toe=.010, eyer=.0024),
     "antpitta": lambda: bird(L=.085, r=.028, neck=.018, nr=.020, na=.9, head=.0155, beak=.015, b0=.0040, b1=.0010, half=.110, chord=.060, tail=.022, tw=.014, leg=.070, lr=.0016, toe=.017, eyer=.0038),

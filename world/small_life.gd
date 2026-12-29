@@ -106,7 +106,14 @@ func _new_fly(f: Dictionary) -> void:
 	f.rest = 0.0
 	f.ph = _rng.randf() * 9.0
 
+var _tide := 0.0
 func step(dt: float) -> void:
+	if _tide != game.world.tide:
+		var up := game.world.tide - _tide
+		_tide = game.world.tide
+		for f: Dictionary in _fly: f.pos.y -= up
+		_home.y -= up
+		for i in _road.size(): _road[i].y -= up
 	_t += dt
 	var dark := game.cycle.darkness()
 	var me := game.player.pos

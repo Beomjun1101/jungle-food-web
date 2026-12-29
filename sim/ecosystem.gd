@@ -20,6 +20,8 @@ var deaths: Dictionary = {}
 var limits: Dictionary = {}  ## animal species -> {start, min, max} here
 var capacity: Dictionary = {}  ## biomass this region can hold, kg
 var shared_weather := false
+var _habitat: Dictionary = {}
+var _luck_of: Dictionary = {}  ## how good this place is for each group that lives in water
 var mix: Dictionary = {}  ## group -> {species: share} living in this place
 
 static var _next_id := 1
@@ -36,6 +38,7 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 	web = w
 	rng.seed = world_seed
 	_kind_rng.seed = hash([world_seed, "kinds"])
+	_habitat = habitat
 	for id: String in web.species: mix[id] = _choose_mix(id, habitat)
 	for id: String in web.species:
 		var s: Dictionary = web.species[id]
@@ -44,7 +47,9 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 			fit = 0.0
 			for h: String in s.habitats: fit = maxf(fit, habitat.get(h, 0.0))
 			if fit < 0.08: fit = 0.0
-			fit *= rng.randf_range(0.65, 1.35)  # no two places hold the same mix
+			var luck := rng.randf_range(0.65, 1.35)  # no two places hold the same mix
+			if fit > 0.0 and "water" in s.habitats: _luck_of[id] = luck
+			fit *= luck
 		if s.kind == "animal":
 			_animal_species.append(id)
 			_by_species[id] = []
@@ -59,6 +64,28 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 			var fill := 0.12 if id == "carrion" else rng.randf_range(0.6, 0.85)
 			pools[id] = capacity[id] * fill
 	_new_weather()
+
+## The river rises and falls with the seasons. High water gives fish, prawns and floating plants more
+## room; in the dry season they crowd together, and what is too much dies and feeds the bottom.
+func water_stands(level: float) -> void:
+	if not _habitat.has("heights"): return
+	var much := Land.water_at(_habitat.heights, level)
+	if absf(much - float(_habitat.get("now", _habitat.water))) < 0.01: return
+	_habitat["now"] = much
+	for id: String in _luck_of:
+		var s: Dictionary = web.species[id]
+		var fit := 0.08
+		for h: String in s.habitats: fit = maxf(fit, much if h == "water" else _habitat.get(h, 0.0))
+		fit *= _luck_of[id]
+		if s.kind == "animal":
+			limits[id].min = roundi(s.min * fit)
+			limits[id].max = ceili(s.max * fit)
+			continue
+		capacity[id] = float(s.capacity_kg) * fit
+		var over: float = pools[id] - capacity[id]
+		if s.kind != "producer" or over <= 0.0: continue
+		pools[id] -= over
+		soil = minf(1.6, soil + over * 0.0001)
 
 ## Which species of each group live here. Common ones are likelier; no two places match.
 func _choose_mix(group: String, habitat: Dictionary) -> Dictionary:

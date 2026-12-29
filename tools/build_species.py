@@ -497,6 +497,8 @@ Neotropical otter|Lontra longicaudis|kg=10 n=.8|Hunts alone and quietly
 @dolphin
 Amazon river dolphin|Inia geoffrensis|kg=130 n=1.2|Turns pink with age
 Tucuxi|Sotalia fluviatilis|kg=45|Small, grey, and leaps clear of the water
+@manatee
+Amazonian manatee|Trichechus inunguis|kg=380|Has no nails on its flippers, unlike all other manatees
 """
 out, group, bad = [], None, []
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

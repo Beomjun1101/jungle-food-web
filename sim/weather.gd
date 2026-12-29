@@ -39,8 +39,18 @@ var kind := "clear"
 var _left := 3.0                  ## hours until it changes
 var _turn := 0.0                  ## where the wind is going
 var _steam := 0.0                 ## mist that rises from the wet forest when rain stops
+var swell := 0.0                  ## metres that the rain of the last hours has added to the river
 var day := 0.0                    ## of the year, with its hours
 var _rng := RandomNumberGenerator.new()
+
+## How high the water stands, in metres above its middle height: the slow pulse of the seasons, and rain.
+## The low forest goes under in the wet season; creeks shrink to pools in the dry one.
+func level() -> float: return 0.42 * wetness_of_year(day) + swell
+## Does it rise (1), fall (-1), or neither?
+func tendency() -> int:
+	var by := 0.42 * TAU / YEAR / 24.0 * cos(day / YEAR * TAU) + _swelling()
+	return 0 if absf(by) < 0.002 else signi(roundi(by * 1000.0))
+func _swelling() -> float: return now.rain * 0.05 - swell * 0.06
 
 func _init(luck := 1) -> void:
 	_rng.seed = hash([luck, "weather"])
@@ -78,6 +88,7 @@ func _small(h: float, at: float) -> void:
 	if k.rain > 0.0: _steam = maxf(_steam, minf(1.0, now.rain * 2.0) * 0.25 + 0.5 * now.rain)
 	else: _steam = maxf(0.0, _steam - h * (0.04 + 0.3 * _steam))
 	now.mist = move_toward(now.mist, clampf(float(k.mist) + (_steam if now.rain < 0.15 else 0.0), 0.0, 1.0), h * 1.5)
+	swell = clampf(swell + h * _swelling(), 0.0, 0.24)
 	_turn += _rng.randfn(0.0, 0.25) * sqrt(h)
 	now.wind = now.wind.lerp(Vector2.from_angle(_turn) * float(k.wind), minf(1.0, h * 1.5))
 
@@ -103,7 +114,7 @@ func settle(k: String) -> void:
 
 func to_dict() -> Dictionary:
 	var out := now.duplicate()
-	out.merge({"kind": kind, "left": _left, "turn": _turn, "steam": _steam, "day": day, "luck": _rng.state})
+	out.merge({"kind": kind, "left": _left, "turn": _turn, "steam": _steam, "swell": swell, "day": day, "luck": _rng.state})
 	return out
 
 func load_dict(d: Dictionary) -> void:
@@ -113,5 +124,6 @@ func load_dict(d: Dictionary) -> void:
 	_left = LifeState.num(d, "left", 1.0, 0.0, 12.0)
 	_turn = LifeState.num(d, "turn", _turn)
 	_steam = LifeState.num(d, "steam", 0.0, 0.0, 1.0)
+	swell = LifeState.num(d, "swell", 0.0, 0.0, 0.24)
 	day = LifeState.num(d, "day", day, 0.0, YEAR)
 	if d.get("luck") is int: _rng.state = d.luck

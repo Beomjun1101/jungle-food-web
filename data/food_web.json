@@ -2265,6 +2265,12 @@
      "type": "eats"
     },
     {
+     "food": "manatee",
+     "pref": 0.03,
+     "note": "only calves",
+     "type": "eats"
+    },
+    {
      "food": "carrion",
      "pref": 0.4,
      "note": "",
@@ -4262,6 +4268,12 @@
      "type": "eats"
     },
     {
+     "food": "manatee",
+     "pref": 0.03,
+     "note": "only calves",
+     "type": "eats"
+    },
+    {
      "food": "carrion",
      "pref": 0.3,
      "note": "",
@@ -4410,6 +4422,49 @@
     }
    ],
    "fact": "It finds fish by sound in muddy water, and can bend its neck to swim between flooded trees.",
+   "rank": 0
+  },
+  {
+   "id": "manatee",
+   "name": "Amazonian manatee",
+   "sci": "Trichechus inunguis",
+   "kind": "animal",
+   "group": "mammal",
+   "habitats": [
+    "water"
+   ],
+   "mass_kg": 380,
+   "start": 2,
+   "min": 1,
+   "max": 4,
+   "active": "any",
+   "traits": [
+    "swims"
+   ],
+   "births_per_day": 0.02,
+   "lifespan_days": 120,
+   "reserve_days": 30,
+   "eats": [
+    {
+     "food": "waterplants",
+     "pref": 1.0,
+     "note": "",
+     "type": "eats"
+    },
+    {
+     "food": "grass",
+     "pref": 0.4,
+     "note": "flooded meadows in the wet season",
+     "type": "eats"
+    },
+    {
+     "food": "algae",
+     "pref": 0.2,
+     "note": "",
+     "type": "eats"
+    }
+   ],
+   "fact": "The only manatee that never leaves fresh water. It fattens on floating meadows at high water and fasts when the river is low.",
    "rank": 0
   }
  ]

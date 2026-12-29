@@ -408,3 +408,4 @@ Giant otter|큰수달|모든 수달 중 가장 길다
 Neotropical otter|신열대수달|혼자 조용히 사냥한다
 Amazon river dolphin|아마존강돌고래|나이가 들수록 분홍색이 된다
 Tucuxi|투쿠시돌고래|작고 회색이며 물 위로 높이 뛰어오른다
+Amazonian manatee|아마존매너티|다른 매너티와 달리 지느러미발에 발톱이 없다

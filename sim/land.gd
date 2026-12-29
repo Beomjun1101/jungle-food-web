@@ -1,7 +1,7 @@
 class_name Land
 extends RefCounted
 ## The shape of an endless forest. Every point is computed from the world seed, so nothing is
-## stored and nothing repeats. Water stands at height 0.
+## stored and nothing repeats. Height 0 is the middle height of the water; see Weather.level.
 
 const WATER := 0.0
 var seed_value: int
@@ -65,14 +65,21 @@ func flooded(x: float, z: float) -> float:
 func habitat(corner: Vector2, size: float) -> Dictionary:
 	var water := 0.0; var wet := 0.0; var open := 0.0
 	var n := 14
+	var heights := PackedFloat32Array()
 	for i in n: for j in n:
 		var x := corner.x + (i + 0.5) * size / n
 		var z := corner.y + (j + 0.5) * size / n
-		if height(x, z) < WATER: water += 1.0
+		heights.append(height(x, z))
+		if heights[-1] < WATER: water += 1.0
 		else:
 			wet += flooded(x, z)
 			open += clearing(x, z)
 	var k := 1.0 / (n * n)
+	heights.sort()
 	var closed := 1.0 - (water + open) * k
-	return {"water": minf(1.3, water * k / 0.13), "flooded": minf(1.3, wet * k / 0.3), "clearing": clampf(open * k / 0.12, 0.15, 1.3),
+	return {"heights": heights, "water": _much_water(water * k), "flooded": minf(1.3, wet * k / 0.3), "clearing": clampf(open * k / 0.12, 0.15, 1.3),
 		"forest": clampf(closed / 0.8, 0.3, 1.15), "canopy": clampf(closed / 0.8, 0.3, 1.15)}
+
+static func _much_water(share: float) -> float: return minf(1.3, share / 0.13)
+## How much water a square holds when the river stands this high. heights: from habitat().
+static func water_at(heights: PackedFloat32Array, level: float) -> float: return _much_water(heights.bsearch(level) / float(heights.size()))

@@ -85,14 +85,14 @@ func practise(r: String) -> Progress:
 
 ## How good a place is to begin a life, for each way of living.
 func _suits(r: Dictionary, x: float, z: float) -> float:
-	var h := land.height(x, z)
+	var h := land.height(x, z) - world.tide
 	var open := land.clearing(x, z)
 	match r.moves:
 		"fish": return -INF if h > -0.9 else -absf(h + 1.6) * 0.3
 		"both": return -INF if h < -0.1 or h > 0.35 else 1.0 - open * 0.3
 	if h < 0.5: return -INF
 	var near_water := 0.0
-	for k in 8: if land.height(x + cos(k * 0.785) * 28.0, z + sin(k * 0.785) * 28.0) < 0.0: near_water = 1.0
+	for k in 8: if land.height(x + cos(k * 0.785) * 28.0, z + sin(k * 0.785) * 28.0) < world.tide: near_water = 1.0
 	return near_water + (open * 0.6 if r.kind == "sylvilagus_brasiliensis" else -open) - absf(h - 1.4) * 0.3
 
 ## Finds a fitting place and starts a life there.
@@ -188,6 +188,23 @@ func use_forest(f: Forest) -> void:
 	forest = f
 	world.forest = f
 	wildlife.forest = f
+	_water_moves()
+
+## The river rises and falls. The picture holds the water still and moves everything that stands on land.
+func _water_moves() -> void:
+	var up := world.set_tide(forest.sky.level())
+	if up == 0.0: return
+	var move := Vector3(0, -up, 0)
+	if not player.swimming:
+		player.pos += move
+		player._y -= up
+		player.camera.position += move
+		if player.body != null: player.body.position += move
+	if player._feed_at != Vector3.INF: player._feed_at += move
+	wildlife.shift(move, true)
+	bugs.shift(move)
+	dangers.shift(move)
+	if not errand.is_empty(): errand.pos += move; errand.node.position += move
 
 ## Rise to an animal of the next rank, if your quests are done.
 func become(r: String) -> bool:
@@ -275,6 +292,7 @@ func step(dt: float) -> void:
 				why = e.events[i].b
 				break
 		_end(why)
+	_water_moves()
 	if alive: player.step(dt)
 	var move := world.recentre(player.pos)
 	if move != Vector3.ZERO:

@@ -2294,9 +2294,9 @@
 },
 "mazama_americana": {
 "shape": "deer",
-"back": "9a4c24",
-"belly": "d8b890",
-"mark": "5a3420",
+"back": "7c4426",
+"belly": "cdb090",
+"mark": "4a2c1c",
 "second": "6a4a38",
 "pattern": 0,
 "size": 0.03,
@@ -2503,5 +2503,18 @@
 "wet": 1.0,
 "skin": "6a7680",
 "scale": 1.2779
+},
+"trichechus_inunguis": {
+"shape": "manatee",
+"back": "303231",
+"belly": "4a4847",
+"mark": "8a7a76",
+"second": "303231",
+"pattern": 0,
+"size": 0.03,
+"amount": 1.0,
+"wet": 1.0,
+"skin": "303231",
+"scale": 1.2433
 }
 }
