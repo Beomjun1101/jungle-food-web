@@ -1224,7 +1224,7 @@ func step(dt: float) -> void:
 		var behind := clampf((game.world.ground(pos) - _y) / maxf(0.02, eye.y * 0.8), 0.0, 1.0) if _leap < 0.0 and not swimming else 0.0
 		var next := game.world.walk(pos, pos + vel * minf(dt, 0.2) * lerpf(1.0, 0.1, behind) + _drifted, forebody() * 0.2, climb if _leap < 0.0 else maxf(climb, _go[3]))
 		# and the side of a log is not walked into: you stay before it until your feet are nearly on top
-		if _leap < 0.0 and not swimming and game.world.ground(next) - _y > maxf(0.015, eye.y * 0.7):
+		if (_leap < 0.0 or role in ["boa", "anaconda"]) and not swimming and game.world.ground(next) - _y > maxf(0.015, eye.y * 0.7):
 			var slowly := pos.lerp(next, 0.1)
 			next = Vector3(slowly.x, next.y, slowly.z)
 		var way := Vector3(vel.x, 0, vel.z).normalized()
@@ -1484,7 +1484,15 @@ func _draw_body(dt: float, arc: float) -> void:
 		var eased := _steady(dt) - _y - (arc * (0.96 if calm else 0.9) if _leap < 0.0 else 0.0)      # small hops are felt in the legs, hardly in the eyes
 		body.position = pos + ahead * (eye.z + forth) + Vector3(0, eased, 0)   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
-		camera.position = _keep_clear(pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (sin(_bob) * (0.0010 if calm else 0.0026) * tall * minf(v, 5.0)) + eased, 0) + shake)
+		var view := pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (sin(_bob) * (0.0010 if calm else 0.0026) * tall * minf(v, 5.0)) + eased, 0) + shake
+		# A snake's head is only centimetres off the ground. Let the neck absorb
+		# the last drop off a root, including a slow frame or a glide into water.
+		if role in ["boa", "anaconda"] and dt > 0.0:
+			var travel := Vector2(view.x - camera.position.x, view.z - camera.position.z).length()
+			if travel < body.length and absf(view.y - camera.position.y) < body.length:
+				var lift := travel + maxf(eye.y * 7.5, 0.24) * minf(dt, 0.1)
+				view.y = move_toward(camera.position.y, view.y, lift)
+		camera.position = _keep_clear(view)
 		# over a body your eyes stay on it; at the ground they look down
 		var low := pitch - 0.5
 		if _feed_at != Vector3.INF:

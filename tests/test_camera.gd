@@ -38,7 +38,21 @@ func run(t, part := 0, parts := 1) -> void:
 	var roles := Roles.ALL.keys()
 	for i in range(part, roles.size(), parts):
 		for young: bool in [true, false]: _live(t, g, roles[i], young, rng)
+	if part == 0: _glide(t, g)
 	g.free()
+
+func _glide(t, g: Game) -> void:
+	for role: String in ["boa", "anaconda"]:
+		g.progress = g.practise(role)
+		g.live_again()
+		var p := g.player
+		var base := p.camera.position.y
+		p.camera.position.y += 0.15
+		var from := p.camera.position.y
+		p._draw_body(0.1, 0.0)
+		t.check(p.camera.position.y > from - 0.07 and p.camera.position.y < from, role + ": the neck absorbs a drop on a slow frame")
+		for i in 30: p._draw_body(0.05, 0.0)
+		t.check(absf(p.camera.position.y - base) < 0.01, role + ": the eyes settle at their real height")
 
 ## Stepping off a log is a fall, not a jump in the picture.
 func _falls(t, g: Game) -> void:
