@@ -139,11 +139,13 @@ func step(dt: float) -> void:
 		all.clear()
 		for list: Array in _places.values(): all.append_array(list)
 	var count := {}
+	var speed := maxf(p.vel.length(), p.tongue.get("approach", 0.0))
+	var fast: bool = speed > p.r.walk * 0.8
 	for g: String in _draw: count[g] = 0
 	for i in all.size():
 		var b: Dictionary = all[i]
-		if b.state == "gone": continue
-		if b.state != "stuck": _live(b, dt, p, (i + _n) % 5 == 0)
+		if b.state == "gone" or b.state == "mouth": continue
+		if b.state != "stuck": _live(b, dt, p, (i + _n) % 5 == 0, fast)
 		# Even in a dense column of ants the insect on the tongue stays visible.
 		var caught: bool = b.state == "stuck"
 		if count.get(b.kind, 0) >= MOST and not caught: continue
@@ -156,17 +158,17 @@ func step(dt: float) -> void:
 		count[b.kind] = at + 1
 	for g: String in _draw: _draw[g].visible_instance_count = count[g]
 
-func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
+func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool) -> void:
 	var d: float = b.p.distance_to(p.pos)
 	b.wait -= dt
 	if b.group == "flies":
 		if b.air > 0.0:       # in the air, on the way to another spot
 			b.air = maxf(0.0, b.air - dt * 1.4)
 			b.p = (b.from as Vector3).lerp(b.home, 1.0 - b.air) + Vector3(sin(_t * 31.0) * 0.004, sin(b.air * PI) * 0.09, cos(_t * 27.0) * 0.004)
-		elif b.wait < 0.0 or d < p.body.length * 1.1 and p.vel.length() > p.r.walk * 0.8: fly_off(b)
+		elif b.wait < 0.0 or d < p.body.length * 1.1 and fast: fly_off(b)
 		return
 	var v: float = b.v
-	if b.group == "beetles" and d < p.body.length * 2.0 and p.vel.length() > p.r.walk * 0.8:
+	if b.group == "beetles" and d < p.body.length * 2.0 and fast:
 		v = 0.03
 		b.yaw = atan2(p.pos.x - b.p.x, p.pos.z - b.p.z)       # away from you
 	if b.way != INF: b.yaw += angle_difference(b.yaw, b.way + (PI if angle_difference(b.yaw, b.way) > 1.7 or angle_difference(b.yaw, b.way) < -1.7 else 0.0)) * minf(1.0, dt * 2.0)

@@ -24,6 +24,8 @@ func run(t) -> void:
 	for x: String in found: t.check(not g.web.link("frog", x).is_empty() and g.eco().biomass(x) > 0.0, "%s are frog food that really lives here" % x)
 	# --- a good shot
 	var b := _face(0.7)
+	p.animal().energy = 1.0
+	t.check(not p.in_reach(), "the aiming cross never offers a meal when already full")
 	var resting: Vector3 = b.p
 	var pool: float = g.eco().pools[b.group]
 	p.animal().energy = 0.4
@@ -31,11 +33,15 @@ func run(t) -> void:
 	var sounds := []
 	g.made_sound.connect(func(n: String) -> void:
 		if n in ["tongue", "tongue_touch", "gulp"]: sounds.append(n))
+	t.check(p.in_reach(), "the frog can strike the insect before it")
 	p.attack()
+	t.check(not p.in_reach(), "another click cannot launch a second tongue")
 	t.check(not p.tongue.is_empty(), "a click sends out the tongue")
 	var far := 0.0
 	var held := 0
 	var early := false
+	var removed_early := false
+	var key := Vector3i(b.cell.x, b.cell.y, b.i)
 	var touched := false
 	var time := 0.0
 	var shown := 0
@@ -43,6 +49,7 @@ func run(t) -> void:
 		g.step(0.01); time += 0.01
 		if p.tongue.is_empty(): break
 		far = maxf(far, p.tongue.long)
+		if g.bugs.gone.has(key): removed_early = true
 		if b.state == "stuck": touched = true
 		if b.state == "stuck" and p.tongue.tip.is_equal_approx(p.tongue.aim) and resting.distance_to(b.p) < 0.0001: held += 1
 		if touched and b.state == "stuck" and b.p.distance_to(p.tongue.tip) < 0.004: shown += 1
@@ -52,6 +59,7 @@ func run(t) -> void:
 	t.check(sounds == ["tongue", "tongue_touch", "gulp"], "one launch, one contact and one swallow")
 	t.check(touched and shown > 3, "the insect sticks to the tip and rides back (%d pictures)" % shown)
 	t.check(not early, "food comes only after the mouth has closed")
+	t.check(not removed_early and g.bugs.gone.has(key), "saving during retrieval cannot lose an insect before the meal is recorded")
 	t.check(b.state == "gone" and p.animal().energy > 0.4, "then it is swallowed (%.3f)" % p.animal().energy)
 	t.check(time > 0.3 and time < 0.9, "all of it takes about half a second (%.2f s)" % time)
 	t.check(g.meals.size() == meals + 1 and g.eco().pools[b.group] < pool, "one insect is one record, and one less in the forest")
@@ -99,6 +107,41 @@ func run(t) -> void:
 		for i in 400: if not p.tongue.is_empty(): g.step(dt)
 		gains.append(g.meals.size() - n)
 	t.check(gains == [1, 1, 1, 1], "slow or fast pictures give the same meal %s" % str(gains))
+	# Releasing movement and clicking on the same frame should brake the
+	# frog even if it was sprinting sideways when you turned to the insect.
+	for dt: float in [0.01, 0.05]:
+		b = _face(0.70)
+		b.group = "mites"
+		p.animal().energy = 0.4
+		p.vel = Vector3.RIGHT * p.r.run * 0.8
+		var before := g.meals.size()
+		p.attack()
+		for i in 60:
+			if p.tongue.is_empty(): break
+			g.step(dt)
+		t.check(g.meals.size() == before + 1, "braking to strike a stationary mite works at %.2f s frames" % dt)
+	# A failed transfer from the local food pool leaves no phantom
+	# disappearance or meal record. The insect can move again.
+	b = _face(0.7)
+	b.group = "mites"
+	p.animal().energy = 0.4
+	meals = g.meals.size()
+	key = Vector3i(b.cell.x, b.cell.y, b.i)
+	p.attack()
+	p._lap(Player.TONGUE[3] + 0.01)
+	var eco := g.eco_of(p.id)
+	var mites: float = eco.pools.mites
+	eco.pools.mites = 0.0
+	p._lap(0.25)
+	t.check(b.state == "" and not g.bugs.gone.has(key) and meals == g.meals.size(), "a failed swallow releases the insect without recording a meal")
+	eco.pools.mites = mites
+	# Braking should not erase a noisy approach.
+	b = _face(0.5)
+	b.group = "flies"
+	p.vel = Vector3.RIGHT * p.r.run * 0.8
+	p.attack()
+	g.step(0.01)
+	t.check(b.air > 0.0, "a nearby fly still flees a sprinting frog")
 	g.free()
 
 func _wait() -> void:

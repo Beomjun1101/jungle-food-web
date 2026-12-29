@@ -76,6 +76,7 @@ var _snap := 0.0                  ## a quick bite at something close, without a 
 var _held := 0.0                  ## the head stays back a moment after the jaws shut
 var _sip := false                 ## the mouth is at the water, not at food
 var _chewed := 0.0
+var _meal_body := {}              ## which carcass this press of E started on
 var _feed_at := Vector3.INF       ## the body you eat from
 var _food := ""                   ## what you are eating: meat, grass, leaf or fruit
 var _fed := 1.0                   ## how long this meal takes
@@ -142,6 +143,7 @@ func dress(a: Dictionary) -> void:
 	frenzy = 0.0
 	slick = 0.0
 	meal_part = 0.0
+	_meal_body = {}
 	bleeding = 0.0
 	poison = 0.0
 	crouched = 0.0
@@ -218,11 +220,15 @@ func strike_reach() -> float:
 func in_reach() -> bool:
 	if not game.alive: return false
 	var far := strike_reach()
-	if r.click == "tongue": return not game.bugs.target(mouth_eye(), aim(), far).is_empty()
+	if r.click == "tongue":
+		return not _tongue_busy() and game.dangers.stun <= 0.0 and animal().energy <= 0.97 and not game.bugs.target(mouth_eye(), aim(), far).is_empty()
 	if r.click == "kick": return game.wildlife.nearest(pos, far) != null
 	var eye := pos + Vector3(0, 0.0 if is_fish() else eye_in_body().y, 0)
 	if target(far, _can_eat) != null: return true
 	return not game.smalls.within(eye, aim(), body.length * WIDE + 0.08, 0.6).is_empty() or not game.web.link(role, "smallfish").is_empty() and not game.shoals.within(eye, aim(), far).is_empty()
+
+func _tongue_busy() -> bool:
+	return _leap >= 0.0 or not tongue.is_empty() or _feed > 0.0
 
 ## The mouse button: always your attack.
 func attack() -> void:
@@ -230,7 +236,7 @@ func attack() -> void:
 		refused.emit(1)
 		return
 	if r.click == "tongue":
-		if _leap >= 0.0 or not tongue.is_empty() or _feed > 0.0: refused.emit(1)
+		if _tongue_busy(): refused.emit(1)
 		elif animal().energy > 0.97: said.emit("You are full. Hunger comes back as you move.", 2.0)
 		else: _flick()
 		return
@@ -547,7 +553,9 @@ func near_body() -> Dictionary:
 		var to: Vector3 = c.pos - pos
 		if not is_fish() and absf(to.y) < 1.0 + body.length: to.y = 0.0
 		var d: float = to.length() - body.length - c.body.length * 0.3
-		if d < 0.6 and d < least and _likes_dead(c):
+		if d >= 0.6 or not _likes_dead(c): continue
+		if is_same(c, _meal_body): return c
+		if d < least:
 			least = d
 			best = c
 	return best
@@ -559,9 +567,10 @@ func can_eat_now() -> bool: return animal().energy <= 0.97 and _leap < 0.0 and _
 
 func _hold_meal(dt: float, sprint: bool) -> void:
 	var c := near_body() if input.get("eat", false) and not sprint and can_eat_now() else {}
-	if c.is_empty():
+	if c.is_empty() or not is_same(c, _meal_body):
 		meal_part = 0.0
-		return
+		_meal_body = c
+	if c.is_empty(): return
 	meal_part += dt / meal_time()
 	_feed = maxf(_feed, 0.2)
 	_fed = maxf(_feed, 0.3)
@@ -658,7 +667,8 @@ func _lap(dt: float) -> void:
 		if not tongue.got:
 			tongue = {}
 			return
-		game.bugs.take(bug)
+		# Hide it inside the mouth. Save it as gone only once it feeds you.
+		bug.state = "mouth"
 		tongue.state = "swallow"
 	if tongue.state == "swallow" and t >= TONGUE[4]:
 		_swallowed()
@@ -676,7 +686,12 @@ func _lap(dt: float) -> void:
 func _swallowed() -> void:
 	var bug: Dictionary = tongue.bug
 	var had: float = animal().energy
-	if not game.eco_of(id).eat_pool(id, bug.group, Bugs.KINDS[bug.group].meal): return
+	if not game.eco_of(id).eat_pool(id, bug.group, Bugs.KINDS[bug.group].meal) or animal().energy <= had:
+		bug.state = ""
+		bug.p.y = game.world.ground(bug.p)
+		said.emit("It got away.", 1.2)
+		return
+	game.bugs.take(bug)
 	var again: bool = game.bugs.tasted.has(bug.cell)
 	game.bugs.tasted[bug.cell] = true
 	_meal(bug.group, bug.kind, had, {"small": true, "same": again})
@@ -963,7 +978,14 @@ func step(dt: float) -> void:
 	if _feed > _fed - 0.8 and _feed > 0.0 and _feed_yaw != INF: yaw = lerp_angle(yaw, _feed_yaw, minf(1.0, dt * 6.0))
 	if sprint: _feed = 0.0      # danger comes before dinner
 	if _feed > 0.0 or _roll > 0.0 or game.dangers.stun > 0.0: top = 0.0
-	if not tongue.is_empty(): top *= 0.15       # you aim with your whole body
+	if not tongue.is_empty():
+		top *= 0.15       # you aim with your whole body
+		if wish.is_zero_approx() and tongue.state == "out":
+			# On releasing movement, brake the existing velocity as well as
+			# the desired speed. A fast approach can still startle an insect.
+			tongue.approach = float(tongue.get("approach", vel.length())) * maxf(0.0, 1.0 - 9.0 * dt)
+			vel = vel.limit_length(top)
+		else: tongue.erase("approach")
 	if _leap >= 0.0: _in_leap(dt)
 	else: vel = vel.lerp(wish * top, minf(1.0, dt * (5.0 if sprint else 9.0)))
 	var arc := 0.0

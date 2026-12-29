@@ -28,6 +28,18 @@ func run(t) -> void:
 	p.input = {"eat": true}
 	for i in 30: g.step(0.03)
 	t.check(p.meal_part > 0.2 and p.meal_part < 0.8 and fed.is_empty(), "the ring fills while you hold E (%.2f)" % p.meal_part)
+	# A second carcass moves nearer (e.g. drifting down a stream).
+	# The meal already started on the first must not silently change.
+	var other: Dictionary = c.duplicate()
+	other.pos = p.pos
+	g.wildlife.carcasses.append(other)
+	p._hold_meal(0.01, false)
+	t.check(p._feed_at == c.pos, "holding E keeps the same body when another comes closer")
+	g.wildlife.carcasses.erase(c)
+	p._hold_meal(0.01, false)
+	t.check(p.meal_part < 0.01, "a different carcass cannot inherit time spent at the old one")
+	g.wildlife.carcasses.erase(other)
+	g.wildlife.carcasses.append(c)
 	p.input = {}
 	g.step(0.03)
 	t.check(p.meal_part == 0.0 and fed.is_empty(), "letting go too soon gives nothing")
