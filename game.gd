@@ -266,7 +266,7 @@ func _on_wild(what: String, d: Dictionary) -> void:
 		meet(n.a.kind)
 		progress.note("bitten", {})
 		var force: float = d.force
-		var words := "A %s attacks you! Get away!" % n.kind.name.to_lower()
+		var words := ("An %s attacks you! Get away!" if n.kind.name[0] in "AEIOU" else "A %s attacks you! Get away!") % n.kind.name.to_lower()
 		if player.role == "frog" and not web.has_trait(n.a.species, "toxin_resistant"):
 			# one bite is a lesson: the poison burns, and the hunter lets go
 			force *= lerpf(0.7, 0.3, progress.growth) * (0.4 if player.slick > 0.0 else 1.0)
@@ -308,6 +308,8 @@ func step(dt: float) -> void:
 		player.pos += move
 		player.camera.position += move
 		player.body.position += move
+		if player._feed_at != Vector3.INF: player._feed_at += move
+		for s: Dictionary in player.sensed: s.pos += move
 		wildlife.shift(move)
 		bugs.shift(move); shoals.shift(move); smalls.shift(move)
 		dangers.shift(move)

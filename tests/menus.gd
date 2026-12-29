@@ -70,6 +70,9 @@ func _run() -> void:
 	m.on_page = true
 	m._process(0.03)
 	check(m.hud.waiting, "a web page waits for a click")
+	m.game.bugs.forget()          # as at the first moment of a life
+	m._process(0.03)
+	check(m.game.bugs.all.size() > 0, "a frog sees its ants before the first click")
 	var clock := m.game.player._clock
 	var where: Array = m.game.smalls.all.map(func(b: Dictionary) -> Vector3: return b.p)
 	m._process(0.5)

@@ -102,7 +102,7 @@ static func _find(s: String) -> String:
 	for by: Array in [[", ", ", "], [": ", ": "], [" or ", " 또는 "], [" and ", " "]]:
 		if by[0] not in s: continue
 		var all := Array(s.split(by[0], true, 1 if by[0] == ": " else 0)).map(func(x: String) -> String: return _known.get(x, _find(x)) if _wordy(x) else x)
-		if "" not in all: return by[1].join(all)
+		if "" not in all: return (", " if by[0] == " and " and all.all(func(x: String) -> bool: return x.to_int() == 0) else by[1]).join(all)      # "1일 3시간", but "보아, 두꺼비"
 	if s.ends_with("."):
 		var whole := _find(s.trim_suffix("."))
 		if whole != "": return whole if whole.ends_with(".") else whole + "."

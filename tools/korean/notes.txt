@@ -7,7 +7,7 @@ caterpillars|애벌레 때 먹는다
 adults drink nectar|어른벌레가 꿀을 마신다
 larvae|애벌레 때 먹는다
 blood|피를 먹는다
-caught in webs|그물에 걸린 것
+caught in webs|거미줄에 걸린 것
 scraped off wood and stones|나무와 돌에서 긁어 먹는다
 curimatas suck mud and clean the river|쿠리마타가 진흙을 빨아들여 강을 깨끗하게 한다
 falls in when the forest floods|숲이 잠기면 떨어져 들어온다
@@ -16,7 +16,7 @@ also bites fins and scales|지느러미와 비늘도 문다
 cleans up dead animals|죽은 동물을 치운다
 only when it is already wounded|이미 다쳤을 때만
 crushes seeds with teeth like ours|사람 같은 이빨로 씨를 부순다
-strained with fine gill combs|촘촘한 아가미 빗으로 거른다
+strained with fine gill combs|촘촘한 아가미 갈퀴로 걸러 먹는다
 main food, and a source of its poison|주된 먹이이자 독의 원천
 main source of many skin toxins|많은 피부 독의 주된 원천
 resists the poison of some frogs|일부 개구리의 독을 견딘다

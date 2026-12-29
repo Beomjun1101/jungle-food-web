@@ -32,7 +32,7 @@ func step(dt: float) -> void:
 		for c: Dictionary in game.wildlife.carcasses:
 			if c.pos.distance_to(p.pos) < FAR and Wildlife.meat(c) and p._likes_dead(c): lit.append([c.body.mesh, _dead])
 		if p.role == "frog": for m: Node in game.bugs.get_children(): if m is MultiMeshInstance3D: lit.append([m, _tiny])
-		for m: Node in game.smalls.get_children(): if m.visible and not game.web.link(p.role, m.get_meta("group")).is_empty(): lit.append([m, _tiny])
+		if p.role != "frog": for m: Node in game.smalls.get_children(): if m.visible and not game.web.link(p.role, m.get_meta("group")).is_empty(): lit.append([m, _tiny])
 		if game.shoals.visible and not game.web.link(p.role, "smallfish").is_empty(): lit.append([game.shoals.get_child(0), _tiny])
 	var now := lit.map(func(x: Array) -> Variant: return x[0])
 	for m: Variant in _lit: if is_instance_valid(m) and m not in now: m.material_overlay = null

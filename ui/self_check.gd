@@ -5,6 +5,7 @@ extends Node
 var m: Main
 var folder: String
 var lines: PackedStringArray = []
+var _over := false
 
 func _init(main: Main, where: String) -> void:
 	m = main
@@ -67,6 +68,11 @@ func _note(t: String) -> void:
 	var f := FileAccess.open(folder.path_join("report.txt"), FileAccess.WRITE)
 	if f != null: f.store_string("\n".join(lines) + "\n")
 
+## The first verdict stands: the game goes on for a moment after it asked to quit.
 func _end(trouble: String) -> void:
+	if _over: return
+	_over = true
 	_note("GOOD" if trouble == "" else "BAD: " + trouble)
-	get_tree().quit(0 if trouble == "" else 1)
+	_leave(0 if trouble == "" else 1)
+
+func _leave(code: int) -> void: get_tree().quit(code)

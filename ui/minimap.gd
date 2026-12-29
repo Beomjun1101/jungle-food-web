@@ -21,6 +21,8 @@ var _mid := Vector2i(1 << 30, 0)
 var _marks: Array = []              ## [place, colour, size]
 var _trunks: Array = []
 var _wait := 0.0
+var _tide := 0.0                    ## how high the river stood when the picture was painted
+var _origin := Vector2i.ZERO
 
 func setup(g: Game) -> void:
 	game = g
@@ -48,6 +50,7 @@ func step(dt: float) -> void:
 		_has.fill(null)
 		_mid = Vector2i(1 << 30, 0)
 	_paint(110)
+	if _origin != game.world.origin: _origin = game.world.origin; _wait = 0.0      # all places have moved
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = 0.25
@@ -59,6 +62,7 @@ func _paint(most: int) -> void:
 	var w := game.world
 	var g := w.global_xz(game.player.pos)
 	var mid := Vector2i((g / _cell).floor())
+	if absf(w.tide - _tide) > 0.05: _tide = w.tide; _has.fill(null); _from = 0
 	if mid != _mid: _mid = mid; _from = 0
 	if _from >= N * N: return
 	var low := mid - Vector2i(N, N) / 2

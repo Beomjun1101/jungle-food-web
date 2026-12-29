@@ -228,6 +228,13 @@ func add(eco: Ecosystem, a: Dictionary, p: Vector3, unseen := false) -> Actor:
 	enter(n, eco, a, p, life)
 	return n
 
+## A leap or a flight is not saved. Whoever was in the air goes on to a branch, and does not sleep there.
+func land(n: Actor) -> void:
+	if n.life != Life.PERCH or CLIMBERS.has(n.a.species): return
+	for t: Dictionary in world.trees_near(n.pos, 9.0): for q: Vector3 in t.perches: if n.pos.distance_to(t.off + q) < 0.6: return
+	var to := _perch(n.pos, 16.0, n.a.species)
+	if to != Vector3.INF: _set_off(n, to, "")
+
 static func _long(kg: float) -> float: return 0.46 * pow(kg, 0.333)       # metres, for something shaped to swim
 
 ## Gives a held animal its body at p.
@@ -607,6 +614,11 @@ func _way_up(n: Actor) -> Array:
 		for q: Vector3 in t.perches:
 			var d := n.pos.distance_to(t.off + q)
 			if d < near: near = d; mine = t
+	if mine.is_empty():            # between two branches, as a save may have left it: the nearest trunk is its own
+		near = INF
+		for t: Dictionary in trees:
+			var d := Vector2(t.at.x - n.pos.x, t.at.z - n.pos.z).length()
+			if d < near and not t.perches.is_empty(): near = d; mine = t
 	if mine.is_empty(): return []
 	var on := func(y: float, toward: Vector3) -> Vector3:
 		var way := Vector3(toward.x - mine.at.x, 0, toward.z - mine.at.z).normalized()
@@ -757,6 +769,7 @@ func _same_region(n: Actor, prey: Actor) -> bool:
 func _fall(n: Actor, by := 0) -> void:
 	n.body.dead = 0.05
 	n.body.flying = false
+	if n.life in [Life.PERCH, Life.SOAR]: n.body.basis = Basis(Vector3.UP, n.yaw)       # it climbed or banked: now it lies
 	var g := world.ground(n.pos)
 	n.pos.y = (maxf(g, minf(n.pos.y, 0.0)) if g < -0.3 else maxf(g, 0.0)) + n.body.length * 0.05
 	n.body.position = n.pos

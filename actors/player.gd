@@ -61,7 +61,7 @@ var _feed := 0.0
 var _bob := 0.0
 var _over := 0.0                  ## how far your eyes stand over your front paws
 var _body_yaw := 0.0
-var _sink := 0.5
+var _sink := 0.0                  ## how fast your feet rise onto wood, or come down from it
 var _y := 0.0
 var _view_y := INF                ## the ground as your eyes follow it: hills yes, stones and small bumps hardly
 var _view_rate := 0.0
@@ -159,6 +159,7 @@ func dress(a: Dictionary) -> void:
 	_grown = -1.0
 	_grow(a)
 	_y = pos.y
+	_sink = 0.0
 	_view_y = INF
 	_body_yaw = yaw
 	pitch = 0.0
@@ -369,7 +370,7 @@ func special() -> void:
 				said.emit("Nothing close enough to hold.", 2.0)
 				return
 			if game.web.link(role, n.a.species).is_empty() or n.kind.relative > 3.0 * game.web.kinds[animal().kind].relative:
-				said.emit("You cannot hold a %s." % n.kind.name.to_lower(), 2.5)
+				said.emit(("You cannot hold an %s." if n.kind.name[0] in "AEIOU" else "You cannot hold a %s.") % n.kind.name.to_lower(), 2.5)
 				n.brain.alarm = 1.0
 				return
 			if not _ready_for(0.3, 5.0): return
@@ -522,6 +523,7 @@ func eat() -> void:
 		if at.distance_to(pos) > 0.05:
 			_feed_at = at
 			_feed_yaw = atan2(-(at.x - pos.x), -(at.z - pos.z))
+		else: _feed_at = Vector3.INF         # not the place of an earlier meal
 		said.emit("You drink.", 1.5)
 		game.meet_in_water()
 		return

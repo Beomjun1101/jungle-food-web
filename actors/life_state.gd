@@ -22,7 +22,7 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 	out["player"] = {"role": p.role, "x": w.gx(p.pos.x), "y": p.pos.y, "z": w.gz(p.pos.z), "yaw": p.yaw, "pitch": p.pitch, "health": a.health, "energy": a.energy,
 		"animal": {} if not a.has("id") else {"id": a.id, "kind": a.kind, "size": a.size, "quick": a.quick, "boldness": a.boldness, "coat": a.coat, "female": a.female},
 		"water": p.water, "stamina": p.stamina.value, "exhausted": p.stamina.exhausted, "cool": p.cool, "rest": p.rest_special, "frenzy": p.frenzy, "crouched": p.crouched,
-		"bleeding": p.bleeding, "poison": p.poison, "tasted": p._tasted.keys(), "insects": g.bugs.gone.keys().map(func(k: Vector3i) -> Array: return [k.x, k.y, k.z, p._clock - g.bugs.gone[k]]), "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
+		"bleeding": p.bleeding, "poison": p.poison, "tasted": p._tasted.keys(), "insects": g.bugs.gone.keys().map(func(k: Vector3i) -> Array: return [k.x, k.y, k.z, p._clock - g.bugs.gone[k]]), "small": g.smalls.gone.keys().filter(func(k: Array) -> bool: return p._clock - g.smalls.gone[k] < SmallAnimals.BACK).map(func(k: Array) -> Array: return [k, p._clock - g.smalls.gone[k]]), "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
 	out["world"] = {"origin": w.origin, "hour": g.cycle.hour, "lived": g.lived, "meals": g.meals.duplicate(), "unseen": g._unseen, "home": g._home, "escapes": g._escapes.duplicate(),
 		"attacker": g.last_attacker.duplicate(), "luck": g.rng.state, "errand": {} if g.errand.is_empty() else {"stage": g.errand.stage, "x": w.gx(g.errand.pos.x), "z": w.gz(g.errand.pos.z)}}
 	var actors := []
@@ -106,7 +106,11 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 		if q is Array and q.size() == 3 and q.all(func(v: Variant) -> bool: return v is float and is_finite(v)): p._places.append([Vector2(q[0], q[1]), p._clock - q[2]])
 	p._tasted.clear()
 	for q: Variant in list(s, "insects"):
-		if q is Array and q.size() == 4 and q[0] is int and q[1] is int and q[2] is int and q[3] is float and is_finite(q[3]): g.bugs.gone[Vector3i(q[0], q[1], q[2])] = p._clock - q[3]
+		if q is Array and q.size() == 4 and q[0] is int and q[1] is int and q[2] is int and q[3] is float and is_finite(q[3]):
+			g.bugs.gone[Vector3i(q[0], q[1], q[2])] = p._clock - q[3]
+			g.bugs.tasted[Vector2i(q[0], q[1])] = true
+	for q: Variant in list(s, "small"):
+		if q is Array and q.size() == 2 and q[0] is Array and q[0].size() in [4, 5] and q[0].all(func(v: Variant) -> bool: return v is int) and q[1] is float and is_finite(q[1]): g.smalls.gone[q[0]] = p._clock - q[1]
 	for q: Variant in list(s, "tasted"): if q is int: p._tasted[q] = true
 	g._start(role)
 	g.lived = num(wd, "lived", 0.0, 0.0)
@@ -181,5 +185,6 @@ static func _neighbours(g: Game, wild: Dictionary) -> void:
 		n.cool = num(d, "cool", 0.0, 0.0, 20.0)
 		n.bleed = num(d, "bleed", 0.0, 0.0, 60.0)
 		n.feeding = num(d, "feeding", 0.0, 0.0, 20.0)
+		g.wildlife.land(n)
 	for d: Variant in list(wild, "carcasses"):
 		if d is Dictionary and g.web.kinds.has(d.get("kind", "")) and g.web.species.has(d.get("species", "")): g.wildlife.lay_dead(d, _spot(g, d), g.eco())

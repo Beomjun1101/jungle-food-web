@@ -52,7 +52,9 @@ func forget() -> void:
 	all.clear(); _places.clear(); gone.clear(); tasted.clear()
 
 func shift(move: Vector3) -> void:
-	for b: Dictionary in all: b.p += move; b.home += move
+	for b: Dictionary in all:
+		b.p += move; b.home += move
+		if b.has("from"): b.from += move
 
 ## Which animals live in one place. The same place always gives the same answer.
 func _live_at(c: Vector2i) -> Array:

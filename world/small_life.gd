@@ -49,7 +49,7 @@ func _make(m: MultiMeshInstance3D, mesh: Mesh, n: int, shader: Shader, mat: Mate
 		mat = s
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.custom_aabb = AABB(Vector3.ONE * -40, Vector3.ONE * 80)
+	m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)      # you walk far from the middle of the world
 	add_child(m)
 
 func _quad(r: float) -> Mesh:

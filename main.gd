@@ -711,6 +711,7 @@ func _process(dt: float) -> void:
 func _still(dt: float) -> void:
 	close.step(0.0)
 	rain.step(0.0)
+	game.bugs.step(0.0)
 	game.shoals.step(0.0)
 	game.smalls.step(0.0)
 	lines.step(dt)

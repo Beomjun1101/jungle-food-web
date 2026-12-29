@@ -54,7 +54,7 @@ func _code(t) -> void:
 func _joins(t) -> void:
 	for a: Array in [["A jaguar attacks you! Get away!", "재규어가 공격합니다! 달아나세요!"], ["The tayra is still fighting.", "타이라가 아직 버팁니다."], ["You kick the ocelot. It lets go.", "오셀롯을 걷어찼습니다. 당신을 놓습니다."],
 			["You are born: poison dart frog.", "독화살개구리로 태어났습니다."], ["Continue as an ocelot", "오셀롯으로 계속하기"], ["You were killed by an owl.", ""], ["Hunt 4 different species: 2 of 4", "서로 다른 4종 사냥하기: 2/4"],
-			["1 day and 3 hours", "1일 3시간"], ["Medium: 55 frames per second, slowest 40", "보통: 초당 55장, 가장 느릴 때 40장"], ["Hold one stretch of water for 8 hours: 3 of 8 h", "한 물가를 8시간 차지하기: 3/8 시간"], ["Ocelot, 40% left", "오셀롯, 40% 남음"], ["Watch for owls, boas and toads.", "조심하세요: 올빼미, 보아 두꺼비."],
+			["1 day and 3 hours", "1일 3시간"], ["Medium: 55 frames per second, slowest 40", "보통: 초당 55장, 가장 느릴 때 40장"], ["Hold one stretch of water for 8 hours: 3 of 8 h", "한 물가를 8시간 차지하기: 3/8 시간"], ["Ocelot, 40% left", "오셀롯, 40% 남음"], ["Watch for owls, boas and toads.", "조심하세요: 올빼미, 보아, 두꺼비."],
 			["[b]Growth 30%[/b]\n[color=#fff]Paused[/color]", "[b]성장 30%[/b]\n[color=#fff]일시정지[/color]"]]:
 		if a[1] != "": t.check(Say.t(a[0]) == a[1], "%s -> %s" % [a[0], Say.t(a[0])])
 

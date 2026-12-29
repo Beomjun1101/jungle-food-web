@@ -33,7 +33,7 @@ func setup(g: Game) -> void:
 	add_child(m)
 
 func forget() -> void:
-	all.clear(); _schools.clear()
+	all.clear(); _schools.clear(); _wait = 0.0
 
 func shift(move: Vector3) -> void:
 	for f: Dictionary in all: f.p += move
