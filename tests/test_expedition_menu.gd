@@ -44,4 +44,28 @@ func run(t) -> void:
 	menu._back.pressed.emit()
 	t.check(events == ["ara_macao", "atta_cephalotes", "", "closed"], "only explicit Play, activation, random and back dispatch events")
 	menu.free()
+	_hud(t, web)
+
+func _hud(t, web: FoodWeb) -> void:
+	var hud := preload("res://ui/expedition_hud.gd").new()
+	var life := preload("res://sim/expedition.gd").new(web, 2)
+	hud.setup(load(Hud.FONT))
+	Say.speak("ko")
+	var missing := []
+	for id: String in web.kinds:
+		var tiny := TinyShapes.has(id)
+		life.start(id, TinyShapes.place_of(id) if tiny else "", TinyShapes.KINDS[id][0] if tiny else "")
+		hud.refresh(life, INF, "", true)
+		if not Say._done(hud._title) or not Say._done(hud._goal) or not hud._tips.all(func(tip: Array) -> bool: return Say._done(tip[1])):
+			missing.append(id)
+	t.check(missing.is_empty(), "every expedition has Korean instructions and a goal: %s" % [missing])
+	life.start("atta_cephalotes", "soil", "ant")
+	life.carrying = true
+	hud.refresh(life, PI / 2, "", true)
+	t.check(hud._tips.any(func(tip: Array) -> bool: return tip[0] == "E" and tip[1] == Say.t("Deliver")), "carrying an ant's meal changes the E hint")
+	life.start("gyretes", "top", "whirligig")
+	life.task = "dive"
+	hud.refresh(life, INF, "", true)
+	t.check(hud._goal == Say.t("Skim the surface") and not hud._tips.any(func(tip: Array) -> bool: return tip[1] == Say.t("Descend")), "a surface swimmer is never asked to dive")
+	hud.free()
 	Say.speak("en")
