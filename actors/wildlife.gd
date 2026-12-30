@@ -168,20 +168,30 @@ func _arrange(eye: Vector3, facing: Vector3) -> void:
 	var eco := forest.region_at(world.global_xz(p))
 	var ids := eco.animals.keys()
 	if ids.is_empty(): return
+	# A random resident fills most places. Reserve some for edible species
+	# and a few for hunters, without taking the rarest of every three draws.
 	var best := {}
-	for i in 3:   # rare animals get a fairer chance to be met than pure counting would give
+	for i in 3:
 		var c: Dictionary = eco.animals[ids[_rng.randi() % ids.size()]]
-		if c.held or c.player: continue
-		if best.is_empty() or eco.population(c.species) < eco.population(best.species): best = c
-	# a third of the places is kept for your own part of the web: your hunters and your prey
-	if not invite.is_empty() and (actors.size() > limit * 0.65 or _rng.randf() < 0.55):
-		var from: Array = hunters if not local and not hunters.is_empty() and _rng.randf() < 0.5 else invite          # the forest is full of eyes
-		var near: Array = eco._by_species.get(from[_rng.randi() % from.size()], [])
-		var choice := {}
-		for i in mini(5 if from == hunters else 3, near.size()):   # the hungry ones are the ones that walk about
+		if not c.held and not c.player:
+			best = c
+			break
+	var threats := 0
+	for n: Actor in actors:
+		if n.a.species in hunters: threats += 1
+	var draw := _rng.randf()
+	var threat := not local and not hunters.is_empty() and threats < maxi(1, limit / 7) and draw < 0.16
+	if threat or (not invite.is_empty() and draw < (0.58 if local else 0.48)):
+		var from := hunters if threat else invite
+		for attempt in 4:
+			var sp: String = from[_rng.randi() % from.size()]
+			if not threat and sp in hunters: continue
+			var near: Array = eco._by_species.get(sp, [])
+			if near.is_empty(): continue
 			var c: Dictionary = eco.animals[near[_rng.randi() % near.size()]]
-			if not c.held and not c.player and (choice.is_empty() or c.energy < choice.energy): choice = c
-		if not choice.is_empty() and (not local or choice.species not in hunters): best = choice
+			if c.held or c.player: continue
+			best = c
+			break
 	if best.is_empty(): return
 	if local and best.species in hunters and r < appear.x: return
 	if _rng.randf() > maxf(0.06, eco.liveliness(best, hour)): return

@@ -20,6 +20,8 @@ var deaths: Dictionary = {}
 var limits: Dictionary = {}  ## animal species -> {start, min, max} here
 var capacity: Dictionary = {}  ## biomass this region can hold, kg
 var shared_weather := false
+const Population := preload("res://sim/population.gd")
+var _region_seed: int
 var _habitat: Dictionary = {}
 var _luck_of: Dictionary = {}  ## how good this place is for each group that lives in water
 var mix: Dictionary = {}  ## group -> {species: share} living in this place
@@ -40,6 +42,7 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 	rng.seed = world_seed
 	_kind_rng.seed = hash([world_seed, "kinds"])
 	_habitat = habitat
+	_region_seed = world_seed
 	for id: String in web.species: mix[id] = _choose_mix(id, habitat)
 	for id: String in web.species:
 		var s: Dictionary = web.species[id]
@@ -48,13 +51,13 @@ func _init(w: FoodWeb, world_seed: int, habitat: Dictionary = {}) -> void:
 			fit = 0.0
 			for h: String in s.habitats: fit = maxf(fit, habitat.get(h, 0.0))
 			if fit < 0.08: fit = 0.0
-			var luck := rng.randf_range(0.65, 1.35)  # no two places hold the same mix
+			var luck := rng.randf_range(0.65, 1.35) * Population.factor(s)  # no two places hold the same mix
 			if fit > 0.0 and "water" in s.habitats: _luck_of[id] = luck
 			fit *= luck
 		if s.kind == "animal":
 			_animal_species.append(id)
 			_by_species[id] = []
-			limits[id] = {"start": roundi(s.start * fit), "min": roundi(s.min * fit), "max": ceili(s.max * fit)}
+			limits[id] = Population.limits(s, fit, _region_seed, not habitat.is_empty())
 			for i in limits[id].start:
 				var a := add_animal(id)
 				a.age = rng.randf() * s.lifespan_days * 0.8
@@ -74,13 +77,13 @@ func water_stands(level: float) -> void:
 	if absf(much - float(_habitat.get("now", _habitat.water))) < 0.01: return
 	_habitat["now"] = much
 	for id: String in _luck_of:
+		if id == "jaguar": continue  # a land territory survives small changes in river level
 		var s: Dictionary = web.species[id]
 		var fit := 0.08
 		for h: String in s.habitats: fit = maxf(fit, much if h == "water" else _habitat.get(h, 0.0))
 		fit *= _luck_of[id]
 		if s.kind == "animal":
-			limits[id].min = roundi(s.min * fit)
-			limits[id].max = ceili(s.max * fit)
+			limits[id] = Population.limits(s, fit, _region_seed, true)
 			continue
 		capacity[id] = float(s.capacity_kg) * fit
 		var over: float = pools[id] - capacity[id]
@@ -539,6 +542,7 @@ func _arrive_and_breed() -> void:
 		var n := population(sp)
 		var lim: Dictionary = limits[sp]
 		if lim.max == 0: continue
+		if shared_weather and sp in Population.RANGE: continue  # Forest counts these across neighbours
 		if n < lim.min and rng.randf() < (0.06 if n == 0 else 0.02):
 			# the map is a small part of a huge forest: a newcomer may wander in
 			var a := add_animal(sp)

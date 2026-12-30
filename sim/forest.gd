@@ -141,7 +141,49 @@ func _new_day() -> void:
 	_day = int(hour / 24.0)
 
 ## Hungry or crowded animals leave for a neighbour with more room.
+## A resident can patrol outside its home. Move the actual animal, never its
+## player or an on-screen actor. Residents return from adjacent territories
+## before a region recruits another one from the surrounding forest.
+func _patrol() -> void:
+	var moved := {}
+	for k: Vector2i in regions:
+		var a: Ecosystem = regions[k]
+		for sp: String in Ecosystem.Population.RANGE:
+			var n := a.population(sp)
+			if n == 0: continue
+			var surplus: bool = n > a.limits[sp].min
+			if _rng.randf() > (0.38 if surplus else 0.07): continue
+			var id: int = a._by_species[sp][_rng.randi() % n]
+			if moved.has(id) or a.animals[id].held: continue
+			var first := _rng.randi() % 4
+			for i in 4:
+				var other: Vector2i = k + [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN][(first + i) % 4]
+				if not regions.has(other): continue
+				var b: Ecosystem = regions[other]
+				if b.limits[sp].max == 0 or b.population(sp) > 0: continue
+				if surplus and b.limits[sp].min == 0: continue
+				b.put_in(a.take_out(id))
+				moved[id] = true
+				migrations += 1
+				break
+
+	# A vacancy does not mean a death. Count the whole neighbourhood first.
+	for sp: String in Ecosystem.Population.RANGE:
+		var short := 0
+		var openings := []
+		for r: Ecosystem in regions.values():
+			var lack: int = r.limits[sp].min - r.population(sp)
+			short += lack
+			if lack > 0: openings.append(r)
+		if short <= 0 or openings.is_empty() or _rng.randf() >= minf(0.5, 0.045 * short): continue
+		var home: Ecosystem = openings[_rng.randi() % openings.size()]
+		var immigrant := home.add_animal(sp)
+		immigrant.age = web.species[sp].lifespan_days * 0.2
+		home.arrivals += 1
+		home._event("arrival", sp)
+
 func _wander() -> void:
+	_patrol()
 	for k: Vector2i in regions:
 		if _rng.randf() > 0.35: continue
 		var to: Vector2i = k + [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN][_rng.randi() % 4]
@@ -151,7 +193,7 @@ func _wander() -> void:
 		if a_home.animals.is_empty(): continue
 		var ids := a_home.animals.keys()
 		var a: Dictionary = a_home.animals[ids[_rng.randi() % ids.size()]]
-		if a.held or b_home.limits[a.species].max == 0: continue
+		if a.held or a.species in Ecosystem.Population.RANGE or b_home.limits[a.species].max == 0: continue
 		if b_home.biomass(a.species) < a_home.biomass(a.species):
 			b_home.put_in(a_home.take_out(a.id))
 			migrations += 1
