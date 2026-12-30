@@ -15,11 +15,12 @@ func run(t) -> void:
 	var ranked := web.species.keys().filter(func(r: String) -> bool: return web.species[r].get("rank", 0) > 0)
 	t.check(ranked.size() == Roles.ALL.size() and ranked.all(func(r: String) -> bool: return Roles.ALL.has(r)), "all ranked animals have a playable role")
 	_legacy(t)
+	_weights(t)
 	for r: String in Roles.ALL:
 		var d: Dictionary = Roles.ALL[r]
 		t.check(web.species.has(r) and web.kinds.has(d.kind) and web.kinds[d.kind].group == r, r + " is a real animal of the web")
 		t.check(web.species[r].rank == d.rank, r + " has the rank the web gives it")
-		t.check(not d.quests.is_empty() and (d.quests.size() >= Progress.DRAWN or d.rank == Roles.MAX_RANK), r + " has a complete set of quests")
+		t.check(not d.quests.is_empty() and (d.quests.size() > Progress.DRAWN or d.rank == Roles.MAX_RANK), r + " has a complete set of quests")
 		var texts := {}
 		for q: Dictionary in d.quests: texts[q.id] = true
 		t.check(texts.size() == d.quests.size(), r + ": no quest twice")
@@ -38,6 +39,7 @@ func run(t) -> void:
 		var young := Progress.new(9)
 		young.begin(r)
 		var plan := young.goals().duplicate(true)
+		if young.rank() < Roles.MAX_RANK: t.check(plan.size() == 1, r + " previews exactly one randomly drawn quest")
 		var adult := Progress.new(11)
 		adult.load_dict(JSON.parse_string(JSON.stringify(young.to_dict())))
 		t.check(plan == adult.goals() and not adult.active(plan[0].id) and adult.quests.is_empty(), r + " keeps the inactive goals it saw at birth")
@@ -60,7 +62,7 @@ func run(t) -> void:
 	t.check(p.growth > same.growth * 1.3, "varied food grows you faster (%.2f against %.2f)" % [p.growth, same.growth])
 	t.check(p.growth < 0.8, "eight bites are not enough")
 	for i in 60: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
-	t.check(p.growth == 1.0 and p.stage() == "quests" and p.quests.size() == 3, "full growth opens three quests")
+	t.check(p.growth == 1.0 and p.stage() == "quests" and p.quests.size() == 1, "full growth opens just one quest")
 	t.check(p.options().is_empty() and p.lot().is_empty(), "you cannot rise before the quests are done")
 
 	# a big hunter does not grow up on snails
@@ -164,6 +166,20 @@ func run(t) -> void:
 		b.note("ate", {"group": "ants", "class": "invertebrate"})
 		if b.role != "": t.check(b.stage() != "", "and you can go on living")
 
+func _weights(t) -> void:
+	for role: String in Roles.ALL:
+		t.check(Progress.BIRTH_WEIGHT.has(role) and Progress.BIRTH_WEIGHT[role] >= 0.8 and Progress.BIRTH_WEIGHT[role] <= 1.2, role + " has a moderate positive weight")
+	var one := Progress.new(779)
+	var two := Progress.new(779)
+	var same := true
+	var births := {}
+	for i in 6000:
+		var role := one.lot()
+		if two.lot() != role: same = false
+		births[role] = births.get(role, 0) + 1
+	t.check(same, "identical seeds give the same sequence of animals")
+	t.check(abs(births.get("frog", 0) - 2400) < 150 and abs(births.get("rat", 0) - 1900) < 150 and abs(births.get("piranha", 0) - 1700) < 150, "the first draw slightly favours frogs while giving each animal a chance: %s" % str(births))
+
 ## The old four-rank game recorded the animal name for a life, but only a number for a past high.
 func _legacy(t) -> void:
 	for pair: Array in [[1, 1], [2, 2], [3, 4], [4, 6]]:
@@ -173,12 +189,21 @@ func _legacy(t) -> void:
 		var back := Progress.new(3)
 		back.load_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
 		t.check(back.best == p.best, "the old high rank is converted only once")
+	var preview := Progress.new(5)
+	preview.load_dict({"role": "frog", "growth": 0.4, "upcoming": ["night", "far", "insects"]})
+	t.check(preview.goals().size() == 1 and preview.goals()[0].id == "night" and not preview.active("night"), "an old preview keeps its first quest inactive until adulthood")
+	var earned := Progress.new(5)
+	earned.load_dict({"role": "frog", "growth": 1.0, "quests": [{"id": "far", "count": 110}, {"id": "night", "count": 1}, {"id": "insects", "count": 2}]})
+	t.check(earned.quests.size() == 1 and earned.quests[0].id == "night" and earned.stage() == "ready", "one completed task in an old save immediately earns the rise")
+	var closest := Progress.new(6)
+	closest.load_dict({"role": "frog", "growth": 1.0, "quests": [{"id": "far", "count": 40}, {"id": "insects", "count": 3}, {"id": "night", "count": 0}]})
+	t.check(closest.quests.size() == 1 and closest.active("insects"), "three of four takes priority over forty of 120")
 	var hunter := Progress.new(5)
 	hunter.load_dict({"role": "ocelot", "growth": 1.0, "best": 3,
-		"quests": [{"id": "unseen", "count": 3}, {"id": "keep", "count": 1}, {"id": "prey", "count": 3, "seen": ["a", "b", "c"]}]})
-	t.check(hunter.rank() == 4 and hunter.stage() == "quests" and hunter.active("prey"), "the old ocelot keeps its three quests")
+		"quests": [{"id": "unseen", "count": 2}, {"id": "keep", "count": 0}, {"id": "prey", "count": 3, "seen": ["a", "b", "c"]}]})
+	t.check(hunter.rank() == 4 and hunter.stage() == "quests" and hunter.quests.size() == 1 and hunter.active("prey"), "the old ocelot keeps its most advanced hunt")
 	hunter.note("kill", {"kind": "a"})
-	t.check(hunter.quests[2].count == 3.0, "prey already hunted stays in the record")
+	t.check(hunter.quests[0].count == 3.0, "prey already hunted stays in the record")
 	hunter.note("kill", {"kind": "d"})
 	t.check(hunter.stage() == "ready" and hunter.lot() in RANKS[5], "completing the former third-rank hunt now offers rank five")
 	var top := Progress.new(1)

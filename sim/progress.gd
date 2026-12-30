@@ -5,7 +5,17 @@ extends RefCounted
 
 signal news(text: String)
 
-const DRAWN := 3
+# Give straightforward controls a slight edge over more specialised skills.
+# These are birth odds only. The abundance of wild animals is independent.
+const BIRTH_WEIGHT := {
+	"frog": 1.2, "rat": 0.95, "piranha": 0.85,
+	"tapeti": 1.1, "agouti": 1.05, "paca": 0.95, "armadillo": 0.9,
+	"tegu": 1.1, "tayra": 1.05, "margay": 1.0, "catfish": 0.85,
+	"ocelot": 1.15, "caiman": 1.0, "otter": 0.95, "eel": 0.9,
+	"boa": 1.05, "arapaima": 1.0, "dolphin": 0.95,
+	"jaguar": 1.15, "puma": 1.1, "blackcaiman": 0.95, "anaconda": 0.8,
+}
+const DRAWN := 1
 # Old saves have no rank count. The ocelot tier moved to four and the jaguar tier to six.
 const FOUR_RANK_BEST := [0, 1, 2, 4, 6]
 const SNACK := 0.4             ## worth of snails and crabs to a big hunter, against a real catch
@@ -71,7 +81,9 @@ func died() -> Array:
 func lot() -> String:
 	var all := choices()
 	if all.is_empty(): return ""
-	return all[_rng.randi() % all.size()]
+	var weights := PackedFloat32Array()
+	for animal: String in all: weights.append(BIRTH_WEIGHT.get(animal, 1.0))
+	return all[_rng.rand_weighted(weights)]
 
 ## Animals you may live as now: the lowest at birth and after every death, the next rank when you rise.
 func choices() -> Array:
@@ -103,15 +115,15 @@ func _empty_quest(id: String) -> Dictionary:
 	return {"id": id, "count": 0.0, "seen": [], "done": false}
 
 func _draw_quests() -> Array:
-	var pool: Array = Roles.ALL[role].quests.duplicate()
+	var pool: Array = Roles.ALL[role].quests
 	if rank() < Roles.MAX_RANK:
-		while pool.size() > DRAWN: pool.remove_at(_rng.randi() % pool.size())
+		return [_empty_quest(pool[_rng.randi_range(0, pool.size() - 1)].id)]
 	return pool.map(func(q: Dictionary) -> Dictionary: return _empty_quest(q.id))
 
 func open_quests() -> void:
 	quests = _draw_quests() if upcoming.is_empty() else upcoming
 	upcoming = []
-	news.emit("You are fully grown. Quests are open: press J.")
+	news.emit("You are fully grown. Press J to see your quest." if rank() < Roles.MAX_RANK else "You are fully grown. Quests are open: press J.")
 
 func quest(id: String) -> Dictionary:
 	for q: Dictionary in Roles.ALL[role].quests: if q.id == id: return q
@@ -214,10 +226,12 @@ func load_dict(d: Dictionary) -> void:
 		var count := int(Roles.ALL[role].quests.size())
 		if rank() < Roles.MAX_RANK: count = mini(count, DRAWN)
 		var ids: Variant = d.get("upcoming")
-		if ids is Array and ids.size() == count:
+		# Old young saves previewed three quests. Keep the first valid promise.
+		if ids is Array:
 			for id: Variant in ids:
-				if not (id is String) or quest(id).is_empty() or ids.count(id) != 1: break
+				if not (id is String) or quest(id).is_empty() or ids.count(id) != 1: continue
 				upcoming.append(_empty_quest(id))
+				if upcoming.size() == count: break
 		if upcoming.size() != count: upcoming = _draw_quests()
 		return
 	if d.get("quests") is Array:
@@ -229,6 +243,17 @@ func load_dict(d: Dictionary) -> void:
 			var c := _num(q.get("count"), t.goal)
 			quests.append({"id": q.id, "count": c, "seen": seen, "done": c >= t.goal})
 	if quests.is_empty(): open_quests()
+	elif rank() < Roles.MAX_RANK and quests.size() > DRAWN:
+		# Retire the extra goals in old saves. A completed task unlocks the
+		# next rank immediately. Otherwise compare fractions, not raw units.
+		var closest: Dictionary
+		var progress := -1.0
+		for q: Dictionary in quests:
+			var share := float(q.count) / float(quest(q.id).goal)
+			if share > progress:
+				closest = q
+				progress = share
+		quests = [closest]
 	elif rank() == Roles.MAX_RANK:
 		# Every final animal has its own complete legend path. A missing entry in
 		# an old or damaged save must not grant the legend or erase earned progress.

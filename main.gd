@@ -584,9 +584,9 @@ func _write_status() -> void:
 	}[heat]]
 	if p.growth < 1.0:
 		t += "[b]Growth %d%%[/b]  [color=#a9d17e]%s[/color]\n" % [int(p.growth * 100.0), Hud.food_line(p)]
-		t += "[color=#b5c2ad]The amount left accounts for diet. Varied, preferred food helps you grow faster.\nWhen you are fully grown, your quests open.[/color]\n\n"
+		t += "[color=#b5c2ad]The amount left accounts for diet. Varied, preferred food helps you grow faster.\nQuest progress starts at full growth.[/color]\n\n"
 	if not p.goals().is_empty():
-		t += "[b]Quests[/b]\n"
+		t += "[b]%s[/b]\n" % ("One random quest to rise" if p.rank() < Roles.MAX_RANK else "Quests")
 		for q: Dictionary in p.goals():
 			t += "[color=#%s]%s  %s[/color]\n" % ["a9d17e" if q.done else "eef3e6", "\u2713" if q.done else "\u25cb", p.line(q)]
 	t += "\n"

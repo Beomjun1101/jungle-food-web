@@ -77,7 +77,7 @@ func begin(g: Game, known: Array) -> void:
 	_add("tell", "", "Who hunts you", "Watch for %s." % ", ".join(hunters.slice(0, 4)) if not hunters.is_empty() else "Nothing hunts you now. Hunger and wounds can still kill you.")
 	if first:
 		_add("web", "Tab", "Press Tab to see the food web", "Green lines go to your food, red lines to your hunters.")
-		_add("tell", "J", "Eat different foods to grow up", "When you are fully grown your quests open. Finish them and you rise to a stronger animal.")
+		_add("tell", "J", "Eat different foods to grow up", "Each life brings one random quest. Complete it after growing up to rise to the next rank.")
 		_add("die", "", "You have one life", "If you die, that life is over, and you are born again at the bottom of the web. J shows your rank.")
 
 func _add(id: String, key: String, text: String, more: String) -> void:

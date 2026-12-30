@@ -442,7 +442,7 @@ func _draw_status() -> void:
 	else:
 		_right(right, 44, "%d/%d" % [completed, p.quests.size()], 15, GREEN)
 	draw_line(Vector2(32, y - 17), Vector2(right, y - 17), Color(INK, 0.19))
-	var heading := "After growth" if young else "Quests"
+	var heading := "After growth" if young else ("Rise quest" if p.rank() < Roles.MAX_RANK else "Quests")
 	var target := "Rank %d" % (p.rank() + 1) if p.rank() < Roles.MAX_RANK else "Legend"
 	if ready and not p.practice:
 		heading = "Press J to rise" if p.rank() < Roles.MAX_RANK else "New life as a legend"
