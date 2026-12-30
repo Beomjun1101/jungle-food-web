@@ -31,6 +31,16 @@ func setup(g: Game) -> void:
 	game = g
 	_rng.seed = 11
 
+## A field animal borrows a scout to find a habitat. Nearby animals
+## react to the current body, including changes of caste.
+func player_length() -> float:
+	if game.using_field_body and game.field_actor != null: return game.field_actor.body.extent
+	return game.player.body.length
+
+func player_walk() -> float:
+	if game.using_field_body and game.field_actor != null: return game.field_actor._stride()
+	return game.player.r.walk
+
 ## A frog can only swallow the small kinds.
 static func fits(kind: String) -> bool: return TinyShapes.size_of(kind) <= 0.012 and TinyShapes.place_of(kind) != "lens"
 
@@ -210,16 +220,17 @@ func step(dt: float) -> void:
 	# hunting distance at every quality, and keep the workers on a trail together.
 	var far: float = [1.25, 1.6, 2.1][w.quality]
 	var speed := maxf(p.vel.length(), p.tongue.get("approach", 0.0))
-	var fast: bool = speed > p.r.walk * 0.8
+	var fast := speed > player_walk() * 0.8
+	var size := player_length()
 	for g: String in _draw: count[g] = 0
 	for i in all.size():
 		var b: Dictionary = all[i]
 		if b.state == "gone" or b.state == "mouth": continue
 		if b.state != "stuck":
 			if not b.has("road") and b.p.distance_squared_to(p.pos) > far * far:
-				if (i + _n) % 4 == 0: _live(b, dt * 4.0, p, (i + _n) % 5 == 0, fast)
+				if (i + _n) % 4 == 0: _live(b, dt * 4.0, p, (i + _n) % 5 == 0, fast, size)
 				continue
-			_live(b, dt, p, (i + _n) % 5 == 0, fast)
+			_live(b, dt, p, (i + _n) % 5 == 0, fast, size)
 		# Even in a dense column of ants the insect on the tongue stays visible.
 		var caught: bool = b.state == "stuck"
 		var cargo := ""
@@ -237,7 +248,7 @@ func step(dt: float) -> void:
 		count[key] = at + 1
 	for g: String in _draw: _draw[g].visible_instance_count = count[g]
 
-func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool) -> void:
+func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool, size: float) -> void:
 	if b.has("road"):
 		if b.v > 0.0: colonies.walk(game.world, b, dt)
 		return
@@ -247,11 +258,11 @@ func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool) -> void:
 		if b.air > 0.0:       # in the air, on the way to another spot
 			b.air = maxf(0.0, b.air - dt * 1.4)
 			b.p = (b.from as Vector3).lerp(b.home, 1.0 - b.air) + Vector3(sin(_t * 31.0) * 0.004, sin(b.air * PI) * 0.09, cos(_t * 27.0) * 0.004)
-		elif b.wait < 0.0 or d < p.body.length * 1.1 and fast: fly_off(b)
+		elif b.wait < 0.0 or d < size * 1.1 and fast: fly_off(b)
 		return
 	var v: float = b.v
 	if v <= 0.0: return
-	if b.group == "beetles" and d < p.body.length * 2.0 and fast:
+	if b.group == "beetles" and d < size * 2.0 and fast:
 		v = 0.03
 		b.yaw = atan2(p.pos.x - b.p.x, p.pos.z - b.p.z)       # away from you
 	if b.way != INF: b.yaw += angle_difference(b.yaw, b.way + (PI if angle_difference(b.yaw, b.way) > 1.7 or angle_difference(b.yaw, b.way) < -1.7 else 0.0)) * minf(1.0, dt * 2.0)

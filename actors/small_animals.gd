@@ -42,6 +42,7 @@ func _is_bug(group: String, kind: String) -> bool:
 func _census() -> void:
 	_here = {"soil": [], "trunk": [], "air": [], "bed": [], "top": [], "drift": []}
 	var e := game.eco()
+	var size := game.bugs.player_length()
 	for group: String in GROUPS:
 		var full: float = e.biomass(group)
 		if full < 0.04 or not e.mix.has(group): continue
@@ -51,7 +52,7 @@ func _census() -> void:
 			# the butterflies in the air are flown by SmallLife
 			if where == "lens" or group == "butterflies" and where == "air": continue
 			# a mite is seen only by eyes that are nearly as small
-			if group == "mites" and game.player.body.length > 0.1: continue
+			if group == "mites" and size > 0.1: continue
 			_here[where].append([float(e.mix[group][kind]) * clampf(full, 0.2, 1.2), group, kind])
 
 func _pick(where: String, dice: RandomNumberGenerator) -> Array:
@@ -172,9 +173,11 @@ func step(dt: float) -> void:
 	if _wait <= 0.0:
 		_wait = 0.4
 		_gather()
+	var size := game.bugs.player_length()
+	var fast := p.vel.length() > game.bugs.player_walk() * 0.6
 	for i in all.size():
 		var b: Dictionary = all[i]
-		if b.v > 0.0 and dt > 0.0: _live(b, dt, p, (i + _n) % 6 == 0)
+		if b.v > 0.0 and dt > 0.0: _live(b, dt, p, (i + _n) % 6 == 0, fast, size)
 	_show()
 	if dt > 0.0: _notice(dt)
 
@@ -198,7 +201,7 @@ func _gather() -> void:
 		all.clear()
 		for list: Array in _places.values(): all.append_array(list)
 
-func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
+func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool, size: float) -> void:
 	var v: float = b.v
 	var off: Vector3 = b.p - p.pos
 	if b.shape in ["spider","whip","katydid"]:
@@ -213,7 +216,7 @@ func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
 			var f: float = b.ph + _t * v * 2.0
 			var wide := 0.28 if b.shape in ["mosquito", "mayfly"] else 0.55
 			var at: Vector3 = b.home + Vector3(sin(f) + 0.5 * sin(f * 2.3 + 1.0), 0.35 * sin(f * 1.7) + 0.05 * sin(_t * 9.0 + b.ph), cos(f * 1.13) + 0.5 * sin(f * 1.9)) * wide
-			if off.length() < p.body.length: at += off.normalized() * p.body.length * 0.6
+			if off.length() < size: at += off.normalized() * size * 0.6
 			var to: Vector3 = at - b.p
 			if to.length() > 0.001: b.yaw = lerp_angle(b.yaw, atan2(-to.x, -to.z), minf(1.0, dt * 8.0))
 			b.p = (b.p as Vector3).lerp(at, minf(1.0, dt * 5.0))
@@ -236,7 +239,7 @@ func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
 			b.p.y = 0.002
 			if b.shape == "whirligig": b.yaw += dt * (5.0 + 3.0 * sin(_t * 0.7 + b.ph))
 			else: v *= 2.6 * pow(maxf(0.0, sin(_t * 2.2 + b.ph)), 6.0)       # one stroke, then a slide
-	if b.shape in ["crab", "prawn", "centipede"] and off.length() < 0.35 + p.body.length and p.vel.length() > p.r.walk * 0.6: b.run = 0.8
+	if b.shape in ["crab", "prawn", "centipede"] and off.length() < 0.35 + size and fast: b.run = 0.8
 	if b.run > 0.0:
 		b.run -= dt
 		v = maxf(v, 0.32)

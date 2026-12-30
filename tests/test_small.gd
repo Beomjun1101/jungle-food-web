@@ -9,6 +9,7 @@ func run(t) -> void:
 	_small(t)
 	_wings(t)
 	_moss(t)
+	_reactions(t)
 	g.free()
 
 func _start(role: String) -> void:
@@ -129,3 +130,26 @@ func _moss(t) -> void:
 	t.check(not CloseLife._covers(leaf, leaf.origin + Vector3.BACK * 0.017, 0.0), "moss can grow beside the blade")
 	t.check(not CloseLife._covers(leaf, leaf.origin + Vector3.UP * 0.03, 0.0), "a leaf below a log does not suppress moss on it")
 	close.free()
+
+## The frog used to find dry land must not set an ant's reach or pace.
+func _reactions(t) -> void:
+	_start("frog")
+	var field := preload("res://actors/expedition.gd").new()
+	g.add_child(field)
+	field.setup(g)
+	g.field_actor = field
+	field._prepare("atta_cephalotes")
+	field.start()
+	var p := g.player
+	var size := field.body.extent
+	t.check(g.bugs.player_length() == size and g.bugs.player_walk() == field._stride(), "insects sense the current ant's size and pace")
+	p.vel = Vector3.RIGHT * field._stride()
+	g.smalls._wait = 1.0
+	g.smalls.all.clear()
+	for distance: float in [0.35, 0.35 + (size + p.body.length) * 0.5]:
+		var at := p.pos + Vector3.RIGHT * distance
+		g.smalls.all.append(g.smalls._new([1.0, "crabs", "fredius_denticulatus"], at, [], g.smalls._rng))
+	g.smalls.step(0.02)
+	t.check(g.smalls.all[0].run > 0 and g.smalls.all[1].run == 0, "only a crab within the walking ant's disturbance range flees")
+	field.release()
+	t.check(g.bugs.player_length() == p.body.length and g.bugs.player_walk() == p.r.walk, "normal reactions return after releasing the ant")
