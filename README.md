@@ -8,12 +8,29 @@ Begin small in the Amazon. Eat, do not be eaten, and rise. Around you lives a co
 the first time; after that only what changed).
 The browser version has simpler light and lighter models. The app for Mac, Windows or Linux looks better.
 
-## Rising in status
+[한국어 플레이 안내](docs/PLAY-KO.md)
+
+## Species Expedition
+
+Choose **Species expedition · 411** on the title screen. Search by English, Korean or scientific name and try any species, including undiscovered ones. **Begin at random** draws from the first stage. The six stages each draw one objective. Press **Enter** after finishing it to play a weighted random species from the next stage. At the last stage Enter begins a new expedition. You can also retry a lost life.
+
+Expeditions use a separate forest and a third-person camera. They end when you leave. The main climb and its discoveries stay saved separately. Mouse movement turns the view and the wheel adjusts distance. Small creatures are magnified. Each species uses its own model, diet and one of eight control styles.
+
+| Life | What to do |
+|---|---|
+| Animals | Move with WASD and sprint with Shift. Click to strike or press E to forage. Q activates a short defence. |
+| Flying and swimming | Use Space to rise and C to descend. Surface insects skim across the water. |
+| Climbers | Hold Space near a trunk. Hold C to descend or move away to let go. |
+| Ground ants | Follow the workers out. Use E to gather food, then return to the entrance and press E to deliver it. |
+| Plants and fungi | Press E to absorb resources and click to grow. Aim with WASD and use Q to reproduce on a free patch. |
+| Drifting microorganisms | Swim, absorb with E and divide with Q. Move away before the next division. |
+
+## The 22-animal survival climb
 
 1. Start as a young frog, piranha or spiny rat, drawn at random.
 2. Eat to grow. A varied diet helps you grow faster. The corner shows how much food you still need.
-3. Press **J** for your place in the six ranks and a preview of your goals. Three quests open at adulthood in ranks 1 through 5. Different named species count separately, even when both are ants.
-4. Finish the quests to draw a random animal from the next rank. There are five possible rises in a life.
+3. Press **J** for your place in the six ranks and a preview of your goals. One random quest opens at adulthood in ranks 1 through 5. Different named species count separately, even when both are ants.
+4. Finish that quest to draw a weighted random animal from the next rank. There are five possible rises in a life.
 5. To become a legend at rank 6, survive seven days as an adult and meet your hunting goal. A jaguar needs five different prey species. The puma, black caiman and green anaconda each need three kills with their own Q skill. Death returns you to rank 1.
 
 | Rank | Animal | Click | Space | Q skill | Sense |
@@ -119,7 +136,7 @@ Working on it with an AI assistant: [AGENTS.md](AGENTS.md), [state of the work](
 
 - `sim/` holds the rules of nature and knows nothing about pictures. `world/`, `actors/` and `ui/` show it.
 - `data/*.json`, `assets/animals`, `assets/sounds` and `icon.png` are made by the scripts in `tools/`.
-- `sim/roles.gd` holds the 22 playable animals and their quests. `sim/progress.gd` handles rising.
+- `sim/roles.gd` holds the 22 story animals and their quests. `sim/progress.gd` handles rising.
 - `tools/korean/*.txt` holds the Korean words; `tools/build_korean.py` makes `data/ko.json` from them, and
   `ui/say.gd` puts them on the screen.
 - `tests/climb.gd` lets a simple robot live as one animal and says how fast it grows and what hurts it.

@@ -18,13 +18,22 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
-## Six ranks and 22 playable animals
+## Species Expedition and wildlife update
+
+- Added a third-person expedition for all 411 species. It uses a temporary forest and the existing terrain, climate, wildlife, diets and 3D assets. Each species has a positive draw weight in one of six stages. The story remains a separate first-person climb with its original 22 roles and saves.
+- Each of the first five story ranks now has one objective drawn at birth. An old save retains a finished objective or the best progress fraction. The final legend pair remains. Birth weights are independent of regional counts in both modes.
+- The regional population rules live in `sim/population.gd`. The habitat-free reference simulation remains unchanged. New 500 m regions support more vegetation, insects and prey. Apex predators occupy distinct core areas and patrol adjacent regions. Vacancies are counted across active neighbours before an arrival. Existing saves keep individuals and use the new limits as time advances.
+- In the same 64-region sample below, initial individual counts rose from 47,291 to 54,507 across the same 190 species. Rats went from 3,698 to 6,007, tapetis from 1,210 to 1,980 and capybaras from 913 to 1,305. Jaguars fell from 148 to 39 and pumas from 131 to 28. The two cats shared 6 regions initially, down from 64. Counts are gameplay targets. A second check ran the nine neighbouring regions for 30 days each with seeds 7, 42 and 105. Seed 7 started with 6 jaguars and 4 pumas and ended with the same counts.
+- Ant mounds have walkable relief, returning workers, clipped leaves and edible individuals. Digging temporarily closes an entrance. In one 240-position frog sample, nearby edible insects within 70 cm averaged 25.53, up from 12.75. Five nest styles use real tree surfaces, species-specific placement and visits from adults. The nine-day brood animation leaves population accounting to the simulation.
+- Native play checks included a leafcutter delivery and an Enter transition to a moth, a macaw flight, a sloth climbing, a swimming arapaima, a giant lily growing and a bacterium dividing. The expedition controller check exercises all 411 entries. It does not complete every possible quest in every habitat.
+
+## Original six ranks and 22 story animals
 - The six draws have 3, 4, 4, 4, 3 and 4 possible animals. All use the existing 411 species. The README lists controls and senses. Saves from four ranks keep their animal and objectives. Best ranks 3 and 4 map to 4 and 6.
 - The 12 additions have matching first-person faces, lessons in both languages, cooldowns, ability icons and quests. The new skills include digging for real colonies, stunning nearby fish, tracking food by touch or echo and constricting live prey. Air-breathing swimmers surface before their air runs out.
 - Crouching lasts while C is held. Sprint, release or a menu clears it. A nearby hungry predator checks the path through the terrain, roots and trunks. Detection at close range depends on hunter length, from 1.1 to 2.5 metres.
 - The frog and food variety goals count named prey separately within the same group. Old group counts are retained and matched to the latest corresponding meal where possible. Growth still uses dietary groups for its variety bonus.
 
-## Wildlife activity and frame times
+## Earlier wildlife activity and frame times
 - Seed 7, 64 habitat regions, initial census of individually simulated animals counted 47,291 individuals in all 190 animal species across 56 groups. Small life and vegetation are separate biomass pools. Keep the existing animal budget per quality level. Reserve some nearby encounters when distant groups fill the view. Incoming herds now spread model creation across updates.
 - A second 50-second jaguar observation after a 10-second warm-up at the same seed averaged 3.57 animals within 24 m, up from zero. This sample kept the camera still and excluded player interactions. It is a spot check. Groups vary with light, location and habitat.
 - Perched animals avoid returning to their exact perch. They retry a failed search promptly. Ground animals that try to walk without advancing change direction. Sleep, feeding and deliberate rests remain.
