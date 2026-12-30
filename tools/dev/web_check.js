@@ -17,7 +17,7 @@ const [,, where, out] = process.argv; fs.mkdirSync(out, { recursive: true });
   p.on('console', m => { if (m.type() === 'error' || /SCRIPT ERROR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   await p.goto(url); await p.waitForFunction(() => document.getElementById('cover').hidden, null, { timeout: 400000 });
   await p.waitForTimeout(4000); await p.screenshot({ path: out + '/1-title.png', ...slow });
-  for (const [x, y, wait] of [[130, 648, 4000], [120, 355, 8000], [640, 360, 20000]]) { await p.mouse.click(x, y); await p.waitForTimeout(wait); }      // no speed check, new life, click to begin
+  for (const [x, y, wait] of [[130, 648, 4000], [120, 378, 8000], [640, 360, 20000]]) { await p.mouse.click(x, y); await p.waitForTimeout(wait); }      // no speed check, new life, click to begin
   await p.screenshot({ path: out + '/2-game.png', ...slow });
   await b.close(); srv && srv.close();
   if (errors.length) { console.log('BROWSER ERRORS', JSON.stringify(errors.slice(0, 10), null, 1)); process.exit(1); }

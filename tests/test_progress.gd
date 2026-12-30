@@ -55,13 +55,23 @@ func run(t) -> void:
 		t.check(young.goals().size() == plan.size() and not young.quest(young.goals()[0].id).is_empty(), r + " repairs old or broken plans")
 	var luck := p._rng.state
 	t.check(p.lot().is_empty() and p._rng.state == luck, "a second birth request leaves the next draw alone")
+	var repeated := Progress.new(3); repeated.begin("frog")
+	var distinct := Progress.new(3); distinct.begin("frog")
+	var leaf := {"group": "ants", "kind": "atta_cephalotes", "share": 0.15, "pref": 1.0, "class": "invertebrate"}
+	repeated.ate(leaf)
+	repeated.ate(leaf)
+	distinct.ate(leaf)
+	leaf.kind = "atta_sexdens"
+	leaf.same = true
+	distinct.ate(leaf)
+	t.check(distinct.foods == ["atta_cephalotes", "atta_sexdens"] and distinct.growth > repeated.growth, "two differently named leafcutters count for growth even in one patch")
 	# variety pays
 	var same := Progress.new(3); same.begin("frog")
 	for i in 8: same.ate({"group": "ants", "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
-	for i in 8: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
+	for i in 8: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": ["atta_cephalotes", "scheloribates", "gyretes", "nasutitermes"][i % 4], "share": 0.15, "pref": 1.0, "class": "invertebrate"})
 	t.check(p.growth > same.growth * 1.3, "varied food grows you faster (%.2f against %.2f)" % [p.growth, same.growth])
 	t.check(p.growth < 0.8, "eight bites are not enough")
-	for i in 60: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": "a", "share": 0.15, "pref": 1.0, "class": "invertebrate"})
+	for i in 60: p.ate({"group": ["ants", "mites", "beetles", "termites"][i % 4], "kind": ["atta_cephalotes", "scheloribates", "gyretes", "nasutitermes"][i % 4], "share": 0.15, "pref": 1.0, "class": "invertebrate"})
 	t.check(p.growth == 1.0 and p.stage() == "quests" and p.quests.size() == 1, "full growth opens just one quest")
 	t.check(p.options().is_empty() and p.lot().is_empty(), "you cannot rise before the quests are done")
 

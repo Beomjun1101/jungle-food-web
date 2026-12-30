@@ -30,7 +30,9 @@ var progress: Progress:
 		if not p.news.is_connected(_tell): p.news.connect(_tell)
 var errand: Dictionary = {}       ## something to carry: {stage, pos, node}
 var dangers := Dangers.new()
-var exploring := false
+## Small, flying and other non-standard bodies in the same saved life.
+var field_actor: Variant
+var using_field_body := false
 var alive := false
 var lived := 0.0                  ## game hours of this life
 var meals: Array = []
@@ -166,6 +168,7 @@ func _start(role: Dictionary) -> void:
 	dangers.clear()
 	alive = true
 	lived = 0.0
+	last_attacker = {"group": "", "name": ""}
 	meals = []
 
 ## Takes you and every body out of the picture. The forest itself stays as it is.
@@ -189,6 +192,7 @@ func resume(d: Dictionary) -> bool: return LifeState.give(self, d.get("life", d)
 ## Puts your whole life away, with its forest, while you do something else.
 func park() -> Dictionary:
 	var kept := {"life": LifeState.take(self, false), "forest_itself": forest}
+	if using_field_body and field_actor != null: field_actor.release()
 	_clear()
 	return kept
 
@@ -287,7 +291,7 @@ func set_quality(q: int) -> void:
 	if atmosphere != null: atmosphere.set_quality(q)
 
 func _on_wild(what: String, d: Dictionary) -> void:
-	if what == "attacked" and alive and not exploring:
+	if what == "attacked" and alive and not using_field_body:
 		var n: Wildlife.Actor = d.by
 		var e := eco_of(player.id)
 		player.hurt()

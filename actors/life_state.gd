@@ -23,6 +23,10 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 		"animal": {} if not a.has("id") else {"id": a.id, "kind": a.kind, "size": a.size, "quick": a.quick, "boldness": a.boldness, "coat": a.coat, "female": a.female},
 		"water": p.water, "body_heat": p.body_heat, "stamina": p.stamina.value, "exhausted": p.stamina.exhausted, "cool": p.cool, "rest": p.rest_special, "rest_full": p.rest_full, "sniff": p.sniff, "scan": p.scan, "air": p.air, "surfacing": p._surfacing, "hidden": p._hidden, "frenzy": p.frenzy, "crouched": p.crouched,
 		"bleeding": p.bleeding, "poison": p.poison, "tasted": p._tasted.keys(), "insects": g.bugs.gone.keys().map(func(k: Vector3i) -> Array: return [k.x, k.y, k.z, p._clock - g.bugs.gone[k]]), "small": g.smalls.gone.keys().filter(func(k: Array) -> bool: return p._clock - g.smalls.gone[k] < SmallAnimals.BACK).map(func(k: Array) -> Array: return [k, p._clock - g.smalls.gone[k]]), "places": p._places.map(func(x: Array) -> Array: return [x[0].x, x[0].y, p._clock - x[1]])}
+	var tastes := {}
+	for cell: Vector2i in g.bugs.tasted:
+		if g.bugs.tasted[cell] is Dictionary: tastes[cell] = g.bugs.tasted[cell].keys()
+	if not tastes.is_empty(): out.player.tastes = tastes
 	out["world"] = {"origin": w.origin, "hour": g.cycle.hour, "lived": g.lived, "meals": g.meals.duplicate(), "unseen": g._unseen, "home": g._home, "escapes": g._escapes.duplicate(),
 		"attacker": g.last_attacker.duplicate(), "luck": g.rng.state, "errand": {} if g.errand.is_empty() else {"stage": g.errand.stage, "x": w.gx(g.errand.pos.x), "z": w.gz(g.errand.pos.z)}}
 	var actors := []
@@ -32,6 +36,10 @@ static func take(g: Game, with_forest := true) -> Dictionary:
 	var dead := []
 	for c: Dictionary in g.wildlife.carcasses: dead.append({"species": c.species, "kind": c.kind, "kg": c.kg, "full": c.full, "bones": c.bones, "x": w.gx(c.pos.x), "y": c.pos.y, "z": w.gz(c.pos.z), "yaw": c.body.rotation.y, "age": c.age, "own": c.get("own", false), "counted": c.get("counted", false), "coat": c.get("coat", 0.5)})
 	out["wild"] = {"actors": actors, "carcasses": dead}
+	if g.using_field_body and g.field_actor != null:
+		out["field"] = g.field_actor.snapshot()
+		out.player.health = g.field_actor.run.health
+		out.player.energy = g.field_actor.run.energy
 	if with_forest: out["forest"] = g.forest.to_dict()
 	return out
 
@@ -42,9 +50,16 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 	mine.load_dict(part(d, "progress"))
 	var s := part(d, "player")
 	if mine.role == "" or mine.fallen or s.get("role") != mine.role: return false
+	var field := part(d, "field")
+	if mine.field_kind != "":
+		if g.field_actor == null or field.get("kind") != mine.field_kind: return false
+		var run: Variant = g.field_actor.run
+		if not run.playable(g.web, mine.field_kind) or run.ranks[g.web.kinds[mine.field_kind].group] != mine.rank(): return false
+	elif not field.is_empty(): return false
 	var role: Dictionary = Roles.ALL[mine.role]
 	var x := num(s, "x", NAN); var z := num(s, "z", NAN)
 	var lost := is_nan(x) or is_nan(z) or absf(x) > 1e8 or absf(z) > 1e8
+	if g.using_field_body and g.field_actor != null: g.field_actor.release()
 	g._clear()
 	g.progress = mine
 	g.journal = {}
@@ -66,7 +81,8 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 		g.world.recentre(Vector3((at.x - g.world.origin.x) * World.SHIFT, 0, (at.y - g.world.origin.y) * World.SHIFT))
 		g.player.pos = Vector3(x - at.x * World.SHIFT, num(s, "y", 0.0, -20.0, 60.0), z - at.y * World.SHIFT)
 		g.world.focus(g.player.pos, true)
-	_stand(g, role, lost)
+	var surface := g.player.pos
+	if mine.field_kind == "": _stand(g, role, lost)
 	# the body, with the wounds it had
 	var eco := g.eco()
 	var dice := [eco.rng.state, eco._kind_rng.state]      # taking up a life again changes no fate
@@ -117,6 +133,13 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 		if q is Array and q.size() == 4 and q[0] is int and q[1] is int and q[2] is int and q[3] is float and is_finite(q[3]):
 			g.bugs.gone[Vector3i(q[0], q[1], q[2])] = p._clock - q[3]
 			g.bugs.tasted[Vector2i(q[0], q[1])] = true
+	var tastes := part(s, "tastes")
+	for cell: Variant in tastes:
+		if not cell is Vector2i or not tastes[cell] is Array: continue
+		var kinds := {}
+		for id: Variant in tastes[cell]:
+			if id is String and g.web.kinds.has(id): kinds[id] = true
+		g.bugs.tasted[cell] = kinds
 	for q: Variant in list(s, "small"):
 		if q is Array and q.size() == 2 and q[0] is Array and q[0].size() in [4, 5] and q[0].all(func(v: Variant) -> bool: return v is int) and q[1] is float and is_finite(q[1]): g.smalls.gone[q[0]] = p._clock - q[1]
 	for q: Variant in list(s, "tasted"): if q is int: p._tasted[q] = true
@@ -132,6 +155,11 @@ static func give(g: Game, d: Dictionary, kept: Forest = null) -> bool:
 	if by.get("group") is String and by.get("name") is String: g.last_attacker = {"group": by.group, "name": by.name}
 	var job := part(wd, "errand")
 	if not job.is_empty() and mine.active("tadpole"): g._errand_at(int(num(job, "stage", 0, 0, 1)), _spot(g, job))
+	if mine.field_kind != "":
+		# The base rig must never lift a tiny animal or drop a flying one.
+		p.pos = surface
+		p._y = surface.y
+		if not g.field_actor.restore(field): return false
 	_neighbours(g, part(d, "wild"))
 	return true
 

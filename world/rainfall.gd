@@ -57,7 +57,7 @@ func _fill(n: MultiMeshInstance3D, q: Mesh, shader: Shader, many: int) -> void:
 
 func step(dt: float, extent := 0.0) -> void:
 	var w: Dictionary = game.forest.weather
-	var fish := game.player.camera.position.y < 0.0 if game.exploring else game.player.is_fish()
+	var fish := game.player.camera.position.y < 0.0 if game.using_field_body else game.player.is_fish()
 	var rain := falling(w)
 	# Submit only the occupied part of the field. The shader thins the final group of 16.
 	if _quality != game.quality:

@@ -127,7 +127,7 @@ func _status() -> void:
 	if done:
 		draw_style_box(_keys, Rect2(35, 126, 54, 27))
 		_text(44, 145, "Enter", 14, LEAF)
-		_text(99, 145, Say.t("Begin a new expedition" if _run.rank == Roles.MAX_RANK else "Advance to the next stage"), 15)
+		_text(99, 145, Say.t("Begin a new life, as a legend" if _run.rank == Roles.MAX_RANK else "Advance to the next stage"), 15)
 	if _run.inside_nest:
 		var y := rows + 3.0
 		var stock := "%s %d   %s %d" % [Say.t("Food store"), _run.stores, Say.t("Clutches"), _run.eggs]
@@ -169,9 +169,7 @@ func _note(msg: String, y: float, tint: Color) -> void:
 func _draw() -> void:
 	if _font == null or _run == null or _run.kind == "": return
 	_status()
-	if _run.health <= 0:
-		_note("Press Enter for a random birth at stage 1.", size.y * 0.5, DANGER)
-		return
+	if _run.health <= 0: return
 	if is_finite(_warning): _hazard()
 	if not _run.inside_nest and _run.style != "drift" and _grabbed: Hud.draw_cross(self, size * 0.5)
 	if not _grabbed: _note("Click this window to go on.", size.y * 0.5, INK)

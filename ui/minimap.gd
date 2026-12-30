@@ -131,7 +131,7 @@ func _draw() -> void:
 	for t: Array in _trunks:
 		var q := at(t[0])
 		if q.length() < R - 2.0: draw_circle(mid + q, t[1], Color(0.10, 0.15, 0.07, 0.85), true, -1.0, true)
-	if not game.exploring and not game.errand.is_empty():         # a goal outside the map waits at its rim
+	if not game.using_field_body and not game.errand.is_empty():         # a goal outside the map waits at its rim
 		var q := at(game.errand.pos)
 		Icons.draw(self, "open", mid + q.limit_length(R - 7.0), 5.0, Hud.GOLD)
 	for m: Array in _marks:

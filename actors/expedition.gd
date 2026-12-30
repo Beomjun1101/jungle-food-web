@@ -1,5 +1,5 @@
 extends Node3D
-## One controller in the same streaming forest as the climb. Animals have
+## Movement and feeding for bodies without a bespoke skill set. Animals have
 ## real identities in the food web. Small life draws from the regional pools.
 const Run := preload("res://sim/expedition.gd")
 const Burrow := preload("res://world/ant_burrow.gd")
@@ -56,9 +56,6 @@ func setup(game: Game) -> void:
 	p = g.player
 	run = Run.new(g.web)
 
-func draw_life(stage: int) -> String:
-	return _prepare(run.draw(stage))
-
 func _prepare(kind: String) -> String:
 	if not run.start(kind, TinyShapes.place_of(kind) if TinyShapes.has(kind) else "", TinyShapes.KINDS[kind][0] if TinyShapes.has(kind) else ""): return ""
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
@@ -92,13 +89,13 @@ func release() -> void:
 		body = null
 	p.body.visible = true
 	p.face.visible = true
-	g.exploring = false
+	g.using_field_body = false
 
 func start(saved := {}) -> void:
 	# Remove the scouting body before making the chosen species.
 	g._clear()
 	g.alive = true
-	g.exploring = true
+	g.using_field_body = true
 	if not g.journal.has(run.kind): g.meet(run.kind)
 	p.body.visible = false
 	p.face.visible = false

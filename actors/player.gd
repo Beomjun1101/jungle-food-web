@@ -8,6 +8,7 @@ signal struck(what: String, n: Wildlife.Actor)      ## "miss", "hit" or "kill"; 
 signal wounded
 signal refused(what: int)           ## you asked for a strike or jump (1) or your skill (2) too soon, or without the strength
 
+const FOREST_FAR := 420.0
 const HUNGER := 0.8               ## part of a full stomach used in one day at rest; the ecosystem adds a little
 const WIDE := 1.35                 ## how much more your attack catches than your body alone would touch
 const FRONT := 1.15                ## how far from the middle of your view you can still strike, in radians
@@ -145,7 +146,7 @@ func dress(a: Dictionary) -> void:
 	_make_claws()
 	if camera.get_parent() == null:
 		add_child(camera)
-		camera.far = 420
+		camera.far = FOREST_FAR
 		camera.current = true
 	camera.fov = r.fov
 	camera.near = clampf(eye_in_body().y * 0.12, 0.0025, 0.03)      # far trees need the rest of the depth, or they blink through each other
@@ -776,7 +777,7 @@ func _can_eat(n: Wildlife.Actor) -> bool:
 # ------------------------------------------------------------------ the frog's tongue
 
 func mouth_eye() -> Vector3:
-	if game.exploring: return camera.position
+	if game.using_field_body: return camera.position
 	return pos + Vector3(0, eye_in_body().y * lerpf(1.0, 0.66, crouched), 0)
 
 ## Where the tongue leaves your mouth: below your eyes and a little in front of them.
@@ -874,8 +875,11 @@ func _swallowed() -> void:
 		said.emit("It got away.", 1.2)
 		return
 	game.bugs.take(bug)
-	var again: bool = game.bugs.tasted.has(bug.cell)
-	game.bugs.tasted[bug.cell] = true
+	var tasted: Variant = game.bugs.tasted.get(bug.cell)
+	if not tasted is Dictionary: tasted = {}
+	var again: bool = tasted.has(bug.kind)
+	tasted[bug.kind] = true
+	game.bugs.tasted[bug.cell] = tasted
 	_meal(bug.group, bug.kind, had, {"small": true, "same": again})
 	game.made_sound.emit("gulp")
 	said.emit("You eat: %s" % game.web.kinds[bug.kind].name, 1.6)

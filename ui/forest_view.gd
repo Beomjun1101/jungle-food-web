@@ -7,7 +7,8 @@ var _phase := 0.0
 
 func frame(w: World, player: Player) -> void:
 	_phase = 0.0
-	far = player.camera.far
+	# The camera in a saved ant tunnel can only see a few centimetres.
+	far = Player.FOREST_FAR
 	fov = 60.0
 	near = 0.065
 	var at := player.pos

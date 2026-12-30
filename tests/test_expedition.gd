@@ -128,7 +128,7 @@ func run(t) -> void:
 	t.check(tested.size() == 302, "all expedition bodies were exercised")
 	t.check(s.save() and SaveFile.read(SAVE).data.progress.role == "frog", "saving while away saves the story")
 	s.home()
-	t.check(g.player.id == original and is_equal_approx(g.player.animal().health, 0.48) and not g.exploring, "return to same animal and health")
+	t.check(g.player.id == original and is_equal_approx(g.player.animal().health, 0.48) and not g.using_field_body, "return to same animal and health")
 	g.free()
 	SaveFile.remove(CFG)
 	SaveFile.remove(SAVE)

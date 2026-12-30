@@ -2,7 +2,7 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS, EXPLORE, REST }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
@@ -14,8 +14,8 @@ var session: Session              ## your real life, kept apart from practice
 var hud := Hud.new()
 var web_view := WebView.new()
 var guide := Guide.new()
-var expedition := preload("res://actors/expedition.gd").new()
-var explorer_hud := preload("res://ui/expedition_hud.gd").new()
+var field_body := preload("res://actors/expedition.gd").new()
+var field_hud := preload("res://ui/expedition_hud.gd").new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
 var rain := Rainfall.new()
@@ -137,6 +137,9 @@ func load_world() -> void:
 	game.add_child(game.atmosphere)
 	game.atmosphere.setup(settings.quality)
 	game.player.calm = settings.calm
+	game.add_child(field_body)
+	field_body.setup(game)
+	game.field_actor = field_body
 	session = Session.new(game, settings, life_path)
 	session.open()
 	game.add_child(_vista)
@@ -161,25 +164,27 @@ func load_world() -> void:
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
 	_root.add_child(web_view)
-	game.add_child(expedition)
-	expedition.setup(game)
 	game.wildlife.happened.connect(func(what: String, d: Dictionary) -> void:
-		if game.exploring and what == "attacked": expedition.hit(d.force))
-	_root.add_child(explorer_hud)
-	explorer_hud.setup(_font)
-	explorer_hud.add_child(_field_map)
+		if game.using_field_body and what == "attacked":
+			if d.has("by"):
+				game.last_attacker = {"group": d.by.a.species, "name": d.by.kind.name}
+				game.meet(d.by.a.kind)
+			field_body.hit(d.force))
+	_root.add_child(field_hud)
+	field_hud.setup(_font)
+	field_hud.add_child(_field_map)
 	_field_map.setup(game)
 	_field_map.offset_top += 50.0
 	_field_map.offset_bottom += 50.0
 	_field_map.hide()
-	explorer_hud.hide()
+	field_hud.hide()
 	guide.setup(game.web, game.world.library)
 	guide.show_in_web.connect(func(id: String) -> void:
 		web_view.choose(id)
 		_open(Mode.WEB)
 		web_view.center_on(id))
 	_volume()
-	game.step(0.001)
+	if not game.using_field_body: game.step(0.001)
 	var measure := OS.has_feature("web") and "measure" in str(JavaScriptBridge.eval("location.hash"))
 	if settings.checked == "" and not measure: await check_speed()
 	else:
@@ -268,17 +273,10 @@ func _build_screens() -> void:
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
-	_button(b, "Random expedition · 302 species", explore)
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	_space(b, 10)
 	_notice = _label(b, "", 16, Color("e3a94f"))
-	b = _screen(Mode.REST, 0.68)
-	_label(b, "Species expedition", 38)
-	_button(b, "Return to the forest", func() -> void: _go(Mode.EXPLORE))
-	_button(b, "Status and quests", func() -> void: _open(Mode.STATUS))
-	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
-	_button(b, "Leave expedition", to_title)
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
 	_space(b, 8)
@@ -327,8 +325,7 @@ func _build_screens() -> void:
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v
 		_volume())
-	# Running a benchmark replaces the practice world. Keep an expedition
-	# alive while its owner adjusts picture, audio and input settings.
+	# A speed check temporarily parks the whole saved life.
 	_story_options.add_theme_constant_override("separation", 8)
 	b.add_child(_story_options)
 	_button(_story_options, "Check speed again", check_speed)
@@ -441,14 +438,16 @@ func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.000
 func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish(), game.player.r.colour)
 
 func _go(m: Mode) -> void:
-	if m not in [Mode.PLAY, Mode.EXPLORE]:
+	if m != Mode.PLAY:
 		_crouch = false
 		_jump_pressed = false
 		_forage_delay = 0.0
 	if mode == Mode.PLAY and m == Mode.PAUSE: _save()
 	if game != null:
 		var backdrop: bool = m in [Mode.CHECK, Mode.TITLE, Mode.RESULT] or (m == Mode.SETTINGS and _from.get(m) == Mode.TITLE)
+		field_body.visible = not backdrop
 		if backdrop:
+			if game.using_field_body and field_body.underground(): _sky()
 			if m != Mode.SETTINGS: _vista.frame(game.world,game.player)
 			_vista.make_current()
 			game.player.hide()
@@ -458,31 +457,35 @@ func _go(m: Mode) -> void:
 			game.player.camera.make_current()
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
-	hud.visible = m == Mode.PLAY
-	explorer_hud.visible = m == Mode.EXPLORE
+	hud.visible = m == Mode.PLAY and not game.using_field_body
+	field_hud.visible = m == Mode.PLAY and game.using_field_body
 	_tongues.visible = m in [Mode.TITLE, Mode.PAUSE, Mode.SETTINGS, Mode.DEAD, Mode.RESULT]
 	web_view.visible = m == Mode.WEB
 	if m == Mode.WEB:
 		web_view.journal = _field_notes()
 		web_view.eco = game.eco()
-		web_view.you = expedition.run.group if game.exploring else game.player.role
-		if not game.exploring: lessons.opened_web = true
-	if m == Mode.SETTINGS: _story_options.visible = not game.exploring
+		web_view.you = field_body.run.group if game.using_field_body else game.player.role
+		if not game.using_field_body: lessons.opened_web = true
+	if m == Mode.SETTINGS: _story_options.visible = not game.using_field_body or _from.get(m) == Mode.TITLE
 	if m == Mode.STATUS: _write_status()
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
 		var climb := session.climb
-		_begin.text = "Begin" if climb.role == "" else ("Be born again" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
+		if climb.fallen: _begin.text = "Be born again"
+		elif not session.has_life(): _begin.text = "Begin"
+		else:
+			var animal: String = game.web.kinds[climb.field_kind].name if climb.field_kind != "" else Roles.ALL[climb.role].name
+			_begin.text = "Continue as %s" % _a(animal)
 		_notice.text = {"old": "Your newest save was damaged, so the one before it was used.", "broken": "Your save could not be read. Your rank and quests are safe, but this life begins in a new place.",
 			"full": "This computer does not let the game save. Your life will be lost when you close it."}.get(session.trouble, "")
 	if m == Mode.GUIDE:
 		guide.open(_field_notes())
-		if game.exploring and expedition.run.kind in guide._ids: guide.choose(expedition.run.kind)
-	if m == Mode.EXPLORE: _field_aids(1.0)
+		if game.using_field_body and field_body.run.kind in guide._ids: guide.choose(field_body.run.kind)
+	if field_hud.visible: _field_aids(1.0)
 	_held = false
 	_tries = 0
 	if m != Mode.PLAY and game != null: game.player.input = {}
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m in [Mode.PLAY, Mode.EXPLORE] else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m == Mode.PLAY else Input.MOUSE_MODE_VISIBLE
 
 func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
@@ -534,7 +537,6 @@ func _return() -> void:
 	else: _go(to)
 
 func to_title() -> void:
-	if game.exploring: expedition.release()
 	session.home()
 	hud.reset()
 	_save()
@@ -609,7 +611,11 @@ func _save() -> void:
 	_since_save = 0.0
 	if session == null: return
 	var was := session.trouble
-	if not session.save() and was != "full" and mode == Mode.PLAY: hud.say("This computer does not let the game save.", 6.0)
+	if not session.save() and was != "full" and mode == Mode.PLAY: _save_warning()
+
+func _save_warning() -> void:
+	if game.using_field_body: field_body.tell("This computer does not let the game save.")
+	else: hud.say("This computer does not let the game save.", 6.0)
 
 ## Something important happened: save within a second, but not ten times in one fight.
 func _soon() -> void: _since_save = maxf(_since_save, 29.0)
@@ -636,26 +642,27 @@ func _enter() -> void:
 	_crouch = false
 	await _plant("The forest grows around you")
 	hud.reset()
-	var r := game.player.role
+	var r := field_body.run.group if game.using_field_body else game.player.role
 	web_view.you = r
 	web_view.selected = r
 	lessons = Lessons.new()
-	lessons.begin(game, settings.taught)
+	if game.using_field_body:
+		lessons.skip()
+		field_hud.refresh(field_body.run, INF, field_body.message, _has_mouse())
+	else: lessons.begin(game, settings.taught)
 	hud.lessons = lessons
 	_save()
 	_play()
 
-## Nobody chooses what to be: at birth it is one of the lowest animals of the web, and when you rise one of the next rank.
+## The same draw serves a first birth, a rise, a completed life and a death.
 func be_born() -> void:
-	var rising := session.climb.stage() == "ready" and not session.climb.fallen
-	var r := session.climb.lot()
-	if r.is_empty(): return
-	await _live_as(r)
-	hud.say(("You have risen. Now you are: %s." if rising else "You are born: %s.") % Roles.ALL[r].name.to_lower(), 6.0)
-
-func _live_as(r: String) -> void:
-	session.live_as(r)
+	if mode not in [Mode.TITLE, Mode.PLAY, Mode.DEAD, Mode.STATUS]: return
+	if session.next_rank() == 0: return
+	_go(Mode.LOADING)
+	var id := session.draw_birth()
 	await _enter()
+	if not id.is_empty() and not game.using_field_body:
+		hud.say(("You have risen. Now you are: %s." if session.climb.rank() > 1 else "You are born: %s.") % Roles.ALL[session.climb.role].name.to_lower(), 6.0)
 
 ## The keys are the same for every animal; what they do is its own.
 static func _abilities(d: Dictionary) -> Array:
@@ -669,10 +676,23 @@ static func _river_words(sky: Weather) -> String:
 	return (high if cm >= 0 else low)[way + 1] % absi(cm)
 
 func _field_notes() -> Dictionary:
-	if not game.exploring: return game.journal
-	var notes := game.journal.duplicate()
-	if not notes.has(expedition.run.kind): notes[expedition.run.kind] = {"seen":1}
-	return notes
+	return game.journal
+
+func _stages() -> String:
+	var parts := PackedStringArray()
+	for tier in range(1, Roles.MAX_RANK + 1):
+		var amount: int = field_body.run.draws[tier - 1].size()
+		var label := "Stage %d · %d species" % [tier, amount]
+		if tier == session.climb.rank(): label = "[color=#d8f19f][b]%s[/b][/color]" % label
+		parts.append(label)
+	var line := "     ".join(parts.slice(0, 3)) + "\n" + "     ".join(parts.slice(3))
+	if session.climb.legends > 0: line += "\n[color=#e3a94f]Legend of the forest ×%d[/color]" % session.climb.legends
+	return line + "\n"
+
+func _rise_button() -> void:
+	if session.next_rank() == 0: return
+	var title := "Rise: chance gives you an animal of the next rank" if session.climb.rank() < Roles.MAX_RANK else "Begin a new life, as a legend"
+	_button(_rise, title, be_born)
 
 func _strength_line() -> String:
 	var st := game.player.stamina
@@ -682,18 +702,20 @@ func _write_status() -> void:
 	for c: Node in _rise.get_children():
 		_rise.remove_child(c)
 		c.queue_free()
-	if game.exploring:
-		var r := expedition.run
-		explorer_hud.refresh(r, expedition.warning, expedition.message, true)
-		_status_title.text = explorer_hud._title
+	if game.using_field_body:
+		var r := field_body.run
+		field_hud.refresh(r, field_body.warning, field_body.message, true)
+		_status_title.text = field_hud._title
 		var details := "[b]%s[/b]    %s    [color=#bce594]%s[/color]\n" % [
-			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), explorer_hud._goal, explorer_hud._progress()]
+			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), field_hud._goal, field_hud._progress()]
 		details += Say.t(_strength_line()) + "\n"
 		details += Say.t("Birth odds vary by species at each stage.") + "\n"
+		details += Say.t(_stages())
+		_rise_button()
 		if r.finished() and r.health > 0:
-			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new expedition" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
+			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new life, as a legend" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
 		details += "\n%s   %s\n\n" % [Say.t(Weather.season(game.forest.sky.day)), Say.t(game.forest.sky.kind)]
-		for tip: Array in explorer_hud._tips:
+		for tip: Array in field_hud._tips:
 			details += "[color=#e3a94f]%s[/color]    %s\n" % [tip[0], tip[1]]
 		_status.text = details
 		_status.scroll_to_line(0)
@@ -703,15 +725,7 @@ func _write_status() -> void:
 	_status_title.text = ("Young %s" if p.growth < 1.0 else "%s") % (d.name.to_lower() if p.growth < 1.0 else d.name)
 	var t := "[b]%s[/b]  [color=#e3a94f]%s[/color]\n" % ["Stage %d of %d" % [p.rank(), Roles.MAX_RANK], "Next animal is drawn at random" if p.rank() < Roles.MAX_RANK else "Legend"]
 	t += _strength_line() + "\n"
-	for k in range(Roles.MAX_RANK, 0, -1):
-		var here := k == p.rank()
-		var names := PackedStringArray()
-		for who: String in Roles.of_rank(k):
-			var species: String = Roles.ALL[who].name
-			names.append("[color=#d8f19f][b]%s[/b][/color]" % species if who == p.role else species)
-		var colour := "eef3e6" if k == p.rank() + 1 else "a7b5a1"
-		t += "[color=#%s]%s  %d   %s[/color]\n" % [colour, "\u25cf" if here else "\u25cb", k, "  \u00b7  ".join(names)]
-	if session.climb.legends > 0: t += "[color=#e3a94f]Legend of the forest \u00d7%d[/color]\n" % session.climb.legends
+	t += _stages()
 	t += "\n[color=#a9bba0]%s: %s[/color]  [color=#a9bba0]%s[/color]\n" % [Weather.season(game.forest.sky.day), game.forest.sky.kind, _river_words(game.forest.sky)]
 	var heat := game.player.heat_state()
 	t += "[color=#%s]%s[/color]\n\n" % ["b5c2ad" if heat == "Comfortable" else "e3a94f", {
@@ -730,7 +744,7 @@ func _write_status() -> void:
 	for s: Array in _abilities(d): t += "[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
 	_status.text = t
 	_status.scroll_to_line(0)
-	if not p.options().is_empty(): _button(_rise, "Rise: chance gives you an animal of the next rank" if p.rank() < Roles.MAX_RANK else "Begin a new life, as a legend", be_born)
+	_rise_button()
 
 func _quit() -> void:
 	_save()
@@ -738,7 +752,6 @@ func _quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.EXPLORE: _go(Mode.REST)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.PLAY:
 		_go(Mode.PAUSE)
 		_save()
@@ -771,20 +784,6 @@ func _span(h: float) -> String:
 
 # ------------------------------------------------------------------ controls
 
-## Title and Enter both use the same draw. Neither accepts a species or rank.
-func explore() -> void:
-	if mode not in [Mode.TITLE, Mode.EXPLORE]: return
-	var stage := 1 if mode == Mode.TITLE else expedition.run.next_stage()
-	if stage == 0: return
-	if game.exploring: expedition.release()
-	_go(Mode.LOADING)
-	var habitat := expedition.draw_life(stage)
-	session.practise(habitat)
-	await _plant("The forest grows around you")
-	expedition.start()
-	explorer_hud.refresh(expedition.run, INF, "", _has_mouse())
-	_go(Mode.EXPLORE)
-
 func _toggle_aid(key: Key) -> void:
 	var what := "outline" if key == KEY_F else "map"
 	settings.set(what, not settings.get(what))
@@ -794,59 +793,59 @@ func _toggle_aid(key: Key) -> void:
 	for f: Callable in _marks: f.call()
 	if what == "outline":
 		var notice := "What you can eat has an outline." if settings.outline else "Outlines are off."
-		if game.exploring: expedition.tell(notice)
+		if game.using_field_body: field_body.tell(notice)
 		else: game.said.emit(notice, 1.8)
-	if game.exploring: _field_aids(1.0)
+	if game.using_field_body: _field_aids(1.0)
 
 func _field_aids(dt: float) -> void:
-	_field_map.on = settings.map and not expedition.underground()
-	_field_map.step(dt, expedition.run, expedition.body.extent)
-	lines.step(dt, expedition.run)
+	_field_map.on = settings.map and not field_body.underground()
+	_field_map.step(dt, field_body.run, field_body.body.extent)
+	lines.step(dt, field_body.run)
 
-func _explore_input(e: InputEvent) -> void:
+func _field_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
-			KEY_ESCAPE: _go(Mode.REST)
-			KEY_ENTER, KEY_KP_ENTER: explore()
+			KEY_ESCAPE: _go(Mode.PAUSE)
+			KEY_ENTER, KEY_KP_ENTER: be_born()
 			KEY_TAB:
 				_open(Mode.WEB)
 				get_viewport().set_input_as_handled()
 			KEY_J: _open(Mode.STATUS)
 			KEY_E:
 				if not waits():
-					expedition.feed()
+					field_body.feed()
 					_forage_delay = 0.45
 			KEY_SPACE: if not waits(): _jump_pressed = true
 			KEY_C:
-				if not waits() and expedition.run.style in ["walk", "colony"] and not expedition.underground() and not game.player.stamina.exhausted:
+				if not waits() and field_body.run.style in ["walk", "colony"] and not field_body.underground() and not game.player.stamina.exhausted:
 					_crouch = not _crouch
-			KEY_Q: if not waits(): expedition.special()
+			KEY_Q: if not waits(): field_body.special()
 			KEY_F, KEY_M:
 				if waits(): return
-				if e.physical_keycode == KEY_F and (expedition.underground() or not expedition._entrance().is_empty()):
-					expedition.nest_action()
+				if e.physical_keycode == KEY_F and (field_body.underground() or not field_body._entrance().is_empty()):
+					field_body.nest_action()
 					_crouch = false
 				else: _toggle_aid(e.physical_keycode)
 			KEY_G:
-				if not expedition.underground(): _open(Mode.GUIDE)
-				elif not waits(): expedition.switch_ant()
+				if not field_body.underground(): _open(Mode.GUIDE)
+				elif not waits(): field_body.switch_ant()
 	elif e is InputEventMouseMotion and not waits():
 		game.player.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
 	elif e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: expedition.zoom(0.86)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: expedition.zoom(1.16)
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: field_body.zoom(0.86)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: field_body.zoom(1.16)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if not waits(): expedition.attack()
+			if not waits(): field_body.attack()
 			else:
 				_tries += 1
 				_asked = 0.0
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _explore_step(dt: float) -> void:
+func _field_step(dt: float) -> void:
 	var held := _has_mouse()
 	if _held and not held:
-		_go(Mode.REST)
+		_go(Mode.PAUSE)
 		return
 	_held = held
 	if held: _loose = false
@@ -859,43 +858,57 @@ func _explore_step(dt: float) -> void:
 			game.player.yaw -= turn.x * 2.4
 			game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.25, 1.2)
 		var axis := _movement()
-		var origin := game.world.origin
 		var sprint := Input.is_physical_key_pressed(KEY_SHIFT)
-		var grounded := expedition.run.style in ["walk", "colony"]
-		if sprint or _jump_pressed or expedition.underground(): _crouch = false
+		var grounded := field_body.run.style in ["walk", "colony"]
+		if sprint or _jump_pressed or field_body.underground(): _crouch = false
 		var up := 1.0 if _jump_pressed else _key(KEY_SPACE)
 		up -= float(_crouch) if grounded else _key(KEY_C)
 		_jump_pressed = false
-		expedition.step(dt, axis, up, sprint)
-		if game.player.stamina.exhausted: _crouch = false
-		# Holding E may continue a meal. Entering a nest, handing over
-		# supplies and tending a clutch always take a fresh key press.
-		_forage_delay = maxf(0, _forage_delay - dt)
-		if _forage_delay <= 0 and expedition.run.wait <= 0 and not sprint and Input.is_physical_key_pressed(KEY_E):
-			if expedition.run.style != "colony" and not expedition._flight.at_nest:
-				expedition.feed()
-				_forage_delay = 0.25
-		_field_aids(dt)
-		if game.world.origin != origin: life.shift(Vector3(origin.x - game.world.origin.x,0,origin.y - game.world.origin.y) * World.SHIFT)
-		if not expedition.underground():
-			life.step(minf(dt,0.12))
-			close.step(minf(dt,0.12))
-			rain.step(dt, expedition.body.extent)
-		sounds.step(dt, expedition)
-	explorer_hud.refresh(expedition.run, expedition.warning, expedition.message, not waits())
+		_advance_field(dt, axis, up, sprint)
+	else: field_hud.refresh(field_body.run, field_body.warning, field_body.message, false)
+
+func _advance_field(dt: float, axis: Vector2, up: float, sprint: bool) -> void:
+	var origin := game.world.origin
+	var done := field_body.run.finished()
+	field_body.step(dt, axis, up, sprint)
+	if field_body.run.health <= 0.0:
+		var cause: String = game.last_attacker.group
+		if field_body.run.air <= 0.0: cause = "the river"
+		elif field_body.run.energy <= 0.0: cause = "hunger"
+		elif cause == "": cause = "a rival"
+		var eco := game.eco_of(game.player.id)
+		if eco.animals.has(game.player.id): eco.kill(game.player.id, cause)
+		game._end(cause)
+		return
+	if not done and field_body.run.finished(): _soon()
+	if game.player.stamina.exhausted: _crouch = false
+	# Holding E may continue a meal. Entering a nest, handing over
+	# supplies and tending a clutch always take a fresh key press.
+	_forage_delay = maxf(0, _forage_delay - dt)
+	if _forage_delay <= 0 and field_body.run.wait <= 0 and not sprint and Input.is_physical_key_pressed(KEY_E):
+		if field_body.run.style != "colony" and not field_body._flight.at_nest:
+			field_body.feed()
+			_forage_delay = 0.25
+	_field_aids(dt)
+	if game.world.origin != origin: life.shift(Vector3(origin.x - game.world.origin.x,0,origin.y - game.world.origin.y) * World.SHIFT)
+	if not field_body.underground():
+		life.step(minf(dt,0.12))
+		close.step(minf(dt,0.12))
+		rain.step(dt, field_body.body.extent)
+	sounds.step(dt, field_body)
+	_autosave(dt)
+	field_hud.refresh(field_body.run, field_body.warning, field_body.message, not waits())
 
 func _unhandled_input(e: InputEvent) -> void:
-	if mode == Mode.EXPLORE:
-		_explore_input(e)
-		return
-	if mode == Mode.REST:
-		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
-			_go(Mode.EXPLORE)
+	if mode == Mode.PLAY and game.using_field_body:
+		_field_input(e)
 		return
 	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if waits() and e.physical_keycode in [KEY_C, KEY_X, KEY_E, KEY_SPACE, KEY_Q, KEY_F, KEY_M]: return      # the forest stands still, and so do you
 		match e.physical_keycode:
+			KEY_ENTER, KEY_KP_ENTER:
+				if mode in [Mode.PLAY, Mode.DEAD]: be_born()
 			KEY_ESCAPE:
 				if mode == Mode.PLAY: _go(Mode.PAUSE)
 				elif mode == Mode.PAUSE: _play()
@@ -941,7 +954,7 @@ func _has_mouse() -> bool: return not on_page or Input.mouse_mode == Input.MOUSE
 var on_page := Plain.page()
 
 ## The forest stands still until you click. If the browser then keeps the mouse for itself, you play without it.
-func waits() -> bool: return mode in [Mode.PLAY, Mode.EXPLORE] and not _has_mouse() and not _loose
+func waits() -> bool: return mode == Mode.PLAY and not _has_mouse() and not _loose
 
 ## With a free mouse the view goes on turning while the pointer is near an edge of the picture.
 static func edge_turn(at: Vector2, all: Vector2) -> Vector2:
@@ -955,8 +968,8 @@ func _movement() -> Vector2:
 		_key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN)).clamp(-Vector2.ONE, Vector2.ONE)
 
 func _process(dt: float) -> void:
-	if mode == Mode.EXPLORE:
-		_explore_step(dt)
+	if mode == Mode.PLAY and game.using_field_body:
+		_field_step(dt)
 		return
 	if mode == Mode.CHECK:
 		check_step(dt)
@@ -1013,6 +1026,9 @@ func advance(dt: float) -> void:
 	if not lessons.over:
 		lessons.step(dt)
 		if lessons.over: _learned()
+	_autosave(dt)
+
+func _autosave(dt: float) -> void:
 	_since_save += dt
 	var was := session.trouble
 	var ok := true
@@ -1020,4 +1036,4 @@ func advance(dt: float) -> void:
 		_since_save = 0.0
 		ok = session.autosave()
 	else: ok = session.continue_save()
-	if not ok and was != "full" and mode == Mode.PLAY: hud.say("This computer does not let the game save.", 6.0)
+	if not ok and was != "full" and mode == Mode.PLAY: _save_warning()

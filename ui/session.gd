@@ -28,6 +28,24 @@ func open() -> void:
 		_own_again()
 		return
 	game.journal = settings.journal
+	if climb.field_kind != "" and not climb.fallen:
+		# Fall back to the small settings backup if both save files were lost.
+		var id := climb.field_kind
+		if game.field_actor != null and game.field_actor.run.playable(game.web, id):
+			var x: Variant = game.field_actor
+			var base: String = x._prepare(id)
+			climb.begin(base, x.run.rank, id)
+			game.progress = climb
+			game.live_again()
+			x.start()
+			var fallback := LifeState.part(settings.progress, "goal")
+			if fallback.get("task") in x.run.TITLES:
+				x.run.task = fallback.task
+				x.run.goal = LifeState.num(fallback, "goal", x.run.goal, 1.0, 100.0)
+				x.run.score = LifeState.num(fallback, "score", 0.0, 0.0, x.run.goal)
+			save()
+			return
+		climb = Progress.new()
 	if climb.role != "" and not climb.fallen:      # from a version that did not save lives
 		game.progress = climb
 		game.begin()
@@ -48,7 +66,7 @@ func autosave() -> bool:
 	if _pending != null: return continue_save()
 	if not has_life() or away(): return save()
 	var snapshot := game.state()
-	settings.progress = snapshot.progress
+	_record(snapshot.progress)
 	_pending = SaveFile.new(_path, snapshot)
 	return true
 
@@ -59,10 +77,19 @@ func continue_save() -> bool:
 	_pending = null
 	return _result(settings.save() and ok)
 
+func _record(progress: Dictionary) -> void:
+	settings.progress = progress.duplicate(true)
+	if game.using_field_body and game.field_actor != null:
+		var r: Variant = game.field_actor.run
+		settings.progress.goal = {"task": r.task, "score": r.score, "goal": r.goal}
+	elif away() and _kept.life.has("field"):
+		var f: Dictionary = _kept.life.field
+		settings.progress.goal = {"task": f.task, "score": f.score, "goal": game.field_actor.run.goal}
+
 func save() -> bool:
 	# Never let a previous autosave overwrite a death, a rise or a page-close save.
 	_pending = null
-	settings.progress = climb.to_dict()
+	_record(climb.to_dict())
 	var ok := settings.save()
 	if away():
 		if climb.role != "" and not climb.fallen: ok = SaveFile.write(_path, whole()) and ok
@@ -83,8 +110,7 @@ func whole() -> Dictionary:
 	d["forest"] = _kept.forest_itself.to_dict()
 	return d
 
-## A separate forest for the speed check and species expedition. Never put
-## the title-screen animal or an expedition into the story save.
+## Only a speed check or a developer test needs a separate forest.
 func practise(r: String) -> void:
 	if _pending != null: save()
 	if not away(): _kept = game.park()
@@ -106,6 +132,38 @@ func home() -> void:
 		game.come_back(k)
 		game.journal = settings.journal
 		game.progress = climb if climb.role != "" else game.practise("ocelot")
+
+## Every playable body shares one stage gate and a single weighted draw.
+func next_rank() -> int:
+	if climb.role == "" or climb.fallen: return 1
+	if not has_life() or away(): return 0
+	if game.using_field_body:
+		if game.field_actor.run.health <= 0.0: return 0
+		return game.field_actor.run.next_stage()
+	if climb.stage() not in ["ready", "legend"]: return 0
+	return climb.rank() % Roles.MAX_RANK + 1
+
+func draw_birth() -> String:
+	var tier := next_rank()
+	if tier == 0 or game.field_actor == null or away(): return ""
+	_pending = null
+	var x: Variant = game.field_actor
+	var id: String = x.run.draw(tier)
+	var group: String = game.web.kinds[id].group
+	if game.using_field_body: x.release()
+	if tier == 1 and not climb.fallen and climb.rank() == Roles.MAX_RANK: climb.legends += 1
+	if Roles.ALL.has(group) and Roles.ALL[group].kind == id:
+		climb.begin(group, tier)
+	else:
+		var habitat: String = x._prepare(id)
+		climb.begin(habitat, tier, id)
+	game.progress = climb
+	game.journal = settings.journal
+	game.live_again()
+	if climb.field_kind != "": x.start()
+	if not game.journal.has(id): game.meet(id)
+	save()
+	return id
 
 ## A stale draw must not replace the current body or revive a fallen animal.
 func live_as(r: String) -> void:

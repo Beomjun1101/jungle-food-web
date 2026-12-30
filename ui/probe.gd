@@ -11,6 +11,7 @@ func _init(main: Main) -> void: m = main
 
 func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	m.session.practise("ocelot")
 	m._go(Main.Mode.TITLE)
 	m._tries = 9
 	m._go(Main.Mode.PLAY)

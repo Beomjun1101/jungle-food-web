@@ -28,14 +28,18 @@ func _ready() -> void:
 	m.set_process(false)
 	if m.mode != Main.Mode.PLAY: return _end("no life begins")
 	var p := m.game.player
-	_note("born as %s" % p.role)
+	_note("born as %s" % m.session.climb.species_id())
 	await _picture("2-born")
 	var from := p.pos
 	for i in 240:
-		if i % 60 == 0: p.attack()
-		p.input = {"forward": 1.0}
 		p.yaw += 0.01
-		m.advance(1.0 / 30.0)
+		if m.game.using_field_body:
+			if i % 60 == 0: m.field_body.attack()
+			m._advance_field(1.0 / 30.0, Vector2.DOWN, 0.0, false)
+		else:
+			if i % 60 == 0: p.attack()
+			p.input = {"forward": 1.0}
+			m.advance(1.0 / 30.0)
 		if i % 40 == 0: await get_tree().process_frame
 	_note("moved %.1f m" % p.pos.distance_to(from))
 	await _picture("3-played")

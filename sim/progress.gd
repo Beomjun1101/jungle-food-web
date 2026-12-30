@@ -21,11 +21,15 @@ const FOUR_RANK_BEST := [0, 1, 2, 4, 6]
 const SNACK := 0.4             ## worth of snails and crabs to a big hunter, against a real catch
 const NIGHT_HOURS := 10.0
 
+## For a species without bespoke skills, role supplies only the habitat and
+## base rig. Never use that rig's name or tier as the player's identity.
 var role := ""
+var field_kind := ""
+var _drawn_rank := 0
 var growth := 0.0
 var quests: Array = []          ## {id, count, seen, done}
 var upcoming: Array = []        ## known at birth, inactive until full growth
-var foods: Array = []           ## groups eaten lately, newest last
+var foods: Array = []           ## species eaten lately, newest last
 var best := 0
 var legends := 0
 var fallen := false             ## this animal is dead: draw another at the bottom
@@ -38,14 +42,22 @@ func _init(luck := -1) -> void:
 	if luck >= 0: _rng.seed = luck
 	else: _rng.randomize()
 
-func rank() -> int: return Roles.ALL[role].rank if role != "" else 0
+func rank() -> int:
+	if _drawn_rank > 0: return _drawn_rank
+	return Roles.ALL[role].rank if role != "" else 0
 
-func begin(r: String) -> void:
+func species_id() -> String:
+	if field_kind != "": return field_kind
+	return Roles.ALL[role].kind if role != "" else ""
+
+func begin(r: String, drawn_rank := 0, mobile_kind := "") -> void:
 	role = r
+	_drawn_rank = drawn_rank
+	field_kind = mobile_kind
 	fallen = false
-	growth = 1.0 if practice else 0.0
+	growth = 1.0 if practice or field_kind != "" else 0.0
 	quests = []
-	upcoming = [] if practice else _draw_quests()
+	upcoming = [] if practice or field_kind != "" else _draw_quests()
 	foods = []
 	_dark = 0.0
 	_hours = 0.0
@@ -95,10 +107,12 @@ func choices() -> Array:
 func ate(data: Dictionary) -> void:
 	if role == "": return
 	if growth < 1.0 and not practice:
-		var same: bool = data.get("same", false)       # more of the same meal, not a new one
-		var again := foods.count(data.group) - (1 if same and data.group in foods else 0)
+		var food: String = data.get("kind", "")
+		if food.is_empty(): food = data.group
+		var same: bool = data.get("same", false) and food in foods
+		var again := foods.count(food) - int(same)
 		growth = minf(1.0, growth + minf(data.share, 0.6) * (SNACK if data.get("small", false) and rank() > 2 else 1.0) * float(Roles.ALL[role].grow) * lerpf(0.55, 1.0, clampf(data.pref, 0.0, 1.0)) / (1.0 + 0.45 * again))
-		if not same: foods.append(data.group)
+		if not same: foods.append(food)
 		if foods.size() > 6: foods.pop_front()
 		if growth >= 1.0: open_quests()
 	note("ate", data)
@@ -185,7 +199,7 @@ func tick(hours: float, dark: bool) -> void:
 func skipped() -> void: _dark = 0.0
 
 func to_dict() -> Dictionary:
-	return {"rank_count": Roles.MAX_RANK, "role": role, "growth": growth, "quests": quests.duplicate(true), "upcoming": upcoming.map(func(q: Dictionary) -> String: return q.id), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
+	return {"rank_count": Roles.MAX_RANK, "field_kind": field_kind, "drawn_rank": _drawn_rank, "role": role, "growth": growth, "quests": quests.duplicate(true), "upcoming": upcoming.map(func(q: Dictionary) -> String: return q.id), "foods": foods.duplicate(), "best": best, "legends": legends, "fallen": fallen, "dark": _dark, "hours": _hours}
 
 static func _num(v: Variant, high: float) -> float:
 	return clampf(float(v), 0.0, high) if (v is float or v is int) and is_finite(float(v)) else 0.0
@@ -214,6 +228,11 @@ func load_dict(d: Dictionary) -> void:
 	var r: Variant = d.get("role")
 	if not (r is String and Roles.ALL.has(r)): return
 	role = r
+	field_kind = d.field_kind if d.get("field_kind") is String else ""
+	# Old piranha saves keep their first life at stage one. In the full
+	# species table a new piranha is a fourth-stage predator.
+	var tier := int(_num(d.get("drawn_rank"), Roles.MAX_RANK))
+	_drawn_rank = tier if field_kind != "" or (r == "piranha" and tier == 4) else 0
 	best = maxi(best, rank())
 	fallen = d.get("fallen") is bool and d.fallen
 	growth = _num(d.get("growth"), 1.0)
@@ -222,6 +241,9 @@ func load_dict(d: Dictionary) -> void:
 	if d.get("foods") is Array: foods = d.foods.filter(func(x: Variant) -> bool: return x is String).slice(-6)
 	quests = []
 	upcoming = []
+	if field_kind != "":
+		growth = 1.0
+		return
 	if growth < 1.0:
 		var count := int(Roles.ALL[role].quests.size())
 		if rank() < Roles.MAX_RANK: count = mini(count, DRAWN)
