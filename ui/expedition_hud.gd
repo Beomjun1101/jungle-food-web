@@ -37,12 +37,16 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 	_message = message
 	_grabbed = grabbed
 	if run != null and run.kind != "":
-		var key := "%s/%s/%s/%s/%s" % [run.kind, run.task, run.carrying, run.inside_nest, TranslationServer.get_locale()]
+		var key := "%s/%s/%s/%s/%s/%s" % [run.kind, run.task, run.carrying, run.inside_nest, run.caste, TranslationServer.get_locale()]
 		if key != _last:
 			_last = key
 			_title = Say.t(run.web.kinds[run.kind].name)
+			if run.caste != "": _title += " · " + Say.t(run.CASTES[run.caste])
 			_goal = Say.t(run.TITLES[run.task])
 			_width = maxf(314.0, maxf(_measure(_title, 18) + 112.0, _measure(_goal, 15) + 136.0))
+			if run.inside_nest:
+				var labels := Say.t("Food store") + " 99   " + Say.t("Clutches") + " 99    G  >  " + Say.t(run.CASTES[run.next_caste()])
+				_width = maxf(_width, _measure(labels, 14) + 32.0)
 			_tips = _controls(run)
 	queue_redraw()
 
@@ -53,7 +57,10 @@ func _controls(run: Variant) -> Array:
 	var keys := [["Mouse", "Look around"]]
 	keys.append(["WASD", "Move"])
 	if run.inside_nest:
-		keys.append_array([["E", "Tend nest"], ["F", "Leave burrow"]])
+		var mother: bool = run.caste == run.mother(run.kind)
+		keys.append(["E", "Lay eggs" if mother else ("Tend nest" if run.caste == "worker" else "Call guards")])
+		if not mother: keys.append(["F", "Leave burrow"])
+		keys.append(["G", "Switch ant"])
 	else:
 		keys.append(["Shift", "Sprint"])
 		if run.web.species[run.group].group == "bird":
@@ -65,7 +72,8 @@ func _controls(run: Variant) -> Array:
 		else: keys.append_array([["Space", "Jump"], ["C", "Crouch"]])
 		if run.style == "drift": keys.append_array([["E", "Absorb"], ["Q", "Divide"]])
 		else:
-			keys.append_array([["E", "Deliver" if run.carrying else "Forage"], ["Click", "Attack"], ["Q", "Shield"]])
+			if run.caste == "" or run.caste == "worker": keys.append(["E", "Deliver" if run.carrying else "Forage"])
+			keys.append_array([["Click", "Attack"], ["Q", "Shield"]])
 			if run.style == "colony": keys.append(["F", "Ant nest"])
 	var tips := []
 	for pair: Array in keys:
@@ -97,7 +105,9 @@ func _status() -> void:
 	var inner := _width - 30.0
 	var right := 35.0 + inner
 	var done: bool = _run.finished() and _run.health > 0
-	draw_style_box(_plate, Rect2(20, 20, _width, 148 if done else 111))
+	var rows := 148 if done else 111
+	if _run.inside_nest: rows += 32
+	draw_style_box(_plate, Rect2(20, 20, _width, rows))
 	_text(35, 46, _title, 18)
 	_text(right - _measure(stage, 14), 46, stage, 14, GOLD)
 	var needs := [["health", _run.health, DANGER], ["strength", _run.energy, GOLD]]
@@ -118,6 +128,15 @@ func _status() -> void:
 		draw_style_box(_keys, Rect2(35, 126, 54, 27))
 		_text(44, 145, "Enter", 14, LEAF)
 		_text(99, 145, Say.t("Begin a new expedition" if _run.rank == Roles.MAX_RANK else "Advance to the next stage"), 15)
+	if _run.inside_nest:
+		var y := rows + 3.0
+		var stock := "%s %d   %s %d" % [Say.t("Food store"), _run.stores, Say.t("Clutches"), _run.eggs]
+		_text(35, y, stock, 14)
+		var next := "G  >  " + Say.t(_run.CASTES[_run.next_caste()])
+		_text(right - _measure(next,14), y, next, 14, LEAF)
+		var remaining: float = _run.nest_wait if _run.caste == _run.mother(_run.kind) else _run.patrol
+		var period := 15.0 if _run.caste == _run.mother(_run.kind) else 12.0
+		if remaining > 0.0: _meter(35,y + 6.0,inner,remaining/period,GOLD)
 	var leave := Say.t("Leave expedition")
 	var edge := size.x - _measure(leave, 14) - 86.0
 	draw_style_box(_plate, Rect2(edge, 20, size.x - edge - 20, 36))

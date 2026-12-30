@@ -741,6 +741,7 @@ func _explore_input(e: InputEvent) -> void:
 			KEY_E: if not waits(): expedition.feed()
 			KEY_Q: if not waits(): expedition.special()
 			KEY_F: if not waits() and expedition.run.style == "colony": expedition.nest_action()
+			KEY_G: if not waits() and expedition.underground(): expedition.switch_ant()
 	elif e is InputEventMouseMotion and not waits():
 		game.player.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.36, 0.36)

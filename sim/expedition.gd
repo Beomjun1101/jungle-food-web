@@ -171,6 +171,7 @@ func tick(dt: float) -> void:
 	pulse = maxf(0, pulse - dt)
 	wait = maxf(0, wait - dt)
 	nest_wait = maxf(0.0, nest_wait - dt)
+	patrol = maxf(0.0, patrol - dt)
 	cd = maxf(0, cd - dt)
 	shielding = maxf(0, shielding - dt)
 	if not finished():

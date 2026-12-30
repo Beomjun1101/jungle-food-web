@@ -13,6 +13,12 @@ var _landing := Vector3.ZERO
 var burrow: Burrow
 var _surface_view := Vector2.ZERO
 var _nest_room := -1
+const ENTRY_RANGE := 0.18
+var _nest_cell := Vector2i.ZERO
+var _nest_contents := {}
+var _worker_pos := Vector3.ZERO
+var _guard_pos := Vector3.ZERO
+var _mother_pos := Vector3.ZERO
 var warning := INF
 var message := ""
 var message_time := 0.0
@@ -50,6 +56,7 @@ func choose(kind: String, stage := 1) -> String:
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
 
 func release() -> void:
+	_nest_contents.clear()
 	if burrow != null:
 		burrow.leave()
 		burrow.queue_free()
@@ -120,17 +127,20 @@ func start() -> void:
 	p.vel = Vector3.ZERO
 	if run.style == "fly": lift = 1.5 if _small else 3.0
 	if run.style == "colony":
-		tell("Enter the mound with F.")
-		var n: Dictionary = g.bugs.nearest_nest(p.pos, 8.0)
-		if not n.is_empty():
-			home = n.p
-			# The shaft is deeper than the ant is tall. Emerge on the dry
-			# part of the worker trail, still within reach of the opening.
-			_landing = n.road[mini(3, n.road.size() - 1)]
+		_nest_contents.clear()
+		var n := g.bugs.nest_for(run.kind, p.pos)
+		if not n.is_empty() and run.owns_nest(n.kind):
+			_set_home(n)
 			p.pos = home + _landing
 			var way: Vector3 = n.road[-1] - n.road[0]
 			p.yaw = atan2(-way.x, -way.z)
-		else: home = p.pos
+			tell("Enter the mound with F.")
+		else:
+			# Never turn bare ground into a hatch, even on a flooded bank.
+			if run.task == "deliver":
+				run.task = "roam"
+				run.goal = 3.0
+			tell("Look for your species' worker trail.")
 	if run.style == "climb":
 		var tree := _trunk(9.0)
 		if tree != Vector3.INF:
@@ -385,11 +395,14 @@ func feed() -> void:
 		if underground():
 			_tend_nest()
 			return
-		var dist := p.pos.distance_to(home)
-		if run.carrying or dist <= 0.18:
-			nest_action()
+		var nearby := _entrance()
+		if not nearby.is_empty() or run.carrying:
+			_enter_nest(nearby)
 			return
-		if dist < 0.30:
+		if run.caste != "worker":
+			tell("Return to the nest and switch to a worker.")
+			return
+		if p.pos.distance_to(home) < 0.30:
 			tell("Follow the workers away from the entrance.")
 			return
 		if _collect("litter"):
@@ -465,6 +478,7 @@ func special() -> void:
 func hit(force: float) -> void:
 	if underground(): return
 	if run.finished() or _invulnerable > 0.0: return
+	if run.patrol > 0.0 and p.pos.distance_to(home) < 0.85: force *= 0.5
 	run.health = maxf(0.0,run.health - minf(0.34,force) * (0.20 if run.shielding > 0.0 else 1.0))
 	_invulnerable = 1.45
 
@@ -538,30 +552,69 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 func underground() -> bool:
 	return run != null and run.inside_nest
 
+func _set_home(n: Dictionary) -> void:
+	home = n.p
+	# Leave on the same trail, clear of the lip of the shaft.
+	_landing = n.road[mini(3, n.road.size() - 1)]
+
+func _entrance() -> Dictionary:
+	# The closest actual entrance matters. A remembered home coordinate is
+	# not evidence of an accessible mound, even after a shift or a flood.
+	if run.style != "colony" or run.group != "ants" or underground(): return {}
+	var n := g.bugs.nearest_nest(p.pos, ENTRY_RANGE + 0.0001)
+	if not n.is_empty() and p.pos.distance_to(n.p) <= ENTRY_RANGE: return n
+	return {}
+
+func _enter_nest(n: Dictionary) -> void:
+	if run.health <= 0.0 or underground() or run.style != "colony" or run.group != "ants": return
+	if n.is_empty() or p.pos.distance_to(n.p) > ENTRY_RANGE:
+		tell("Follow the workers back to the mound.")
+		return
+	if not run.owns_nest(n.kind):
+		tell("Another species lives here.")
+		return
+	if not g.bugs.nest_open(n, run.kind): return
+	_set_home(n)
+	if burrow != null and (_nest_cell != n.cell or burrow.kind != n.kind):
+		burrow.queue_free()
+		burrow = null
+	_nest_cell = n.cell
+	if burrow == null:
+		burrow = Burrow.new()
+		add_child(burrow)
+		burrow.build(n.kind)
+		var stock: Dictionary = _nest_contents.get(n.cell, {})
+		burrow.stores = stock.get("stores", 1)
+		burrow.visits = stock.get("visits", 0)
+		burrow.eggs = stock.get("eggs", 0)
+		run.patrol = maxf(0.0, stock.get("guard_until", 0.0) - run.elapsed)
+		run.nest_wait = maxf(0.0, stock.get("lay_after", 0.0) - run.elapsed)
+	_surface_view = Vector2(p.yaw, p.pitch)
+	p.yaw = 0.0
+	p.pitch = -0.33
+	_facing = 0.0
+	p.vel = Vector3.ZERO
+	lift = 0.0
+	vertical = 0.0
+	warning = INF
+	run.inside_nest = true
+	burrow.position = home + Vector3.DOWN * 0.25
+	burrow.enter(p.camera, body.worker, g.atmosphere.sun if g.atmosphere != null else null)
+	_worker_pos = burrow.pos
+	_guard_pos = Burrow.ground(-0.032, Burrow.FRONT + 0.06)
+	_mother_pos = Burrow.ground(Burrow._centre(Burrow.BROOD), Burrow.BROOD)
+	burrow.set_caste(run.caste)
+	_nest_room = Burrow.Room.SHAFT
+	_walk_nest(0.0, Vector2.ZERO, false)
+	tell("Follow the tunnel to the food chamber." if run.caste == "worker" else "Press E to call the guards.")
+
 func nest_action() -> void:
-	if run.style != "colony" or run.health <= 0.0: return
+	if run.style != "colony" or run.group != "ants" or run.health <= 0.0: return
 	if not underground():
-		if p.pos.distance_to(home) > 0.18:
-			tell("Follow the workers back to the mound.")
-			return
-		if burrow == null:
-			burrow = Burrow.new()
-			add_child(burrow)
-			burrow.build(run.kind)
-		_surface_view = Vector2(p.yaw, p.pitch)
-		p.yaw = 0.0
-		p.pitch = -0.33
-		_facing = 0.0
-		p.vel = Vector3.ZERO
-		lift = 0.0
-		vertical = 0.0
-		warning = INF
-		run.inside_nest = true
-		burrow.position = home + Vector3.DOWN * 0.25
-		burrow.enter(p.camera, body.worker, g.atmosphere.sun if g.atmosphere != null else null)
-		_nest_room = Burrow.Room.SHAFT
-		_walk_nest(0.0, Vector2.ZERO, false)
-		tell("Follow the tunnel to the food chamber.")
+		_enter_nest(_entrance())
+		return
+	if run.caste == Run.mother(run.kind):
+		tell("Press G to return to the worker.")
 		return
 	if burrow.room() != Burrow.Room.SHAFT:
 		p.yaw = PI
@@ -572,6 +625,8 @@ func nest_action() -> void:
 	if burrow.ration:
 		burrow.stores += 1
 		burrow.ration = false
+	_nest_contents[_nest_cell] = {"stores": burrow.stores, "visits": burrow.visits, "eggs": burrow.eggs,
+		"guard_until": run.elapsed + run.patrol, "lay_after": run.elapsed + run.nest_wait}
 	burrow.leave()
 	run.inside_nest = false
 	p.pos = home + _landing
@@ -590,7 +645,13 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	# there prevents shifts of terrain, tide or predators into the chamber.
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
 	var fast := sprint and run.energy > 0.1
-	var d := burrow.move(dir * _stride() * (1.93 if fast else 1.0) * dt)
+	var delta := dir * _stride() * (1.93 if fast else 1.0) * dt
+	if run.caste == Run.mother(run.kind):
+		# The reproductive stays with the eggs. Do not count a switch
+		# or a push against the edge of the chamber as travel.
+		delta *= 0.56
+		delta.z = minf(delta.z, -(Burrow.BROOD - 0.18) - burrow.pos.z)
+	var d := burrow.move(delta)
 	if fast: run.energy = maxf(0.0, run.energy - d * 0.023)
 	travel += d
 	run.advance("roam",d)
@@ -601,15 +662,80 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	body.pose(run,dt,d/maxf(dt,0.001),0.0,false)
 	burrow.tick(dt,_facing,run.carrying)
 	burrow.view(p.aim(),_zoom)
+	run.stores = burrow.stores
+	run.eggs = burrow.eggs
 	var room := burrow.room()
 	if _nest_room == room: return
 	_nest_room = room
+	if run.caste != "worker":
+		if room == Burrow.Room.SHAFT: tell("Press E to call the guards.")
+		return
 	match room:
 		Burrow.Room.SHAFT: tell("Press F to climb outside.")
 		Burrow.Room.FOOD: tell("Food chamber. Press E to tend the stores.")
 		Burrow.Room.NURSERY: tell("Nursery. Press E to feed the larvae.")
 
+## Take control of another ant. Positions are local to this visit and
+## switching does not count as moving, eating or rolling a new species.
+func switch_ant() -> void:
+	if not underground() or run.health <= 0.0 or not run.owns_nest(burrow.kind): return
+	if run.carrying or burrow.ration:
+		tell("Finish carrying the food before switching.")
+		return
+	var guard := Run.defender(run.kind)
+	var next := run.next_caste()
+	if run.caste == "worker": _worker_pos = burrow.pos
+	elif run.caste == guard: _guard_pos = burrow.pos
+	else: _mother_pos = burrow.pos
+	run.caste = next
+	burrow.set_caste(next)
+	p.pitch = -0.42
+	p.yaw = 0.0
+	if next == "worker":
+		burrow.pos = _worker_pos
+		tell("Carry food to the store or feed the larvae.")
+	elif next == guard:
+		burrow.pos = _guard_pos
+		p.yaw = PI
+		tell("Call guards at the entrance or patrol outside.")
+	else:
+		burrow.pos = _mother_pos
+		p.yaw = 1.3
+		p.pitch = -0.55
+		tell("Press E to lay eggs using stored food.")
+	_facing = p.yaw
+	_nest_room = burrow.room()
+	run.pulse = 0.0
+	_walk_nest(0.0, Vector2.ZERO, false)
+
 func _tend_nest() -> void:
+	if run.caste == Run.mother(run.kind):
+		if burrow.room() != Burrow.Room.NURSERY: return
+		if run.nest_wait > 0.0:
+			tell("The next eggs are not ready yet.")
+			return
+		if burrow.stores < 1:
+			tell("Have a worker bring food to the store.")
+			return
+		burrow.stores -= 1
+		burrow.lay()
+		run.nest_wait = 15.0
+		run.energy = minf(1.0, run.energy + 0.08)
+		run.pulse = 0.42
+		run.stores = burrow.stores
+		run.eggs = burrow.eggs
+		tell("Eggs laid in the nursery.")
+		return
+	if run.caste == Run.defender(run.kind):
+		if burrow.room() != Burrow.Room.SHAFT:
+			tell("Walk toward the light to guard the entrance.")
+			return
+		if run.patrol > 0.0: return
+		burrow.muster()
+		run.patrol = 12.0
+		run.pulse = 0.45
+		tell("Guards at the entrance. Press F to patrol outside.")
+		return
 	match burrow.room():
 		Burrow.Room.SHAFT:
 			nest_action()

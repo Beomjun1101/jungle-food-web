@@ -9,6 +9,7 @@ var size := 1.0
 var tiny := false
 var worker: MeshInstance3D
 var loaded := false
+var caste := ""
 var joints: ShaderMaterial
 var phase := 0.0
 var form := ""
@@ -56,6 +57,19 @@ func bud(at: Vector3) -> void:
 	offspring.append(child)
 	if offspring.size() > 6: offspring.pop_front().queue_free()
 
+func _ant_role(kind: String, role: String, cargo: bool) -> void:
+	# Size from the unladen body. Picking up a leaf must never shrink the ant.
+	if caste != role:
+		caste = role
+		var box := TinyShapes.caste(kind, role).get_aabb()
+		extent = {"guard":0.055, "soldier":0.061, "queen":0.069, "reproductive":0.057}.get(role, 0.052)
+		size = extent / maxf(0.001,box.get_longest_axis_size())
+		height = box.size.y * size
+		worker.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		model.scale = Vector3.ONE * size
+	loaded = cargo
+	worker.mesh = TinyShapes.caste(kind, role, cargo)
+
 func pose(run: Variant, dt: float, speed: float, lift: float, in_water: bool) -> void:
 	phase += dt * clampf(speed / extent * 3.2, 0.0, 22.0)
 	var striking := clampf(run.pulse * 4.0, 0, 1)
@@ -70,9 +84,8 @@ func pose(run: Variant, dt: float, speed: float, lift: float, in_water: bool) ->
 		beast.animate(dt)
 	else:
 		var cargo: bool = worker != null and run.carrying and (not run.inside_nest or run.kind.begins_with("atta_"))
-		if worker != null and loaded != cargo:
-			loaded = cargo
-			worker.mesh = TinyShapes.worker(run.kind, loaded)
+		if worker != null and (loaded != cargo or caste != run.caste):
+			_ant_role(run.kind, run.caste, cargo)
 		var moving := minf(1.0, speed / extent)
 		if joints != null:
 			var air := smoothstep(0.001, 0.06, lift) if run.style == "fly" else 0.0
