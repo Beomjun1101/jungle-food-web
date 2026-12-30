@@ -113,10 +113,7 @@ func run(t) -> void:
 	x.switch_ant()
 	x.feed()
 	x.nest_action()
-	# A completed expedition ignores damage. Exercise an active patrol.
-	x.run.task = "roam"
-	x.run.goal = 3.0
-	x.run.score = 0.0
+	t.check(x.run.finished(), "a completed objective does not grant immunity")
 	x._invulnerable = 0.0
 	var hp := x.run.health
 	x.hit(0.20)
@@ -126,12 +123,15 @@ func run(t) -> void:
 	x.switch_ant()
 	t.check(x.run.caste == "worker", "a returning guard can hand control back to a worker")
 	_checkpoint(t, x)
+	_survive(t, x)
 	g.free()
 
 
 func _checkpoint(t, x: Ant) -> void:
 	x.switch_ant()
 	x.switch_ant()
+	x.run.task = "roam"
+	x.run.goal = 3.0
 	x.run.health = 0.6
 	x.run.energy = 0.46
 	x.run.score = 1.2
@@ -158,6 +158,43 @@ func _checkpoint(t, x: Ant) -> void:
 	t.check(not x.underground() and x.p.camera.cull_mask != Tunnel.LAYER, "return to the surface after a saved visit")
 	snap.kind = "trametes_versicolor"
 	t.check(not x.restore(snap) and x.run.kind == "atta_cephalotes", "inactive species cannot be loaded into play")
+
+func _survive(t, x: Ant) -> void:
+	var g := x.g
+	x.release()
+	g.wildlife.limit = 0
+	x._prepare(g.web.kinds_of("viper")[0].id)
+	x.start()
+	x.run.task = "hunt"
+	x.run.goal = 1.0
+	x.run.energy = 0.4
+	var hours := g.lived
+	x.step(0.04, Vector2.ZERO, 0.0, false)
+	t.check(g.lived > hours and g.journal.has(x.run.kind), "the new life joins the journal and survival clock")
+	var rat := g.eco().add_animal("rat")
+	rat.kind = Roles.ALL.rat.kind
+	var prey := g.wildlife.add(g.eco(), rat, x.p.pos + x.p.fwd() * 0.10)
+	t.check(prey != null, "a living rat within reach of the viper")
+	if prey == null: return
+	var energy := x.run.energy
+	x.feed()
+	t.check(prey in g.wildlife.actors and not x.run.finished(), "eating cannot kill a live animal")
+	x.attack()
+	t.check(x.run.finished() and energy == x.run.energy and not g.wildlife.carcasses.is_empty(), "a strike earns the kill and leaves an intact body")
+	if g.wildlife.carcasses.is_empty(): return
+	var c: Dictionary = g.wildlife.carcasses.back()
+	t.check(c.kg == c.full and c.own and g.journal[rat.kind].eaten == 0, "the guide distinguishes a catch from a meal")
+	x.run.tick(0.4)
+	x.feed()
+	t.check(x.run.energy > energy and c.kg < c.full and g.journal[rat.kind].eaten == 1, "a separate bite nourishes and identifies the actual species")
+	x.run.energy = 0.0
+	x.run.tick(1.0)
+	t.check(x.run.health < 1.0, "a finished hunt cannot suspend hunger")
+	x._prepare("arapaima_gigas")
+	x.run.score = x.run.goal
+	x.run.breathe(40.0, false, false)
+	t.check(x.run.health < 1.0, "a completed task does not allow infinite breath")
+	x.release()
 
 func _members(t, x) -> void:
 	var worker := x.burrow.pos as Vector3

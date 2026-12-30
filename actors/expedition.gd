@@ -99,6 +99,7 @@ func start(saved := {}) -> void:
 	g._clear()
 	g.alive = true
 	g.exploring = true
+	if not g.journal.has(run.kind): g.meet(run.kind)
 	p.body.visible = false
 	p.face.visible = false
 	if saved.is_empty() and run.aquatic(): LifeState._stand(g, Roles.ALL.piranha, false)
@@ -321,12 +322,13 @@ func _resume_colony(d: Dictionary) -> void:
 	var room := LifeState.part(d,"burrow")
 	var n := _entrance()
 	if room.get("cell") is Vector2i and not n.is_empty() and room.cell == n.cell and run.owns_nest(n.kind):
-		var eyes := Vector2(p.yaw,p.pitch)
+		var yaw := p.yaw
+		var pitch := p.pitch
 		var facing := _facing
 		_enter_nest(n)
 		if underground():
-			p.yaw = eyes.x
-			p.pitch = eyes.y
+			p.yaw = yaw
+			p.pitch = pitch
 			_facing = facing
 			if room.get("surface") is Vector2 and room.surface.is_finite(): _surface_view = room.surface
 			_worker_pos = _tunnel_pos(room,"worker",_worker_pos)
@@ -516,12 +518,15 @@ func _sky() -> void:
 	if g.atmosphere != null:
 		g.atmosphere.apply(g.cycle, g.forest.weather, 0.78, p.camera.position.y < 0.0, 1.0)
 
-func _collect(food: String, amount := 0.28) -> bool:
+func _collect(food: String, kind := "", amount := 0.28) -> bool:
 	var e := g.eco()
 	if not e.pools.has(food) or e.pools[food] < 0.0001: return false
 	var grams := minf(e.pools[food], clampf(body.extent * body.extent * 0.013,0.00004,0.15))
 	e.pools[food] -= grams
 	e._add_flow(run.group, food, grams)
+	# Prefer a real individual. For a biomass meal, draw from this region's mix.
+	if kind == "" and e.mix.has(food): kind = e._pick_kind(food)
+	if kind != "": g.meet(kind, true)
 	_nourish(amount)
 	return true
 
@@ -539,24 +544,27 @@ func _small_meal() -> bool:
 	var radius := clampf(body.extent * 1.6, 0.17, 2.8)
 	for b: Dictionary in g.bugs.all:
 		if b.group not in run.diet or b.state != "" or p.pos.distance_to(b.p) > radius: continue
-		if _collect(b.group):
+		if _collect(b.group, b.kind):
 			g.bugs.take(b)
 			return true
 	for b: Dictionary in g.smalls.all:
 		if b.group not in run.diet or p.pos.distance_to(b.p) > radius: continue
-		if _collect(b.group):
+		if _collect(b.group, b.kind):
 			g.smalls.take(b)
 			return true
 	if "smallfish" in run.diet:
 		var fish := g.shoals.within(p.pos, p.fwd(),radius)
-		if not fish.is_empty() and _collect("smallfish"):
+		if not fish.is_empty() and _collect("smallfish", fish.school.kind):
 			g.shoals.take(fish)
 			return true
 	return false
 
+func _bites() -> bool:
+	return (run.group == "flies" and run.kind != "ornidia_obesa") or g.web.has_trait(run.group, "parasite")
+
 func _hunt() -> bool:
-	var blood := run.group == "flies" and run.kind != "ornidia_obesa"
-	if p.id < 0 and not blood: return false
+	var bite := _bites()
+	if p.id < 0 and not bite: return false
 	var target: Wildlife.Actor
 	var reach := clampf(body.extent * 1.2, 0.24, 3.2)
 	for n: Wildlife.Actor in g.wildlife.actors:
@@ -569,13 +577,17 @@ func _hunt() -> bool:
 		target = n
 		reach = d
 	if target == null: return false
-	if blood or g.web.has_trait(run.group, "parasite"):
+	if bite:
 		target.a.energy = maxf(0, target.a.energy - 0.03)
+		g.meet(target.a.kind, true)
 		_nourish(0.32)
 	elif target.eco.kill(target.id, run.group):
 		g.wildlife.struck(target)
-		var corpse: Dictionary = g.wildlife.carcasses.back()
-		_eat_carcass(corpse)
+		g.wildlife.carcasses[-1]["own"] = true
+		g.meet(target.a.kind)
+		run.pulse = 0.34
+		run.wait = 0.34
+		tell("You caught: %s" % target.kind.name)
 		if target.kind.get("toxic",false) and not g.web.has_trait(run.group,"toxin_resistant"):
 			run.health = maxf(0, run.health - 0.28)
 	else: return false
@@ -587,6 +599,9 @@ func _eat_carcass(c: Dictionary) -> void:
 	c.kg -= bite
 	c.eco.pools.carrion = maxf(0.0, c.eco.pools.carrion - bite)
 	c.eco._add_flow(run.group, "carrion", bite)
+	if not c.get("counted",false):
+		g.meet(c.kind, true)
+		c["counted"] = true
 	_nourish(0.4)
 
 func feed() -> void:
@@ -635,10 +650,13 @@ func feed() -> void:
 		if g.eco().biomass(food) < 0.01: continue
 		if not _water and p.pos.y > 0.25 and food in ["plankton","smallfish","riverbed","waterplants","aquatic","algae","prawns","crabs","snails"]: continue
 		if _collect(food): return
-	if not _hunt(): tell("Approach prey and strike.")
+	# A bite-sized animal or a blood meal can go straight into the mouth.
+	# Large prey must already have been brought down with a strike.
+	if _bites() and _hunt(): return
+	tell("Approach prey and strike.")
 
 func _swallow(bug: Dictionary) -> void:
-	if _collect(bug.group):
+	if _collect(bug.group, bug.kind):
 		g.bugs.take(bug)
 		g.made_sound.emit("gulp")
 	else:
@@ -698,7 +716,7 @@ func special() -> void:
 
 func hit(force: float) -> void:
 	if underground(): return
-	if run.finished() or _invulnerable > 0.0: return
+	if _invulnerable > 0.0: return
 	if run.patrol > 0.0 and p.pos.distance_to(home) < 0.85: force *= 0.5
 	run.health = maxf(0.0,run.health - minf(0.34,force) * (0.20 if run.shielding > 0.0 else 1.0))
 	_invulnerable = 1.45
@@ -728,7 +746,10 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	g.world.focus(p.pos)
 	g.world.river.step(dt,p.pos,g.forest.weather)
 	g.cycle.step(dt)
-	g.forest.work(g.world.global_xz(p.pos), dt * 24.0 / DayCycle.DAY_SECONDS)
+	var hours := dt * 24.0 / DayCycle.DAY_SECONDS
+	g.lived += hours
+	g.forest.work(g.world.global_xz(p.pos), hours)
+	g._thunder(dt)
 	var tide := g.world.tide
 	g._water_moves()
 	var rise := g.world.tide - tide
@@ -741,7 +762,9 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	else: _pose(dt,speed)
 	if p.id > 0:
 		var e := g.eco_of(p.id)
-		if e.animals.has(p.id): e.animals[p.id].energy = run.energy
+		if e.animals.has(p.id):
+			e.animals[p.id].energy = run.energy
+			e.animals[p.id].health = run.health
 	var w := g.wildlife
 	w.hour = g.cycle.hour
 	w.light = 1.0 - g.cycle.darkness() * 0.9
@@ -768,7 +791,9 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	g.bugs.step(dt)
 	g.smalls.step(dt)
 	g.shoals.step(dt)
-	if not underground(): _sky()
+	if not underground():
+		g._notice(dt)
+		_sky()
 
 func underground() -> bool:
 	return run != null and run.inside_nest

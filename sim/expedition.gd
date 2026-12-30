@@ -200,7 +200,7 @@ func breathe(dt: float, at_surface: bool, sprinting: bool) -> void:
 		air = minf(1.0,air + dt * 0.85)
 	else:
 		air = maxf(0.0,air - dt * (1.4 if sprinting else 1.0) / air_time)
-		if air <= 0.0 and not finished(): health = maxf(0.0,health - dt * 0.06)
+		if air <= 0.0: health = maxf(0.0,health - dt * 0.06)
 
 func advance(event: String, amount := 1.0) -> void:
 	if event == task: score = minf(goal, score + amount)
@@ -213,6 +213,5 @@ func tick(dt: float) -> void:
 	patrol = maxf(0.0, patrol - dt)
 	cd = maxf(0, cd - dt)
 	shielding = maxf(0, shielding - dt)
-	if not finished():
-		energy = maxf(0.0, energy - dt * 0.0035)
-		if energy <= 0.0: health = maxf(0.0, health - dt * 0.025)
+	energy = maxf(0.0, energy - dt * 0.0035)
+	if energy <= 0.0: health = maxf(0.0, health - dt * 0.025)
