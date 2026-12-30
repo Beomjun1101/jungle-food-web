@@ -31,7 +31,7 @@ func step(dt: float) -> void:
 	if _wait > 0.0: return
 	_wait = 0.2
 	var p := game.player
-	var show := on and game.alive
+	var show := on and game.alive and p.visible
 	var lit := []
 	if show:
 		for n: Wildlife.Actor in game.wildlife.actors:

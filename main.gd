@@ -36,6 +36,7 @@ var _from := {}                   ## screen -> the screen it was opened from
 var _notice: Label
 var lessons := Lessons.new()
 var _since_save := 0.0
+var _vista := preload("res://ui/forest_view.gd").new()
 var _speed: SpeedCheck
 var _check_bar: ProgressBar
 var _load_bar: ProgressBar
@@ -135,6 +136,7 @@ func load_world() -> void:
 	game.player.calm = settings.calm
 	session = Session.new(game, settings, life_path)
 	session.open()
+	game.add_child(_vista)
 	game.add_child(life)
 	life.setup(game)
 	game.add_child(rain)
@@ -235,12 +237,31 @@ func _space(box: Container, h: float) -> void:
 	c.custom_minimum_size.y = h
 	box.add_child(c)
 
+# A soft dark edge keeps the words readable over a bright sky, without
+# washing out the colours of the forest on the other side.
+func _shade(box: Container, low: bool) -> void:
+	var colours := Gradient.new()
+	colours.offsets = PackedFloat32Array([0.0, 0.26, 0.76, 1.0])
+	colours.colors = PackedColorArray([Color(0.015,0.041,0.027,0.93), Color(0.015,0.041,0.027,0.70), Color(0.015,0.041,0.027,0.07), Color(0.015,0.041,0.027,0.0)])
+	var shadow := GradientTexture2D.new()
+	shadow.gradient = colours
+	shadow.fill_from = Vector2(0.0, 1.0)
+	shadow.fill_to = Vector2(0.63, 0.43) if low else Vector2(0.89, 1.0)
+	var edge := TextureRect.new()
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.texture = shadow
+	edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.get_parent().add_child(edge)
+	box.get_parent().move_child(edge,0)
+
 func _build_screens() -> void:
 	var b := _screen(Mode.LOADING, 1.0)
 	_label(b, "The forest is growing", 34)
 	_load_text = _label(b, "", 18, DIM)
 	_load_bar = _bar(b)
-	b = _screen(Mode.TITLE, 0.45)
+	b = _screen(Mode.TITLE, 0.0)
+	_shade(b, false)
 	_label(b, "Jungle Food Web", 54)
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
@@ -324,11 +345,17 @@ func _build_screens() -> void:
 	b.add_child(_rise)
 	_button(b, "Back", _return)
 	b = _screen(Mode.CHECK, 0.0)
+	_shade(b, true)
 	b.alignment = BoxContainer.ALIGNMENT_END
 	b.offset_bottom = -70
 	_label(b, "Checking your computer", 30)
 	_check_text = _label(b, "", 18)
 	_check_bar = _bar(b)
+	for part: String in ["background","fill"]:
+		var strip := StyleBoxFlat.new()
+		strip.bg_color = Color(0.96,0.97,0.88,0.24) if part == "background" else Color("c7e898")
+		strip.set_corner_radius_all(2)
+		_check_bar.add_theme_stylebox_override(part,strip)
 	_space(b, 6)
 	_button(b, "Skip this", skip_check)
 	b = _screen(Mode.RESULT, 0.84)
@@ -394,6 +421,16 @@ func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game
 func _go(m: Mode) -> void:
 	if m != Mode.PLAY: _crouch = false
 	if mode == Mode.PLAY and m == Mode.PAUSE: _save()
+	if game != null:
+		var backdrop: bool = m in [Mode.CHECK, Mode.TITLE, Mode.RESULT] or (m == Mode.SETTINGS and _from.get(m) == Mode.TITLE)
+		if backdrop:
+			if m != Mode.SETTINGS: _vista.frame(game.world,game.player)
+			_vista.make_current()
+			game.player.hide()
+			lines.step(1.0)
+		elif _vista.current or not game.player.visible:
+			game.player.show()
+			game.player.camera.make_current()
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
@@ -444,9 +481,18 @@ func _build_language() -> void:
 		b.text = both[l]
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		b.focus_mode = Control.FOCUS_NONE
+		# Keep both choices readable on sunlit foliage as well as at night.
+		for state: String in ["normal", "hover", "pressed"]:
+			var bg := StyleBoxFlat.new()
+			bg.bg_color = Color(0.025,0.065,0.048,0.82) if state == "normal" else Color(0.14,0.27,0.16,0.93)
+			bg.set_corner_radius_all(5)
+			bg.set_content_margin_all(9)
+			bg.content_margin_left = 14
+			bg.content_margin_right = 14
+			b.add_theme_stylebox_override(state,bg)
 		b.pressed.connect(speak.bind(l))
 		_tongues.add_child(b)
-		_marks.append(func() -> void: b.modulate.a = 1.0 if (l == "ko") == Say.korean() else 0.5)
+		_marks.append(func() -> void: b.modulate = Color("cff7ad") if (l == "ko") == Say.korean() else Color(0.90,0.92,0.90,0.84))
 
 ## Opens a screen that knows where to go back to.
 func _open(m: Mode) -> void:
@@ -526,6 +572,7 @@ func check_step(dt: float) -> void:
 	game.player.yaw += dt * 0.35
 	game.player.input = {"forward": 1.0}
 	advance(dt)
+	_vista.pan(dt)
 
 # ------------------------------------------------------------------ lives
 

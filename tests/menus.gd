@@ -34,6 +34,8 @@ func _run() -> void:
 	while m.mode == Main.Mode.LOADING: await process_frame
 	var M := Main.Mode
 	check(m.mode == M.TITLE, "the start screen comes first")
+	check(m._vista.current and not m.game.player.is_visible_in_tree(), "the title cannot show a saved animal's muzzle")
+	check(m._vista.position.y > m.game.world.ground(m._vista.position) + 1.0, "the opening view clears the leaf litter")
 	for k: Key in [KEY_TAB, KEY_G, KEY_J, KEY_ESCAPE, KEY_E, KEY_Q]: key(k)
 	check(m.mode == M.TITLE, "no key opens the game from the start screen")
 	check(press("Settings") and m.mode == M.SETTINGS, "Settings opens settings, not the pause menu")
@@ -43,6 +45,7 @@ func _run() -> void:
 	press("Begin")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.PLAY and Roles.ALL[m.game.player.role].rank == 1, "nobody chooses: you are born as one of the lowest animals")
+	check(m.game.player.camera.current and m.game.player.is_visible_in_tree(), "the animal gets its own eyes back at birth")
 	m.session.climb = Progress.new(4)         # a new climb, whatever the draw gave
 	m._live_as("frog")
 	while m.mode == M.LOADING: await process_frame
@@ -140,6 +143,10 @@ func _run() -> void:
 	press("Check speed again")
 	while m.mode == M.LOADING: await process_frame
 	check(m.mode == M.CHECK and m.game.progress.practice, "the speed check runs apart from your life")
+	check(m._vista.current and not m.game.player.face.is_visible_in_tree(), "the benchmark has no borrowed muzzle")
+	var source := m.game.player.camera.transform
+	m._vista.pan(0.1)
+	check(m.game.player.camera.transform == source, "the pan cannot tilt the player's head")
 	check(press("Skip this") and m.mode == M.TITLE and m.settings.quality == 0 and m.settings.checked == "done" and m.session.climb.fallen, "and can be skipped, leaving everything as it was")
 	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(m.mode == M.TITLE, "losing the window on the start screen changes nothing")
