@@ -9,6 +9,7 @@ func run(t) -> void:
 	var lib := w.library
 	for g: String in ["grass", "leaves", "canopy", "treefruit", "fruit", "flowers", "waterplants", "fungi"]:
 		for k: Dictionary in web.kinds_of(g): t.check(lib.looks.has(k.id), "%s has its own look" % k.name)
+	_stem_links(t, lib)
 	var shapes := {}
 	for k: Dictionary in web.kinds_of("grass"):
 		var box: AABB = lib.looks[k.id].variants[0][0][0].get_aabb()
@@ -61,3 +62,22 @@ func run(t) -> void:
 	var move := w.recentre(far)
 	t.check(absf(w.ground(far + move) - h) < 0.01 and (far + move).length() < World.SHIFT, "very far away the ground is still the same place")
 	w.free()
+
+# Distant plants use fewer leaves but keep their links to the trunk. Check
+# indexed triangles, since an unused vertex alone cannot hold up a leaf.
+func _stem_links(t, library: PlantLibrary) -> void:
+	for id: String in ["pachira_aquatica", "anthurium_clavigerum", "piper_aduncum", "duroia_hirsuta", "heliconia_bihai", "brugmansia_suaveolens"]:
+		var look: Dictionary = library.looks[id]
+		for i in look.far.size():
+			var original := _stems(look.far[i][0][0])
+			t.check(not original.is_empty(), id + " has supporting stalks")
+			for tier: String in ["mid", "sparse"]:
+				t.check(_stems(look[tier][i][0][0]) == original, "%s %d keeps its stalks in %s" % [id, i, tier])
+
+func _stems(a: Array) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in a[Mesh.ARRAY_INDEX]:
+		if uv[i].x == TreeFactory.SUPPORT_U: result.append(vertices[i])
+	return result

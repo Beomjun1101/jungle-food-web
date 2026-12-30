@@ -21,35 +21,10 @@ func _dir(angle: float, rise := 0.0) -> Vector3:
 	return Vector3(cos(angle), rise, sin(angle))
 
 func _stem(a: Vector3, b: Vector3, r: float, c: Color) -> void:
-	f._stem(st, a, b, r, c)
+	f._stem(st, a, b, r, c, true)
 
-# The wind shader bends by height squared. Long stems with only end vertices
-# leave their side branches floating on the inside of the bend. Share rings
-# across short sections so the stalk follows the same curve as its leaves.
 func _shoot(a: Vector3, b: Vector3, r: float, c: Color, sections := 4) -> void:
-	if not close:
-		_stem(a, b, r, c)
-		return
-	var axis := (b - a).normalized()
-	var x := axis.cross(Vector3(0.3, 0.1, 0.9)).normalized()
-	var y := axis.cross(x)
-	var ring := [x, y, -x, -y]
-	for i in sections:
-		var t := float(i) / sections
-		var u := float(i + 1) / sections
-		var p := a.lerp(b, t)
-		var q := a.lerp(b, u)
-		var w := r * (1.0 - 0.3 * t)
-		var v := r * (1.0 - 0.3 * u)
-		for j in 4:
-			var d: Vector3 = ring[j]
-			var e: Vector3 = ring[(j + 1) % 4]
-			f._dot(st, p + d * w, d, c)
-			f._dot(st, q + d * v, d, c)
-			f._dot(st, q + e * v, e, c)
-			f._dot(st, p + d * w, d, c)
-			f._dot(st, q + e * v, e, c)
-			f._dot(st, p + e * w, e, c)
+	f._shoot(st, a, b, r, c, sections)
 
 # A slender ear, a bud or a fruit. The two ends close at the stalk and the tip.
 func _bud(root: Vector3, axis: Vector3, r: float, colour: Color) -> void:
@@ -367,7 +342,7 @@ func _fingers(h: float) -> void:
 		var angle := phase + i * 2.4
 		var root := Vector3.UP * 0.127 * h * u
 		var palm := _dir(angle, 0.67 + 1.85 * u).normalized() * h * (0.68 + 0.19 * u)
-		_stem(root, palm, h * 0.0145, leaf_colour * 1.18)
+		_shoot(root, palm, h * 0.0145, leaf_colour * 1.18)
 		for j in range(-4, 5):
 			var fraction := absf(j) / 4.0
 			var length := h * (0.63 - 0.273 * fraction)

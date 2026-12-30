@@ -75,22 +75,28 @@ func money_tree(variant: int) -> ArrayMesh:
 	var angle := 0.71 + variant * 1.7
 	var trunk := func(y: float) -> Vector3: return Vector3.UP * y * 0.92 + _around(angle + y * 2.3, 0) * y * 0.045
 	for i in 5:
-		_stem(st, trunk.call(i * 0.24 - 0.04), trunk.call((i + 1) * 0.24 - 0.04), 0.019 - 0.003 * i, wood)
+		_stem(st, trunk.call(i * 0.24 - 0.04), trunk.call((i + 1) * 0.24 - 0.04), 0.019 - 0.003 * i, wood, true)
 	for i in 5:
 		var out := _around(angle + i * 2.4, 0)
-		_stem(st, out * 0.044 - Vector3.UP * 0.04, trunk.call(0.14), 0.018, wood)
+		_stem(st, out * 0.044 - Vector3.UP * 0.04, trunk.call(0.14), 0.018, wood, true)
 	for i in 19:
+		if detail < 1.0 and i % 2 != 0: continue
 		var t := i / 18.0
 		var a := angle + i * 2.4
-		var at: Vector3 = trunk.call(0.52 + t * 0.64)
+		# Attach to the rendered segment between the two nearest trunk rings.
+		var trunk_t := (0.56 + t * 0.64) / 0.24
+		var joint := mini(4, floori(trunk_t))
+		var y := joint * 0.24 - 0.04
+		var node: Vector3 = trunk.call(y)
+		var at := node.lerp(trunk.call(y + 0.24), trunk_t - joint)
 		var base := at + _around(a, 0.44 + 0.52 * t) * (0.20 - t * 0.076)
 		var apex := base + _around(a, 0.12 + 0.71 * t) * 0.062
 		var green := Color("346520").lerp(Color("9a8a29"), pow(t, 6))
-		_stem(st, at, base, 0.004, green * 0.67)
-		_stem(st, base, apex, 0.0028, green)
+		_stem(st, at, base, 0.004, green * 0.67, true)
+		_stem(st, base, apex, 0.0028, green, true)
 		var fingers := 7 if i % 3 == 0 else 5
 		for j in fingers:
-			if detail < 1.0 and (i % 2 != 0 or (fingers == 7 and j in [1, 5])): continue
+			if detail < 1.0 and fingers == 7 and j in [1, 5]: continue
 			var s := (float(j) / (fingers - 1)) * 2.0 - 1.0
 			var len := (0.20 + sin(variant + i * 1.9) * 0.024) * (1.0 - 0.36 * absf(s))
 			var d := _around(a + s * 1.84, 0.20 + 0.5 * pow(t, 3) - s * s * 0.22)
@@ -675,15 +681,59 @@ func _dot(st: SurfaceTool, v: Vector3, n: Vector3, c: Color, uv := Vector2.INF) 
 	st.set_uv(uv if uv != Vector2.INF else Vector2(v.x + v.y * 0.3, v.z + v.y))   # 19 to 21 across = the blade of a leaf, with veins
 	st.add_vertex(v)
 
-func _stem(st: SurfaceTool, a: Vector3, b: Vector3, r: float, c: Color) -> void:
+# A tagged supporting stem is retained even in the baked distant forest.
+# UV 16 is outside the bark (14..15) and blade (19..21) ranges.
+const SUPPORT_U := 16.0
+
+func _stem(st: SurfaceTool, a: Vector3, b: Vector3, r: float, c: Color, support := false) -> void:
 	var f := (b - a).normalized()
 	var x := f.cross(Vector3(0.3, 0.1, 0.9)).normalized()
 	var y := f.cross(x)
+	if support and detail < 1.0:
+		# A closed four-face shaft keeps its silhouette at oblique angles.
+		# Its long axis joins the centres of the two opposite end edges.
+		# Each edge tapers to zero on the opposite side. Widen it slightly
+		# so the projected stem still covers a pixel when viewed sideways.
+		var wide := r * 1.38
+		var points := [a + x * wide, a - x * wide, b + y * r, b - y * r]
+		var normals := [x, -x, y, -y]
+		for i: int in [0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2]:
+			_dot(st, points[i], normals[i], c, Vector2(SUPPORT_U, points[i].y))
+		return
 	var n := 5 if detail >= 1.0 else 3
 	for i in n:
 		var d0 := x * cos(TAU * i / n) + y * sin(TAU * i / n)
 		var d1 := x * cos(TAU * (i + 1) / n) + y * sin(TAU * (i + 1) / n)
-		for q: Array in [[a, d0, r], [b, d0, r * 0.7], [b, d1, r * 0.7], [a, d0, r], [b, d1, r * 0.7], [a, d1, r]]: _dot(st, q[0] + q[1] * q[2], q[1], c)
+		for q: Array in [[a, d0, r], [b, d0, r * 0.7], [b, d1, r * 0.7], [a, d0, r], [b, d1, r * 0.7], [a, d1, r]]:
+			_dot(st, q[0] + q[1] * q[2], q[1], c)
+
+# The wind shader bends by height squared. Long stems with only end vertices
+# leave their side branches floating on the inside of the bend. Share rings
+# across short sections so the stalk follows the same curve as its leaves.
+func _shoot(st: SurfaceTool, a: Vector3, b: Vector3, r: float, c: Color, sections := 4) -> void:
+	if detail < 1.0:
+		_stem(st, a, b, r, c, true)
+		return
+	var axis := (b - a).normalized()
+	var x := axis.cross(Vector3(0.3, 0.1, 0.9)).normalized()
+	var y := axis.cross(x)
+	var ring := [x, y, -x, -y]
+	for i in sections:
+		var t := float(i) / sections
+		var u := float(i + 1) / sections
+		var p := a.lerp(b, t)
+		var q := a.lerp(b, u)
+		var w := r * (1.0 - 0.3 * t)
+		var v := r * (1.0 - 0.3 * u)
+		for j in 4:
+			var d: Vector3 = ring[j]
+			var e: Vector3 = ring[(j + 1) % 4]
+			_dot(st, p + d * w, d, c)
+			_dot(st, q + d * v, d, c)
+			_dot(st, q + e * v, e, c)
+			_dot(st, p + d * w, d, c)
+			_dot(st, q + e * v, e, c)
+			_dot(st, p + e * w, e, c)
 
 ## One broad leaf or petal: curves down along its length and folds along its middle.
 func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droop: float, c: Color, fold := 0.25, tip := 0.9) -> void:
@@ -699,10 +749,13 @@ func leaf(st: SurfaceTool, base: Vector3, dir: Vector3, L: float, W: float, droo
 			var w := W * 0.5 * pow(sin(clampf(0.06 + t * tip, 0.0, 1.0) * PI), 0.75)
 			var up := side.cross((dir + Vector3.DOWN * droop * 2.0 * t).normalized()).normalized()
 			row.append([p - side * w + up * w * fold, p, p + side * w + up * w * fold, up])
-		var up: Vector3 = row[0][3]
-		var dark := c * (0.8 + 0.12 * (k % 2)); dark.a = 1.0
+		# Shared normals and colours let the far mesh index each blade as
+		# one piece. Otherwise thinning can separate its tip from its base.
 		for q: Array in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0], [0, 1], [0, 2], [1, 2], [0, 1], [1, 2], [1, 1]]:
-			_dot(st, row[q[0]][q[1]], up, dark if q[1] != 1 else c * 1.15, Vector2(19.0 + q[1], float(k + q[0]) / N))
+			var band: int = k + q[0]
+			var tint := c * (1.15 if q[1] == 1 else 0.8 + 0.12 * (band % 2))
+			tint.a = 1.0
+			_dot(st, row[q[0]][q[1]], row[q[0]][3], tint, Vector2(19.0 + q[1], float(band) / N))
 
 func _around(a: float, lift: float) -> Vector3:
 	return Vector3(cos(a), lift, sin(a))
@@ -819,7 +872,7 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 				var a := i * 2.4 + rng.randf_range(-0.3, 0.3)
 				var foot := _around(a, 0) * 0.08
 				var top := foot + _around(a, 0) * h * 0.12 + Vector3(0, h * rng.randf_range(0.35, 0.62), 0)
-				_stem(st, foot, top, 0.014, green * 0.9)
+				_stem(st, foot, top, 0.014, green * 0.9, true)
 				leaf(st, top, _around(a, rng.randf_range(0.8, 2.2)), h * rng.randf_range(0.42, 0.6), h * 0.15, 0.55, green)
 			if style != "banana":
 				for s in 2:
@@ -829,12 +882,12 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 					var stem := d * h * 0.127 + Vector3.UP * h * (0.851 if down else 0.663)
 					var start := stem + d * (0.237 if down else 0.0)
 					var gap := Vector3.UP * (-0.072 if down else 0.077)
-					_stem(st, d * 0.051, stem, 0.018, green)
+					_stem(st, d * 0.051, stem, 0.018, green, true)
 					if down:
 						var arch := stem.lerp(start, 0.66) + Vector3.UP * 0.063
-						_stem(st, stem, arch, 0.014, col)
-						_stem(st, arch, start, 0.014, col)
-					_stem(st, start, start + gap * 8, 0.012, col)
+						_stem(st, stem, arch, 0.014, col, true)
+						_stem(st, arch, start, 0.014, col, true)
+					_shoot(st, start, start + gap * 8, 0.012, col)
 					for i in 9:
 						var p := start + gap * i
 						var sign_x := 1.0 if i % 2 == 0 else -1.0
@@ -853,13 +906,13 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 				var a0 := s * 2.4
 				var top := _around(a0, 0) * h * rng.randf_range(0.1, 0.35) + Vector3(0, h * rng.randf_range(0.7, 1.0), 0)
 				var root := _around(a0, 0) * 0.04
-				_stem(st, root, top, 0.013, green * 0.8)
+				_shoot(st, root, top, 0.013, green * 0.8, 6)
 				for i in 12:
 					var pos := 0.215 + (i * 0.062 if spiral else (i / 2) * 0.123)
 					var yaw := i * 1.05 if spiral else (i % 2) * PI + (i / 2) * 1.572
 					leaf(st, root.lerp(top, pos), _around(a0 + yaw, 0.48), h * (0.196 if spiral else 0.165), h * (0.061 if spiral else 0.072), 0.39, green)
 				var axis := Vector3.UP * (0.146 if spiral else 0.206)
-				_stem(st, top, top + axis, 0.014, col if spiral else green)
+				_stem(st, top, top + axis, 0.014, col if spiral else green, true)
 				for i in range(0, 20, 1 if detail >= 1.0 else 3):
 					var f := i / 20.0
 					var d := _around(i * 2.4, 0)
@@ -882,7 +935,7 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 				_petal(st, Vector3.ZERO, axis * length, d.cross(Vector3.UP) * h * (0.143 if sword else 0.181), Vector3.DOWN * length * (0.64 - 0.45 * f), green * (0.85 + 0.53 * f), green * 1.648, sword)
 			var top := Vector3.UP * h * 1.255
 			var red := Color("c62422").srgb_to_linear()
-			_stem(st, Vector3.ZERO, top, 0.009, red if sword else green)
+			_shoot(st, Vector3.ZERO, top, 0.009, red if sword else green, 5)
 			if sword:
 				for i in 14:
 					var d := _around(0.601 + PI * (i % 2), 0)
@@ -914,8 +967,8 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 				if style == "candles":
 					_stem(st, base, top, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04))
 				else:
-					_stem(st, base, shoulder, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04))
-					_stem(st, shoulder, top, 0.004 + 0.002 * h, Color(0.12, 0.08, 0.04))
+					_shoot(st, base, shoulder, 0.005 + 0.003 * h, Color(0.12, 0.08, 0.04), 3)
+					_shoot(st, shoulder, top, 0.004 + 0.002 * h, Color(0.12, 0.08, 0.04), 3)
 				for i in 11:
 					var t := 0.30 + 0.07 * i
 					var at := base.lerp(shoulder, t / 0.554) if t <= 0.554 else shoulder.lerp(top, (t - 0.554) / 0.446)
@@ -926,7 +979,7 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 				match style:
 					"star":
 						var flower := top + d * 0.107 + Vector3.UP * 0.042
-						_stem(st, top, flower, 0.004, green)
+						_stem(st, top, flower, 0.004, green, true)
 						var face := (d + Vector3.UP * 0.48).normalized()
 						for i in 10:
 							var ray := side.rotated(face, TAU * i / 10)
@@ -937,11 +990,11 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 						_stem(st, flower, flower + face * 0.049, 0.006, yellow)
 					"trumpet":
 						var tip := top + d * 0.178
-						_stem(st, top, tip, 0.008, green)
+						_stem(st, top, tip, 0.008, green, true)
 						_bloom_cup(st, tip, d * 0.083 + Vector3.DOWN * 0.288, 0.103, Color(0.31, 0.391, 0.098), Color(0.902, 0.738, 0.542), "trumpet")
 					"brush":
 						var branch := d * 0.216 + Vector3.UP * 0.101
-						_stem(st, top, top + branch, 0.009, col)
+						_stem(st, top, top + branch, 0.009, col, true)
 						for i in range(0, 56, 1 if detail >= 1.0 else 4):
 							var f := i / 56.0
 							var root := top + branch * f
@@ -951,7 +1004,7 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 							_stem(st, end, end + strand * 0.009, 0.0048, yellow)
 					"lips":
 						var at := top + d * 0.108
-						_stem(st, top, at, 0.004, green)
+						_stem(st, top, at, 0.004, green, true)
 						for sign_y: float in [-1.0, 1.0]:
 							var bend := Vector3.UP * sign_y * 0.032
 							for sign_x: float in [-1.0, 1.0]:
@@ -959,7 +1012,7 @@ func herb(style: String, h: float, green: Color, col: Color, species := "") -> A
 						for j in 3: _stem(st, at, at + d * 0.068 + side * 0.009 * (j - 1), 0.004, Color(0.77, 0.71, 0.593))
 					"pipe":
 						var neck := top + d * 0.092 + Vector3.DOWN * 0.051
-						_stem(st, top, neck, 0.021, green)
+						_stem(st, top, neck, 0.021, green, true)
 						_bloom_cup(st, neck, (d + Vector3.DOWN * 0.261) * 0.148, 0.123, Color(0.659, 0.474, 0.15), Color(0.206, 0.013, 0.034), "pipe")
 					"candles":
 						for i in 3: _stem(st, top, top + _around(a0 + i, 1.2) * 0.07, 0.004, col)

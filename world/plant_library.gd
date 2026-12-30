@@ -128,13 +128,17 @@ static func _thin(a: Array) -> Array:
 		while root[x] != x: x = root[x]
 		of[i] = number.get_or_add(x, number.size())
 	if number.size() < 6: return _coarse(a)
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var mid := PackedVector3Array(); mid.resize(number.size())
 	var many := PackedInt32Array(); many.resize(number.size())
 	var all := AABB(v[0], Vector3.ZERO)
 	var boxes := {}
 	for i in v.size():
-		mid[of[i]] += v[i]
-		many[of[i]] += 1
+		# Enlarge a blade about its petiole, so the base remains where it
+		# joined the stem. Other pieces still expand around their centres.
+		if uv[i].x < 18.0 or uv[i].y == 0.0:
+			mid[of[i]] += v[i]
+			many[of[i]] += 1
 		all = all.expand(v[i])
 		boxes[of[i]] = (boxes[of[i]] as AABB).expand(v[i]) if boxes.has(of[i]) else AABB(v[i], Vector3.ZERO)
 	# small leaves grow by 1.62; a blade or stem nearly as long as the plant stays as it is
@@ -150,12 +154,18 @@ static func _thin(a: Array) -> Array:
 		var long := piece.get_longest_axis_size() / tall
 		# the outermost leaves stay, so the plant is as wide and as high as before
 		var rim := piece.position.x <= all.position.x or piece.position.z <= all.position.z or piece.end.x >= all.end.x or piece.end.y >= all.end.y or piece.end.z >= all.end.z
-		if of[i] % 3 != 0 and long < 0.75 and not rim: continue
+		var support := uv[i].x == TreeFactory.SUPPORT_U
+		if not support and of[i] % 3 != 0 and long < 0.75 and not rim: continue
 		if now[i] < 0:
 			now[i] = take.size()
 			take.append(i)
-			var m: Vector3 = mid[of[i]] / many[of[i]]
-			nv.append(m + (v[i] - m) * clampf(0.5 / maxf(long, 0.01), 1.0, 1.62))
+			if support or many[of[i]] == 0 or (uv[i].x >= 18.0 and uv[i].y == 0.0):
+				nv.append(v[i])
+			else:
+				var m: Vector3 = mid[of[i]] / many[of[i]]
+				var growth := clampf(0.5 / maxf(long, 0.01), 1.0, 1.62)
+				if uv[i].x >= 18.0: growth = minf(growth, 1.24)
+				nv.append(m + (v[i] - m) * growth)
 		j.append(now[i])
 	out[Mesh.ARRAY_VERTEX] = nv
 	out[Mesh.ARRAY_INDEX] = j
@@ -177,9 +187,16 @@ static func _coarse(a: Array, size := 0.055, from := 750) -> Array:
 	for p in v: box = box.expand(p)
 	var cell := box.get_longest_axis_size() * size
 	var at := {}
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var first := PackedInt32Array()
 	var to := PackedInt32Array(); to.resize(v.size())
 	for i in v.size():
+		# A twig can be thinner than one cell. Welding its rim into one
+		# point would erase the entire link between a branch and its leaf.
+		if uv[i].x == TreeFactory.SUPPORT_U:
+			to[i] = first.size()
+			first.append(i)
+			continue
 		var k := Vector3i((v[i] / cell).round())
 		if not at.has(k):
 			at[k] = first.size()
