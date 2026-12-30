@@ -36,6 +36,15 @@ var health := 1.0
 var energy := 0.72
 var carrying := false
 var inside_nest := false
+## The player follows a different member of the same colony. No extra species
+## or birth weights, and an ant does not become a queen by growing larger.
+const CASTES := {"worker": "Worker", "soldier": "Soldier", "queen": "Queen",
+	"guard": "Guard worker", "reproductive": "Reproductive worker"}
+var caste := ""
+var stores := 0
+var eggs := 0
+var patrol := 0.0
+var nest_wait := 0.0
 var wait := 0.0
 var pulse := 0.0
 var elapsed := 0.0
@@ -85,6 +94,20 @@ func draw(stage: int) -> String:
 func aquatic() -> bool: return style in ["swim", "drift"]
 func finished() -> bool: return score >= goal
 
+static func mother(id: String) -> String:
+	return "reproductive" if id == "dinoponera_gigantea" else "queen"
+
+static func defender(id: String) -> String:
+	return "soldier" if id in ["atta_cephalotes", "atta_sexdens", "pheidole_biconstricta"] else "guard"
+
+func owns_nest(owner: String) -> bool:
+	return style == "colony" and group == "ants" and kind != "" and kind == owner
+
+func next_caste() -> String:
+	if caste == "worker": return defender(kind)
+	if caste == defender(kind): return mother(kind)
+	return "worker"
+
 func start(id: String, place: String, shape: String) -> bool:
 	if not playable(web, id): return false
 	kind = id
@@ -120,6 +143,11 @@ func start(id: String, place: String, shape: String) -> bool:
 	energy = 0.72
 	carrying = false
 	inside_nest = false
+	caste = "worker" if style == "colony" else ""
+	stores = 0
+	eggs = 0
+	patrol = 0.0
+	nest_wait = 0.0
 	elapsed = 0.0
 	wait = 0.0
 	pulse = 0.0
@@ -142,6 +170,7 @@ func tick(dt: float) -> void:
 	elapsed += dt
 	pulse = maxf(0, pulse - dt)
 	wait = maxf(0, wait - dt)
+	nest_wait = maxf(0.0, nest_wait - dt)
 	cd = maxf(0, cd - dt)
 	shielding = maxf(0, shielding - dt)
 	if not finished():
