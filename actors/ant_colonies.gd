@@ -4,6 +4,7 @@ extends RefCounted
 ## can take one without erasing its neighbours or discovering another ant by mistake.
 
 const Hill := preload("res://world/ant_hill.gd")
+const Rules := preload("res://sim/expedition.gd")
 const TRAIL := 0.032
 const RECOVER := 420.0
 const ACTIVE := 2.7
@@ -157,11 +158,41 @@ func _workers(g: Game, n: Dictionary) -> void:
 		var b := {"group": "ants", "kind": n.kind, "p": n.p, "home": n.p, "cell": n.cell, "i": key.z,
 			"v": 0.035, "big": big, "tone": colour, "state": "", "yaw": 0.0, "phase": phase, "air": 0.0,
 			"wait": 0.0, "road": n.road, "back": false, "turn": Basis()}
+		# These are existing members of the colony. A patrol keeps the same
+		# persistent food key as any other individual on the trail.
+		if i == 2 or (many >= 20 and i == many - 3):
+			var toward: Vector3 = n.road[3]
+			b.caste = Rules.defender(n.kind)
+			b.big = 1.26 if b.caste == "soldier" else 1.09
+			b.rim = n.r
+			b.heading = atan2(toward.z, toward.x)
+			b.side = 1.0 if i == 2 else -1.0
+			b.phase *= PI
 		walk(g.world, b, 0.0)
 		n.workers.append(b)
 
+## Patrol a curved lane either side of the trail. The radius changes at
+## each turn so the guard loops around without snapping through 180 degrees.
+static func _patrol(w: World, b: Dictionary, dt: float) -> void:
+	b.phase = fposmod(b.phase + dt * b.v / (0.51 * b.rim), TAU)
+	var angle: float = b.heading + b.side * (1.65 + 1.02 * cos(b.phase))
+	var r: float = b.rim * (0.62 + 0.13 * sin(b.phase))
+	var ray := Vector3(cos(angle), 0, sin(angle))
+	var p: Vector3 = b.home + ray * r
+	p.y = w.ground(p)
+	var radial: float = 0.13 * b.rim * cos(b.phase)
+	var along: float = -1.02 * b.side * sin(b.phase) * r
+	var dir := (ray * radial + Vector3(-ray.z, 0, ray.x) * along).normalized()
+	dir.y = (w.ground(p + dir * 0.004) - p.y) / 0.004
+	b.p = p
+	b.yaw = atan2(-dir.x, -dir.z)
+	b.turn = Basis.looking_at(dir, Vector3.UP)
+
 ## Back along the other side, carrying a leaf only on the trip to a leafcutter nest.
 static func walk(w: World, b: Dictionary, dt: float) -> void:
+	if b.has("rim"):
+		_patrol(w, b, dt)
+		return
 	var road: PackedVector3Array = b.road
 	var last := road.size() - 1
 	b.phase = fposmod(b.phase + dt * b.v / (last * TRAIL), 2.0)

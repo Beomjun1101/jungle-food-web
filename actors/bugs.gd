@@ -41,7 +41,9 @@ func _mesh(kind: String, cargo := "") -> MultiMesh:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = TinyShapes.of(kind) if cargo == "" else TinyShapes.worker(kind, cargo == "+")
+		if cargo == "": mm.mesh = TinyShapes.of(kind)
+		elif cargo in ["guard", "soldier"]: mm.mesh = TinyShapes.caste(kind, cargo)
+		else: mm.mesh = TinyShapes.worker(kind, cargo == "+")
 		mm.instance_count = MOST
 		mm.visible_instance_count = 0
 		m.multimesh = mm
@@ -217,7 +219,8 @@ func step(dt: float) -> void:
 		# Even in a dense column of ants the insect on the tongue stays visible.
 		var caught: bool = b.state == "stuck"
 		var cargo := ""
-		if b.has("road") and b.kind.begins_with("atta_"): cargo = "+" if b.back else "-"
+		if b.has("road"):
+			cargo = b.get("caste", "+" if b.back and b.kind.begins_with("atta_") else "-")
 		var key: String = b.kind + cargo
 		if count.get(key, 0) >= MOST and not caught: continue
 		var s: float = TinyShapes.size_of(b.kind) * b.big
@@ -272,7 +275,7 @@ func target(eye: Vector3, look: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	var least := INF
 	for b: Dictionary in all:
-		if b.state != "": continue
+		if b.state != "" or (b.has("road") and not fits(b.kind)): continue
 		var to: Vector3 = b.p - eye
 		var d := to.length()
 		if d > reach or d < 0.002: continue
@@ -288,6 +291,7 @@ func target(eye: Vector3, look: Vector3, reach: float) -> Dictionary:
 func seen(from: Vector3, look: Vector3, r: float) -> Dictionary:
 	var best := {}
 	for b: Dictionary in all:
+		if b.has("road") and not fits(b.kind): continue
 		var d: float = b.p.distance_to(from)
 		if b.state == "" and d < r and look.angle_to(b.p - from) < 0.8: r = d; best = b
 	return best
