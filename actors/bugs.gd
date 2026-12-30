@@ -47,6 +47,7 @@ func _mesh(kind: String, cargo := "") -> MultiMesh:
 		mm.instance_count = MOST
 		mm.visible_instance_count = 0
 		m.multimesh = mm
+		m.set_meta("group", game.web.kinds[kind].group)
 		if cargo != "": m.material_override = TinyShapes.articulated(kind)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)

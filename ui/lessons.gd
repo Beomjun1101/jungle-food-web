@@ -21,7 +21,7 @@ const EAT := {
 	"tapeti": ["Press E beside green plants", "You eat leaves, grass and fallen fruit. Keep listening."],
 	"agouti": ["Press E to forage near fallen fruit", "Use Q to find fruit and seeds. You can also eat leaves and fungi."],
 	"otter": ["Press E for small prey or hold E over a kill", "Swim towards a fish and press Q to catch it."],
-	"puma": ["Hold E over prey you have killed", "Hold C to creep closer before you pounce."],
+	"puma": ["Hold E over prey you have killed", "Press C to creep closer before you pounce."],
 	"blackcaiman": ["Hold E over a carcass to eat", "Press E for small fish and snails in the shallows."],
 	"ocelot": ["Kill a small animal, then hold E over its body", "Rats, lizards and frogs are small enough for you."],
 	"caiman": ["Kill what comes near, then hold E over its body", "A short press of E finds crabs and small fish."],
@@ -61,7 +61,7 @@ func begin(g: Game, known: Array) -> void:
 		_add("move", "W A S D", "Swim: W goes where you look" if fish else move, "")
 		var run := {"both": "run or swim faster", "hop": "hop fast", "fish": "swim fast"}
 		_add("run", "Shift", "Hold Shift to %s" % run.get(d.moves, "run"), "It costs strength. Strength comes back when you go slowly.")
-		if not fish: _add("crouch", "C", "Hold C to go low and quiet", "Release C to stand up. A hunter can spot you at close range.")
+		if not fish: _add("crouch", "C", "Press C to go low and quiet", "Press C again to stand up. A hunter can spot you at close range.")
 	elif fish: _add("move", "W", "Swim: W goes where you look", "")
 	if g.player.takes_air():
 		_add("tell", "", "Swim up for air", "Look up and swim to the surface. When your air runs out, you rise automatically.")

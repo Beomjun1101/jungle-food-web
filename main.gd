@@ -28,6 +28,9 @@ var _ui := CanvasLayer.new()
 var _root := Control.new()
 var _screens: Dictionary = {}
 var _crouch := false
+var _jump_pressed := false
+var _forage_delay := 0.0
+var _field_map := Minimap.new()
 var _status: RichTextLabel
 var _status_title: Label
 var _rise: VBoxContainer
@@ -170,6 +173,11 @@ func load_world() -> void:
 	catalogue.hide()
 	_root.add_child(explorer_hud)
 	explorer_hud.setup(_font)
+	explorer_hud.add_child(_field_map)
+	_field_map.setup(game)
+	_field_map.offset_top += 50.0
+	_field_map.offset_bottom += 50.0
+	_field_map.hide()
 	explorer_hud.hide()
 	guide.setup(game.web, game.world.library)
 	guide.show_in_web.connect(func(id: String) -> void:
@@ -364,7 +372,7 @@ func _build_screens() -> void:
 	_button(b, "Copy the result to send it", func() -> void: DisplayServer.clipboard_set(settings.checked))
 	_space(b, 10)
 	_label(b, "How to play", 24)
-	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["Hold C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
+	for k: Array in [["W A S D", "move; look with the mouse"], ["Shift", "run: fast, but it tires you"], ["C", "slow, low and hard to notice"], ["Click", "attack"], ["Space", "jump"], ["Q", "your skill: every animal has its own"],
 			["F and M", "outlines round food, and the small map"], ["Hold E", "eat from a dead body; a short press drinks or finds small food"], ["J", "status and quests"], ["Tab and G", "food web, and field guide"], ["Esc", "pause and settings"]]:
 		_label(_row(b, k[0]), k[1], 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_space(b, 10)
@@ -419,7 +427,10 @@ func _volume() -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.000
 func _sky() -> void: game.atmosphere.apply(game.cycle, game.forest.weather, game.player.r.night, game.player.is_fish(), game.player.r.colour)
 
 func _go(m: Mode) -> void:
-	if m != Mode.PLAY: _crouch = false
+	if m not in [Mode.PLAY, Mode.EXPLORE]:
+		_crouch = false
+		_jump_pressed = false
+		_forage_delay = 0.0
 	if mode == Mode.PLAY and m == Mode.PAUSE: _save()
 	if game != null:
 		var backdrop: bool = m in [Mode.CHECK, Mode.TITLE, Mode.RESULT] or (m == Mode.SETTINGS and _from.get(m) == Mode.TITLE)
@@ -438,10 +449,10 @@ func _go(m: Mode) -> void:
 	_tongues.visible = m in [Mode.TITLE, Mode.PAUSE, Mode.SETTINGS, Mode.DEAD, Mode.RESULT]
 	web_view.visible = m == Mode.WEB
 	if m == Mode.WEB:
-		web_view.journal = game.journal
+		web_view.journal = _field_notes()
 		web_view.eco = game.eco()
-		web_view.you = game.player.role
-		lessons.opened_web = true
+		web_view.you = expedition.run.group if game.exploring else game.player.role
+		if not game.exploring: lessons.opened_web = true
 	if m == Mode.STATUS: _write_status()
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
@@ -449,7 +460,10 @@ func _go(m: Mode) -> void:
 		_begin.text = "Begin" if climb.role == "" else ("Be born again" if climb.fallen else "Continue as %s" % _a(Roles.ALL[climb.role].name))
 		_notice.text = {"old": "Your newest save was damaged, so the one before it was used.", "broken": "Your save could not be read. Your rank and quests are safe, but this life begins in a new place.",
 			"full": "This computer does not let the game save. Your life will be lost when you close it."}.get(session.trouble, "")
-	if m == Mode.GUIDE: guide.open(game.journal)
+	if m == Mode.GUIDE:
+		guide.open(_field_notes())
+		if game.exploring and expedition.run.kind in guide._ids: guide.choose(expedition.run.kind)
+	if m == Mode.EXPLORE: _field_aids(1.0)
 	_held = false
 	_tries = 0
 	if m != Mode.PLAY and game != null: game.player.input = {}
@@ -639,7 +653,30 @@ static func _river_words(sky: Weather) -> String:
 	var low := ["The river stands %d cm below its middle height and falls.", "The river stands %d cm below its middle height.", "The river stands %d cm below its middle height and rises."]
 	return (high if cm >= 0 else low)[way + 1] % absi(cm)
 
+func _field_notes() -> Dictionary:
+	if not game.exploring: return game.journal
+	var notes := game.journal.duplicate()
+	if not notes.has(expedition.run.kind): notes[expedition.run.kind] = {"seen":1}
+	return notes
+
 func _write_status() -> void:
+	for c: Node in _rise.get_children():
+		_rise.remove_child(c)
+		c.queue_free()
+	if game.exploring:
+		var r := expedition.run
+		explorer_hud.refresh(r, expedition.warning, expedition.message, true)
+		_status_title.text = explorer_hud._title
+		var details := "[b]%s[/b]    %s    [color=#bce594]%s[/color]\n" % [
+			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), explorer_hud._goal, explorer_hud._progress()]
+		if r.finished() and r.health > 0:
+			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new expedition" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
+		details += "\n%s   %s\n\n" % [Say.t(Weather.season(game.forest.sky.day)), Say.t(game.forest.sky.kind)]
+		for tip: Array in explorer_hud._tips:
+			details += "[color=#e3a94f]%s[/color]    %s\n" % [tip[0], tip[1]]
+		_status.text = details
+		_status.scroll_to_line(0)
+		return
 	var p := game.progress
 	var d: Dictionary = Roles.ALL[p.role]
 	_status_title.text = ("Young %s" if p.growth < 1.0 else "%s") % (d.name.to_lower() if p.growth < 1.0 else d.name)
@@ -671,9 +708,6 @@ func _write_status() -> void:
 	for s: Array in _abilities(d): t += "[color=#e3a94f]%s[/color]  [b]%s[/b]  [color=#b5c2ad]%s[/color]\n" % s
 	_status.text = t
 	_status.scroll_to_line(0)
-	for c: Node in _rise.get_children():
-		_rise.remove_child(c)
-		c.queue_free()
 	if not p.options().is_empty(): _button(_rise, "Rise: chance gives you an animal of the next rank" if p.rank() < Roles.MAX_RANK else "Begin a new life, as a legend", be_born)
 
 func _quit() -> void:
@@ -731,6 +765,24 @@ func explore(id: String, stage := 1) -> void:
 	explorer_hud.refresh(expedition.run, INF, "", _has_mouse())
 	_go(Mode.EXPLORE)
 
+func _toggle_aid(key: Key) -> void:
+	var what := "outline" if key == KEY_F else "map"
+	settings.set(what, not settings.get(what))
+	settings.save()
+	lines.on = settings.outline
+	hud.map.on = settings.map
+	for f: Callable in _marks: f.call()
+	if what == "outline":
+		var notice := "What you can eat has an outline." if settings.outline else "Outlines are off."
+		if game.exploring: expedition.tell(notice)
+		else: game.said.emit(notice, 1.8)
+	if game.exploring: _field_aids(1.0)
+
+func _field_aids(dt: float) -> void:
+	_field_map.on = settings.map and not expedition.underground()
+	_field_map.step(dt, expedition.run, expedition.body.extent)
+	lines.step(dt, expedition.run)
+
 func _explore_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
@@ -738,13 +790,31 @@ func _explore_input(e: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				if expedition.run.health <= 0.0: explore(expedition.run.kind)
 				elif expedition.run.finished(): explore("", expedition.run.rank % Roles.MAX_RANK + 1)
-			KEY_E: if not waits(): expedition.feed()
+			KEY_TAB:
+				_open(Mode.WEB)
+				get_viewport().set_input_as_handled()
+			KEY_J: _open(Mode.STATUS)
+			KEY_E:
+				if not waits():
+					expedition.feed()
+					_forage_delay = 0.45
+			KEY_SPACE: if not waits(): _jump_pressed = true
+			KEY_C:
+				if not waits() and expedition.run.style in ["walk", "colony"] and not expedition.underground():
+					_crouch = not _crouch
 			KEY_Q: if not waits(): expedition.special()
-			KEY_F: if not waits() and expedition.run.style == "colony": expedition.nest_action()
-			KEY_G: if not waits() and expedition.underground(): expedition.switch_ant()
+			KEY_F, KEY_M:
+				if waits(): return
+				if e.physical_keycode == KEY_F and (expedition.underground() or not expedition._entrance().is_empty()):
+					expedition.nest_action()
+					_crouch = false
+				else: _toggle_aid(e.physical_keycode)
+			KEY_G:
+				if not expedition.underground(): _open(Mode.GUIDE)
+				elif not waits(): expedition.switch_ant()
 	elif e is InputEventMouseMotion and not waits():
 		game.player.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
-		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.36, 0.36)
+		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.25, 1.2)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: expedition.zoom(0.86)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: expedition.zoom(1.16)
@@ -769,10 +839,24 @@ func _explore_step(dt: float) -> void:
 		if _loose:
 			var turn := edge_turn(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size) * dt * settings.mouse
 			game.player.yaw -= turn.x * 2.4
-			game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.36, 0.36)
-		var axis := Vector2(_key(KEY_D) - _key(KEY_A), _key(KEY_W) - _key(KEY_S))
+			game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.25, 1.2)
+		var axis := _movement()
 		var origin := game.world.origin
-		expedition.step(dt, axis, _key(KEY_SPACE) - _key(KEY_C), Input.is_physical_key_pressed(KEY_SHIFT))
+		var sprint := Input.is_physical_key_pressed(KEY_SHIFT)
+		var grounded := expedition.run.style in ["walk", "colony"]
+		if sprint or _jump_pressed or expedition.underground(): _crouch = false
+		var up := 1.0 if _jump_pressed else _key(KEY_SPACE)
+		up -= float(_crouch) if grounded else _key(KEY_C)
+		_jump_pressed = false
+		expedition.step(dt, axis, up, sprint)
+		# Holding E may continue a meal. Entering a nest, handing over
+		# supplies and tending a clutch always take a fresh key press.
+		_forage_delay = maxf(0, _forage_delay - dt)
+		if _forage_delay <= 0 and expedition.run.wait <= 0 and not sprint and Input.is_physical_key_pressed(KEY_E):
+			if expedition.run.style != "colony" and not expedition._flight.at_nest:
+				expedition.feed()
+				_forage_delay = 0.25
+		_field_aids(dt)
 		if game.world.origin != origin: life.shift(Vector3(origin.x - game.world.origin.x,0,origin.y - game.world.origin.y) * World.SHIFT)
 		if not expedition.underground():
 			life.step(minf(dt,0.12))
@@ -790,9 +874,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			if mode == Mode.REST: _go(Mode.EXPLORE)
 			else: to_title()
 		return
-	if e is InputEventKey and e.physical_keycode == KEY_C and not e.pressed:
-		_crouch = false
-		return
 	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if waits() and e.physical_keycode in [KEY_C, KEY_X, KEY_E, KEY_SPACE, KEY_Q, KEY_F, KEY_M]: return      # the forest stands still, and so do you
@@ -808,22 +889,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_G:
 				if mode == Mode.GUIDE: _return()
 				elif mode == Mode.PLAY: _open(Mode.GUIDE)
-			KEY_F, KEY_M:
-				if mode == Mode.PLAY:
-					var what := "outline" if e.physical_keycode == KEY_F else "map"
-					settings.set(what, not settings.get(what))
-					settings.save()
-					lines.on = settings.outline
-					hud.map.on = settings.map
-					for f: Callable in _marks: f.call()
-					if what == "outline": game.said.emit("What you can eat has an outline." if settings.outline else "Outlines are off.", 1.8)
-			KEY_C: if mode == Mode.PLAY: _crouch = true
+			KEY_F, KEY_M: if mode == Mode.PLAY: _toggle_aid(e.physical_keycode)
+			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
 			KEY_X:
 				if mode == Mode.PLAY and not lessons.over:
 					lessons.skip()
 					_learned()
 			KEY_E: if mode == Mode.PLAY: game.player.eat()
-			KEY_SPACE: if mode == Mode.PLAY: game.player.jump()
+			KEY_SPACE:
+				if mode == Mode.PLAY:
+					_crouch = false
+					game.player.jump()
 			KEY_Q: if mode == Mode.PLAY: game.player.special()
 			KEY_J:
 				if mode == Mode.STATUS: _return()
@@ -856,6 +932,10 @@ static func edge_turn(at: Vector2, all: Vector2) -> Vector2:
 
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
+func _movement() -> Vector2:
+	return Vector2(_key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
+		_key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN)).clamp(-Vector2.ONE, Vector2.ONE)
+
 func _process(dt: float) -> void:
 	if mode == Mode.EXPLORE:
 		_explore_step(dt)
@@ -883,9 +963,9 @@ func _process(dt: float) -> void:
 		var turn := edge_turn(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size) * dt * settings.mouse
 		game.player.yaw -= turn.x * 2.4
 		game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.25, 1.2)
-	# A key-up can be lost when the window loses focus.
-	if _crouch and (not Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_SHIFT)): _crouch = false
-	game.player.input = {"forward": _key(KEY_W) + _key(KEY_UP) - _key(KEY_S) - _key(KEY_DOWN), "side": _key(KEY_D) + _key(KEY_RIGHT) - _key(KEY_A) - _key(KEY_LEFT),
+	if Input.is_physical_key_pressed(KEY_SHIFT): _crouch = false
+	var axis := _movement()
+	game.player.input = {"forward": axis.y, "side": axis.x,
 		"sprint": Input.is_physical_key_pressed(KEY_SHIFT), "crouch": _crouch, "eat": Input.is_physical_key_pressed(KEY_E)}
 	advance(dt)
 

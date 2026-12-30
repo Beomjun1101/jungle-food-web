@@ -40,13 +40,15 @@ func setup(g: Game) -> void:
 ## Metres from you to the rim: small animals live in a small world.
 func reach() -> float: return _cell * (N * 0.5 - 1.0)
 
-func step(dt: float) -> void:
+func step(dt: float, visitor: Variant = null, extent := 0.0) -> void:
 	visible = on and game.alive
 	if not visible: return
 	var p := game.player
-	if _role != p.role:
-		_role = p.role
+	var role: String = visitor.kind if visitor != null else p.role
+	if _role != role:
+		_role = role
 		_cell = {"frog": 0.5, "piranha": 1.4, "tapeti": 1.2, "agouti": 1.2, "rat": 0.9, "paca": 1.4, "armadillo": 1.2, "tegu": 1.4, "tayra": 1.4, "margay": 1.4, "otter": 1.6}.get(_role, 2.2)
+		if visitor != null: _cell = clampf(sqrt(extent) * 1.8, 0.08, 2.2)
 		_has.fill(null)
 		_wait = 0.0
 		_mid = Vector2i(1 << 30, 0)
@@ -55,7 +57,7 @@ func step(dt: float) -> void:
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = 0.25
-		_look_round()
+		_look_round(visitor, extent)
 	queue_redraw()
 
 ## Paints the squares that came into reach, a few in each picture.
@@ -85,7 +87,7 @@ static func colour(h: float, falls: float, cell: float) -> Color:
 	if h < 0.0: return SHALLOW.lerp(DEEP, clampf(-h / 1.6, 0.0, 1.0))
 	return LOW.lerp(HIGH, clampf(h / 5.0, 0.0, 1.0)) * clampf(1.0 + falls / cell * 0.9, 0.65, 1.35)
 
-func _look_round() -> void:
+func _look_round(visitor: Variant = null, extent := 0.0) -> void:
 	var p := game.player
 	var w := game.world
 	_marks = []
@@ -94,17 +96,19 @@ func _look_round() -> void:
 	for t: Dictionary in w.trees_near(p.pos, far):
 		if t.r > (0.10 if _role == "frog" else 0.22): _trunks.append([t.at, maxf(1.6, t.r / _cell * R / (N * 0.5))])
 	for n: Wildlife.Actor in game.wildlife.actors:
-		if n.pos.distance_to(p.pos) > far or not sees(n): continue
-		var hunts := not game.web.link(n.a.species, p.role).is_empty()
-		if hunts or not p._can_eat(n):
+		if n.pos.distance_to(p.pos) > far or not sees(n, extent): continue
+		var hunts := not game.web.link(n.a.species, visitor.group if visitor != null else p.role).is_empty()
+		var edible: bool = n.a.species in visitor.diet if visitor != null else p._can_eat(n)
+		if hunts or not edible:
 			_marks.append([n.pos, Hud.RED if hunts else Color(Hud.INK, 0.65), 3.4 if hunts else 2.8])
+	if visitor != null: return
 	for s: Dictionary in p.sensed: if s.pos.distance_to(p.pos) < far: _marks.append([s.pos, Color(Hud.SENSE[s.kind], 0.7), 2.4])
 
 ## In front of your eyes, and nothing between.
-func sees(n: Wildlife.Actor) -> bool:
+func sees(n: Wildlife.Actor, extent := 0.0) -> bool:
 	var p := game.player
 	var to := n.pos - p.camera.position
-	if absf(angle_difference(p.yaw, atan2(-to.x, -to.z))) > 1.0 and to.length() > 1.0 + p.body.length * 2.0: return false
+	if absf(angle_difference(p.yaw, atan2(-to.x, -to.z))) > 1.0 and to.length() > 1.0 + (extent if extent > 0.0 else p.body.length) * 2.0: return false
 	return game.world.clear_view(p.camera.position, n.pos + Vector3(0, n.body.length * 0.2, 0))
 
 ## Where a place in the forest lies on the map, from its middle. Up is where you look.
@@ -127,7 +131,7 @@ func _draw() -> void:
 	for t: Array in _trunks:
 		var q := at(t[0])
 		if q.length() < R - 2.0: draw_circle(mid + q, t[1], Color(0.10, 0.15, 0.07, 0.85), true, -1.0, true)
-	if not game.errand.is_empty():         # a goal outside the map waits at its rim
+	if not game.exploring and not game.errand.is_empty():         # a goal outside the map waits at its rim
 		var q := at(game.errand.pos)
 		Icons.draw(self, "open", mid + q.limit_length(R - 7.0), 5.0, Hud.GOLD)
 	for m: Array in _marks:
