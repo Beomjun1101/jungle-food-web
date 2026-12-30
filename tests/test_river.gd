@@ -63,8 +63,30 @@ func run(t) -> void:
 	for id: String in ["algae", "riverbed", "rivermicrobes", "plankton", "prawns", "smallfish"]:
 		t.check(e.biomass(id) > 0.08 and e.biomass(id) < 1.2, "%s keeps going for 20 days (%.0f%%)" % [id, e.biomass(id) * 100.0])
 	t.check(e.flow("prawns", "riverbed") > 0.0 and e.flow("smallfish", "algae") > 0.0, "and is eaten")
+	_shoals(t, g)
 	_dangers(t, g)
 	g.free()
+
+func _shoals(t, g: Game) -> void:
+	var mix: Dictionary = g.eco().mix.smallfish
+	for k: Dictionary in g.web.kinds_of("smallfish"):
+		g.eco().mix.smallfish = {k.id: 1.0}
+		g.shoals.forget()
+		g.shoals.step(0.0)
+		var length := AnimalBody.size_of(k.id)
+		var correct := not g.shoals.all.is_empty()
+		var nearest := INF
+		for i in g.shoals.all.size():
+			var f: Dictionary = g.shoals.all[i]
+			if f.school.kind != k.id or absf(f.big / length - 1.0) > 0.101: correct = false
+			for j in i:
+				var other: Dictionary = g.shoals.all[j]
+				if is_same(f.school, other.school):
+					nearest = minf(nearest, f.p.distance_to(other.p))
+		t.check(correct, "%s swims at the same scale as its playable body" % k.id)
+		t.check(nearest > length * 0.6, "%s school leaves room for each body" % k.id)
+	g.eco().mix.smallfish = mix
+	g.shoals.forget()
 
 func _dangers(t, g: Game) -> void:
 	g.live_again()

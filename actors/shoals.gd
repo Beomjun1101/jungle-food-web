@@ -73,8 +73,17 @@ func step(dt: float) -> void:
 	for f: Dictionary in all:
 		var s: Dictionary = f.school
 		var turn := Basis(Vector3.UP, s.yaw)
-		var want: Vector3 = s.at + turn * (f.home * (1.0 + 0.7 * minf(1.0, s.scare))) + Vector3(sin(_t * 0.9 + f.beat), sin(_t * 0.7 + f.beat * 2.0) * 0.4, cos(_t * 0.8 + f.beat * 1.3)) * 0.06
-		want.y = clampf(want.y, s.bed + 0.05, -0.05)
+		var want: Vector3 = s.at + turn * (f.home * (1.0 + 0.7 * minf(1.0, s.scare)))
+		want += Vector3(sin(_t * 0.9 + f.beat), sin(_t * 0.7 + f.beat * 2.0) * 0.4, cos(_t * 0.8 + f.beat * 1.3)) * minf(0.06, f.big * 0.4)
+		var margin := maxf(0.05, f.big * s.clearance)
+		var bottom := w.ground(want)
+		if bottom > -2.0 * margin:
+			want = want.lerp(s.at, 0.55)
+			bottom = w.ground(want)
+			if bottom > -2.0 * margin:
+				want = s.at
+				bottom = s.bed
+		want.y = clampf(want.y, bottom + margin, -margin)
 		var v: Vector3 = (want - f.p) * (2.2 + 3.0 * minf(1.0, s.scare))
 		var off: Vector3 = f.p - p.pos
 		if off.length() < 0.32: v += off.normalized() * 1.1                   # each one also saves itself
@@ -89,7 +98,7 @@ func step(dt: float) -> void:
 		f.nose = (f.nose as Vector3).lerp(nose.normalized(), minf(1.0, dt * 8.0)).normalized()
 		f.swim += dt * (7.0 + 34.0 * speed)
 		var b := Basis.looking_at(f.nose, Vector3.UP)
-		_mm.set_instance_transform(n, Transform3D(b.scaled_local(Vector3.ONE * f.big), f.p))
+		_mm.set_instance_transform(n, Transform3D(b.scaled_local(s.profile * f.big), f.p))
 		_mm.set_instance_custom_data(n, Color(fposmod(f.swim, TAU), float(s.look), 0.06 + 0.05 * minf(1.0, speed), f.beat / TAU))
 		_mm.set_instance_color(n, Color.WHITE)
 		n += 1
@@ -115,9 +124,25 @@ func _gather() -> void:
 		s.look = absi(hash(s.kind)) % LOOKS.size()
 		s.at.y = lerpf(s.bed, 0.0, s.high)
 		_schools.append(s)
+		var length := AnimalBody.size_of(s.kind)
+		var shape: Dictionary = AnimalBody._shapes[AnimalBody.coats()[s.kind].shape]
+		var depth: float = shape.height / shape.length
+		# Match the playable fish's proportions. The shader multiplies Y by deep / 0.31.
+		s.profile = Vector3(minf(1.0, depth / 0.15), depth * 0.31 / (0.40 * LOOKS[s.look][3]), 1.0)
+		s.clearance = depth * 1.1 + 0.10
+		var turn := Basis(Vector3.UP, s.yaw)
 		for i in mini(_rng.randi_range(9, 15), MOST - all.size()):
-			var home := Vector3(_rng.randfn(0, 0.17), _rng.randfn(0, 0.08), _rng.randfn(0, 0.26))
-			all.append({"p": s.at + home, "v": Vector3.ZERO, "home": home, "school": s, "big": _rng.randf_range(0.045, 0.075), "beat": _rng.randf() * TAU, "swim": 0.0, "nose": Vector3(-sin(s.yaw), 0, -cos(s.yaw))})
+			# Golden angle keeps the school loose even for the longest species.
+			var angle: float = s.seed + i * 2.399963 + _rng.randf_range(-0.06, 0.06)
+			var radius := sqrt(float(i)) * maxf(0.11, length * 0.9)
+			var home := Vector3(cos(angle) * radius * 0.85, _rng.randfn(0, 0.08), sin(angle) * radius * 1.2)
+			var big := length * _rng.randf_range(0.90, 1.10)
+			var margin := maxf(0.05, big * s.clearance)
+			var pos: Vector3 = s.at + turn * home
+			var bed := game.world.ground(pos)
+			if bed > -2.0 * margin: continue
+			pos.y = clampf(pos.y, bed + margin, -margin)
+			all.append({"p": pos, "v": Vector3.ZERO, "home": home, "school": s, "big": big, "beat": _rng.randf() * TAU, "swim": 0.0, "nose": Vector3(-sin(s.yaw), 0, -cos(s.yaw))})
 		if not first: return
 
 ## The one your jaws can reach, or {}.
