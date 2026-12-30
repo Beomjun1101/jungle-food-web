@@ -147,6 +147,10 @@ func _workers(g: Game, n: Dictionary) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash(["traffic", n.cell])
 	var many := clampi(roundi(n.road.size() * 1.35), 10, 30)
+	# Dinoponera workers are several times longer than the smaller ants.
+	# Preserve enough room for the feet of individuals passing each other.
+	var large := TinyShapes.size_of(n.kind) > 0.012
+	if large: many = maxi(6, roundi(n.road.size() * 0.55))
 	for i in many:
 		var key := _key(n, -2 - i)
 		var big := dice.randf_range(0.76, 1.23)
@@ -157,7 +161,7 @@ func _workers(g: Game, n: Dictionary) -> void:
 			g.bugs.gone.erase(key)
 		var b := {"group": "ants", "kind": n.kind, "p": n.p, "home": n.p, "cell": n.cell, "i": key.z,
 			"v": 0.035, "big": big, "tone": colour, "state": "", "yaw": 0.0, "phase": phase, "air": 0.0,
-			"wait": 0.0, "road": n.road, "back": false, "turn": Basis()}
+			"wait": 0.0, "road": n.road, "back": false, "turn": Basis(), "large": large}
 		# These are existing members of the colony. A patrol keeps the same
 		# persistent food key as any other individual on the trail.
 		if i == 2 or (many >= 20 and i == many - 3):
@@ -183,10 +187,11 @@ static func _patrol(w: World, b: Dictionary, dt: float) -> void:
 	var radial: float = 0.13 * b.rim * cos(b.phase)
 	var along: float = -1.02 * b.side * sin(b.phase) * r
 	var dir := (ray * radial + Vector3(-ray.z, 0, ray.x) * along).normalized()
-	dir.y = (w.ground(p + dir * 0.004) - p.y) / 0.004
+	# The patrol crosses the slope, unlike workers walking up and down it.
+	var up := w.slope(p, TinyShapes.size_of(b.kind) * 0.45)
 	b.p = p
 	b.yaw = atan2(-dir.x, -dir.z)
-	b.turn = Basis.looking_at(dir, Vector3.UP)
+	b.turn = Basis.looking_at(dir.slide(up).normalized(), up)
 
 ## Back along the other side, carrying a leaf only on the trip to a leafcutter nest.
 static func walk(w: World, b: Dictionary, dt: float) -> void:
@@ -201,13 +206,18 @@ static func walk(w: World, b: Dictionary, dt: float) -> void:
 	var j := mini(int(t), last - 1)
 	var at := road[j].lerp(road[j + 1], t - j)
 	var dir := (road[j + 1] - road[j]).normalized() * (-1.0 if incoming else 1.0)
-	at += dir.cross(Vector3.UP) * (0.009 + 0.003 * sin(4.8 * t + b.i)) * minf(1.0, minf(t, last - t))
+	var lane := 0.024 if b.large else 0.009
+	at += dir.cross(Vector3.UP) * (lane + 0.003 * sin(4.8 * t + b.i)) * minf(1.0, minf(t, last - t))
 	var p: Vector3 = b.home + at
 	p.y = w.ground(p)
 	b.p = p
 	b.yaw = atan2(-dir.x, -dir.z)
 	b.back = incoming
 	# Match the steepest part of the entrance. Farther out the road follows the soil.
+	if b.large:
+		var up := w.slope(p, 0.014)
+		b.turn = Basis.looking_at(dir.slide(up).normalized(), up)
+		return
 	if t < 7.0:
 		var h := w.ground(p + dir * 0.004)
 		dir.y = (h - p.y) / 0.004
