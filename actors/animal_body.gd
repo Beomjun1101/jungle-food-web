@@ -502,20 +502,25 @@ func _walk(delta: float) -> void:
 ## Feels the ground under every foot, or under every part of a snake, so that nothing hangs in the air or
 ## goes through a bump. Works on the place the body had in the last picture.
 func feel(world: World, delta: float) -> void:
+	feel_at(world, delta, transform)
+
+# The expedition carries its skeleton beneath a pivot node. Foot probes need
+# the position of that pivot in the forest, not the skeleton's local origin.
+func feel_at(world: World, delta: float, frame: Transform3D) -> void:
 	var quick := minf(1.0, delta * 14.0)
 	if plan == Plan.SNAKE:
 		if _lie.is_empty(): _lie.resize(_snake.size()); _lie.fill(0.0)
 		for i in range(0, _snake.size(), 2):
 			var here: Vector3 = _rest[_snake[i]]
-			var p := position + basis * (Vector3(0, 0, here.z) * size)
-			var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, basis.y.y)), -0.12, 0.12) if world.soil(p) > -0.05 else 0.0
+			var p := frame.origin + frame.basis * (Vector3(0, 0, here.z) * size)
+			var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, frame.basis.y.y)), -0.12, 0.12) if world.soil(p) > -0.05 else 0.0
 			_lie[i] = lerpf(_lie[i], off, quick)
 		for i in range(1, _snake.size(), 2): _lie[i] = (_lie[i - 1] + _lie[i + 1]) * 0.5 if i + 1 < _snake.size() else _lie[i - 1]
 		return
 	for l: Dictionary in _legs:
 		var foot: Vector3 = l.get("at", _rest[l.j[3]])
-		var p := position + basis * (Vector3(foot.x, 0, foot.z) * size)
-		var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, basis.y.y)), -_height * 0.35, _height * 0.45)
+		var p := frame.origin + frame.basis * (Vector3(foot.x, 0, foot.z) * size)
+		var off := clampf((world.ground(p) - p.y) / (size * maxf(0.3, frame.basis.y.y)), -_height * 0.35, _height * 0.45)
 		l["low"] = lerpf(l.get("low", 0.0), off, quick)
 var _lie: Array = []             ## for each part of a snake: how much higher or lower the ground is there
 

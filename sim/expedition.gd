@@ -17,7 +17,7 @@ const TASKS := {
 	"fly": ["roam", "soar", "feed"], "swim": ["roam", "dive", "feed"],
 	"walk": ["roam", "feed"], "climb": ["roam", "feed", "climb"]}
 const TITLES := {"absorb":"Absorb nutrients", "split":"Multiply twice",
-	"deliver":"Return food to the nest", "roam":"Travel", "soar":"Fly above ground", "dive":"Swim below the surface",
+	"deliver":"Deliver to the food chamber", "roam":"Travel", "soar":"Fly above ground", "dive":"Swim below the surface", "skim":"Skim the surface",
 	"hunt":"Catch one prey animal", "climb":"Climb a tree", "feed":"Find three meals"}
 
 var web: FoodWeb
@@ -29,9 +29,13 @@ var rank := 0
 var task := ""
 var goal := 0.0
 var score := 0.0
+const AIR_SECONDS := {"dolphin": 48.0, "arapaima": 34.0, "eel": 25.0, "manatee": 55.0}
+var air_time := 0.0
+var air := 1.0
 var health := 1.0
 var energy := 0.72
 var carrying := false
+var inside_nest := false
 var wait := 0.0
 var pulse := 0.0
 var elapsed := 0.0
@@ -93,6 +97,8 @@ func start(id: String, place: String, shape: String) -> bool:
 	elif group in DIVE or place in ["bed", "top", "drift"] or id == "pipa_pipa": style = "swim"
 	elif web.has_trait(group, "flies") or s.group == "bird" or shape in AIR: style = "fly"
 	elif group in CLIMB or place == "trunk": style = "climb"
+	air_time = 36.0 if id == "pipa_pipa" else AIR_SECONDS.get(group,0.0)
+	air = 1.0
 	diet.clear()
 	pools.clear()
 	for link: Dictionary in web.eats(group):
@@ -106,18 +112,28 @@ func start(id: String, place: String, shape: String) -> bool:
 		choices.erase("feed")
 		if style == "walk": choices.append("hunt")
 	task = choices[rng.randi() % choices.size()]
-	goal = {"split": 2, "absorb": 4, "deliver": 1, "soar": 10, "dive": 10,
+	if task == "dive" and place == "top": task = "skim"
+	goal = {"skim": 10, "split": 2, "absorb": 4, "deliver": 1, "soar": 10, "dive": 10,
 		"climb": 2, "feed": 3, "hunt": 1}.get(task, 45.0 if s.kind == "animal" else 3.0)
 	score = 0.0
 	health = 1.0
 	energy = 0.72
 	carrying = false
+	inside_nest = false
 	elapsed = 0.0
 	wait = 0.0
 	pulse = 0.0
 	cd = 0.0
 	shielding = 0.0
 	return true
+
+func breathe(dt: float, at_surface: bool, sprinting: bool) -> void:
+	if air_time <= 0.0: return
+	if at_surface:
+		air = minf(1.0,air + dt * 0.85)
+	else:
+		air = maxf(0.0,air - dt * (1.4 if sprinting else 1.0) / air_time)
+		if air <= 0.0 and not finished(): health = maxf(0.0,health - dt * 0.06)
 
 func advance(event: String, amount := 1.0) -> void:
 	if event == task: score = minf(goal, score + amount)

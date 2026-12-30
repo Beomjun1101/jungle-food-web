@@ -101,8 +101,19 @@ func _grow() -> void:
 	var next := Time.get_ticks_msec() + 60
 	while lib.work():
 		if Time.get_ticks_msec() < next: continue
-		await _stage("Growing 411 species", 0.02 + 0.55 * lib.done())
+		await _stage("Growing 411 species", 0.02 + 0.50 * lib.done())
 		next = Time.get_ticks_msec() + 60
+	# Avoid constructing a whole flight of insects on one gameplay frame.
+	# Lens-only microbes are still made on demand in the catalogue.
+	var done := 0
+	for id: String in TinyShapes.KINDS:
+		done += 1
+		if TinyShapes.place_of(id) == "lens": continue
+		TinyShapes.of(id)
+		if id.begins_with("atta_"): TinyShapes.worker(id,false)
+		if Time.get_ticks_msec() >= next:
+			await _stage("Growing 411 species", 0.52 + 0.07 * done / TinyShapes.KINDS.size())
+			next = Time.get_ticks_msec() + 25
 	await _stage("Planting the forest around you", 0.6)
 	load_world()
 
@@ -682,6 +693,7 @@ func _explore_input(e: InputEvent) -> void:
 				elif expedition.run.finished(): explore("", expedition.run.rank % Roles.MAX_RANK + 1)
 			KEY_E: if not waits(): expedition.feed()
 			KEY_Q: if not waits(): expedition.special()
+			KEY_F: if not waits() and expedition.run.style == "colony": expedition.nest_action()
 	elif e is InputEventMouseMotion and not waits():
 		game.player.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
 		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.36, 0.36)
@@ -714,9 +726,10 @@ func _explore_step(dt: float) -> void:
 		var origin := game.world.origin
 		expedition.step(dt, axis, _key(KEY_SPACE) - _key(KEY_C), Input.is_physical_key_pressed(KEY_SHIFT))
 		if game.world.origin != origin: life.shift(Vector3(origin.x - game.world.origin.x,0,origin.y - game.world.origin.y) * World.SHIFT)
-		life.step(minf(dt,0.12))
-		close.step(minf(dt,0.12))
-		rain.step(dt)
+		if not expedition.underground():
+			life.step(minf(dt,0.12))
+			close.step(minf(dt,0.12))
+			rain.step(dt)
 		sounds.step(dt)
 	explorer_hud.refresh(expedition.run, expedition.warning, expedition.message, not waits())
 

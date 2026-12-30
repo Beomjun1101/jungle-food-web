@@ -37,11 +37,11 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 	_message = message
 	_grabbed = grabbed
 	if run != null and run.kind != "":
-		var key := "%s/%s/%s/%s" % [run.kind, run.task, run.carrying, TranslationServer.get_locale()]
+		var key := "%s/%s/%s/%s/%s" % [run.kind, run.task, run.carrying, run.inside_nest, TranslationServer.get_locale()]
 		if key != _last:
 			_last = key
 			_title = Say.t(run.web.kinds[run.kind].name)
-			_goal = Say.t("Skim the surface" if run.task == "dive" and _surface(run) else run.TITLES[run.task])
+			_goal = Say.t(run.TITLES[run.task])
 			_width = maxf(314.0, maxf(_measure(_title, 18) + 112.0, _measure(_goal, 15) + 136.0))
 			_tips = _controls(run)
 	queue_redraw()
@@ -51,14 +51,22 @@ func _surface(run: Variant) -> bool:
 
 func _controls(run: Variant) -> Array:
 	var keys := [["Mouse", "Look around"]]
-	keys.append_array([["WASD", "Move"], ["Shift", "Sprint"]])
-	if run.style in ["fly", "swim", "drift"]:
-		if not _surface(run): keys.append_array([["Space", "Ascend"], ["C", "Descend"]])
-	elif run.style == "climb":
-		keys.append_array([["Space", "Climb near a tree"], ["C", "Descend"]])
-	else: keys.append_array([["Space", "Jump"], ["C", "Crouch"]])
-	if run.style == "drift": keys.append_array([["E", "Absorb"], ["Q", "Divide"]])
-	else: keys.append_array([["E", "Deliver" if run.carrying else "Forage"], ["Click", "Attack"], ["Q", "Shield"]])
+	keys.append(["WASD", "Move"])
+	if run.inside_nest:
+		keys.append_array([["E", "Tend nest"], ["F", "Leave burrow"]])
+	else:
+		keys.append(["Shift", "Sprint"])
+		if run.web.species[run.group].group == "bird":
+			keys.append_array([["Space", "Take flight"], ["C", "Land or perch"]])
+		elif run.style in ["fly", "swim", "drift"]:
+			if not _surface(run): keys.append_array([["Space", "Ascend"], ["C", "Descend"]])
+		elif run.style == "climb":
+			keys.append_array([["Space", "Climb near a tree"], ["C", "Descend"]])
+		else: keys.append_array([["Space", "Jump"], ["C", "Crouch"]])
+		if run.style == "drift": keys.append_array([["E", "Absorb"], ["Q", "Divide"]])
+		else:
+			keys.append_array([["E", "Deliver" if run.carrying else "Forage"], ["Click", "Attack"], ["Q", "Shield"]])
+			if run.style == "colony": keys.append(["F", "Ant nest"])
 	var tips := []
 	for pair: Array in keys:
 		var key: String = Say.t(pair[0]) if pair[0] in ["Mouse", "Space", "Click"] else pair[0]
@@ -80,7 +88,7 @@ func _meter(x: float, y: float, w: float, amount: float, tint: Color) -> void:
 func _progress() -> String:
 	var ratio := "%d/%d" % [int(_run.score), int(_run.goal)]
 	match _run.task:
-		"dive", "soar": return Say.t("%d/%d s" % [int(_run.score), int(_run.goal)])
+		"dive", "soar", "skim": return Say.t("%d/%d s" % [int(_run.score), int(_run.goal)])
 		"roam", "climb": return "%.1f/%d m" % [floorf(_run.score * 10.0) / 10.0, int(_run.goal)]
 	return ratio
 
@@ -88,10 +96,13 @@ func _status() -> void:
 	var stage := Say.t("Stage %d" % _run.rank)
 	var inner := _width - 30.0
 	var right := 35.0 + inner
-	draw_style_box(_plate, Rect2(20, 20, _width, 111))
+	var done: bool = _run.finished() and _run.health > 0
+	draw_style_box(_plate, Rect2(20, 20, _width, 148 if done else 111))
 	_text(35, 46, _title, 18)
 	_text(right - _measure(stage, 14), 46, stage, 14, GOLD)
 	var needs := [["health", _run.health, DANGER], ["strength", _run.energy, GOLD]]
+	if _run.air_time > 0.0:
+		needs.append(["air",_run.air,DANGER if _run.air < 0.25 else Hud.BLUE])
 	var part := (inner + 16.0) / needs.size()
 	for i in needs.size():
 		var x := 35.0 + part * i
@@ -103,6 +114,10 @@ func _status() -> void:
 	var count := _progress()
 	_text(right - _measure(count, 14), 99, count, 14, LEAF)
 	_meter(35, 111, inner, _run.score / _run.goal, LEAF)
+	if done:
+		draw_style_box(_keys, Rect2(35, 126, 54, 27))
+		_text(44, 145, "Enter", 14, LEAF)
+		_text(99, 145, Say.t("Begin a new expedition" if _run.rank == Roles.MAX_RANK else "Advance to the next stage"), 15)
 	var leave := Say.t("Leave expedition")
 	var edge := size.x - _measure(leave, 14) - 86.0
 	draw_style_box(_plate, Rect2(edge, 20, size.x - edge - 20, 36))
@@ -145,9 +160,6 @@ func _draw() -> void:
 	if _run.health <= 0:
 		_note("Life ended. Press Enter to try again.", size.y * 0.5, DANGER)
 		return
-	if _run.finished():
-		_note("Expedition complete. Press Enter to begin again." if _run.rank == Roles.MAX_RANK else "Quest complete. Press Enter for the next rank.", size.y * 0.72, LEAF)
-		return
 	if is_finite(_warning): _hazard()
 	var w := 12.0
 	for tip: Array in _tips: w += tip[3] + 16.0
@@ -159,4 +171,5 @@ func _draw() -> void:
 		y -= 46.0
 		_key_row(0, split, y)
 	if not _grabbed: _note("Click this window to go on.", size.y * 0.5, INK)
+	elif _run.air_time > 0.0 and _run.air < 0.25: _note("Hold Space to surface for air.", y - 32.0, DANGER)
 	elif _message != "": _note(_message, y - 32.0, INK)

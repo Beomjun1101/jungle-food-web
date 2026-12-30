@@ -26,6 +26,10 @@ func setup(w: World, surface: ShaderMaterial) -> void:
 	world = w
 	_surface = surface
 	_bytes.resize(CELLS * CELLS * 4)
+	# Use still water until a complete 80-row current map is ready.
+	var calm := Image.create(1,1,false,Image.FORMAT_RGBA8)
+	calm.fill(Color8(127,127,0))
+	_surface.set_shader_parameter("current_map",ImageTexture.create_from_image(calm))
 	_rng.seed = w.land.seed_value + 5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -88,7 +92,7 @@ func shift(move: Vector3) -> void:
 	for l: Dictionary in _all: if l.p != Vector3.INF: l.p += move
 	_mid += Vector2(move.x, move.z)
 	_row = -1
-	_surface.set_shader_parameter("current_at", _mid)
+	if _mid.is_finite(): _surface.set_shader_parameter("current_at", _mid)
 
 ## Makes the whole map at once: only behind a loading picture.
 func fill(p: Vector3) -> void:
@@ -114,11 +118,12 @@ func _make_row() -> void:
 func step(dt: float, p: Vector3, weather: Dictionary) -> void:
 	force = 0.8 + 0.3 * world.tide + 0.45 * float(weather.get("wet", 0.4)) + 0.75 * float(weather.get("rain", 0.0))
 	_surface.set_shader_parameter("force", force * TOP)
-	if _mid == Vector2.INF: fill(p)
-	elif _row >= 0: _make_row()
-	elif _mid.distance_to(Vector2(p.x, p.z)) > 36.0:
+	if _row < 0 and (_mid == Vector2.INF or _mid.distance_to(Vector2(p.x, p.z)) > 36.0):
 		_next = Vector2(snappedf(p.x, 3.0), snappedf(p.z, 3.0))
 		_row = 0
+	if _row >= 0:
+		_make_row()
+		if _mid == Vector2.INF and _row >= 0: _make_row()
 	_turn += 1
 	if _turn % 10 == 0: _here = at(p)
 	drift += _here * dt

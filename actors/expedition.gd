@@ -25,11 +25,14 @@ var _stick := Vector3.INF
 var _bark := {}
 var _azimuth := 0.0
 var _normal := Vector3.UP
+var _support := Vector3.UP
 var _site: Variant
 var _placed := false
+var _flight := preload("res://actors/bird_flight.gd").new()
 var _small := false
 var _surface := false
 var _water := false
+var _swim := preload("res://actors/river_swim.gd").new()
 var _danger := 0.0
 var _invulnerable := 0.0
 var _camera_gap := 0.0
@@ -52,6 +55,7 @@ func release() -> void:
 		burrow = null
 		run.inside_nest = false
 	if _site != null:
+		if _site.attached: _site.tend(0.0)
 		_site.owner = 0
 		_site = null
 	if is_instance_valid(body):
@@ -80,7 +84,8 @@ func start() -> void:
 		p.id = a.id
 	_small = TinyShapes.has(run.kind)
 	_surface = _small and TinyShapes.place_of(run.kind) == "top"
-	_water = run.style in ["swim", "drift"]
+	_water = run.aquatic()
+	_swim.reset()
 	var night: bool = g.web.kinds[run.kind].get("active", "") == "night"
 	g.skip_to(18.6 if night else 9.5)
 	g.wildlife.hunters = g.web.eaten_by(run.group).map(func(l: Dictionary) -> String: return l.eater).filter(func(sp: String) -> bool: return g.web.species[sp].kind == "animal")
@@ -104,6 +109,7 @@ func start() -> void:
 	_danger = 0.0
 	_placed = false
 	_zoom = 1.0
+	_support = Vector3.UP
 	_camera_gap = 0.0
 	p.camera.fov = 62.0
 	p.camera.near = clampf(body.extent * 0.025, 0.002, 0.05)
@@ -139,6 +145,7 @@ func start() -> void:
 		if _water: p.pos.y = 0.0 if _surface else clampf(floor_y * 0.45, floor_y + 0.075, -0.075)
 		else: p.pos.y = maxf(floor_y,0.0) + lift
 	_facing = p.yaw
+	_flight.reset(self)
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
 	if g.atmosphere != null: g.atmosphere.see_from(maxf(0.06,body.extent))
 	_pose(0.0, 0.0)
@@ -177,38 +184,26 @@ func _stride() -> float:
 
 func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
+	if _water:
+		_swim.move(self, dt, dir, up, sprint)
+		return
+	if _flight.active:
+		_flight.move(self, dt, dir, up, sprint)
+		return
 	p.crouched = 1.0 if up < 0.0 and run.style in ["walk", "colony"] and not sprint else 0.0
 	var speed := _stride() * (1.0 - 0.65 * p.crouched) * (1.93 if sprint and run.energy > 0.1 else 1.0)
 	if sprint and not dir.is_zero_approx(): run.energy = maxf(0,run.energy - dt * 0.008)
 	var w := g.world
 	var old := p.pos
 	if dir.length() > 0.01: _facing = lerp_angle(_facing, atan2(-dir.x,-dir.z), minf(1.0, dt * 12.0))
-	if _placed:
-		if _site == null or not _site.attached or up > 0 or not dir.is_zero_approx():
-			_placed = false
-			lift = maxf(0.1, p.pos.y - w.ground(p.pos))
-		else:
-			p.pos = _site.rim()
-			return
 	var next := old + dir * speed * dt
 	var rad := clampf(body.extent * 0.14, 0.008, 0.4)
-	if _water:
-		var h := w.ground(next)
-		if h > -0.20: next = old
-		h = w.ground(next)
-		next.y = 0.0 if _surface else clampf(old.y + up * speed * dt, h + 0.06, -0.06)
-		if (next.y < -0.16 or _surface) and not next.is_equal_approx(old): run.advance("dive",dt)
-	elif run.style == "fly":
-		if up < 0.0 and _site != null and _site.attached and next.distance_to(_site.rim()) < maxf(0.4,body.extent):
-			next = _site.rim()
-			_placed = true
-			lift = 0.0
-		else:
-			next = w.push_out(next,rad)
-			var floor_y := maxf(0.0,w.ground(next))
-			next.y = clampf(old.y + up * speed * dt, floor_y, floor_y + 45.0)
-			lift = next.y - floor_y
-			if lift > 0.2 and not next.is_equal_approx(old): run.advance("soar",dt)
+	if run.style == "fly":
+		next = w.push_out(next,rad)
+		var floor_y := maxf(0.0,w.ground(next))
+		next.y = clampf(old.y + up * speed * dt, floor_y, floor_y + 45.0)
+		lift = next.y - floor_y
+		if lift > 0.2 and not next.is_equal_approx(old): run.advance("soar",dt)
 	elif run.style == "climb" and up != 0.0:
 		if _stick == Vector3.INF: _stick = _trunk(1.6)
 		if _stick != Vector3.INF:
@@ -224,8 +219,10 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		var floor_y := maxf(w.ground(next), -rad)
 		if floor_y < 0.0 and run.group not in Run.BANK and not g.web.has_trait(run.group,"swims"): next = old
 		floor_y = maxf(w.ground(next), -rad)
-		if up > 0.0 and lift == 0.0 and vertical == 0.0:
-			vertical = clampf(speed * 1.55, 0.74, 4.8)
+		if lift == 0.0 and vertical == 0.0 and not p.swimming:
+			if up > 0.0: vertical = clampf(speed * 1.55, 0.74, 4.8)
+			elif up == 0.0 and not dir.is_zero_approx() and body.beast != null and body.beast.plan == AnimalBody.Plan.HOPPER:
+				vertical = clampf(sqrt(body.extent * 9.81 * (1.5 if sprint else 0.64)),0.55,1.55)
 		next.y = maxf(floor_y, (old.y if lift > 0.0 or vertical > 0.0 else floor_y) + (vertical - dt * 4.905) * dt)
 		vertical -= dt * 9.81
 		lift = maxf(0.0, next.y - floor_y)
@@ -241,13 +238,27 @@ func _pose(dt: float, speed: float) -> void:
 	body.position = p.pos
 	body.basis = Basis(Vector3.UP, _facing)
 	if _stick != Vector3.INF: body.basis = Basis.looking_at(Vector3.UP, _normal)
+	var on_ground := _stick == Vector3.INF and lift <= 0.001 and not p.swimming and not _placed
+	if on_ground:
+		var n := g.world.slope(p.pos,clampf(body.extent * 0.28,0.02,0.75))
+		if n.y < 0.67: n = Vector3.UP.slerp(n,0.53)
+		_support = _support.slerp(n,1.0 if dt == 0 else 1.0 - exp(-15.0 * dt))
+		body.basis = Basis(Quaternion(Vector3.UP,_support.normalized())) * body.basis
+	if body.beast != null:
+		if on_ground: body.beast.feel_at(g.world,dt,body.transform)
+		else: body.beast.forget_ground(dt)
+	_flight.pose(self)
+	if _water: _swim.pose(self)
 	body.pose(run,dt,speed,lift,p.swimming)
 	if body.beast != null: body.beast.crouch = maxf(body.beast.crouch, p.crouched * 0.8)
 	var high := body.height
+	if _flight.active: high *= 1.60
 	var focus := p.pos + (_normal if _stick != Vector3.INF else Vector3.UP) * maxf(high * 0.55, 0.012)
 	if _water and not _surface: focus.y = minf(focus.y, -0.06)
 	var reach := maxf(0.19, body.extent * 1.45 + high * 0.55) * _zoom
+	if _flight.active: reach *= 1.0 + 0.3 * (1.0 - body.beast._fold)
 	var off := -p.aim()
+	if _flight.active: off = _flight.clear_angle(self, off)
 	var gap := reach
 	for i in range(1, 9):
 		var point := focus + off * (reach * i / 8.0)
@@ -283,6 +294,7 @@ func _collect(food: String, amount := 0.28) -> bool:
 	return true
 
 func _nourish(amount: float) -> void:
+	if _flight.active and not _flight.at_nest: _flight.provision = true
 	run.energy = minf(1.0, run.energy + amount)
 	run.health = minf(1.0, run.health + 0.10)
 	run.pulse = 0.36
@@ -347,6 +359,7 @@ func _eat_carcass(c: Dictionary) -> void:
 
 func feed() -> void:
 	if run.health <= 0.0 or run.wait > 0.0: return
+	if _flight.share(self): return
 	if run.style == "drift":
 		if _eaten_at != Vector3.INF and p.pos.distance_to(_eaten_at) < body.extent * 2.0:
 			tell("Swim to a new spot.")
@@ -379,7 +392,7 @@ func feed() -> void:
 	if _eaten_at != Vector3.INF and p.pos.distance_to(_eaten_at) < minf(2.0, body.extent * 1.2):
 		tell("Try another patch.")
 		return
-	if run.style == "fly" and lift > 1.5 and p.pos.y < g.world.ground(p.pos) + 4.0:
+	if run.style == "fly" and lift > 1.5 and (_flight.active or p.pos.y < g.world.ground(p.pos) + 4.0):
 		tell("Land or forage among the branches.")
 		return
 	# Small foods and foliage are normally a local biomass share, not an individual.
@@ -488,6 +501,11 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		"cover":0.8 if run.shielding > 0.0 else 0.1 + 0.55 * p.crouched,"eye":body.height * 0.6,"length":body.extent,
 		"loud":1.0,"mass":maxf(0.001,g.web.kinds[run.kind].get("kg",0.005))}
 	w.step(dt,p.pos,p.fwd())
+	var wakes := w.wakes(p.pos)
+	if p.swimming and body.beast != null and not underground():
+		var wake := River.wake(g.world,p.pos,_facing,Vector2(p.vel.x,p.vel.z),body.beast)
+		if not wake.is_empty(): wakes.append(wake)
+	g.world.river.part(wakes)
 	_danger -= dt
 	if _danger <= 0.0 and not underground():
 		_danger = 0.15
@@ -568,9 +586,6 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	body.position = burrow.position + burrow.pos
 	body.basis = Basis(Vector3.UP,_facing)
 	body.pose(run,dt,d/maxf(dt,0.001),0.0,false)
-	if run.carrying and not burrow.leafcutter:
-		body.worker.mesh = TinyShapes.worker(run.kind,false)
-		body.loaded = false
 	burrow.tick(dt,_facing,run.carrying)
 	burrow.view(p.aim(),_zoom)
 	var room := burrow.room()
