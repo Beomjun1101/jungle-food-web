@@ -1467,7 +1467,14 @@ func _steady(dt: float) -> float:
 		var w := response * (1.0 + minf(far * far, 9.0) * 0.8)
 		var off := lie - _view_y
 		_view_rate += off * w * w * h / (1.0 + w * h)
-		_view_y += (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
+		var advance := (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
+		# Once the eyes catch up, residual motion must not swing the head
+		# past its support and below the shoulders on the next frame.
+		if off * (off - advance) <= 0.0:
+			_view_y = lie
+			_view_rate = 0.0
+			break
+		_view_y += advance
 	return _view_y
 
 func _draw_body(dt: float, arc: float) -> void:

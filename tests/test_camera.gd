@@ -41,7 +41,24 @@ func run(t, part := 0, parts := 1) -> void:
 	if part == 0:
 		_glide(t, g)
 		_footfalls(t, g)
+		_settle(t, g)
 	g.free()
+
+func _settle(t, g: Game) -> void:
+	g.progress = g.practise("tegu")
+	g.live_again()
+	var p := g.player
+	p._new_here = 0
+	p._view_y = p._y + 0.28
+	p._view_rate = 0.0
+	p.vel = Vector3.ZERO
+	var previous := p._view_y
+	var steady := true
+	for i in 60:
+		var h := p._steady(0.02)
+		if h > previous or h < p._y: steady = false
+		previous = h
+	t.check(steady and absf(previous - p._y) < 0.001, "a stopped tegu settles without dipping below the target")
 
 ## Measure the camera itself at matching walk phase, in eye heights and radians.
 func _footfalls(t, g: Game) -> void:
