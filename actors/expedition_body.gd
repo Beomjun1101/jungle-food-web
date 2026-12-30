@@ -11,33 +11,11 @@ var worker: MeshInstance3D
 var loaded := false
 var phase := 0.0
 var form := ""
-var tip: MeshInstance3D
 var offspring := []
 
-func build(id: String, library: PlantLibrary) -> void:
+func build(id: String) -> void:
 	add_child(model)
-	if library.looks.has(id):
-		var plant := Node3D.new()
-		model.add_child(plant)
-		var box := Portrait.build_plant(plant, library, library.looks[id])
-		extent = maxf(0.03, box.size[box.size.max_axis_index()])
-		size = clampf(extent, 0.25, 5.0) / extent
-		plant.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
-		height = box.size.y * size
-		extent *= size
-		tip = MeshInstance3D.new()
-		var ring := TorusMesh.new()
-		ring.inner_radius = extent * 0.037
-		ring.outer_radius = extent * 0.050
-		ring.rings = 24
-		ring.ring_segments = 6
-		tip.mesh = ring
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("bde879")
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		tip.material_override = mat
-		add_child(tip)
-	elif TinyShapes.has(id):
+	if TinyShapes.has(id):
 		tiny = true
 		form = TinyShapes.KINDS[id][0]
 		var m := MeshInstance3D.new()
@@ -65,7 +43,7 @@ func build(id: String, library: PlantLibrary) -> void:
 
 func bud(at: Vector3) -> void:
 	var child: Node3D = model.duplicate()
-	child.scale *= 0.28 if not tiny else 0.53
+	child.scale *= 0.53
 	child.rotation.y = 1.6 * offspring.size()
 	child.top_level = true
 	add_child(child)
@@ -73,14 +51,10 @@ func bud(at: Vector3) -> void:
 	offspring.append(child)
 	if offspring.size() > 6: offspring.pop_front().queue_free()
 
-func pose(run: Variant, dt: float, speed: float, lift: float, in_water: bool, shoot: Vector3) -> void:
+func pose(run: Variant, dt: float, speed: float, lift: float, in_water: bool) -> void:
 	phase += dt * clampf(speed / extent * 3.2, 0.0, 22.0)
 	var striking := clampf(run.pulse * 4.0, 0, 1)
-	if run.root():
-		model.scale = Vector3.ONE * size * run.growth
-		tip.position = shoot
-		model.rotation.z = lerpf(model.rotation.z, -shoot.x / extent * 0.12, dt * 4.0)
-	elif beast != null:
+	if beast != null:
 		beast.speed = speed
 		beast.flying = run.style == "fly" and lift > 0.03
 		beast.air = 0.0 if in_water else clampf(lift * 4.0, 0.0, 1.0)

@@ -51,17 +51,14 @@ func _surface(run: Variant) -> bool:
 
 func _controls(run: Variant) -> Array:
 	var keys := [["Mouse", "Look around"]]
-	if run.root():
-		keys.append_array([["WASD", "Aim growth"], ["E", "Absorb"], ["Click", "Grow"], ["Q", "Spread"]])
-	else:
-		keys.append_array([["WASD", "Move"], ["Shift", "Sprint"]])
-		if run.style in ["fly", "swim", "drift"]:
-			if not _surface(run): keys.append_array([["Space", "Ascend"], ["C", "Descend"]])
-		elif run.style == "climb":
-			keys.append_array([["Space", "Climb near a tree"], ["C", "Descend"]])
-		else: keys.append_array([["Space", "Jump"], ["C", "Crouch"]])
-		if run.style == "drift": keys.append_array([["E", "Absorb"], ["Q", "Divide"]])
-		else: keys.append_array([["E", "Deliver" if run.carrying else "Forage"], ["Click", "Attack"], ["Q", "Shield"]])
+	keys.append_array([["WASD", "Move"], ["Shift", "Sprint"]])
+	if run.style in ["fly", "swim", "drift"]:
+		if not _surface(run): keys.append_array([["Space", "Ascend"], ["C", "Descend"]])
+	elif run.style == "climb":
+		keys.append_array([["Space", "Climb near a tree"], ["C", "Descend"]])
+	else: keys.append_array([["Space", "Jump"], ["C", "Crouch"]])
+	if run.style == "drift": keys.append_array([["E", "Absorb"], ["Q", "Divide"]])
+	else: keys.append_array([["E", "Deliver" if run.carrying else "Forage"], ["Click", "Attack"], ["Q", "Shield"]])
 	var tips := []
 	for pair: Array in keys:
 		var key: String = Say.t(pair[0]) if pair[0] in ["Mouse", "Space", "Click"] else pair[0]
@@ -83,7 +80,6 @@ func _meter(x: float, y: float, w: float, amount: float, tint: Color) -> void:
 func _progress() -> String:
 	var ratio := "%d/%d" % [int(_run.score), int(_run.goal)]
 	match _run.task:
-		"grow": return "%d%%" % int(_run.score * 100.0)
 		"dive", "soar": return Say.t("%d/%d s" % [int(_run.score), int(_run.goal)])
 		"roam", "climb": return "%.1f/%d m" % [floorf(_run.score * 10.0) / 10.0, int(_run.goal)]
 	return ratio
@@ -96,7 +92,6 @@ func _status() -> void:
 	_text(35, 46, _title, 18)
 	_text(right - _measure(stage, 14), 46, stage, 14, GOLD)
 	var needs := [["health", _run.health, DANGER], ["strength", _run.energy, GOLD]]
-	if _run.root(): needs.append_array([["water", _run.moisture, Hud.BLUE], ["growth", _run.growth, LEAF]])
 	var part := (inner + 16.0) / needs.size()
 	for i in needs.size():
 		var x := 35.0 + part * i

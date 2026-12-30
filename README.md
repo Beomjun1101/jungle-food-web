@@ -12,9 +12,11 @@ The browser version has simpler light and lighter models. The app for Mac, Windo
 
 ## Species Expedition
 
-Choose **Species expedition · 411** on the title screen. Search by English, Korean or scientific name and try any species, including undiscovered ones. **Begin at random** draws from the first stage. The six stages each draw one objective. Press **Enter** after finishing it to play a weighted random species from the next stage. At the last stage Enter begins a new expedition. You can also retry a lost life.
+Choose **Species expedition · 302** on the title screen. Search by English, Korean or scientific name to play as one of 297 animals or 5 swimming river microbes, even before discovering them. The 99 plants (including algae) and 10 fungi remain in the forest, food web and field guide. They are excluded from selection and random draws.
 
-Expeditions use a separate forest and a third-person camera. They end when you leave. The main climb and its discoveries stay saved separately. Mouse movement turns the view and the wheel adjusts distance. Small creatures are magnified. Each species uses its own model, diet and one of eight control styles.
+**Begin at random** draws from the first stage. The six stages each draw one objective. Press **Enter** after finishing it to play a weighted random species from the next stage. At the last stage Enter begins a new expedition. You can also retry a lost life.
+
+Expeditions use a separate forest and a third-person camera. They end when you leave. The main climb and its discoveries stay saved separately. Mouse movement turns the view and the wheel adjusts distance. Small creatures are magnified. Each species uses its own model, diet and one of six control styles.
 
 | Life | What to do |
 |---|---|
@@ -22,8 +24,7 @@ Expeditions use a separate forest and a third-person camera. They end when you l
 | Flying and swimming | Use Space to rise and C to descend. Surface insects skim across the water. |
 | Climbers | Hold Space near a trunk. Hold C to descend or move away to let go. |
 | Ground ants | Follow the workers out. Use E to gather food, then return to the entrance and press E to deliver it. |
-| Plants and fungi | Press E to absorb resources and click to grow. Aim with WASD and use Q to reproduce on a free patch. |
-| Drifting microorganisms | Swim, absorb with E and divide with Q. Move away before the next division. |
+| Drifting microorganisms | Swim, absorb with E and divide with Q. Swim to a fresh patch before absorbing or dividing again. |
 
 ## The 22-animal survival climb
 

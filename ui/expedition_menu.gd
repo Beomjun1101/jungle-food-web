@@ -5,6 +5,8 @@ extends Control
 signal selected(kind: String)
 signal closed
 
+const Run := preload("res://sim/expedition.gd")
+const CATEGORIES := {"": "All", "invertebrate": "Insects and small life", "decomposer": "Water microbes"}
 const INK := WebView.INK
 const DIM := Color("b5c5b7")
 const LEAF := Color("c0e993")
@@ -25,7 +27,6 @@ var _ids := []
 var _panel := VBoxContainer.new()
 var _portrait := Portrait.new()
 var _glow := TextureRect.new()
-var _diet_title := Label.new()
 var _name := Label.new()
 var _latin := Label.new()
 var _type := Label.new()
@@ -97,9 +98,9 @@ func _catalogue(left: VBoxContainer) -> void:
 	filters.add_theme_constant_override("h_separation", 4)
 	filters.add_theme_constant_override("v_separation", 4)
 	left.add_child(filters)
-	for group: String in ["", "mammal", "bird", "reptile", "amphibian", "fish", "invertebrate", "plant", "decomposer"]:
+	for group: String in ["", "mammal", "bird", "reptile", "amphibian", "fish", "invertebrate", "decomposer"]:
 		var b := Button.new()
-		b.text = {"": "All", "invertebrate": "Insects and small life"}.get(group, WebView.NAMES.get(group, ""))
+		b.text = CATEGORIES.get(group, WebView.NAMES.get(group, ""))
 		b.add_theme_font_size_override("font_size", 15)
 		b.add_theme_stylebox_override("normal", _box(Color("24372e"), 10, 6))
 		b.add_theme_stylebox_override("hover", _box(Color("3a5543"), 10, 6))
@@ -170,7 +171,7 @@ func _detail(box: PanelContainer) -> void:
 	facts.add_theme_constant_override("v_separation", 6)
 	_panel.add_child(facts)
 	for f: Array in [["Lives in", _where], ["Food", _food]]:
-		_label(facts, _diet_title if f[1] == _food else Label.new(), f[0], 15, LEAF)
+		_label(facts, Label.new(), f[0], 15, LEAF)
 		f[1].size_flags_horizontal = SIZE_EXPAND_FILL
 		f[1].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_label(facts, f[1], "", 15, DIM)
@@ -211,14 +212,15 @@ func typing() -> bool: return _search.has_focus()
 func open(last_kind: String = "") -> void:
 	_group = ""
 	_search.text = ""
-	_chosen = last_kind if _web.kinds.has(last_kind) else "panthera_onca"
 	if _index.is_empty():
 		# A Korean name can be typed even when the interface is in English.
 		var ko: Dictionary = Say._words if not Say._words.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(Say.FILE))
 		for k: Dictionary in _web.kinds.values():
-			var family: String = WebView.MANY.get(k.group, _web.species[k.group].name)
+			if not Run.playable(_web, k.id): continue
+			var family: String = "Water microbes" if k.group == "rivermicrobes" else WebView.MANY.get(k.group, _web.species[k.group].name)
 			_index[k.id] = " ".join([k.name, k.sci, ko.get(k.name, ""), family, ko.get(family, "")]).to_lower()
-	_order = _web.kinds.keys()
+	_chosen = last_kind if _index.has(last_kind) else "panthera_onca"
+	_order = _index.keys()
 	_order.sort_custom(func(a: String, b: String) -> bool: return Say.t(_web.kinds[a].name) < Say.t(_web.kinds[b].name))
 	_fill()
 
@@ -250,19 +252,17 @@ func _choose(id: String) -> void:
 	var k: Dictionary = _web.kinds[id]
 	var s: Dictionary = _web.species[k.group]
 	_name.text = k.name
-	_type.text = WebView.NAMES[s.group]
+	_type.text = CATEGORIES.get(s.group, WebView.NAMES[s.group])
 	_glow.self_modulate = Color(WebView.COLORS[s.group].lerp(INK, 0.35), 0.34)
 	_type.add_theme_color_override("font_color", WebView.COLORS[s.group].lerp(INK, 0.25))
 	_latin.text = k.sci
 	_fact.text = k.difference.trim_suffix(".") + "."
 	var places: Array = [k.in] if k.has("in") else s.habitats
 	_where.text = ", ".join(places.map(func(h: String) -> String: return Say.t(Guide.PLACES.get(h, h))))
-	_diet_title.text = "Needs" if s.kind == "producer" else "Food"
-	_food.text = _diet(k, s)
+	_food.text = _diet(k)
 	if is_inside_tree(): _portrait.show_kind(id, _library)
 
-func _diet(k: Dictionary, s: Dictionary) -> String:
-	if s.kind == "producer": return "Sunlight, water and soil"
+func _diet(k: Dictionary) -> String:
 	var links := _web.eats(k.group).filter(func(l: Dictionary) -> bool: return _web.takes(k.id, l))
 	links.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pref > b.pref)
 	var foods := PackedStringArray()

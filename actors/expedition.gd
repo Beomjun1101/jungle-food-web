@@ -8,7 +8,6 @@ var p: Player
 var run: Run
 var body: Body
 var home := Vector3.INF
-var shoot := Vector3.ZERO
 var warning := INF
 var message := ""
 var message_time := 0.0
@@ -16,6 +15,7 @@ var lift := 0.0
 var vertical := 0.0
 var travel := 0.0
 var _eaten_at := Vector3.INF
+var _split_at := Vector3.INF
 var _facing := 0.0
 var _stick := Vector3.INF
 var _bark := {}
@@ -26,7 +26,6 @@ var _placed := false
 var _small := false
 var _surface := false
 var _water := false
-var _floating := false
 var _danger := 0.0
 var _invulnerable := 0.0
 var _camera_gap := 0.0
@@ -39,7 +38,7 @@ func setup(game: Game) -> void:
 
 func choose(kind: String, stage := 1) -> String:
 	if kind == "": kind = run.draw(stage)
-	run.start(kind, TinyShapes.place_of(kind) if TinyShapes.has(kind) else "", TinyShapes.KINDS[kind][0] if TinyShapes.has(kind) else "")
+	if not run.start(kind, TinyShapes.place_of(kind) if TinyShapes.has(kind) else "", TinyShapes.KINDS[kind][0] if TinyShapes.has(kind) else ""): return ""
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
 
 func release() -> void:
@@ -73,7 +72,6 @@ func start() -> void:
 	_small = TinyShapes.has(run.kind)
 	_surface = _small and TinyShapes.place_of(run.kind) == "top"
 	_water = run.style in ["swim", "drift"]
-	_floating = run.group == "waterplants" and run.kind not in ["cabomba_aquatica","echinodorus_grisebachii"]
 	var night: bool = g.web.kinds[run.kind].get("active", "") == "night"
 	g.skip_to(18.6 if night else 9.5)
 	g.wildlife.hunters = g.web.eaten_by(run.group).map(func(l: Dictionary) -> String: return l.eater).filter(func(sp: String) -> bool: return g.web.species[sp].kind == "animal")
@@ -81,11 +79,12 @@ func start() -> void:
 	g.wildlife.appear = Vector2(6, 32) if _small else Vector2(11, 48)
 	body = Body.new()
 	add_child(body)
-	body.build(run.kind, g.world.library)
-	if not _small and not run.root() and body.extent < 0.2: g.wildlife.appear = Vector2(7, 34)
+	body.build(run.kind)
+	if not _small and body.extent < 0.2: g.wildlife.appear = Vector2(7, 34)
 	home = Vector3.INF
 	_stick = Vector3.INF
 	_eaten_at = Vector3.INF
+	_split_at = Vector3.INF
 	message = ""
 	warning = INF
 	message_time = 0.0
@@ -100,11 +99,8 @@ func start() -> void:
 	p.camera.fov = 62.0
 	p.camera.near = clampf(body.extent * 0.025, 0.002, 0.05)
 	p.pitch = -0.35 if not _small else -0.56
-	p.swimming = _water or _floating
+	p.swimming = _water
 	p.vel = Vector3.ZERO
-	if run.root():
-		shoot = Vector3(0.55, 0, -0.50) * body.extent
-		if run.task == "grow": run.score = run.growth
 	if run.style == "fly": lift = 1.5 if _small else 3.0
 	if run.style == "colony":
 		var n: Dictionary = g.bugs.nearest_nest(p.pos, 8.0)
@@ -131,7 +127,6 @@ func start() -> void:
 	if not _placed:
 		var floor_y := g.world.ground(p.pos)
 		if _water: p.pos.y = 0.0 if _surface else clampf(floor_y * 0.45, floor_y + 0.075, -0.075)
-		elif run.group == "waterplants": p.pos.y = 0.0 if _floating else floor_y
 		else: p.pos.y = maxf(floor_y,0.0) + lift
 	_facing = p.yaw
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
@@ -172,10 +167,6 @@ func _stride() -> float:
 
 func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
-	if run.root():
-		shoot.y = 0.0
-		shoot = (shoot + dir * dt * body.extent * 1.5).limit_length(body.extent * 1.5)
-		return
 	p.crouched = 1.0 if up < 0.0 and run.style in ["walk", "colony"] and not sprint else 0.0
 	var speed := _stride() * (1.0 - 0.65 * p.crouched) * (1.93 if sprint and run.energy > 0.1 else 1.0)
 	if sprint and not dir.is_zero_approx(): run.energy = maxf(0,run.energy - dt * 0.008)
@@ -238,17 +229,14 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 
 func _pose(dt: float, speed: float) -> void:
 	body.position = p.pos
-	body.basis = Basis(Vector3.UP, 0.0 if run.root() or run.style == "drift" else _facing)
+	body.basis = Basis(Vector3.UP, _facing)
 	if _stick != Vector3.INF: body.basis = Basis.looking_at(Vector3.UP, _normal)
-	if run.root():
-		var site := body.position + shoot
-		shoot.y = (0.0 if _floating else g.world.ground(site)) - p.pos.y + body.extent * 0.019
-	body.pose(run,dt,speed,lift,p.swimming,shoot)
+	body.pose(run,dt,speed,lift,p.swimming)
 	if body.beast != null: body.beast.crouch = maxf(body.beast.crouch, p.crouched * 0.8)
-	var high := body.height * (run.growth if run.root() else 1.0)
+	var high := body.height
 	var focus := p.pos + (_normal if _stick != Vector3.INF else Vector3.UP) * maxf(high * 0.55, 0.012)
 	if _water and not _surface: focus.y = minf(focus.y, -0.06)
-	var reach := maxf(0.19, body.extent * (1.65 if run.root() else 1.45) + high * 0.55) * _zoom
+	var reach := maxf(0.19, body.extent * 1.45 + high * 0.55) * _zoom
 	var off := -p.aim()
 	var gap := reach
 	for i in range(1, 9):
@@ -268,7 +256,7 @@ func _pose(dt: float, speed: float) -> void:
 			if g.world.ground(eye) + p.camera.near * 2.0 < -0.035: break
 			eye = eye.lerp(p.pos,0.45)
 		eye.y = clampf(eye.y, g.world.ground(eye) + p.camera.near * 2.0, -0.035)
-	elif not (run.root() and p.pos.y < 0.0): eye.y = maxf(eye.y,0.035)
+	else: eye.y = maxf(eye.y,0.035)
 	if not eye.is_equal_approx(focus): p.camera.look_at_from_position(eye, focus)
 
 func _sky() -> void:
@@ -349,17 +337,11 @@ func _eat_carcass(c: Dictionary) -> void:
 
 func feed() -> void:
 	if run.health <= 0.0 or run.wait > 0.0: return
-	if run.root() or run.style == "drift":
-		var soil := g.eco()
-		if run.group == "fungi" or run.group == "rivermicrobes":
-			if not _collect("litter" if run.group == "fungi" else "riverbed"): return
-		else:
-			var light := clampf(g.cycle.sun_elevation(),0.06,1.0)
-			run.energy = minf(1.0, run.energy + light * 0.33 * soil.soil)
-		run.moisture = minf(1.0,run.moisture + 0.32 + g.forest.weather.rain * 0.2)
-		run.health = minf(1.0,run.health + 0.08)
-		run.pulse = 0.4
-		run.wait = 0.75
+	if run.style == "drift":
+		if _eaten_at != Vector3.INF and p.pos.distance_to(_eaten_at) < body.extent * 2.0:
+			tell("Swim to a new spot.")
+			return
+		if not _collect("riverbed"): return
 		run.advance("absorb")
 		tell("Nutrients absorbed.")
 		return
@@ -404,18 +386,6 @@ func feed() -> void:
 
 func attack() -> void:
 	if run.health <= 0.0 or run.wait > 0.0: return
-	if run.root():
-		if run.energy < 0.2 or run.moisture < 0.15:
-			tell("Absorb nutrients first.")
-			return
-		run.growth = minf(1.0, run.growth + 0.18)
-		body.model.scale = Vector3.ONE * body.size * run.growth
-		run.energy -= 0.18
-		run.moisture -= 0.14
-		run.wait = 0.52
-		if run.task == "grow": run.score = run.growth
-		if run.growth >= 0.99: tell("A mature shoot can reproduce.")
-		return
 	if run.style == "drift":
 		feed()
 		return
@@ -433,19 +403,14 @@ func attack() -> void:
 
 func special() -> void:
 	if run.health <= 0.0 or run.cd > 0.0: return
-	if run.root() or run.style == "drift":
-		if run.root() and run.growth < 0.65:
-			tell("Grow before reproducing.")
+	if run.style == "drift":
+		if _split_at != Vector3.INF and p.pos.distance_to(_split_at) < body.extent * 2.0:
+			tell("Swim to a new spot.")
 			return
 		if run.energy < 0.3:
 			tell("Absorb nutrients first.")
 			return
-		var at := p.pos + (shoot if run.root() else p.fwd() * body.extent * 1.8)
-		if run.root():
-			if at.distance_to(p.pos) < body.extent * 0.35 or (not run.aquatic() and g.world.ground(at) < 0.0):
-				tell("Aim at open ground with WASD.")
-				return
-			at.y = 0.0 if _floating else g.world.ground(at)
+		var at := p.pos + p.fwd() * body.extent * 1.8
 		for sprout: Node3D in body.offspring:
 			if at.distance_to(sprout.global_position) < body.extent * 0.18:
 				tell("Choose a new spot.")
@@ -453,7 +418,8 @@ func special() -> void:
 		body.bud(at)
 		run.energy -= 0.28
 		run.cd = 1.4
-		run.advance("spread" if run.root() else "split")
+		_split_at = p.pos
+		run.advance("split")
 		var eco := g.eco()
 		eco.pools[run.group] = minf(eco.capacity[run.group],eco.pools[run.group] + 0.01)
 		tell("New growth established.")
@@ -489,6 +455,7 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		if home != Vector3.INF: home += shift
 		if _stick != Vector3.INF: _stick += shift
 		if _eaten_at != Vector3.INF: _eaten_at += shift
+		if _split_at != Vector3.INF: _split_at += shift
 	g.world.focus(p.pos)
 	g.world.river.step(dt,p.pos,g.forest.weather)
 	g.cycle.step(dt)
@@ -501,7 +468,6 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		if _stick != Vector3.INF: _stick.y -= rise
 	for child: Node3D in body.offspring:
 		if shift != Vector3.ZERO: child.position += shift
-		if not _floating and not _water: child.position.y -= rise
 	_pose(dt,speed)
 	if p.id > 0:
 		var e := g.eco_of(p.id)

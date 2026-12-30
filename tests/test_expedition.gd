@@ -1,6 +1,6 @@
 extends RefCounted
 ## Exercise all models in a loaded habitat. Reuse two spawn points to keep
-## a pass over 411 players independent of chunk generation time.
+## a pass over 302 players independent of chunk generation time.
 const Expedition := preload("res://actors/expedition.gd")
 const CFG := "user://test_expedition.cfg"
 const SAVE := "user://test_expedition.sav"
@@ -25,7 +25,12 @@ func run(t) -> void:
 			t.check(not chosen.has(k) and x.run.weight(g.web.kinds[k]) > 0.0, "one weighted rank for " + k)
 			chosen[k] = true
 		for i in 200: t.check(x.run.draw(rank) in pool, "random birth at rank %d" % rank)
-	t.check(chosen.size() == 411, "every species has a chance")
+	t.check(chosen.size() == 302 and g.web.kinds.size() == 411, "the whole web stays in the guide")
+	for k: Dictionary in g.web.kinds.values():
+		var mobile: bool = g.web.species[k.group].group != "plant" and k.group != "fungi"
+		t.check(chosen.has(k.id) == mobile, "only mobile species can be drawn: " + k.id)
+		if not mobile:
+			t.check(x.choose(k.id) == "" and x.run.kind == "" and x.run.weight(k) == 0.0, k.id + " cannot enter by direct selection")
 	s.practise(x.choose("atta_cephalotes"))
 	x.start()
 	t.check(s.save() and SaveFile.read(SAVE).data.is_empty(), "a new player cannot save the title animal")
@@ -38,7 +43,7 @@ func run(t) -> void:
 	for water in [false,true]:
 		s.practise("piranha" if water else "frog")
 		var spawn := g.player.pos
-		for k: String in g.web.kinds:
+		for k: String in chosen:
 			x.choose(k)
 			if x.run.aquatic() != water: continue
 			g.player.pos = spawn
@@ -46,23 +51,30 @@ func run(t) -> void:
 			g.player.yaw = 0.0
 			x.start()
 			var at := g.player.pos
-			var tip := x.shoot
 			x.step(0.04, Vector2(0,1), 0, false)
 			t.check(x.body.model.get_child_count() > 0 and g.player.camera.position.is_finite() and g.player.pos.is_finite(), k + " has a model and camera")
 			t.check(x.run.kind == k and x.run.goal > 0 and x.run.TITLES.has(x.run.task), k + " has a playable task")
-			if x.run.root():
-				t.check(x.shoot != tip and g.player.pos.distance_to(at) < 0.02, "growth aim for " + k)
-				x.attack()
-				t.check(x.run.growth > 0.3, k + " grows")
-			else:
-				t.check(g.player.pos != at, k + " moves")
+			t.check(g.player.pos.distance_to(at) > 0.0001, k + " moves with directional input")
+			x.special()
+			t.check(x.run.cd > 0, k + " can defend or reproduce")
+			if x.run.style == "drift":
+				x.run.cd = 0.0
 				x.special()
-				t.check(x.run.cd > 0, k + " can defend or reproduce")
+				t.check(x.body.offspring.size() == 1, "turning or waiting cannot complete division")
+				x.feed()
+				var before: float = g.eco().pools.riverbed
+				x.run.wait = 0.0
+				x.feed()
+				t.check(x.run.wait == 0.0 and g.eco().pools.riverbed == before, "swim to fresh nutrients")
+				for i in 12: x.step(0.10,Vector2(0,1),0,false)
+				x.special()
+				x.feed()
+				t.check(x.body.offspring.size() == 2 and x.run.wait > 0.0, k + " swims, divides and feeds again")
 			tested[k] = true
 			var old := x.body
 			x.release()
 			old.free()
-	t.check(tested.size() == 411, "all expedition bodies were exercised")
+	t.check(tested.size() == 302, "all expedition bodies were exercised")
 	t.check(s.save() and SaveFile.read(SAVE).data.progress.role == "frog", "saving while away saves the story")
 	s.home()
 	t.check(g.player.id == original and is_equal_approx(g.player.animal().health, 0.48) and not g.exploring, "return to same animal and health")

@@ -234,7 +234,7 @@ func _build_screens() -> void:
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
-	_button(b, "Species expedition · 411", _catalogue)
+	_button(b, "Species expedition · 302", _catalogue)
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	_space(b, 10)
@@ -663,7 +663,7 @@ func _catalogue() -> void:
 	catalogue.open(expedition.run.kind)
 
 func explore(id: String, stage := 1) -> void:
-	if mode == Mode.LOADING or (id != "" and not game.web.kinds.has(id)): return
+	if mode == Mode.LOADING or (id != "" and not expedition.Run.playable(game.web, id)): return
 	if game.exploring: expedition.release()
 	_go(Mode.LOADING)
 	var habitat := expedition.choose(id, stage)
