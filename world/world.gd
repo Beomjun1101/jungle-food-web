@@ -921,6 +921,30 @@ func _come_close(p: Vector3) -> void:
 
 # ------------------------------------------------------------------ asked by the animals
 
+## Called once when framing a menu. Include the canopy of each small plant,
+## even when only a leaf reaches into the camera's path across a square edge.
+func understory_near(p: Vector3, r: float) -> Array[AABB]:
+	var out: Array[AABB] = []
+	var a := Vector2i(floori(gx(p.x - r) / CHUNK), floori(gz(p.z - r) / CHUNK))
+	var b := Vector2i(floori(gx(p.x + r) / CHUNK), floori(gz(p.z + r) / CHUNK))
+	for x in range(a.x, b.x + 1): for z in range(a.y, b.y + 1):
+		var c: Variant = _chunks.get(Vector2i(x, z))
+		if c == null or not c.near: continue
+		var off: Vector3 = c.node.position
+		var q := p - off
+		for i in range(floori((q.x - r) / 4.0), floori((q.x + r) / 4.0) + 1):
+			for j in range(floori((q.z - r) / 4.0), floori((q.z + r) / 4.0) + 1):
+				for e: Array in c.cells.get(Vector2i(i, j), []):
+					var it: Dictionary = e[0]
+					if it.solid or it.has("floats") or it.size < 0.18: continue
+					var f: Transform3D = it.xf[e[1]]
+					if f.origin.distance_squared_to(q) > r * r: continue
+					f.origin += off
+					var box: AABB = f * it.look.box
+					if box.end.y > p.y - 1.1 and box.position.y < p.y + 1.1:
+						out.append(box)
+	return out
+
 ## Trees within r metres: {at (scene position), r, perches, species}
 func trees_near(p: Vector3, r: float) -> Array:
 	var out := []

@@ -36,6 +36,10 @@ func _run() -> void:
 	check(m.mode == M.TITLE, "the start screen comes first")
 	check(m._vista.current and not m.game.player.is_visible_in_tree(), "the title cannot show a saved animal's muzzle")
 	check(m._vista.position.y > m.game.world.ground(m._vista.position) + 1.0, "the opening view clears the leaf litter")
+	var leaves: Array[AABB] = [AABB(Vector3(-0.5, -0.4, -1.4), Vector3(1.0, 0.9, 1.0))]
+	var opening := m._vista._opening(Vector3.ZERO, 0.0, [], leaves)
+	check(cos(opening.x) <= 0.0, "the menu turns away from leaves in front of the lens")
+	check(opening.y > m._vista._opening(Vector3.FORWARD, 0.0, [], leaves).y, "a clear position beats a position inside the plant")
 	for k: Key in [KEY_TAB, KEY_G, KEY_J, KEY_ESCAPE, KEY_E, KEY_Q]: key(k)
 	check(m.mode == M.TITLE, "no key opens the game from the start screen")
 	check(press("Settings") and m.mode == M.SETTINGS, "Settings opens settings, not the pause menu")

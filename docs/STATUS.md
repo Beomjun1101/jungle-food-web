@@ -18,6 +18,13 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Opening view, animal eyes and understory
+
+- The title, performance check and results have their own forest camera. On land it tests nine positions and 24 headings against the trunks and leaf clusters before panning. The animal still walks for the performance check. The menu hides its body and food outlines and returns the view to its own eyes on entry.
+- The resting muzzle stays low as the field of view changes. The spiny rat's muzzle covered about 21% of the picture height and now covers about 5%. Reaching, biting and eating retain their movement. The forelegs now share the coat around the elbow. The tegu and caimans keep their feet farther from the centre on a crouching turn. A fine edge can still show on the caiman forearm at the limit of a downward lean.
+- Ground seedlings keep clear of flared roots. Only species with a climbing or nest growth form can attach to bark. The placement review found 12 intrusions in 36 sampled squares before the change and none on the same squares afterwards.
+- Wind and distant models keep the stems connected to their leaves. Leaf damage no longer cuts through stems or bark. Visual checks covered 15 plant species at four detail levels and 22 story animals in six poses.
+
 ## Close views and habitat behaviour
 
 - In Species Expedition the six soil-nesting ant species can enter a mound with F. The passage, pantry and nursery are a separate underground scene at the same location. The player carries portions between rooms and can feed larvae. The surface simulation stays at the entrance. Ants emerge on the worker trail. The camera rises near the shaft so the lip cannot hide the player.
