@@ -18,6 +18,14 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Close views and habitat behaviour
+
+- In Species Expedition the six soil-nesting ant species can enter a mound with F. The passage, pantry and nursery are a separate underground scene at the same location. The player carries portions between rooms and can feed larvae. The surface simulation stays at the entrance.
+- Birds launch, turn, glide, flare and fold their wings on landing. Hummingbirds hover. Large soaring birds lose height slowly. A returning parent can feed chicks at its own nest. Wild birds have feeding trips. Swimmers respond to currents, turn with inertia and move more slowly relative to the bank when swimming upstream. Air-breathing dive times are scaled for gameplay. Surface insects have a skimming objective.
+- Ground contact follows slopes. Antennae, wings and legs have independent motion on selected small species. The underside and rim of shelf fungi are visible up close. First-person changes address the eel fins, tayra elbows and extreme downward bites. The view review covered six poses per story role.
+- Initial insect geometry is spread over loading frames. River texture updates are spread over multiple frames. These changes target individual stalls. Region catch-up and sustained frame times still need work.
+- The default suite includes burrow, flight and motion checks. The Korean guide covers nest controls, water and air. Expedition saves remain temporary.
+
 ## Species Expedition and wildlife update
 
 - Species Expedition offers 302 playable species in a temporary third-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from selection and random draws. The story remains a separate first-person climb with its original 22 roles and saves.

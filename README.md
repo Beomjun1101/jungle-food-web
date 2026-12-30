@@ -21,9 +21,10 @@ Expeditions use a separate forest and a third-person camera. They end when you l
 | Life | What to do |
 |---|---|
 | Animals | Move with WASD and sprint with Shift. Click to strike or press E to forage. Q activates a short defence. |
-| Flying and swimming | Use Space to rise and C to descend. Surface insects skim across the water. |
+| Birds | Take off with Space, steer with WASD and hold C near a branch or nest to settle. Forage, return to your nest and press E to feed any chicks. |
+| Other fliers and swimmers | Use Space to rise and C to descend. Surface insects skim across the water. If you have a blue air gauge, surface before it empties. Drifting with the current does not earn travel credit. |
 | Climbers | Hold Space near a trunk. Hold C to descend or move away to let go. |
-| Ground ants | Follow the workers out. Use E to gather food, then return to the entrance and press E to deliver it. |
+| Ground ants | Follow the workers out and gather food with E. Return and enter with F. Walk to the food chamber, press E to store the food, then E again after a moment to pick up a portion. Carry it to the nursery and feed the larvae with E. Use F to face the exit, walk there and press F again. |
 | Drifting microorganisms | Swim, absorb with E and divide with Q. Swim to a fresh patch before absorbing or dividing again. |
 
 ## The 22-animal survival climb
