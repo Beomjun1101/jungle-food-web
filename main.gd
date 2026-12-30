@@ -684,7 +684,7 @@ func _field_notes() -> Dictionary:
 
 func _strength_line() -> String:
 	var st := game.player.stamina
-	return "[color=#bce594]%s   %d / %d[/color]" % [Say.t("Strength"), roundi(st.value * st.capacity * 100), roundi(st.capacity * 100)]
+	return "[color=#bce594]Strength   %d / %d[/color]" % [roundi(st.value * st.capacity * 100), roundi(st.capacity * 100)]
 
 func _write_status() -> void:
 	for c: Node in _rise.get_children():
@@ -696,7 +696,7 @@ func _write_status() -> void:
 		_status_title.text = explorer_hud._title
 		var details := "[b]%s[/b]    %s    [color=#bce594]%s[/color]\n" % [
 			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), explorer_hud._goal, explorer_hud._progress()]
-		details += _strength_line() + "\n"
+		details += Say.t(_strength_line()) + "\n"
 		if r.finished() and r.health > 0:
 			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new expedition" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
 		details += "\n%s   %s\n\n" % [Say.t(Weather.season(game.forest.sky.day)), Say.t(game.forest.sky.kind)]

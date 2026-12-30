@@ -56,6 +56,7 @@ func _run() -> void:
 	check(m.mode == M.PLAY and m.game.player.role == "frog", "life begins")
 	key(KEY_J)
 	var stages := m._status.get_parsed_text()
+	check(Say.t("Strength") in stages, "J shows strength in the current language")
 	check(m.mode == M.STATUS and Say.t("Stage 1 of %d" % Roles.MAX_RANK) in stages, "J shows the current and last stage")
 	for who: String in Roles.ALL:
 		check(Say.t(Roles.ALL[who].name) in stages, "J lists " + who + " on the climb")
@@ -66,6 +67,16 @@ func _run() -> void:
 	check(m._crouch, "C crouches")
 	key(KEY_C, false)
 	check(m._crouch, "crouching persists after release")
+	var bar := m.game.player.stamina
+	bar.value = 0.0001
+	m._process(0.05)
+	check(bar.exhausted and not m._crouch, "standing still in cover drains the last of the reserve")
+	key(KEY_C)
+	check(not m._crouch, "C cannot latch while exhausted")
+	bar.step(8.0, false)
+	m._process(0.05)
+	check(not bar.exhausted and not m._crouch, "recovery never forces the player back into cover")
+	key(KEY_C)
 	key(KEY_C)
 	check(not m._crouch, "C again stands up")
 	key(KEY_C)
@@ -162,6 +173,7 @@ func _run() -> void:
 	var notes := m.game.journal.duplicate(true)
 	check(m.mode == M.EXPLORE and not x.body.model.visible, "a worker looks from its eyes")
 	key(KEY_J)
+	check(Say.t("Strength") in m._status.get_parsed_text(), "the expedition journal shows strength")
 	check(m.mode == M.STATUS and m._rise.get_child_count() == 0 and m.explorer_hud._goal in m._status.get_parsed_text(), "J shows this expedition's objective")
 	key(KEY_J)
 	key(KEY_TAB)
@@ -199,6 +211,15 @@ func _run() -> void:
 	key(KEY_C)
 	m._explore_step(0.04)
 	check(m._crouch and x.p.crouched > 0.0, "C crouches in the field")
+	var reserve := x.run.stamina
+	check(is_equal_approx(reserve.value, 1.0 - Stamina.SPRINT_COST * 0.04 / reserve.capacity), "a stationary ant spends the same stamina as a running one")
+	reserve.value = 0.0001
+	m._explore_step(0.04)
+	check(reserve.exhausted and not m._crouch and x.p.crouched == 0.0, "the same exhaustion rule applies after leaving a tunnel")
+	reserve.step(8.0, false)
+	m._explore_step(0.04)
+	check(not reserve.exhausted and not m._crouch and x.p.crouched == 0.0, "an ant stands until the next deliberate crouch")
+	key(KEY_C)
 	key(KEY_SPACE)
 	m._explore_step(0.04)
 	check(not m._crouch and x.lift > 0.0, "a tapped Space leaves the ground")

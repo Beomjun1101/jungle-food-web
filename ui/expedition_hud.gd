@@ -137,8 +137,8 @@ func _status() -> void:
 		var remaining: float = _run.nest_wait if _run.caste == _run.mother(_run.kind) else _run.patrol
 		var period := 15.0 if _run.caste == _run.mother(_run.kind) else 12.0
 		if remaining > 0.0: _meter(35,y + 6.0,inner,remaining/period,GOLD)
-	var leave := Say.t("Leave expedition")
-	var edge := size.x - _measure(leave, 14) - 86.0
+	var settings := Say.t("Settings")
+	var edge := size.x - _measure(settings, 14) - 86.0
 	var journal := Say.t("Status and quests")
 	var left := edge - _measure(journal, 14) - 45.0
 	if left < maxf(right + 26, size.x * 0.5 + 36): left = edge
@@ -147,7 +147,7 @@ func _status() -> void:
 		_text(left + 12, 43, "J", 14, LEAF)
 		_text(left + 30, 43, journal, 14)
 	_text(edge + 12, 43, "Esc", 14, LEAF)
-	_text(edge + 53, 43, leave, 14)
+	_text(edge + 53, 43, settings, 14)
 
 func _hazard() -> void:
 	var at := Vector2(size.x * 0.5, 36)
