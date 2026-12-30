@@ -36,11 +36,12 @@ func _start(role: String) -> void:
 
 ## At rest your own nose stays low; nothing of your face ever comes nearer than the camera can draw.
 func _own_face(t, role: String) -> void:
-	var tall := tan(deg_to_rad(p.camera.fov) * 0.5)
 	if p.r.click == "bite":
 		t.check(p.face.jaw.get_child_count() >= 2 and p.face.muzzle.get_child_count() >= 2, "%s: each jaw carries gums and teeth" % role)
-	for part: Array in [[0.0, 0.0, 14.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]]:
-		p.face.pose(part[0], part[1])
+	for part: Array in [[0.0, 0.0, 14.0, 0.0], [0.0, 0.0, 14.0, 9.0], [1.0, 1.0, 1.0, 0.0], [0.0, 1.0, 1.0, 0.0]]:
+		var fov: float = p.r.fov + part[3]
+		var tall := tan(deg_to_rad(fov) * 0.5)
+		p.face.pose(part[0], part[1], fov)
 		var top := -90.0
 		var near := INF
 		for m: MeshInstance3D in [p.face.muzzle, p.face.jaw]:
@@ -52,6 +53,10 @@ func _own_face(t, role: String) -> void:
 					if absf(q.x) < -q.z: top = maxf(top, rad_to_deg(atan2(q.y, -q.z)))
 		t.check(near > p.camera.near and (is_finite(near) or not p.face.visible), "%s: no muzzle, gums or teeth cut through the near plane (%.4f m)" % [role, near])
 		t.check(top < -part[2], "%s: your face stays %d degrees below the middle (mouth %.0f, head %.0f: %.1f)" % [role, part[2], part[0], part[1], top])
+		if part[1] == 0.0 and p.face.visible:
+			var fraction := 0.5 + 0.5 * tan(deg_to_rad(top)) / tall
+			var limit := 0.12 if role in ["caiman", "blackcaiman"] else (0.06 if role in ["rat", "tapeti", "agouti", "paca"] else 0.09)
+			t.check(fraction > 0.01 and fraction < limit, "%s: only the tip of the resting snout at %.0f degrees (%.1f%%)" % [role, fov, fraction * 100.0])
 	t.check(p.face.jaw.mesh != null and p.face.jaw.mesh.surface_get_array_index_len(0) > 90, "%s: has a lower jaw of its own" % role)
 
 ## Looking at a meal used to add another half radian below the steepest

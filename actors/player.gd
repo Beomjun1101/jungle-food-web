@@ -965,7 +965,7 @@ func _draw_face(dt: float) -> void:
 	if show_mouth > 0.0: want = Vector2(show_mouth, 1.0)
 	gape = move_toward(gape, want.x, dt * 22.0)
 	toss = move_toward(toss, want.y, dt * (11.0 if want.y > toss else 5.0))
-	face.pose(gape, toss)
+	face.pose(gape, toss, camera.fov)
 	if _feed <= 0.0: _food = ""
 	face.hold(_food, 1.0 - 0.9 * meal_part if meal_part > 0.0 else clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
 	_lick.visible = not tongue.is_empty() and tongue.long > 0.0005
@@ -1470,7 +1470,10 @@ func _draw_body(dt: float, arc: float) -> void:
 	# Lean back a little to see the front feet. Reaching for food brings
 	# the head forward over the feet, even if the player is looking down.
 	var peek := _over * (1.0 - body.feed) * (1.0 - 0.42 * crouched)
-	body.peek = peek * 0.83
+	# Mammals brace their feet below the chest. A wider field lets the
+	# toes stay closer to the shoulders. Splayed limbs need the full reach.
+	var braced := 0.83 if body.shape in ["frog", "caiman", "tegu"] else lerpf(0.735, 0.49, smoothstep(63.0, 88.0, r.fov))
+	body.peek = peek * braced
 	if not is_fish() and not swimming and _leap < 0.0: body.feel(game.world, dt)
 	else: body.forget_ground(dt)
 	body.animate(dt)

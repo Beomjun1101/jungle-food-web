@@ -39,6 +39,9 @@ var jaw := MeshInstance3D.new()
 var _body: AnimalBody
 var _hinge := Vector3.ZERO
 var _eye := Vector3.ZERO
+var _rest_angle := 0.0
+var _edge := 0.90
+var _field := 0.0
 var _tip := 0.0
 var _nose := Vector3.ZERO            ## the foremost point of your muzzle
 var food := ""                       ## what is between your teeth: "", meat, grass, leaf or fruit
@@ -58,6 +61,12 @@ func setup(body: AnimalBody, role: String) -> void:
 	_eye = f.view
 	_tip = f.tip
 	_nose = f.nose
+	_field = Roles.ALL[role].fov
+	_rest_angle = f.angle
+	# A caiman looks along the length of its jaws. A rodent sees only
+	# a sliver of its nose in the lower margin of its much wider field.
+	if role in ["caiman", "blackcaiman"]: _edge = 0.77
+	elif role in ["boa", "anaconda", "tegu", "armadillo", "dolphin"]: _edge = 0.84
 	for k: int in [1, 2]:
 		var n := muzzle if k == 1 else jaw
 		n.mesh = f.get("muzzle" if k == 1 else "jaw")
@@ -78,14 +87,21 @@ func _plain(n: MeshInstance3D) -> void:
 
 ## gape: 0 closed, 1 as wide as it goes.
 ## toss: 0 at rest, 1 with the head thrown back for a bite. It stays back while the jaws snap shut.
-func pose(gape: float, toss: float) -> void:
+func pose(gape: float, toss: float, fov := 0.0) -> void:
 	if look.is_empty(): return
 	var s := _body.size
 	# Only the tip of the snout enters the lower periphery. In particular
 	# looking over one's nose cannot reveal the roof of one's own mouth.
 	toss = clampf(toss, 0.0, 1.0)
-	# your eyes sit on the skull, so the face can only turn around them: it never swings through your view
-	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * 0.67 * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
+	# Compose the resting view in screen space. A fixed skull angle alone
+	# makes the nose loom up whenever the field widens on a sprint.
+	var tilt := float(look.lift) * 0.67 * toss
+	if not look.has("hide"):
+		var half_view := deg_to_rad(fov if fov > 0.0 else _field) * 0.5
+		var lower := maxf(0.0, atan(tan(half_view) * _edge) - _rest_angle)
+		# Release the full bite, chew and drinking poses around the same eye.
+		tilt -= lower * (1.0 - smoothstep(0.0, 1.0, maxf(toss, _body.feed)))
+	var place := Transform3D(Basis(Vector3.RIGHT, tilt), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
 	var about := Transform3D(Basis(), _hinge)
 	# While resting, a snake's two flexible lower jaw halves fit inside the skull.
 	# They spread apart as it bites to expose its hooked teeth.
@@ -286,7 +302,7 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 		else: rim[at][2] = maxf(rim[at][2], absf(v[i].x)); rim[at][3] = minf(rim[at][3], v[i].y)
 	var nose := Vector3(0, 0, INF)
 	for i in v.size(): if part[i] == 1 and c[i].b < 0.3 and v[i].z < nose.z: nose = Vector3(0, v[i].y, v[i].z)
-	var out := {"hinge": hinge, "eye": eye, "tip": tip, "view": view, "nose": nose}
+	var out := {"hinge": hinge, "eye": eye, "tip": tip, "view": view, "nose": nose, "angle": atan(slope)}
 	for want: int in [1, 2]:
 		var st := {}
 		var order := PackedInt32Array(); var ix := PackedInt32Array()
