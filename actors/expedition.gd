@@ -8,6 +8,8 @@ var g: Game
 var p: Player
 var run: Run
 var body: Body
+const AntSenses := preload("res://actors/ant_senses.gd")
+var _feelers: AntSenses
 var home := Vector3.INF
 var _landing := Vector3.ZERO
 var burrow: Burrow
@@ -42,7 +44,8 @@ var _water := false
 var _swim := preload("res://actors/river_swim.gd").new()
 var _danger := 0.0
 var _invulnerable := 0.0
-var _camera_gap := 0.0
+const VIEW := 74.0
+var _jump_held := false
 var _zoom := 1.0
 
 func setup(game: Game) -> void:
@@ -66,6 +69,10 @@ func release() -> void:
 		if _site.attached: _site.tend(0.0)
 		_site.owner = 0
 		_site = null
+	if _feelers != null:
+		_feelers.hide()
+		_feelers.queue_free()
+		_feelers = null
 	if is_instance_valid(body):
 		body.visible = false
 		body.queue_free()
@@ -102,6 +109,10 @@ func start() -> void:
 	body = Body.new()
 	add_child(body)
 	body.build(run.kind)
+	if body.worker != null:
+		_feelers = AntSenses.new()
+		p.camera.add_child(_feelers)
+		_feelers.setup(run.kind)
 	if not _small and body.extent < 0.2: g.wildlife.appear = Vector2(7, 34)
 	home = Vector3.INF
 	_landing = Vector3.ZERO
@@ -119,10 +130,11 @@ func start() -> void:
 	_placed = false
 	_zoom = 1.0
 	_support = Vector3.UP
-	_camera_gap = 0.0
-	p.camera.fov = 62.0
-	p.camera.near = clampf(body.extent * 0.025, 0.002, 0.05)
-	p.pitch = -0.35 if not _small else -0.56
+	p.camera.make_current()
+	p.camera.fov = VIEW
+	p.pitch = -0.05 if _small else -0.12
+	p.crouched = 0.0
+	_jump_held = false
 	p.swimming = _water
 	p.vel = Vector3.ZERO
 	if run.style == "fly": lift = 1.5 if _small else 3.0
@@ -146,7 +158,7 @@ func start() -> void:
 		if tree != Vector3.INF:
 			_stick = tree
 			p.pos = _cling(maxf(0.18, body.extent * 0.65))
-			p.yaw = atan2(_normal.x, _normal.z) + 0.50
+			p.yaw = atan2(-_normal.x, -_normal.z) + 0.50
 	if g.web.species[run.group].group == "bird":
 		_site = g.world.nests.claim(run.group, run.kind, p.id, p.pos)
 		if _site != null:
@@ -162,7 +174,7 @@ func start() -> void:
 	_facing = p.yaw
 	_flight.reset(self)
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
-	if g.atmosphere != null: g.atmosphere.see_from(maxf(0.06,body.extent))
+	if g.atmosphere != null: g.atmosphere.see_from(body.eyes().y)
 	_pose(0.0, 0.0)
 	_sky()
 
@@ -170,7 +182,9 @@ func tell(line: String) -> void:
 	message = line
 	message_time = 2.0
 
-func zoom(factor: float) -> void: _zoom = clampf(_zoom * factor, 0.62, 2.6)
+func zoom(factor: float) -> void:
+	_zoom = clampf(_zoom * factor, 0.58, 1.3)
+	p.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(VIEW * 0.5)) * _zoom))
 
 func _trunk(radius: float) -> Vector3:
 	var best := Vector3.INF
@@ -205,6 +219,8 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	if _flight.active:
 		_flight.move(self, dt, dir, up, sprint)
 		return
+	var jump := up > 0.0 and not _jump_held
+	_jump_held = up > 0.0
 	p.crouched = 1.0 if up < 0.0 and run.style in ["walk", "colony"] and not sprint else 0.0
 	var speed := _stride() * (1.0 - 0.65 * p.crouched) * (1.93 if sprint and run.energy > 0.1 else 1.0)
 	if sprint and not dir.is_zero_approx(): run.energy = maxf(0,run.energy - dt * 0.008)
@@ -235,7 +251,7 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		if floor_y < 0.0 and run.group not in Run.BANK and not g.web.has_trait(run.group,"swims"): next = old
 		floor_y = maxf(w.ground(next), -rad)
 		if lift == 0.0 and vertical == 0.0 and not p.swimming:
-			if up > 0.0: vertical = clampf(speed * 1.55, 0.74, 4.8)
+			if jump: vertical = clampf(speed * 1.55, 0.74, 4.8)
 			elif up == 0.0 and not dir.is_zero_approx() and body.beast != null and body.beast.plan == AnimalBody.Plan.HOPPER:
 				vertical = clampf(sqrt(body.extent * 9.81 * (1.5 if sprint else 0.64)),0.55,1.55)
 		next.y = maxf(floor_y, (old.y if lift > 0.0 or vertical > 0.0 else floor_y) + (vertical - dt * 4.905) * dt)
@@ -266,42 +282,57 @@ func _pose(dt: float, speed: float) -> void:
 	if _water: _swim.pose(self)
 	body.pose(run,dt,speed,lift,p.swimming)
 	if body.beast != null: body.beast.crouch = maxf(body.beast.crouch, p.crouched * 0.8)
-	var high := body.height
-	if _flight.active: high *= 1.60
-	var focus := p.pos + (_normal if _stick != Vector3.INF else Vector3.UP) * maxf(high * 0.55, 0.012)
-	if _water and not _surface: focus.y = minf(focus.y, -0.06)
-	var reach := maxf(0.19, body.extent * 1.45 + high * 0.55) * _zoom
-	if _flight.active: reach *= 1.0 + 0.3 * (1.0 - body.beast._fold)
-	var off := -p.aim()
-	if _flight.active: off = _flight.clear_angle(self, off)
-	elif run.style == "colony":
-		# The near rim can fall between samples on a short camera arm.
-		# Look down into the shaft, then release the view along the trail.
-		var d := Vector2(p.pos.x - home.x, p.pos.z - home.z).length()
-		if d < 0.20:
-			var angle := lerpf(1.19, -p.pitch, smoothstep(0.048,0.20,d))
-			if angle > -p.pitch:
-				off = Vector3.UP * sin(angle) - p.fwd() * cos(angle)
-	var gap := reach
-	for i in range(1, 9):
-		var point := focus + off * (reach * i / 8.0)
-		if _water and not _surface: point.y = minf(-0.04,point.y)
-		if i > 2 and g.world.ground(point) > point.y:
-			gap = reach * (i-1) / 8.0
-			break
-	if _camera_gap == 0.0 or gap < _camera_gap: _camera_gap = gap
-	else: _camera_gap = lerpf(_camera_gap, gap, minf(1.0, dt * 8.0))
-	var eye := focus + off * _camera_gap
-	eye.y = maxf(eye.y, g.world.ground(eye) + p.camera.near * 2.0)
-	if _water and not _surface:
-		# Shorten the camera arm as we back up to a bank. Clamping only the
-		# height would put the eye below the mud or above the water.
-		for i in 8:
-			if g.world.ground(eye) + p.camera.near * 2.0 < -0.035: break
-			eye = eye.lerp(p.pos,0.45)
-		eye.y = clampf(eye.y, g.world.ground(eye) + p.camera.near * 2.0, -0.035)
-	else: eye.y = maxf(eye.y,0.035)
-	if not eye.is_equal_approx(focus): p.camera.look_at_from_position(eye, focus)
+	_look_from_eyes(on_ground)
+	_ant_view(dt, speed)
+
+func _ant_view(dt: float, speed: float) -> void:
+	if _feelers == null: return
+	var cargo := ""
+	if run.carrying: cargo = "leaf" if run.kind.begins_with("atta_") else "ration"
+	elif underground() and burrow.ration: cargo = "ration"
+	_feelers.update(run.caste, cargo, Burrow.LAYER if underground() else 1,
+		dt, clampf(speed / _stride(), 0, 1), clampf(run.pulse * 3.0, 0, 1))
+
+## Sight stays at the head. Turning, backing up, banking and zooming never
+## orbit the animal, and looking down cannot drive the lens into its feet.
+func _look_from_eyes(on_ground: bool) -> void:
+	var anchor := body.eyes()
+	var height := maxf(anchor.y * (1.0 - 0.36 * p.crouched), 0.00016)
+	var near := clampf(height * 0.12, 0.000065, 0.03)
+	var forward := p.fwd() * -anchor.z
+	var eye := p.pos + forward + Vector3.UP * height
+	var water := _water and not _surface
+	if _stick != Vector3.INF:
+		eye = p.pos + _normal * (height + minf(body.extent * 0.025, 0.02)) - Vector3.UP * anchor.z
+	elif _placed and _site != null and _site.style == "hollow":
+		# The body is perched on the lip. Turning back looks into the cavity.
+		var outward: Vector3 = _site.shell.basis.z.normalized()
+		eye -= outward * minf(0.0, forward.dot(outward))
+	elif water:
+		# Swimming positions refer to the middle of the body, not the feet.
+		eye.y = p.pos.y + anchor.y - (body.beast.stand if body.beast != null else 0.0)
+		for i in 6:
+			if g.world.ground(eye) + near * 2.0 < -0.035: break
+			eye = eye.lerp(p.pos, 0.5)
+	elif on_ground and not _small:
+		# Pull the head in toward the shoulders at a solid trunk.
+		var clear := g.world.push_out(eye, near * 2.0)
+		var along := clear - p.pos
+		along.y = 0.0
+		if along.length_squared() < forward.length_squared(): eye = clear
+	var floor_y := g.world.ground(eye)
+	if water:
+		eye.y = clampf(eye.y, minf(floor_y + near * 2.0, -0.035), -0.035)
+	elif on_ground:
+		# Sample at the eyes, including the steep lip of a mound.
+		eye.y = maxf(floor_y, p.pos.y - height * 0.65) + height
+	else:
+		eye.y = maxf(eye.y, floor_y + near * 2.0)
+		if not _water and not p.swimming: eye.y = maxf(eye.y, near * 2.0)
+	if not is_equal_approx(p.camera.near, near): p.camera.near = near
+	p.camera.position = eye
+	p.camera.rotation = Vector3(p.pitch, p.yaw, 0.0)
+	RenderingServer.global_shader_parameter_set("own_eye", Vector4(eye.x, eye.y, eye.z, clampf(eye.y - floor_y, 0.00016, 1.0)))
 
 func _sky() -> void:
 	if g.atmosphere != null:
@@ -384,7 +415,7 @@ func feed() -> void:
 	if run.health <= 0.0 or run.wait > 0.0: return
 	if _flight.share(self): return
 	if run.style == "drift":
-		if _eaten_at != Vector3.INF and p.pos.distance_to(_eaten_at) < body.extent * 2.0:
+		if _eaten_at != Vector3.INF and p.pos.distance_to(_eaten_at) < maxf(0.02, body.extent * 2.0):
 			tell("Swim to a new spot.")
 			return
 		if not _collect("riverbed"): return
@@ -450,7 +481,7 @@ func special() -> void:
 	if underground(): return
 	if run.health <= 0.0 or run.cd > 0.0: return
 	if run.style == "drift":
-		if _split_at != Vector3.INF and p.pos.distance_to(_split_at) < body.extent * 2.0:
+		if _split_at != Vector3.INF and p.pos.distance_to(_split_at) < maxf(0.02, body.extent * 2.0):
 			tell("Swim to a new spot.")
 			return
 		if run.energy < 0.3:
@@ -591,7 +622,8 @@ func _enter_nest(n: Dictionary) -> void:
 		run.nest_wait = maxf(0.0, stock.get("lay_after", 0.0) - run.elapsed)
 	_surface_view = Vector2(p.yaw, p.pitch)
 	p.yaw = 0.0
-	p.pitch = -0.33
+	p.pitch = -0.27
+	p.crouched = 0.0
 	_facing = 0.0
 	p.vel = Vector3.ZERO
 	lift = 0.0
@@ -618,7 +650,7 @@ func nest_action() -> void:
 		return
 	if burrow.room() != Burrow.Room.SHAFT:
 		p.yaw = PI
-		p.pitch = -0.26
+		p.pitch = 0.22
 		tell("Walk toward the light to leave.")
 		return
 	# A nurse leaves unused portions in the pantry before going out to forage.
@@ -634,7 +666,6 @@ func nest_action() -> void:
 	p.yaw = _surface_view.x
 	p.pitch = _surface_view.y
 	_facing = p.yaw
-	_camera_gap = 0.0
 	_invulnerable = 1.0
 	message = ""
 	_pose(0.0,0.0)
@@ -657,11 +688,12 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	run.advance("roam",d)
 	if d > 0.0: _facing = lerp_angle(_facing, atan2(-dir.x,-dir.z), minf(1.0,dt*12.0))
 	burrow.position = home + Vector3.DOWN * 0.25
-	body.position = burrow.position + burrow.pos
+	body.position = burrow.to_global(burrow.pos)
 	body.basis = Basis(Vector3.UP,_facing)
 	body.pose(run,dt,d/maxf(dt,0.001),0.0,false)
 	burrow.tick(dt,_facing,run.carrying)
 	burrow.view(p.aim(),_zoom)
+	_ant_view(dt, d / maxf(dt, 0.001))
 	run.stores = burrow.stores
 	run.eggs = burrow.eggs
 	var room := burrow.room()
@@ -689,19 +721,21 @@ func switch_ant() -> void:
 	else: _mother_pos = burrow.pos
 	run.caste = next
 	burrow.set_caste(next)
-	p.pitch = -0.42
+	p.pitch = -0.08
 	p.yaw = 0.0
 	if next == "worker":
 		burrow.pos = _worker_pos
+		if burrow.room() == Burrow.Room.SHAFT: p.pitch = -0.27
 		tell("Carry food to the store or feed the larvae.")
 	elif next == guard:
 		burrow.pos = _guard_pos
 		p.yaw = PI
+		p.pitch = 0.22
 		tell("Call guards at the entrance or patrol outside.")
 	else:
 		burrow.pos = _mother_pos
 		p.yaw = 1.3
-		p.pitch = -0.55
+		p.pitch = -0.17
 		tell("Press E to lay eggs using stored food.")
 	_facing = p.yaw
 	_nest_room = burrow.room()

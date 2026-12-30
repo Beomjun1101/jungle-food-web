@@ -51,12 +51,27 @@ func run(t) -> void:
 			g.player.yaw = 0.0
 			x.start()
 			var at := g.player.pos
+			var camera := g.player.camera
+			var eyes := camera.position
+			var before_fov := camera.fov
+			t.check(camera.current and not x.body.model.is_visible_in_tree() and not x.p.body.visible and not x.p.face.visible, k + " has no third-person or borrowed body")
+			if x.body.tiny:
+				t.check(absf(x.body.extent - TinyShapes.size_of(k)) < 0.0000001, k + " shares the size of its wild peers")
+			t.check((-camera.basis.z).dot(x.p.aim()) > 0.9999 and (eyes - at).dot(x.p.fwd()) >= -0.001, k + " starts facing forward at its head")
+			x.zoom(0.8)
+			x.p.pitch = 1.10
+			x._pose(0.0,0.0)
+			t.check(eyes.distance_to(camera.position) < 0.00001 and camera.fov < before_fov and (-camera.basis.z).dot(x.p.aim()) > 0.9999, k + " pitches and zooms in place")
+			x.p.pitch = -0.12
+			x.zoom(1.25)
+			x._pose(0.0,0.0)
 			if x.run.style == "colony":
 				var mound := g.bugs.nearest_nest(at,0.181)
 				t.check(not mound.is_empty() and mound.kind == k and x._landing != Vector3.ZERO, k + " has its own working entrance")
 				t.check(at.distance_to(x.home) < 0.18 and at.distance_to(x.home) > 0.07, k + " starts on the trail near the shaft")
 				x.nest_action()
 				t.check(x.underground(), k + " can enter from the surface")
+				t.check(x._feelers._layer == x.Burrow.LAYER and x.body.position.distance_to(x.burrow.to_global(x.burrow.pos)) < 0.0001, k + " enters without separating from its eyes")
 				x.switch_ant()
 				t.check(x.run.caste == ("soldier" if k in ["atta_cephalotes","atta_sexdens","pheidole_biconstricta"] else "guard"), k + " defends the entrance")
 				x.switch_ant()
@@ -64,6 +79,7 @@ func run(t) -> void:
 				x.switch_ant()
 				x.nest_action()
 				t.check(not x.underground() and at.distance_to(g.player.pos) < 0.005, k + " emerges on the same path")
+				t.check(x._feelers._layer == 1 and not x.body.model.visible, k + " restores the surface view")
 				var eye := g.player.camera.position
 				var visible := true
 				for i in range(1,16):
@@ -79,7 +95,7 @@ func run(t) -> void:
 			if x.run.style == "drift":
 				x.run.cd = 0.0
 				x.special()
-				t.check(x.body.offspring.size() == 1, "turning or waiting cannot complete division")
+				t.check(x.body.offspring.size() == 1 and x.body.offspring.front().visible, "turning or waiting cannot complete division")
 				x.feed()
 				var before: float = g.eco().pools.riverbed
 				x.run.wait = 0.0

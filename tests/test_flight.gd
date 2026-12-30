@@ -22,7 +22,11 @@ func run(t) -> void:
 	var start := p.pos
 	if x._site != null:
 		var side: Vector3 = x._site.shell.basis.z.normalized()
-		t.check(f.clear_angle(x, -side).dot(side) > 0.1, "a cavity nester's camera stays outside the tree")
+		t.check(p.aim().dot(side) > 0.8 and (p.camera.position - p.pos).dot(side) > 0, "a cavity nester looks out over the rim")
+		p.yaw += PI
+		x._pose(0.0,0.0)
+		t.check((p.camera.position - p.pos).dot(side) >= -0.001, "looking into the hollow keeps the head outside the trunk")
+		p.yaw -= PI
 	for i in 20: x._move(0.04,Vector2(0,1),1.0,false)
 	t.check(p.pos.y > start.y + 1.0 and not x._placed, "a macaw takes off and gains height")
 	for i in 4: x._move(0.04,Vector2(1,0),0.0,false)

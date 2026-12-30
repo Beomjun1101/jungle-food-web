@@ -23,7 +23,10 @@ void vertex() {
 		VERTEX.y *= 1.0 - 0.82 * press;
 		at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
-	float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(at.xz - own_eye.xz) - own_eye.w * 1.5) * 0.5;
+	// A triangle may span many body lengths for a mite. Let both sides
+	// settle underfoot, including when its centre has no vertex near the eye.
+	float span = mix(broad ? 0.085 : 0.026, 0.0, smoothstep(0.003, 0.015, own_eye.w));
+	float top = own_eye.y - own_eye.w * 0.55 + max(0.0, length(at.xz - own_eye.xz) - max(span, own_eye.w * 1.5)) * 0.5;
 	if (at.y > top) VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, top - at.y, 0.0);
 	vec3 side = abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);   // this model has no tangents, and browser graphics would paint it black
 	TANGENT = normalize(cross(NORMAL, side));

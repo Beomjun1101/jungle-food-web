@@ -233,19 +233,3 @@ func pose(x) -> void:
 	x.body.beast.glide = glide
 	x.body.beast.landing = flare
 	x.body.beast.look = Vector2(-bank * 0.36, -pitch * 0.65)
-
-# A hollow is on the trunk itself. A camera directly behind a departing
-# macaw would occupy the wood. Slide around the trunk until the bird clears it.
-func clear_angle(x, off: Vector3) -> Vector3:
-	if not _home(x) or x._site.style != "hollow": return off
-	var outward: Vector3 = x._site.shell.basis.z
-	outward.y = 0.0
-	outward = outward.normalized()
-	var dist: float = x.p.pos.distance_to(x._site.rim())
-	var clearance := maxf(0.65, x.body.extent * 2.15)
-	if dist >= clearance or outward.is_zero_approx(): return off
-	var flat := Vector3(off.x,0.0,off.z).normalized()
-	var angle := outward.signed_angle_to(flat, Vector3.UP)
-	var widest := lerpf(0.86, PI, smoothstep(0.04, clearance, dist))
-	if absf(angle) <= widest: return off
-	return off.rotated(Vector3.UP, clampf(angle, -widest, widest) - angle)
