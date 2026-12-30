@@ -1,63 +1,38 @@
 extends RefCounted
-## A species can be selected without a story sighting, even with the other language in use.
-const Menu := preload("res://ui/expedition_menu.gd")
+## Every species must be reachable through a weighted draw at its own stage.
+const Expedition := preload("res://sim/expedition.gd")
 
 func run(t) -> void:
 	var web := FoodWeb.load_file("res://data/food_web.json")
-	var menu := Menu.new()
-	var events := []
-	menu.selected.connect(func(kind: String) -> void: events.append(kind))
-	menu.closed.connect(func() -> void: events.append("closed"))
-	Say.speak("en")
-	menu.setup(web, null)
-	menu.open()
-	t.check(menu._ids.size() == 302 and not menu._chips.has("plant"), "the catalogue only offers mobile species")
+	var life := Expedition.new(web, 123)
+	var replay := RandomNumberGenerator.new()
+	replay.seed = 123
+	var reached := {}
+	for stage in range(1, Roles.MAX_RANK + 1):
+		var pool: Array = life.draws[stage - 1]
+		var odds := PackedFloat32Array()
+		for id: String in pool:
+			odds.append(life.weight(web.kinds[id]))
+		t.check(odds == life.weights[stage - 1] and odds.count(odds[0]) < odds.size(), "distinct species odds for stage %d" % stage)
+		var matched := true
+		for i in 10000:
+			var id := life.draw(stage)
+			if id != pool[replay.rand_weighted(odds)]: matched = false
+			reached[id] = stage
+		t.check(matched, "weighted birth sequence at stage %d" % stage)
+	t.check(reached.size() == 302, "all playable species occur in a seeded sequence of draws")
 	for id: String in web.kinds:
 		var group: String = web.kinds[id].group
-		t.check((id in menu._ids) == (web.species[group].group != "plant" and group != "fungi"), "playable filter: " + id)
-	for old: String in ["victoria_amazonica","spirogyra","trametes_versicolor"]:
-		menu.open(old)
-		t.check(menu._chosen != old and not menu._index.has(old), "no stale selection for " + old)
-		menu._search.text = web.kinds[old].sci
-		menu._search.text_changed.emit(menu._search.text)
-		t.check(menu._ids.is_empty() and menu._play.disabled, "search cannot expose " + old)
-	menu.open()
-	var rows := {}
-	for key: String in menu._chips:
-		if key == "": continue
-		menu._chips[key].pressed.emit()
-		t.check(not menu._ids.is_empty() and menu._ids.all(func(id: String) -> bool: return web.species[web.kinds[id].group].group == key), key + " selects only this group")
-		for id: String in menu._ids: rows[id] = true
-	t.check(rows.size() == 302, "all species are in the category filters")
-	menu._reset.pressed.emit()
-	for lang: String in ["en", "ko"]:
-		Say.speak(lang)
-		menu.open("polynucleobacter")
-		menu._search.text = "물속 미생물"
-		menu._search.text_changed.emit(menu._search.text)
-		t.check(menu._ids.size() == 5 and menu._type.text == "Water microbes", "only swimming microbes remain in this category")
-		menu.open("atta_cephalotes")
-		t.check(menu._chosen == "atta_cephalotes" and not menu._play.disabled, "opening the menu restores the previous species")
-		for query: String in ["잎꾼개미", "  aTtA CEPHALOTES ", "leafcutter ant"]:
-			menu._search.text = query
-			menu._search.text_changed.emit(query)
-			t.check("atta_cephalotes" in menu._ids, "%s accepts %s" % [lang, query])
-		menu._chips["bird"].pressed.emit()
-		t.check(menu._ids.is_empty() and menu._chosen == "" and menu._play.disabled, "an empty result has no stale play action")
-		menu._reset.pressed.emit()
-		t.check(menu._ids.size() == 302 and menu._search.text == "" and menu._group == "", "reset clears search and group")
-		var missing := []
-		for id: String in menu._ids:
-			menu._choose(id)
-			if menu._name.text.is_empty() or menu._where.text.is_empty() or menu._food.text.is_empty() or menu._fact.text.is_empty(): missing.append(id)
-		t.check(missing.is_empty(), "%s describes food and habitat for all 302 species" % lang)
-	menu._list.item_selected.emit(menu._ids.find("ara_macao"))
-	menu._play.pressed.emit()
-	menu._list.item_activated.emit(menu._ids.find("atta_cephalotes"))
-	menu._random.pressed.emit()
-	menu._back.pressed.emit()
-	t.check(events == ["ara_macao", "atta_cephalotes", "", "closed"], "only explicit Play, activation, random and back dispatch events")
-	menu.free()
+		var eligible: bool = web.species[group].group != "plant" and group != "fungi"
+		t.check(reached.get(id, 0) == (life.ranks[group] if eligible else 0), "draw eligibility and rank for " + id)
+	for stage in range(1, Roles.MAX_RANK + 1):
+		var kind: String = life.draw(stage)
+		life.start(kind, "", "")
+		t.check(life.next_stage() == 0, "no redraw before finishing the task")
+		life.score = life.goal
+		t.check(life.next_stage() == stage % Roles.MAX_RANK + 1, "advance once or restart after the final stage")
+		life.health = 0
+		t.check(life.next_stage() == 1, "death returns to the first stage even if the goal was just met")
 	_hud(t, web)
 
 func _hud(t, web: FoodWeb) -> void:

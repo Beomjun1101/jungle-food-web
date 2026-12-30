@@ -56,8 +56,10 @@ func setup(game: Game) -> void:
 	p = g.player
 	run = Run.new(g.web)
 
-func choose(kind: String, stage := 1) -> String:
-	if kind == "": kind = run.draw(stage)
+func draw_life(stage: int) -> String:
+	return _prepare(run.draw(stage))
+
+func _prepare(kind: String) -> String:
 	if not run.start(kind, TinyShapes.place_of(kind) if TinyShapes.has(kind) else "", TinyShapes.KINDS[kind][0] if TinyShapes.has(kind) else ""): return ""
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
 

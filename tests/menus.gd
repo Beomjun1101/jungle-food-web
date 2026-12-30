@@ -167,9 +167,23 @@ func _run() -> void:
 	check(press("Skip this") and m.mode == M.TITLE and m.settings.quality == 0 and m.settings.checked == "done" and m.session.climb.fallen, "and can be skipped, leaving everything as it was")
 	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(m.mode == M.TITLE, "losing the window on the start screen changes nothing")
-	m._catalogue()
-	await m.explore("atta_cephalotes")
+	# Replay a real weighted birth so the same test can still visit the ant nest.
 	var x := m.expedition
+	var run := x.run
+	run.rng.seed = 784
+	var worker := false
+	for i in 10000:
+		var before := run.rng.state
+		if run.draw(1) == "atta_cephalotes":
+			run.rng.state = before
+			worker = true
+			break
+	check(worker and press("Random expedition · 302 species"), "the expedition button starts a first-stage draw")
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.EXPLORE and run.kind == "atta_cephalotes" and run.rank == 1, "the weighted draw starts immediately without a picker")
+	var first := run.rng.state
+	key(KEY_ENTER)
+	check(m.mode == M.EXPLORE and first == run.rng.state, "Enter cannot reroll an unfinished life")
 	var notes := m.game.journal.duplicate(true)
 	check(m.mode == M.EXPLORE and not x.body.model.visible, "a worker looks from its eyes")
 	key(KEY_J)
@@ -194,6 +208,7 @@ func _run() -> void:
 	var mask := x.p.camera.cull_mask
 	var elapsed := x.run.elapsed
 	key(KEY_ESCAPE)
+	check(m.mode == M.REST and not press("Choose another species") and not press("Play as this species"), "no species choice when paused")
 	check(m.mode == M.REST and press("Settings") and m.mode == M.SETTINGS, "an expedition has settings in its pause menu")
 	check(not press("Check speed again") and not press("Show the first lessons again"), "settings cannot replace the expedition or its world")
 	check(press("Medium") and m.game.quality == 1 and press("Low"), "picture settings work in the burrow")
@@ -223,8 +238,22 @@ func _run() -> void:
 	key(KEY_SPACE)
 	m._explore_step(0.04)
 	check(not m._crouch and x.lift > 0.0, "a tapped Space leaves the ground")
+	run.score = run.goal
+	var before_rise := run.rng.state
+	var expected := run.draw(2)
+	run.rng.state = before_rise
+	key(KEY_ENTER)
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.EXPLORE and run.rank == 2 and run.kind == expected, "Enter draws exactly once from the next rank")
+	run.health = 0.0
+	var before_death := run.rng.state
+	expected = run.draw(1)
+	run.rng.state = before_death
+	key(KEY_KP_ENTER)
+	while m.mode == M.LOADING: await process_frame
+	check(m.mode == M.EXPLORE and run.health > 0 and run.rank == 1 and run.kind == expected, "death gets a fresh weighted draw from the bottom")
 	key(KEY_ESCAPE)
-	m.to_title()
+	check(press("Leave expedition") and m.mode == M.TITLE and m.session.climb.fallen, "leaving still preserves the story")
 	print("menus: %d passed, %d failed" % [good, bad])
 	SaveFile.remove("user://menus_test.cfg")
 	SaveFile.remove("user://menus_test.sav")

@@ -30,8 +30,8 @@ func run(t) -> void:
 		var mobile: bool = g.web.species[k.group].group != "plant" and k.group != "fungi"
 		t.check(chosen.has(k.id) == mobile, "only mobile species can be drawn: " + k.id)
 		if not mobile:
-			t.check(x.choose(k.id) == "" and x.run.kind == "" and x.run.weight(k) == 0.0, k.id + " cannot enter by direct selection")
-	s.practise(x.choose("atta_cephalotes"))
+			t.check(x._prepare(k.id) == "" and x.run.kind == "" and x.run.weight(k) == 0.0, k.id + " cannot enter by direct selection")
+	s.practise(x._prepare("atta_cephalotes"))
 	x.start()
 	t.check(s.save() and SaveFile.read(SAVE).data.is_empty(), "a new player cannot save the title animal")
 	x.release()
@@ -45,7 +45,7 @@ func run(t) -> void:
 		s.practise("piranha" if water else "frog")
 		var spawn := g.player.pos
 		for k: String in chosen:
-			x.choose(k)
+			x._prepare(k)
 			if x.run.aquatic() != water: continue
 			g.player.pos = spawn
 			g.player.pitch = -0.45

@@ -92,6 +92,12 @@ func weight(k: Dictionary) -> float:
 func draw(stage: int) -> String:
 	return draws[stage - 1][rng.rand_weighted(weights[stage - 1])]
 
+## Zero keeps the current life. Death always takes precedence over a completed goal.
+func next_stage() -> int:
+	if health <= 0.0: return 1
+	if not finished(): return 0
+	return rank % RANKS.size() + 1
+
 func aquatic() -> bool: return style in ["swim", "drift"]
 func finished() -> bool: return score >= goal
 

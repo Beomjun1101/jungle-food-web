@@ -2,7 +2,7 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS, CATALOGUE, EXPLORE, REST }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS, EXPLORE, REST }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
@@ -15,7 +15,6 @@ var hud := Hud.new()
 var web_view := WebView.new()
 var guide := Guide.new()
 var expedition := preload("res://actors/expedition.gd").new()
-var catalogue := preload("res://ui/expedition_menu.gd").new()
 var explorer_hud := preload("res://ui/expedition_hud.gd").new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
@@ -109,7 +108,7 @@ func _grow() -> void:
 		await _stage("Growing 411 species", 0.02 + 0.50 * lib.done())
 		next = Time.get_ticks_msec() + 60
 	# Avoid constructing a whole flight of insects on one gameplay frame.
-	# Lens-only microbes are still made on demand in the catalogue.
+	# Lens-only microbes are made on demand.
 	var done := 0
 	for id: String in TinyShapes.KINDS:
 		done += 1
@@ -166,12 +165,6 @@ func load_world() -> void:
 	expedition.setup(game)
 	game.wildlife.happened.connect(func(what: String, d: Dictionary) -> void:
 		if game.exploring and what == "attacked": expedition.hit(d.force))
-	_root.add_child(catalogue)
-	catalogue.setup(game.web, game.world.library)
-	_screens[Mode.CATALOGUE] = catalogue
-	catalogue.selected.connect(explore)
-	catalogue.closed.connect(to_title)
-	catalogue.hide()
 	_root.add_child(explorer_hud)
 	explorer_hud.setup(_font)
 	explorer_hud.add_child(_field_map)
@@ -275,7 +268,7 @@ func _build_screens() -> void:
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
-	_button(b, "Species expedition · 302", _catalogue)
+	_button(b, "Random expedition · 302 species", explore)
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	_space(b, 10)
@@ -285,7 +278,6 @@ func _build_screens() -> void:
 	_button(b, "Return to the forest", func() -> void: _go(Mode.EXPLORE))
 	_button(b, "Status and quests", func() -> void: _open(Mode.STATUS))
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
-	_button(b, "Choose another species", _catalogue)
 	_button(b, "Leave expedition", to_title)
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
@@ -697,6 +689,7 @@ func _write_status() -> void:
 		var details := "[b]%s[/b]    %s    [color=#bce594]%s[/color]\n" % [
 			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), explorer_hud._goal, explorer_hud._progress()]
 		details += Say.t(_strength_line()) + "\n"
+		details += Say.t("Birth odds vary by species at each stage.") + "\n"
 		if r.finished() and r.health > 0:
 			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new expedition" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
 		details += "\n%s   %s\n\n" % [Say.t(Weather.season(game.forest.sky.day)), Say.t(game.forest.sky.kind)]
@@ -778,16 +771,14 @@ func _span(h: float) -> String:
 
 # ------------------------------------------------------------------ controls
 
-func _catalogue() -> void:
-	if game.exploring: expedition.release()
-	_go(Mode.CATALOGUE)
-	catalogue.open(expedition.run.kind)
-
-func explore(id: String, stage := 1) -> void:
-	if mode == Mode.LOADING or (id != "" and not expedition.Run.playable(game.web, id)): return
+## Title and Enter both use the same draw. Neither accepts a species or rank.
+func explore() -> void:
+	if mode not in [Mode.TITLE, Mode.EXPLORE]: return
+	var stage := 1 if mode == Mode.TITLE else expedition.run.next_stage()
+	if stage == 0: return
 	if game.exploring: expedition.release()
 	_go(Mode.LOADING)
-	var habitat := expedition.choose(id, stage)
+	var habitat := expedition.draw_life(stage)
 	session.practise(habitat)
 	await _plant("The forest grows around you")
 	expedition.start()
@@ -816,9 +807,7 @@ func _explore_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE: _go(Mode.REST)
-			KEY_ENTER, KEY_KP_ENTER:
-				if expedition.run.health <= 0.0: explore(expedition.run.kind)
-				elif expedition.run.finished(): explore("", expedition.run.rank % Roles.MAX_RANK + 1)
+			KEY_ENTER, KEY_KP_ENTER: explore()
 			KEY_TAB:
 				_open(Mode.WEB)
 				get_viewport().set_input_as_handled()
@@ -899,10 +888,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if mode == Mode.EXPLORE:
 		_explore_input(e)
 		return
-	if mode in [Mode.REST, Mode.CATALOGUE]:
+	if mode == Mode.REST:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
-			if mode == Mode.REST: _go(Mode.EXPLORE)
-			else: to_title()
+			_go(Mode.EXPLORE)
 		return
 	if mode in [Mode.LOADING, Mode.CHECK]: return
 	if e is InputEventKey and e.pressed and not e.echo:

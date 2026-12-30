@@ -12,7 +12,7 @@ func run(t) -> void:
 	var x := Ant.new()
 	g.add_child(x)
 	x.setup(g)
-	x.choose("atta_cephalotes")
+	x._prepare("atta_cephalotes")
 	x.start()
 	var n := g.bugs.nearest_nest(x.p.pos,0.181)
 	t.check(not n.is_empty() and n.kind == x.run.kind, "a real matching entrance at birth")
@@ -24,7 +24,7 @@ func run(t) -> void:
 	for group: Array in x.run.draws:
 		for id: String in group:
 			if id == n.kind: continue
-			x.choose(id)
+			x._prepare(id)
 			if x.run.style == "colony":
 				x.home = n.p
 				x.run.carrying = true
@@ -34,7 +34,7 @@ func run(t) -> void:
 			if not x.underground(): rejected += 1
 	t.check(rejected == 301, "F rejects all 301 other playable species, including termites")
 	t.check(others == 5, "E rejects all five other soil ants even with food, keeping their cargo")
-	x.choose(n.kind)
+	x._prepare(n.kind)
 	x.run.task = "deliver"
 	x.run.goal = 1.0
 	var here := x.p.pos

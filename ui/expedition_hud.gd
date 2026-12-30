@@ -170,7 +170,7 @@ func _draw() -> void:
 	if _font == null or _run == null or _run.kind == "": return
 	_status()
 	if _run.health <= 0:
-		_note("Life ended. Press Enter to try again.", size.y * 0.5, DANGER)
+		_note("Press Enter for a random birth at stage 1.", size.y * 0.5, DANGER)
 		return
 	if is_finite(_warning): _hazard()
 	if not _run.inside_nest and _run.style != "drift" and _grabbed: Hud.draw_cross(self, size * 0.5)

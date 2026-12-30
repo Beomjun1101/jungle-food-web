@@ -37,7 +37,7 @@ func run(t) -> void:
 	var x := Expedition.new()
 	g.add_child(x)
 	x.setup(g)
-	x.choose("arapaima_gigas")
+	x._prepare("arapaima_gigas")
 	x.start()
 	x.run.task = "dive"
 	x.run.goal = 10.0

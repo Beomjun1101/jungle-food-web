@@ -15,7 +15,7 @@ func run(t) -> void:
 	g.add_child(x)
 	x.setup(g)
 	var base := g.player.pos
-	x.choose("ara_macao")
+	x._prepare("ara_macao")
 	x.start()
 	var f := x._flight
 	var p := g.player
@@ -39,7 +39,7 @@ func run(t) -> void:
 		t.check(x._placed and f.at_nest and p.pos.distance_to(x._site.rim()) < 0.001, "a macaw lands back on its own rim")
 	x.release()
 	p.pos = base
-	x.choose("thalurania_furcata")
+	x._prepare("thalurania_furcata")
 	x.start()
 	x._placed = false
 	f.at_nest = false
@@ -50,7 +50,7 @@ func run(t) -> void:
 	t.check(p.pos.distance_to(start) < 0.01 and f.glide == 0.0, "a hummingbird can hold position with powered strokes")
 	x.release()
 	p.pos = base
-	x.choose("myrmothera_campanisona")
+	x._prepare("myrmothera_campanisona")
 	x.start()
 	if x._site != null:
 		g.world.nests.advance(float(12 - x._site.offset) * 24.0)
