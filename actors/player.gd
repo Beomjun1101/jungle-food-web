@@ -1430,6 +1430,11 @@ func _shallow(dt: float, bed: float) -> void:
 	if bed > -0.14: game.eco_of(id).hurt(id, dt * 0.012, "the dry season")
 var _dry_word := 0.0
 
+## Relative to eye height at the same gait. A longer body absorbs more of
+## each footfall. Keep this independent of the species' absolute walking speed.
+static func gait_motion(length_m: float) -> float:
+	return 0.5 / (1.0 + 1.5 * sqrt(length_m))
+
 ## Your neck takes up what your feet feel. The eyes follow a slope without falling behind, but not every bump.
 func _steady(dt: float) -> float:
 	var room_ := eye_in_body().y * 0.45
@@ -1438,6 +1443,7 @@ func _steady(dt: float) -> float:
 	if _new_here >= 0 or absf(_view_y - _y) > body.length + 0.3 or swimming or dt <= 0.0:
 		_view_y = _y; _view_rate = 0.0
 		return _y
+	var response := (2.5 if calm else 3.2) + 1.8 * gait_motion(body.length)
 	# the lie of the land a little before and behind you: a bump is lost in it, a hill is not
 	var lie := _y
 	var quick := smoothstep(r.run * 0.35, r.run * 0.8, Vector2(vel.x, vel.z).length()) if _leap < 0.0 else 0.0
@@ -1458,7 +1464,7 @@ func _steady(dt: float) -> float:
 		var h := dt / ceili(dt / 0.02)
 		var gap := _view_y - _y
 		var far := absf(gap) / (room_ * (1.0 + 1.6 * quick) if gap > 0.0 else room_)
-		var w := (3.4 if calm else 4.5) * (1.0 + minf(far * far, 9.0) * 0.8)
+		var w := response * (1.0 + minf(far * far, 9.0) * 0.8)
 		var off := lie - _view_y
 		_view_rate += off * w * w * h / (1.0 + w * h)
 		_view_y += (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
@@ -1505,6 +1511,9 @@ func _draw_body(dt: float, arc: float) -> void:
 	var ahead := Vector3(-sin(_body_yaw), 0, -cos(_body_yaw))
 	var tall := eye.y / 0.42
 	_bob += dt * v * 3.4 / maxf(0.2, tall)
+	var motion := gait_motion(body.length)
+	var pace := clampf(v / maxf(0.01, r.walk), 0.0, 1.45)
+	var step := motion * pace if not calm else 0.0
 	var shake := Vector3(sin(_hurt * 40.0), cos(_hurt * 33.0), 0) * _hurt * _hurt * (0.03 if not calm else 0.004) * minf(1.0, body.length)
 	var spin := sin(_roll / 1.2 * PI) * (2.2 if not calm else 0.06)
 	if is_fish():
@@ -1513,14 +1522,14 @@ func _draw_body(dt: float, arc: float) -> void:
 		body.position = pos - tilt * Vector3(0, eye.y, eye.z)
 		camera.position = _keep_clear(pos + shake)
 		if _feed <= 0.0: _feed_at = Vector3.INF
-		camera.rotation = Vector3(pitch, yaw, sin(_bob * 0.4) * 0.01 + _hurt * 0.06)
+		camera.rotation = Vector3(pitch, yaw, sin(_bob * 0.4) * 0.01 * step + _hurt * 0.06)
 	else:
 		_up = _up.lerp(Vector3.UP if swimming else game.world.slope(pos, clampf(body.length * 0.5, 0.03, 0.4)).lerp(Vector3.UP, 0.5), minf(1.0, dt * 12.0) if dt > 0.0 else 1.0).normalized()
 		var up := _up
-		var eased := _steady(dt) - _y - (arc * (0.96 if calm else 0.9) if _leap < 0.0 else 0.0)      # small hops are felt in the legs, hardly in the eyes
+		var eased := _steady(dt) - _y - (arc * (1.0 - (0.0 if calm else 0.10 * motion)) if _leap < 0.0 else 0.0)      # small hops are felt in the legs, hardly in the eyes
 		body.position = pos + ahead * (eye.z + forth) + Vector3(0, eased, 0)   # your chest sits just behind your eyes
 		body.basis = Basis.looking_at((ahead - up * ahead.dot(up)).normalized(), up)
-		var view := pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + (sin(_bob) * (0.0010 if calm else 0.0026) * tall * minf(v, 5.0)) + eased, 0) + shake
+		var view := pos + Vector3(0, eye.y * lerpf(1.0, 0.66, crouched) - body.feed * eye.y * 0.45 + sin(_bob) * 0.0026 * tall * step + eased, 0) + shake
 		# A snake's head is only centimetres off the ground. Let the neck absorb
 		# the last drop off a root, including a slow frame or a glide into water.
 		if role in ["boa", "anaconda"] and dt > 0.0:
@@ -1536,9 +1545,9 @@ func _draw_body(dt: float, arc: float) -> void:
 			var to := _feed_at - camera.position
 			low = clampf(atan2(to.y, maxf(0.01, Vector2(to.x, to.z).length())), -0.9, 0.0)
 			if body.feed < 0.02 and meal_part <= 0.0 and _feed <= 0.0: _feed_at = Vector3.INF
-		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, (0.0 if calm else sin(_bob * 0.5) * 0.0010 * minf(v, 5.0)) + _hurt * 0.06 + spin)
+		camera.rotation = Vector3(lerpf(pitch, low, clampf(body.feed, 0.0, 1.0)), yaw, sin(_bob * 0.5) * 0.0010 * step + _hurt * 0.06 + spin)
 	_hang_arms()
-	var fast: bool = v > r.run * 0.55
+	var fast: bool = v > maxf(r.walk * 1.10, r.run * 0.55)
 	camera.fov = lerpf(camera.fov, r.fov + (9.0 if (fast or frenzy > 0.0) and not calm else 0.0), minf(1.0, dt * 5.0))
 
 ## Your arms come from below and behind your eyes, wherever you look.

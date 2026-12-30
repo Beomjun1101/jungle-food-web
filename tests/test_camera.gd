@@ -38,8 +38,36 @@ func run(t, part := 0, parts := 1) -> void:
 	var roles := Roles.ALL.keys()
 	for i in range(part, roles.size(), parts):
 		for young: bool in [true, false]: _live(t, g, roles[i], young, rng)
-	if part == 0: _glide(t, g)
+	if part == 0:
+		_glide(t, g)
+		_footfalls(t, g)
 	g.free()
+
+## Measure the camera itself at matching walk phase, in eye heights and radians.
+func _footfalls(t, g: Game) -> void:
+	var last_length := 0.0
+	var last_bob := 0.0032
+	var last_roll := 0.00051
+	for role: String in ["rat", "ocelot", "jaguar"]:
+		g.progress = g.practise(role)
+		g.progress.growth = 1.0
+		g.live_again()
+		var p := g.player
+		p.vel = p.fwd() * p.r.walk
+		p._bob = PI * 0.5
+		p.calm = true
+		p._draw_body(0, 0)
+		var neutral := p.camera.position
+		t.check(is_zero_approx(p.camera.rotation.z), role + " has no gait roll on minimum shake")
+		p.calm = false
+		p._draw_body(0, 0)
+		var bob := absf(p.camera.position.y - neutral.y) / p.eye_in_body().y
+		var roll := absf(p.camera.rotation.z)
+		t.check(p.body.length > last_length and bob > 0 and bob < last_bob and roll > 0 and roll < last_roll,
+			"%s: longer bodies have less walking motion (%.5f eye heights, %.6f rad)" % [role, bob, roll])
+		last_length = p.body.length
+		last_bob = bob
+		last_roll = roll
 
 func _glide(t, g: Game) -> void:
 	for role: String in ["boa", "anaconda"]:
