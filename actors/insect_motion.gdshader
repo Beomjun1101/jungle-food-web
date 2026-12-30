@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley;
 // Each limb, its joints, and its hairs carry one common hinge in UV and UV2.
 // The rest of the mesh (including cargo) is fixed to the thorax.
 uniform bool controlled = false;
+uniform bool forest_trail = false;
 uniform float stride = 0.0;
 uniform float walk_phase = 0.0;
 uniform float lift = 0.0;
@@ -74,4 +75,15 @@ void fragment() {
 	METALLIC = metal;
 	ROUGHNESS = gloss;
 	EMISSION = pigment * canopy_light.rgb * 0.11;
+	if (forest_trail) {
+		// At ant height even the head of a passing worker fills the view.
+		// Sky reflection falls away under the shell, where the soil blocks it.
+		float close = 1.0 - smoothstep(0.10, 0.36, length(VERTEX));
+		vec3 sky = normalize(mat3(VIEW_MATRIX) * vec3(0.36, 0.86, -0.27));
+		float up = 0.5 + 0.5 * dot(NORMAL, sky);
+		float reflected = max(0.0, dot(reflect(-VIEW, NORMAL), sky));
+		float gloss_patch = pow(reflected, 8.0) * 0.18 + pow(reflected, 52.0) * 0.36;
+		ALBEDO *= mix(1.0, 0.34 + 0.66 * up * up, close);
+		EMISSION += canopy_light.rgb * gloss_patch * close;
+	}
 }

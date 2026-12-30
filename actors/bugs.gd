@@ -48,7 +48,10 @@ func _mesh(kind: String, cargo := "") -> MultiMesh:
 		mm.visible_instance_count = 0
 		m.multimesh = mm
 		m.set_meta("group", game.web.kinds[kind].group)
-		if cargo != "": m.material_override = TinyShapes.articulated(kind)
+		if cargo != "":
+			var shell := TinyShapes.articulated(kind)
+			shell.set_shader_parameter("forest_trail", true)
+			m.material_override = shell
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
 		add_child(m)
