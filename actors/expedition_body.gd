@@ -9,6 +9,7 @@ var size := 1.0
 var tiny := false
 var worker: MeshInstance3D
 var loaded := false
+var joints: ShaderMaterial
 var phase := 0.0
 var form := ""
 var offspring := []
@@ -30,6 +31,10 @@ func build(id: String) -> void:
 			var mat: ShaderMaterial = m.mesh.surface_get_material(0).duplicate()
 			mat.set_shader_parameter("flying", true)
 			m.material_override = mat
+		joints = TinyShapes.articulated(id, true)
+		if joints != null:
+			m.material_override = joints
+			m.extra_cull_margin = extent
 		if form == "ant": worker = m
 
 	else:
@@ -57,18 +62,25 @@ func pose(run: Variant, dt: float, speed: float, lift: float, in_water: bool) ->
 	if beast != null:
 		beast.speed = speed
 		beast.flying = run.style == "fly" and lift > 0.03
-		beast.air = 0.0 if in_water else clampf(lift * 4.0, 0.0, 1.0)
+		beast.air = 0.0 if in_water else clampf(lift * (26.0 if beast.plan == AnimalBody.Plan.HOPPER else 4.0), 0.0, 1.0)
 		beast.afloat = 1.0 if in_water else 0.0
 		beast.reach = striking
 		beast.feed = striking
 		beast.crouch = 0.6 if run.shielding > 0.0 else 0.0
 		beast.animate(dt)
 	else:
-		if worker != null and loaded != run.carrying:
-			loaded = run.carrying
+		var cargo: bool = worker != null and run.carrying and (not run.inside_nest or run.kind.begins_with("atta_"))
+		if worker != null and loaded != cargo:
+			loaded = cargo
 			worker.mesh = TinyShapes.worker(run.kind, loaded)
 		var moving := minf(1.0, speed / extent)
-		model.rotation.z = 0.055 * sin(phase) * moving
+		if joints != null:
+			var air := smoothstep(0.001, 0.06, lift) if run.style == "fly" else 0.0
+			joints.set_shader_parameter("lift",air)
+			joints.set_shader_parameter("walk_phase", phase * 1.8)
+			joints.set_shader_parameter("stride",moving * (1.0 - air))
+			joints.set_shader_parameter("clock_s",run.elapsed)
+		model.rotation.z = 0.036 * sin(phase) * moving
 		model.rotation.x = 0.14 * striking + 0.035 * cos(phase * 2.0) * moving
 		model.position.y = absf(sin(phase)) * moving * extent * 0.027
-		if run.style == "fly": model.position.y += extent * sin(run.elapsed * 16.0) * 0.06
+		if run.style == "fly" and lift > 0.06: model.position.y += extent * sin(run.elapsed * 16.0) * 0.06

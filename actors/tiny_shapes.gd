@@ -115,6 +115,30 @@ static var _made: Dictionary = {}
 static var _mats: Dictionary = {}
 var st := SurfaceTool.new()
 var fine := 1.0
+const WALKERS := ["ant", "beetle", "termite", "springtail", "spider", "scorpion", "katydid", "waterbug"]
+const FLIERS := ["bee", "fly", "mosquito", "damselfly", "mayfly"]
+var _hinged := false
+var _flier := false
+
+# Encoded per part, so mandibles, spines and leaf cuttings never flex with a leg.
+func _hinge(p := Vector3.ZERO, code := 0.0) -> void:
+	if not _hinged: return
+	st.set_uv(Vector2(p.x,p.y))
+	st.set_uv2(Vector2(p.z,code))
+
+static func articulated(id: String, controlled := false) -> ShaderMaterial:
+	var body: Array = KINDS[id]
+	if body[0] not in WALKERS and body[0] not in FLIERS: return null
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://actors/insect_motion.gdshader")
+	mat.set_shader_parameter("controlled",controlled)
+	mat.set_shader_parameter("flying_species",body[0] in FLIERS)
+	mat.set_shader_parameter("stroke", 0.35 if body[0] in ["mayfly","damselfly"] else 0.64)
+	if body[4].has("shine"):
+		mat.set_shader_parameter("gloss",0.29)
+		mat.set_shader_parameter("metal",0.21)
+	elif body[4].has("hair"): mat.set_shader_parameter("gloss",0.78)
+	return mat
 
 static func has(id: String) -> bool: return KINDS.has(id)
 static func size_of(id: String) -> float: return KINDS[id][1]
@@ -141,8 +165,12 @@ func _make(id: String, bare: bool, flip_cargo := false) -> Mesh:
 	if flip_cargo:
 		k[4] = k[4].duplicate()
 		if k[4].has("leaf"): k[4].erase("leaf")
-		else: k[4].leaf = true
+		elif id.begins_with("atta_"): k[4].leaf = true
+		else: k[4].crumb = true
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_flier = k[0] in FLIERS
+	_hinged = _flier or k[0] in WALKERS
+	_hinge()
 	var c := []
 	for h: String in k[3]: c.append(Color(h).srgb_to_linear())
 	call("_" + str(k[0]), c, k[4])
@@ -220,15 +248,19 @@ func legs(c: Color, n: int, hip: float, y: float, z0: float, z1: float, out: flo
 		var knee := h + Vector3(s * out * 0.42, y * (bow - 0.6), lean * out * 0.36)
 		var shin := h + Vector3(s * out * 0.80, 0, lean * out * 0.75); shin.y = y * 0.28
 		var foot := h + Vector3(s * out, 0, lean * out); foot.y = 0.0
+		_hinge(h,s if i % 2 == 0 else -s)
 		limb([h, knee], thick, thick * 0.85, c, 5)
 		limb([knee, shin], thick * 0.8, thick * 0.5, c, 5)
 		limb([shin, foot], thick * 0.55, thick * 0.3, c if toe.a == 0.0 else toe, 4)
+	_hinge()
 
 func feelers(c: Color, at: Vector3, long: float, thick: float, bent := false) -> void:
 	for s: float in [-1.0, 1.0]:
 		var a := Vector3(s * at.x, at.y, at.z)
+		_hinge(a,2.0)
 		if bent: limb([a, a + Vector3(s * 0.45, 0.35, -0.45) * long, a + Vector3(s * 0.40, 0.05, -1.05) * long], thick, thick * 0.8, c, 4)
 		else: limb([a, a + Vector3(s * 0.30, 0.22, -0.32) * long, a + Vector3(s * 0.62, 0.26, -0.35) * long, a + Vector3(s * 0.95, 0.10, 0.0) * long], thick, thick * 0.35, c, 4)
+	_hinge()
 
 func wings(c: Color, at: Vector3, pairs: Array, veins: Color) -> void:
 	for s: float in [-1.0, 1.0]: for w: Array in pairs:        # [length, width, angle back, lift]
@@ -281,6 +313,9 @@ func _ant(c: Array, o: Dictionary) -> void:
 	if o.has("sting"): limb([Vector3(0, 0.22, 0.46), Vector3(0, 0.17, 0.56)], 0.014, 0.001, c[0], 4)
 	feelers(c[2], Vector3(0.04, 0.29, -0.45), 0.26, 0.012, true)
 	legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, 0.40 * float(o.get("legs", 1.0)), 0.020)
+	if o.has("crumb"):
+		ball(Vector3(0,0.228,-0.55), Vector3(0.08,0.07,0.09), Color("af7137"),Basis(),7)
+		ball(Vector3(-0.035,0.257,-0.594), Vector3(0.05,0.053,0.056),Color("ca985d"),Basis(),6)
 	if o.has("leaf"):       # a cut piece of leaf, held upright in the jaws and leaning back over the body
 		# A bent cutting. The rib begins in the mandibles, with a thin line
 		# of pale tissue along the fold and an uneven outer edge.
@@ -489,6 +524,7 @@ func _beetle_legs(c: Array, o: Dictionary, s: float, w: float) -> void:
 			knee = Vector3(s * 0.48, 0.29, -0.707)
 			ankle = Vector3(s * 0.456, 0.034, -1.094)
 			toe = Vector3(s * 0.329, 0.004, -1.235)
+		_hinge(hip,s if i % 2 == 0 else -s)
 		var thick := 0.036 if scarab else 0.026
 		limb([hip, knee], thick * 1.14, thick * 0.73, shell, 6)
 		var shin := thick * (1.0 if scarab else 0.55)
@@ -503,6 +539,7 @@ func _beetle_legs(c: Array, o: Dictionary, s: float, w: float) -> void:
 		if o.has("harlequin"):
 			limb([hip.lerp(knee, 0.47), hip.lerp(knee, 0.67)], 0.028, 0.026, c[1], 6)
 			limb([knee.lerp(ankle, 0.2), knee.lerp(ankle, 0.38)], 0.022, 0.021, c[1], 6)
+	_hinge()
 
 func _beetle(c: Array, o: Dictionary) -> void:
 	var w: float = o.get("wide", 1.0)
@@ -748,6 +785,7 @@ func _bee_abdomen(c: Array, o: Dictionary, f: float) -> void:
 # A broad forewing with a rounded marginal cell; the smaller hindwing
 # joins the thorax farther back and below the leading wing.
 func _bee_wing(root: Vector3, side: float, fore: bool, tint: Color, carpenter: bool) -> void:
+	_hinge(root,3.0 if fore else 4.0)
 	var out := Vector3(side * (0.64 if fore else 0.32), 0.22 if fore else 0.15, 0.82).normalized()
 	var crosswise := Vector3(-side * out.z, 0, absf(out.x)).normalized()
 	crosswise = crosswise.rotated(out, side * (0.29 if fore else 0.2))
@@ -772,6 +810,7 @@ func _bee_wing(root: Vector3, side: float, fore: bool, tint: Color, carpenter: b
 		limb([edge[1], joint, edge[2]], 0.003, 0.002, ink, 3)
 		limb([edge[7], joint, edge[6]], 0.0025, 0.002, ink, 3)
 		limb([edge[2], edge[3]], 0.008, 0.002, ink, 4)
+	_hinge()
 
 func _bee(c: Array, o: Dictionary) -> void:
 	var f: float = o.get("fat", 1.0)
@@ -806,6 +845,7 @@ func _bee(c: Array, o: Dictionary) -> void:
 
 # Build both margins and their veins on the same curve. The tip is a separate colour band.
 func _veined_wing(root: Vector3, span: Vector3, chord: Vector3, vein: Color, membrane: Color, tip: Color, spotted := false) -> void:
+	if _flier: _hinge(root,3.0)
 	var edge := [root]
 	var rear := [root]
 	var n := span.cross(chord).normalized()
@@ -829,6 +869,7 @@ func _veined_wing(root: Vector3, span: Vector3, chord: Vector3, vein: Color, mem
 	limb(rear, fine_vein * 0.66, fine_vein * 0.32, vein, 3)
 	for j in [4, 6]:
 		limb([root, (edge[2] as Vector3).lerp(rear[2], 0.66 if j == 4 else 0.29), rear[j]], fine_vein * 0.6, fine_vein * 0.33, vein, 3)
+	_hinge()
 
 func _fly(c: Array, o: Dictionary) -> void:
 	var hover := o.has("shine")
@@ -967,6 +1008,7 @@ func _spider(c: Array, o: Dictionary) -> void:
 			var d := Vector3(s * cos(a), 0, sin(a))
 			var l: float = span * ([1.13, 0.93, 0.52, 1.0] if gold else [0.95, 0.85, 0.74, 1.0])[i]
 			var hip := Vector3(s * 0.116, 0.17, -0.264 + i * 0.056)
+			_hinge(hip, s if i % 2 == 0 else -s)
 			var knee := hip + d * l * 0.39 + Vector3.UP * 0.24 * span
 			var shin := hip + d * l * 0.73 - Vector3.UP * 0.061
 			var foot := hip + d * l; foot.y = 0.01
@@ -993,6 +1035,7 @@ func _spider(c: Array, o: Dictionary) -> void:
 					var p := knee.lerp(hip if h % 2 else shin, h / 21.0)
 					var dir := Vector3.UP * cos(h * 2.4) + d.cross(Vector3.UP) * sin(h * 2.4)
 					limb([p, p + dir * 0.084 + d * 0.031], 0.007, 0.0007, leg.lightened(0.095), 3)
+	_hinge()
 	if o.has("web"): _web(o)
 
 ## A web stands under the spider's feet: spokes and a spiral, thin as they are.

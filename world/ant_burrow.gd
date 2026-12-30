@@ -222,8 +222,11 @@ func _mesh(mesh: Mesh) -> MeshInstance3D:
 	return node
 
 func _workers() -> void:
+	var walking := TinyShapes.articulated(kind)
 	for i in 16:
-		_party.append(_mesh(TinyShapes.worker(kind,false)))
+		var ant := _mesh(TinyShapes.worker(kind,false))
+		ant.material_override = walking
+		_party.append(ant)
 	for i in 4:
 		var helper := _mesh(TinyShapes.worker(kind,false))
 		helper.scale = Vector3.ONE * (0.021 if i < 3 else 0.026)

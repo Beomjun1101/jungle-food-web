@@ -65,7 +65,11 @@ func _pick(where: String, dice: RandomNumberGenerator) -> Array:
 
 func _new(x: Array, at: Vector3, key: Array, dice: RandomNumberGenerator, up := Basis()) -> Dictionary:
 	var k: Array = TinyShapes.KINDS[x[2]]
-	return {"group": x[1], "kind": x[2], "p": at, "home": at, "up": up, "yaw": dice.randf() * TAU, "v": float(WAYS[k[0]][0]) * dice.randf_range(0.7, 1.3), "shape": k[0], "key": key, "place": k[2],
+	var yaw := dice.randf() * TAU
+	var v := float(WAYS[k[0]][0]) * dice.randf_range(0.7, 1.3)
+	if k[0] in ["spider","whip","katydid"] and not k[4].has("web"):
+		v = clampf(k[1] * 0.66,0.012,0.09)
+	return {"group": x[1], "kind": x[2], "p": at, "home": at, "up": up, "yaw": yaw, "v": v, "shape": k[0], "key": key, "place": k[2],
 		"size": float(k[1]) * dice.randf_range(0.82, 1.12), "ph": dice.randf() * TAU, "noted": false, "run": 0.0}
 
 func _free(key: Array) -> bool:
@@ -197,6 +201,13 @@ func _gather() -> void:
 func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
 	var v: float = b.v
 	var off: Vector3 = b.p - p.pos
+	if b.shape in ["spider","whip","katydid"]:
+		# Stop to feel for movement, then scuttle a short distance. A web
+		# stays anchored to the same branch and never walks with a spider.
+		var alarm := off.length_squared() < 0.21 and p.vel.length_squared() > 0.008
+		var pulse := sin(b.ph + _t * 1.9) + 0.43 * cos(b.ph * 2.0 + _t * 3.1)
+		if not alarm and pulse < 0.16: return
+		v *= 2.9 if alarm else 1.0
 	match b.place:
 		"air":       # round and round its spot, never the same way twice
 			var f: float = b.ph + _t * v * 2.0
@@ -210,9 +221,12 @@ func _live(b: Dictionary, dt: float, p: Player, look: bool) -> void:
 		"trunk":     # up and down its road on the bark
 			if not b.has("way"): return
 			var s: float = b.span * 0.5
-			var at := pingpong(_t * v + b.ph, s) - s * 0.5
+			var phase: float = b.get("phase", b.ph) + dt * v
+			b.phase = phase
+			var at := pingpong(phase, s) - s * 0.5
 			b.p = b.home + (b.way as Vector3) * at
-			if b.span < 0.05 or WAYS[b.shape][1] > 1: b.yaw = 0.0 if fposmod(_t * v + b.ph, s * 2.0) < s else PI
+			var heading := 0.0 if fposmod(phase, s * 2.0) < s else PI
+			b.yaw = lerp_angle(b.yaw,heading,minf(1.0,dt * 12.0))
 			return
 		"drift":
 			b.p = b.home + Vector3(sin(_t * 0.4 + b.ph), 0.5 * sin(_t * 1.1 + b.ph) + 0.12 * absf(sin(_t * 2.6 + b.ph)), cos(_t * 0.33 + b.ph * 2.0)) * 0.05
@@ -263,6 +277,7 @@ func _make(kind: String) -> MultiMeshInstance3D:
 	m.multimesh = MultiMesh.new()
 	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	m.multimesh.mesh = TinyShapes.of(kind)
+	m.material_override = TinyShapes.articulated(kind)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
 	m.set_meta("group", game.web.kinds[kind].group)
