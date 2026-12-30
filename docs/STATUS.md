@@ -18,6 +18,12 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Stamina and settings
+
+- The original 100-point reserve now averages 150 across the 22 survival roles and about 150 across all 302 expedition lives. The design weights in `sim/endurance.gd` account for travel style, ambush, body size and other traits. The same species gets the same capacity in both modes. Saved stamina remains a fraction.
+- Hiding on land and sprinting both cost 11.5 points per second. Resting or walking restores 8.5 per second. Exhaustion clears C until the player has recovered above 30% and presses C again. Flight, swimming and climbing still use C for descent in expeditions. The new expedition stamina meter is separate from food.
+- J shows the current and maximum reserve. Expedition controls are in the journal, and both pause menus have Settings. Returning from a graphics change preserves the underground camera and colony role. The speed check stays available on the title screen.
+
 ## First-person sight and rain
 
 - Both modes now look from the animal. Expedition eyes follow the head landmarks of the selected model or its caste. The wheel changes field of view. On land the lens follows the soil under the head, including the triangles of loose dirt on an ant mound. Ant chambers use the same scale as their colony outdoors. A worker carrying food sees a small portion at the edge of its view.

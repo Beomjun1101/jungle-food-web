@@ -108,6 +108,10 @@ Every change on `main` is built for all three systems, and each build is started
 
 ## Keys
 
+Hiding in place costs 11.5 stamina per second, just like sprinting. At zero you stand up. Walking or resting recovers 8.5 per second. Once you recover above 30%, press C again to hide. J shows current and maximum stamina. The original 100-point bar now averages 150 across the 22 animals in the survival climb, with different limits for different species. Hunger stays separate.
+
+Use Esc and choose **Settings** in either mode, including inside an ant burrow. Choose **Back** and **Return to the forest** to resume. Expedition controls are in **Status and quests**.
+
 | Key | What it does |
 |---|---|
 | W A S D and mouse | Walk and look |
