@@ -9,6 +9,7 @@ const TRAIL := 0.032
 const RECOVER := 420.0
 const ACTIVE := 2.7
 var _model: Mesh
+var _profile: Hill.Profile
 var _leaf: Mesh
 var _tried := {}
 # Only player-founded homes need a record. Natural colonies already have
@@ -83,12 +84,14 @@ func _place(g: Game, cell: Vector2i, owner := "", attempt := 0, from := Vector3.
 		if road.size() > 12: break
 	if road.size() <= 8: return {}
 	var node := MeshInstance3D.new()
-	if _model == null: _model = Hill.make(73, w.library.grain)
+	if _model == null:
+		_profile = Hill.Profile.new()
+		_model = Hill.make(73, w.library.grain, _profile)
 	node.mesh = _model
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.bugs.add_child(node)
 	var n := {"p": at, "cell": cell, "kind": kind, "r": r, "grade": grade, "road": road,
-		"node": node, "workers": [], "lift": 1.0, "raided": false}
+		"node": node, "profile": _profile, "workers": [], "lift": 1.0, "raided": false}
 	if kind.begins_with("atta_"):
 		# Keep the cut edge at the end of the column, following the slope.
 		var leaf := MeshInstance3D.new()

@@ -6,21 +6,64 @@ const CELL := 3.8
 const R := [0.0, 0.073, 0.103, 0.145, 0.22, 0.38, 0.6, 0.81, 1.0, 1.08]
 const H := [0.04, 0.055, 0.159, 0.241, 0.246, 0.198, 0.112, 0.046, 0.0, -0.075]
 
-static func height(r: float) -> float:
-	for i in range(1, R.size()):
-		if r <= R[i]: return lerpf(H[i - 1], H[i], inverse_lerp(R[i - 1], R[i], r))
-	return H[-1]
+## One immutable lookup per shared mesh. A point visits only triangles
+## overlapping its grid cell. Store the barycentric coefficients at build
+## time so walking and slope samples require no allocations or raycasts.
+class Profile:
+	const EXTENT := 1.2
+	const WIDTH := 48
+	var _cells: Array[PackedInt32Array] = []
+	var _faces := PackedVector3Array()
+
+	func _init() -> void:
+		_cells.resize(WIDTH * WIDTH)
+
+	static func _cell(x: float) -> int:
+		return clampi(floori((x + EXTENT) * (WIDTH / (2.0 * EXTENT))), 0, WIDTH - 1)
+
+	func add(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var u := b - a
+		var v := c - a
+		var area := u.x * v.z - u.z * v.x
+		if absf(area) < 1e-10: return
+		var index := _faces.size()
+		_faces.append(Vector3(a.x, a.z, a.y))
+		_faces.append(Vector3(v.z / area, -v.x / area, u.y))
+		_faces.append(Vector3(-u.z / area, u.x / area, v.y))
+		var left := _cell(minf(a.x, minf(b.x, c.x)))
+		var right := _cell(maxf(a.x, maxf(b.x, c.x)))
+		var top := _cell(minf(a.z, minf(b.z, c.z)))
+		var bottom := _cell(maxf(a.z, maxf(b.z, c.z)))
+		for row in range(top, bottom + 1):
+			for col in range(left, right + 1):
+				_cells[row * WIDTH + col].append(index)
+
+	func sample(x: float, z: float, limit := 0x7fffffff) -> float:
+		var highest := -INF
+		for index: int in _cells[_cell(z) * WIDTH + _cell(x)]:
+			if index >= limit: break
+			var a := _faces[index]
+			var u := _faces[index + 1]
+			var s := (x - a.x) * u.x + (z - a.y) * u.y
+			if s < -0.00001 or s > 1.00001: continue
+			var v := _faces[index + 2]
+			var t := (x - a.x) * v.x + (z - a.y) * v.y
+			if t < -0.00001 or s + t > 1.00001: continue
+			highest = maxf(highest, a.z + s * u.z + t * v.z)
+		return highest
 
 static func surface(n: Dictionary, point: Vector3, base: float) -> float:
 	var d := Vector2(point.x - n.p.x, point.z - n.p.z)
-	if d.length_squared() > n.r * n.r: return base
-	var raised: float = height(d.length() / n.r) * n.r * n.lift
+	var radius: float = n.r
+	if d.length_squared() > radius * radius * Profile.EXTENT * Profile.EXTENT: return base
+	var profile: Profile = n.profile
+	var raised := profile.sample(d.x / radius, d.y / radius) * radius * float(n.lift)
 	return maxf(base, n.p.y + d.dot(n.grade) + raised)
 
 const SHADES := ["21120b", "31180e", "572914", "a95b2c", "c57c46", "b56a32", "a65a29", "8a4a29", "6d3a21", "492410"]
 const SIDES := 26
 
-static func make(seed_id: int, grain: Texture2D) -> ArrayMesh:
+static func make(seed_id: int, grain: Texture2D, profile := Profile.new()) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_id
 	var st := SurfaceTool.new()
@@ -33,35 +76,41 @@ static func make(seed_id: int, grain: Texture2D) -> ArrayMesh:
 			var a := j * TAU / SIDES
 			var r := float(R[i]) * (1.0 + sin(a * 3.0) * 0.032 + rng.randf_range(-0.035, 0.035))
 			var y := float(H[i]) * (1.0 + 0.033 * sin(a * 6.0) + rng.randf_range(-0.047, 0.047))
-			ring.append(Vector3(r * cos(a), y, r * sin(a)))
+			ring.append(Vector3(r * cos(a), H[0] if i == 0 else y, r * sin(a)))
 		if i > 0:
 			for j in SIDES:
 				var k := (j + 1) % SIDES
 				var shade := rng.randf_range(0.82, 1.13)
 				var a := Color(SHADES[i - 1]) * shade
 				var b := Color(SHADES[i]) * shade
-				_face(st, last[j], ring[j], ring[k], a, b, b)
-				if i > 1: _face(st, last[j], ring[k], last[k], a, b, a)
+				_face(st, profile, last[j], ring[j], ring[k], a, b, b)
+				if i > 1: _face(st, profile, last[j], ring[k], last[k], a, b, a)
 		last = ring
 	# Broken pellets, discarded stems and the occasional piece of a green leaf.
+	var soil_end := profile._faces.size()
 	for i in 210:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.18, 0.94)
-		var p := Vector3(cos(a) * r, height(r), sin(a) * r)
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		var w := 0.014 + 0.049 * pow(rng.randf(), 3.0)
 		var c := Color("b86834").lerp(Color("d09054"), rng.randf()) * rng.randf_range(0.62, 1.09)
 		var x := Vector3(sin(a), 0, -cos(a)) * w
-		var z := Vector3(cos(a), -0.32, sin(a)) * w * 0.82
+		var z := Vector3(cos(a), 0, sin(a)) * w * 0.82
+		p.y = profile.sample(p.x, p.z, soil_end)
 		var top := p + Vector3.UP * w * rng.randf_range(0.33, 0.88)
 		if i % 11 == 1:
 			x = (x + z * 0.3) * 2.2
 			c = Color("69401f") if i % 3 else Color("7d942c")
 			top = p + Vector3.UP * w * 0.37
-		p -= Vector3.UP * w * 0.19
-		_face(st, p - x, top, p + z, c, c * 1.13, c * 0.67)
-		_face(st, p + z, top, p + x, c * 0.67, c * 1.13, c)
-		_face(st, p + x, top, p - z, c, c * 1.13, c * 0.64)
-		_face(st, p - z, top, p - x, c * 0.64, c * 1.13, c)
+		# Sink every edge into the actual uneven surface. A floating
+		# pellet would present an abrupt step at ant eye height.
+		var foot: Array[Vector3] = [p - x, p + z, p + x, p - z]
+		for j in 4:
+			foot[j].y = profile.sample(foot[j].x, foot[j].z, soil_end) - w * 0.19
+		_face(st, profile, foot[0], top, foot[1], c, c * 1.13, c * 0.67)
+		_face(st, profile, foot[1], top, foot[2], c * 0.67, c * 1.13, c)
+		_face(st, profile, foot[2], top, foot[3], c, c * 1.13, c * 0.64)
+		_face(st, profile, foot[3], top, foot[0], c * 0.64, c * 1.13, c)
 	st.generate_normals()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://world/ant_hill.gdshader")
@@ -70,7 +119,8 @@ static func make(seed_id: int, grain: Texture2D) -> ArrayMesh:
 	st.set_material(material)
 	return st.commit()
 
-static func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+static func _face(st: SurfaceTool, profile: Profile, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+	profile.add(a, b, c)
 	st.set_color(ca); st.add_vertex(a)
 	st.set_color(cb); st.add_vertex(b)
 	st.set_color(cc); st.add_vertex(c)

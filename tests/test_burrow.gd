@@ -38,10 +38,12 @@ func run(t) -> void:
 	x.run.task = "deliver"
 	x.run.goal = 1.0
 	var here := x.p.pos
-	n.raided = true
+	_mound(t, n)
+	g.bugs.colonies._shape(n, true)
+	_mound(t, n)
 	x._enter_nest(n)
 	t.check(not x.underground(), "a raided mound cannot open")
-	n.raided = false
+	g.bugs.colonies._shape(n, false)
 	g.world.ant_hills.erase(n.cell)
 	x.nest_action()
 	t.check(not x.underground(), "home alone cannot open a missing entrance")
@@ -151,3 +153,21 @@ func _members(t, x) -> void:
 	x.switch_ant()
 	t.check(x.run.caste == "worker" and x.body.worker.mesh == mesh and x.burrow.pos.is_equal_approx(worker), "return to the same worker at its last position")
 	t.check(x.run.kind == id and x.run.score == goal, "switching does not roll a species or progress the quest")
+
+## Compare the collision height to vertical rays against actual mesh vertices,
+## including the loose grains and the flattened entrance after a raid.
+func _mound(t, n: Dictionary) -> void:
+	var node: MeshInstance3D = n.node
+	var points: PackedVector3Array = node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var worst := 0.0
+	for i in range(0, points.size(), 129):
+		var at := (points[i] + points[i+1] + points[i+2]) / 3.0
+		at.y = 1.0
+		var top := -INF
+		for j in range(0, points.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(at, Vector3.DOWN, points[j], points[j+1], points[j+2])
+			if hit != null: top = maxf(top, hit.y)
+		at.y = top
+		var point := node.transform * at
+		worst = maxf(worst, absf(World.AntHill.surface(n, point, -INF) - point.y))
+	t.check(worst < 0.00008, "mound and pellets support an ant's feet (raided %s, error %.6f m)" % [n.raided, worst])
