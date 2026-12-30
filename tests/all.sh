@@ -12,6 +12,9 @@ T=$(mktemp -d); bad=0
 echo "Suite logs: $T"
 timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || { grep -A1 -E "ERROR|BROKEN" "$T/0" | head -20; exit 1; }
 sh "$0" "$G" job "$T" "tests/run_tests.gd -- forest"      # measures speed, so it runs alone
+# The 22-role journey simulates every stride. Keep the same 400 s limit
+# without competing with three other running forests on smaller machines.
+sh "$0" "$G" job "$T" "tests/run_tests.gd -- roles/0/2"
 xargs -P 4 -d '\n' -I{} sh "$0" "$G" job "$T" "{}" <<L
 tests/soak.gd -- 2000
 tests/run_tests.gd -- camera/0/3
@@ -20,7 +23,6 @@ tests/run_tests.gd -- camera/2/3
 tests/run_tests.gd -- placement
 tests/run_tests.gd -- burrow flight motion
 tests/run_tests.gd -- population expedition_menu expedition nests
-tests/run_tests.gd -- roles/0/2
 tests/run_tests.gd -- roles/1/2
 tests/run_tests.gd -- abilities
 tests/run_tests.gd -- session
