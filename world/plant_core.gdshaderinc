@@ -158,7 +158,9 @@ void fragment() {
 	// few plants are eaten, and those only here and there
 	float eaten = max(0.0, own.y - 0.30);
 #ifdef PAINTED
-	if (UV.x >= 6.0 && UV.x <= 7.0) eaten = 0.0;
+	// Only the leaf blade can be chewed through. A missing piece of a
+	// narrow stem or petiole would leave its entire crown in the air.
+	if (UV.x <= 18.0) eaten = 0.0;
 #endif
 	float bite = texture(grain, on_leaf * 5.3 + own.z * 3.0).r;
 	float hole = smoothstep(0.90 - eaten * 0.30, 0.91 - eaten * 0.30, bite) * step(0.001, eaten);
