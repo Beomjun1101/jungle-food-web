@@ -31,17 +31,20 @@ func _ready() -> void:
 	_note("born as %s" % m.session.climb.species_id())
 	await _picture("2-born")
 	var from := p.pos
+	# A millimetre-long mite needs a sprint to cover the same five
+	# centimetres within the eight seconds available to this check.
+	var tiny := m.game.using_field_body and m.field_body._stride() < 0.015
 	for i in 240:
-		p.yaw += 0.01
+		p.yaw += 0.003 if tiny else 0.01
 		if m.game.using_field_body:
 			if i % 60 == 0: m.field_body.attack()
-			m._advance_field(1.0 / 30.0, Vector2.DOWN, 0.0, false)
+			m._advance_field(1.0 / 30.0, Vector2.DOWN, 0.0, tiny)
 		else:
 			if i % 60 == 0: p.attack()
 			p.input = {"forward": 1.0}
 			m.advance(1.0 / 30.0)
 		if i % 40 == 0: await get_tree().process_frame
-	_note("moved %.1f m" % p.pos.distance_to(from))
+	_note("moved %.3f m" % p.pos.distance_to(from))
 	await _picture("3-played")
 	m._save()
 	if not FileAccess.file_exists("user://self_check.sav"): return _end("nothing was saved")

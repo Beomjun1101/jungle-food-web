@@ -61,6 +61,11 @@ func run(t) -> void:
 			t.check(camera.current and not x.body.model.is_visible_in_tree() and not x.p.body.visible and not x.p.face.visible, k + " has no third-person or borrowed body")
 			if x.body.tiny:
 				t.check(absf(x.body.extent - TinyShapes.size_of(k)) < 0.0000001, k + " shares the size of its wild peers")
+			if x.run.style in ["walk", "colony"]:
+				var height := eyes.y - g.world.ground(eyes)
+				t.check(absf(height - x.body.eyes().y) < 0.00001, k + " stands at the eye height of its head on a slope")
+			if x.body.tiny and x.run.style in ["walk", "colony", "climb"]:
+				t.check(x._stride() <= x.body.extent * 5.16 and x._radius() < x.body.extent * 0.15, k + " walks and fits at its own scale")
 			t.check((-camera.basis.z).dot(x.p.aim()) > 0.9999 and (eyes - at).dot(x.p.fwd()) >= -0.001, k + " starts facing forward at its head")
 			x.zoom(0.8)
 			x.p.pitch = 1.10
@@ -94,6 +99,15 @@ func run(t) -> void:
 			t.check(x.body.model.get_child_count() > 0 and g.player.camera.position.is_finite() and g.player.pos.is_finite(), k + " has a model and camera")
 			t.check(x.run.kind == k and x.run.goal > 0 and x.run.TITLES.has(x.run.task), k + " has a playable task")
 			t.check(g.player.pos.distance_to(at) > 0.0001, k + " moves with directional input")
+			if x.run.style == "colony":
+				var grounded := true
+				for j in 12:
+					x._move(0.035, Vector2.DOWN, 0, false)
+					x._pose(0.035, x._stride())
+					var head := x.p.camera.position
+					var altitude := (head.y - g.world.ground(head)) / x.body.eyes().y
+					if x.lift > 0.0 or not (altitude > 0.78 and altitude < 1.22): grounded = false
+				t.check(grounded, k + " keeps its feet on the trail without phantom jumps")
 			if k == Roles.ALL.frog.kind:
 				x.attack()
 				x.step(0.1,Vector2.ZERO,0,false)

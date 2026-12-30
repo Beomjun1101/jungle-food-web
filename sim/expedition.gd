@@ -114,7 +114,11 @@ func next_caste() -> String:
 	if caste == defender(kind): return mother(kind)
 	return "worker"
 
-func start(id: String, place: String, shape: String, saved := {}) -> bool:
+## Keep small walkers' distances achievable at their real speed, in metres.
+func walking_goal(length_m: float, metres: float) -> float:
+	return minf(metres, maxf(0.1, snappedf(length_m * 150.0, 0.1))) if length_m < 0.02 else metres
+
+func start(id: String, place: String, shape: String, saved := {}, length_m := INF) -> bool:
 	if not playable(web, id): return false
 	kind = id
 	group = web.kinds[kind].group
@@ -150,6 +154,8 @@ func start(id: String, place: String, shape: String, saved := {}) -> bool:
 		task = saved.task
 	goal = {"skim": 10, "split": 2, "absorb": 4, "deliver": 1, "soar": 10, "dive": 10,
 		"climb": 2, "feed": 3, "hunt": 1}.get(task, 45.0 if s.kind == "animal" else 3.0)
+	if task in ["roam","climb"] and style in ["walk","colony","climb"]:
+		goal = walking_goal(length_m, goal)
 	score = 0.0
 	health = 1.0
 	energy = 0.72

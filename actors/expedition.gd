@@ -49,6 +49,8 @@ var _swim := preload("res://actors/river_swim.gd").new()
 var _danger := 0.0
 var _invulnerable := 0.0
 var _jump_held := false
+var _hopping := false
+var _track_floor := false
 var _zoom := 1.0
 
 func setup(game: Game) -> void:
@@ -56,8 +58,12 @@ func setup(game: Game) -> void:
 	p = g.player
 	run = Run.new(g.web)
 
+func _configure(life: Run, kind: String, saved := {}) -> bool:
+	if not TinyShapes.has(kind): return life.start(kind, "", "", saved)
+	return life.start(kind, TinyShapes.place_of(kind), TinyShapes.KINDS[kind][0], saved, TinyShapes.size_of(kind))
+
 func _prepare(kind: String) -> String:
-	if not run.start(kind, TinyShapes.place_of(kind) if TinyShapes.has(kind) else "", TinyShapes.KINDS[kind][0] if TinyShapes.has(kind) else ""): return ""
+	if not _configure(run, kind): return ""
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
 
 func release() -> void:
@@ -163,15 +169,20 @@ func start(saved := {}) -> void:
 	p.crouched = 0.0
 	p.stamina = run.stamina
 	_jump_held = false
+	_hopping = false
+	_track_floor = false
 	p.swimming = _water
 	p.vel = Vector3.ZERO
 	if saved.is_empty(): _spawn()
 	else: _resume_motion(saved)
-	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
+	_leaf_room()
 	if g.atmosphere != null: g.atmosphere.see_from(body.eyes().y)
 	if not underground():
 		_pose(0.0, 0.0)
 		_sky()
+
+func _leaf_room() -> void:
+	RenderingServer.global_shader_parameter_set("clear_near", clampf(minf(body.extent * 0.22, body.eyes().y * 0.85), 0.00025, 0.35))
 
 func _spawn() -> void:
 	p.pitch = -0.05 if _small else -0.12
@@ -189,13 +200,14 @@ func _spawn() -> void:
 			# Never turn bare ground into a hatch, even on a flooded bank.
 			if run.task == "deliver":
 				run.task = "roam"
-				run.goal = 3.0
+				run.goal = run.walking_goal(body.extent, 3.0)
 			tell("Look for your species' worker trail.")
 	if run.style == "climb":
 		var tree := _trunk(9.0)
 		if tree != Vector3.INF:
 			_stick = tree
 			p.pos = _cling(maxf(0.18, body.extent * 0.65))
+			lift = maxf(0.0, p.pos.y - g.world.ground(p.pos))
 			p.yaw = atan2(-_normal.x, -_normal.z) + 0.50
 	if g.web.species[run.group].group == "bird":
 		_site = g.world.nests.claim(run.group, run.kind, p.id, p.pos)
@@ -205,7 +217,7 @@ func _spawn() -> void:
 			lift = 0.0
 			var way: Vector3 = _site.shell.basis.z.normalized()
 			p.yaw = atan2(-way.x, -way.z)
-	if not _placed:
+	if not _placed and _stick == Vector3.INF:
 		var floor_y := g.world.ground(p.pos)
 		if _water: p.pos.y = 0.0 if _surface else clampf(floor_y * 0.45, floor_y + 0.075, -0.075)
 		else: p.pos.y = maxf(floor_y,0.0) + lift
@@ -239,9 +251,8 @@ func snapshot() -> Dictionary:
 func restore(d: Dictionary) -> bool:
 	if not d.get("kind") is String or not Run.playable(g.web, d.kind): return false
 	var id: String = d.kind
-	var tiny := TinyShapes.has(id)
 	var saved := Run.new(g.web, 0)
-	if not saved.start(id, TinyShapes.place_of(id) if tiny else "", TinyShapes.KINDS[id][0] if tiny else "", d): return false
+	if not _configure(saved, id, d): return false
 	if saved.health <= 0.0: return false
 	if is_instance_valid(body): release()
 	run = saved
@@ -365,14 +376,24 @@ func _trunk(radius: float, saved := Vector3.INF) -> Vector3:
 
 func _cling(h: float) -> Vector3:
 	var limit: float = minf(6.0, _bark.tree.height * _bark.s * 0.76)
-	var surface := g.world.bark_at(_bark, _azimuth, clampf(h,0.15,limit))
+	var surface := g.world.bark_at(_bark, _azimuth, clampf(h,minf(0.15, body.extent * 0.6),limit))
 	_normal = surface.basis.z.normalized()
-	return _stick + (surface.origin - _bark.at) - _normal * minf(body.extent * 0.025,0.02)
+	# Sink the feet towards the bark only horizontally. Reapplying the
+	# normal's vertical component each frame would change the climb speed.
+	var feet: Vector3 = _stick + (surface.origin - _bark.at)
+	return feet - Vector3(_normal.x, 0.0, _normal.z) * minf(body.extent * 0.025,0.02)
 
 func _stride() -> float:
 	if run.style == "drift": return 0.22
-	if _small: return clampf(body.extent * (9.0 if run.style == "fly" else 3.2), 0.18, 1.7)
+	if _small:
+		if run.style in ["fly","swim"]: return clampf(body.extent * (9.0 if run.style == "fly" else 3.2), 0.18, 1.7)
+		# About five body lengths per second for a worker, easing into the
+		# usual longer stride as body length increases. Distances are metres.
+		return minf(body.extent * 5.15, clampf(body.extent * 3.2, 0.18, 1.7))
 	return clampf(1.9 * pow(body.extent, 0.48), 0.37, 3.8) * (1.9 if run.style == "fly" else (0.36 if run.group == "sloth" else 1.0))
+
+func _radius() -> float:
+	return minf(body.extent * 0.14, 0.4)
 
 func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
@@ -398,7 +419,7 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	var old := p.pos
 	if dir.length() > 0.01: _facing = lerp_angle(_facing, atan2(-dir.x,-dir.z), minf(1.0, dt * 12.0))
 	var next := old + dir * speed * dt
-	var rad := clampf(body.extent * 0.14, 0.008, 0.4)
+	var rad := _radius()
 	if run.style == "fly":
 		next = w.push_out(next,rad)
 		var floor_y := maxf(0.0,w.ground(next))
@@ -406,28 +427,34 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		lift = next.y - floor_y
 		if lift > 0.2 and not next.is_equal_approx(old): run.advance("soar",dt)
 	elif run.style == "climb" and up != 0.0:
-		if _stick == Vector3.INF: _stick = _trunk(1.6)
+		if _stick == Vector3.INF: _stick = _trunk(minf(1.6, body.extent * 1.5))
 		if _stick != Vector3.INF:
-			next = _cling(old.y - _stick.y + up * maxf(speed, 0.55) * dt)
+			next = _cling(old.y - _stick.y + up * (speed if _small else maxf(speed, 0.55)) * dt)
 			lift = maxf(0.0, next.y - w.ground(next))
 			run.advance("climb",maxf(0.0, next.y - old.y))
 		else:
 			next = old
 			tell("Move closer to a trunk.")
 	elif _stick == Vector3.INF or not dir.is_zero_approx():
+		if _stick != Vector3.INF: lift = maxf(0.0, old.y - w.ground(old))
 		_stick = Vector3.INF
-		next = w.walk(old, next, rad, maxf(0.09, body.extent * 0.48 + lift))
+		next = w.walk(old, next, rad, body.extent * 0.48 + lift)
 		var floor_y := maxf(w.ground(next), -rad)
 		if floor_y < 0.0 and run.group not in Run.BANK and not g.web.has_trait(run.group,"swims"): next = old
 		floor_y = maxf(w.ground(next), -rad)
+		var gravity := minf(9.81, body.extent * 160.0)
 		if lift == 0.0 and vertical == 0.0 and not p.swimming:
-			if jump: vertical = clampf(speed * 1.55, 0.74, 4.8)
+			_hopping = false
+			if jump: vertical = minf(clampf(speed * 1.55, 0.74, 4.8), sqrt(1.2 * gravity * body.extent))
 			elif up == 0.0 and not dir.is_zero_approx() and body.beast != null and body.beast.plan == AnimalBody.Plan.HOPPER:
+				_hopping = true
 				vertical = clampf(sqrt(body.extent * 9.81 * (1.5 if sprint else 0.64)),0.55,1.55)
-		next.y = maxf(floor_y, (old.y if lift > 0.0 or vertical > 0.0 else floor_y) + (vertical - dt * 4.905) * dt)
-		vertical -= dt * 9.81
-		lift = maxf(0.0, next.y - floor_y)
-		if lift < 0.001: vertical = 0.0
+		# Resolve contact in scalar precision. Rounding into a Vector3 first
+		# can turn a grounded ant into an airborne one every other frame.
+		var altitude := (old.y if lift > 0.0 or vertical > 0.0 else floor_y) + (vertical - dt * gravity * 0.5) * dt
+		lift = maxf(0.0, altitude - floor_y)
+		next.y = floor_y + lift
+		vertical = vertical - dt * gravity if lift > 0.0 else 0.0
 		p.swimming = floor_y < -0.01
 	p.pos = next
 	p.vel = (next - old) / maxf(0.00001,dt)
@@ -439,7 +466,7 @@ func _pose(dt: float, speed: float) -> void:
 	body.position = p.pos
 	body.basis = Basis(Vector3.UP, _facing)
 	if _stick != Vector3.INF: body.basis = Basis.looking_at(Vector3.UP, _normal)
-	var on_ground := _stick == Vector3.INF and lift <= 0.001 and not p.swimming and not _placed
+	var on_ground := _stick == Vector3.INF and lift <= 0.0 and not p.swimming and not _placed
 	if on_ground:
 		var n := g.world.slope(p.pos,clampf(body.extent * 0.28,0.02,0.75))
 		if n.y < 0.67: n = Vector3.UP.slerp(n,0.53)
@@ -452,7 +479,7 @@ func _pose(dt: float, speed: float) -> void:
 	if _water: _swim.pose(self)
 	body.pose(run,dt,speed,lift,p.swimming)
 	if body.beast != null: body.beast.crouch = maxf(body.beast.crouch, p.crouched * 0.8)
-	_look_from_eyes(on_ground)
+	_look_from_eyes(on_ground, dt)
 	if _muzzle != null:
 		var bite := sin(PI * clampf(run.pulse / 0.36, 0.0, 1.0))
 		body.beast.feed = bite
@@ -472,7 +499,7 @@ func _ant_view(dt: float, speed: float) -> void:
 
 ## Sight stays at the head. Turning, backing up, banking and zooming never
 ## orbit the animal, and looking down cannot drive the lens into its feet.
-func _look_from_eyes(on_ground: bool) -> void:
+func _look_from_eyes(on_ground: bool, dt: float) -> void:
 	var anchor := body.eyes()
 	var height := maxf(anchor.y * (1.0 - 0.36 * p.crouched), 0.00016)
 	var near := clampf(height * 0.12, 0.000065, 0.03)
@@ -498,14 +525,25 @@ func _look_from_eyes(on_ground: bool) -> void:
 		along.y = 0.0
 		if along.length_squared() < forward.length_squared(): eye = clear
 	var floor_y := g.world.ground(eye)
+	var walking := on_ground or (_hopping and not p.swimming and _stick == Vector3.INF)
 	if water:
 		eye.y = clampf(eye.y, minf(floor_y + near * 2.0, -0.035), -0.035)
-	elif on_ground:
-		# Sample at the eyes, including the steep lip of a mound.
-		eye.y = maxf(floor_y, p.pos.y - height * 0.65) + height
+	elif walking:
+		# Follow the ground at the head. On a slope the tail of a worm
+		# can be many eye heights above its head. Keep jumps player-driven.
+		var motion := Player.gait_motion(body.extent)
+		eye.y = floor_y + height
+		if _hopping and not p.calm: eye.y += lift * 0.10 * motion
+		if _track_floor and dt > 0.0:
+			# Absorb small variations without floating over drops or burying
+			# the camera. Time-based smoothing gives the same response at any FPS.
+			var rate := (4.5 if p.calm else 6.5) + 16.0 * motion
+			var lag := clampf(p.camera.position.y - eye.y, -height * 0.22, height * 0.22)
+			eye.y += lag * exp(-rate * dt)
 	else:
 		eye.y = maxf(eye.y, floor_y + near * 2.0)
 		if not _water and not p.swimming: eye.y = maxf(eye.y, near * 2.0)
+	_track_floor = walking
 	if not is_equal_approx(p.camera.near, near): p.camera.near = near
 	p.camera.position = eye
 	p.camera.rotation = Vector3(p.pitch, p.yaw, 0.0)
@@ -538,7 +576,7 @@ func _nourish(amount: float) -> void:
 	tell("Meal found.")
 
 func _small_meal() -> bool:
-	var radius := clampf(body.extent * 1.6, 0.17, 2.8)
+	var radius := minf(body.extent * 1.6, 2.8)
 	for b: Dictionary in g.bugs.all:
 		if b.group not in run.diet or b.state != "" or p.pos.distance_to(b.p) > radius: continue
 		if _collect(b.group, b.kind):
@@ -563,7 +601,7 @@ func _hunt() -> bool:
 	var bite := _bites()
 	if p.id < 0 and not bite: return false
 	var target: Wildlife.Actor
-	var reach := clampf(body.extent * 1.2, 0.24, 3.2)
+	var reach := minf(body.extent * 1.2, 3.2)
 	for n: Wildlife.Actor in g.wildlife.actors:
 		if n.a.species not in run.diet: continue
 		var delta := n.pos - p.pos
@@ -632,7 +670,7 @@ func feed() -> void:
 		return
 	for c: Dictionary in g.wildlife.carcasses:
 		if not (c.species in run.diet or "carrion" in run.diet) or not Wildlife.meat(c): continue
-		if p.pos.distance_to(c.pos) < body.extent + 0.75:
+		if p.pos.distance_to(c.pos) < body.extent + minf(0.75, c.body.length * 0.38):
 			_eat_carcass(c)
 			return
 	if _small_meal(): return
@@ -675,7 +713,7 @@ func attack() -> void:
 	run.wait = 0.45
 	var defended := false
 	for n: Wildlife.Actor in g.wildlife.actors:
-		if n.a.species in g.wildlife.hunters and n.pos.distance_to(p.pos) < body.extent + 1.5:
+		if n.a.species in g.wildlife.hunters and n.pos.distance_to(p.pos) < body.extent * 1.2 + minf(1.5, n.body.length * 0.38):
 			n.cool = maxf(n.cool, 2.0)
 			n.hunting = false
 			n.other = null
@@ -763,11 +801,14 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 			e.animals[p.id].energy = run.energy
 			e.animals[p.id].health = run.health
 	var w := g.wildlife
+	# Where the food web tracks a pool instead of individual weights,
+	# estimate a light body from its envelope for predator contact only.
+	var fallback_kg := body.extent * body.height * body.height * 60.0 if _small else 0.005
 	w.hour = g.cycle.hour
 	w.light = 1.0 - g.cycle.darkness() * 0.9
 	w.player = {"on":not underground(),"id":p.id,"species":run.group,"pos":p.pos,"speed":speed,"crouch":p.crouched,
 		"cover":0.8 if run.shielding > 0.0 else 0.1 + 0.55 * p.crouched,"eye":body.height * 0.6,"length":body.extent,
-		"loud":1.0,"mass":maxf(0.001,g.web.kinds[run.kind].get("kg",0.005))}
+		"loud":1.0,"mass":maxf(1e-10,g.web.kinds[run.kind].get("kg",fallback_kg))}
 	w.step(dt,p.pos,p.fwd())
 	var wakes := w.wakes(p.pos)
 	if p.swimming and body.beast != null and not underground():
@@ -879,6 +920,7 @@ func nest_action() -> void:
 	_facing = p.yaw
 	_invulnerable = 1.0
 	message = ""
+	_leaf_room()
 	_pose(0.0,0.0)
 	_sky()
 
@@ -889,13 +931,16 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	var fast := sprint and not dir.is_zero_approx() and run.energy > 0.1 and not run.stamina.exhausted
 	run.stamina.step(dt, fast)
 	if run.stamina.exhausted: fast = false
-	var delta := dir * _stride() * (1.93 if fast else 1.0) * dt
+	# Collision runs in tunnel coordinates. Convert once in each direction
+	# so the colony, camera, odometer and surface all use the same metres.
+	var metres := burrow.scale.x
+	var delta := dir * _stride() * (1.93 if fast else 1.0) * dt / metres
 	if run.caste == Run.mother(run.kind):
 		# The reproductive stays with the eggs. Do not count a switch
 		# or a push against the edge of the chamber as travel.
 		delta *= 0.56
 		delta.z = minf(delta.z, -(Burrow.BROOD - 0.18) - burrow.pos.z)
-	var d := burrow.move(delta) if dt > 0.0 else 0.0
+	var d := burrow.move(delta) * metres if dt > 0.0 else 0.0
 	if fast: run.energy = maxf(0.0, run.energy - d * 0.023)
 	travel += d
 	run.advance("roam",d)

@@ -96,7 +96,9 @@ func _progress() -> String:
 	var ratio := "%d/%d" % [int(_run.score), int(_run.goal)]
 	match _run.task:
 		"dive", "soar", "skim": return Say.t("%d/%d s" % [int(_run.score), int(_run.goal)])
-		"roam", "climb": return "%.1f/%d m" % [floorf(_run.score * 10.0) / 10.0, int(_run.goal)]
+		"roam", "climb":
+			if _run.goal < 2.0: return "%d/%d cm" % [floori(_run.score * 100.0 + 0.00001), roundi(_run.goal * 100.0)]
+			return "%.1f/%s m" % [floorf(_run.score * 10.0) / 10.0, String.num(_run.goal,1)]
 	return ratio
 
 func _status() -> void:

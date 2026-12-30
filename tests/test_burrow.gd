@@ -68,7 +68,12 @@ func run(t) -> void:
 	x.switch_ant()
 	t.check(x.run.caste == "worker" and x.run.carrying, "switching cannot drop the cutting")
 	var other := x.burrow._party[0].position
+	var start := x.burrow.pos
+	var before_walk := x.travel
 	for j in 115: x._walk_nest(0.04,Vector2(0,1),false)
+	var displacement := start.distance_to(x.burrow.pos) * x.burrow.scale.x
+	t.check(absf(x.travel - before_walk - displacement) < x.body.extent, "tunnel progress counts metres on the trail")
+	t.check(absf(displacement / 4.6 - x._stride()) < 0.002, "the same worker keeps its pace indoors")
 	t.check(other.distance_to(x.burrow._party[0].position) > 0.05, "other workers commute between chambers")
 	t.check(x.burrow.room() == Tunnel.Room.FOOD, "the first chamber contains the food store")
 	x.feed()

@@ -41,7 +41,7 @@ func open() -> void:
 			var fallback := LifeState.part(settings.progress, "goal")
 			if fallback.get("task") in x.run.TITLES:
 				x.run.task = fallback.task
-				x.run.goal = LifeState.num(fallback, "goal", x.run.goal, 1.0, 100.0)
+				x.run.goal = LifeState.num(fallback, "goal", x.run.goal, 0.1, 100.0)
 				x.run.score = LifeState.num(fallback, "score", 0.0, 0.0, x.run.goal)
 			save()
 			return
