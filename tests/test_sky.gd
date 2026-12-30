@@ -8,6 +8,7 @@ func run(t) -> void:
 	_kept(t)
 	_awake(t)
 	_heard(t)
+	_showers(t)
 	_near(t)
 
 func _day(t) -> void:
@@ -212,3 +213,47 @@ func _heard(t) -> void:
 	for n: String in under:
 		for i in 480: jump = maxf(jump, absf(float(at.call(i * 0.05, 0.0, 0.4, 0.5, false)[n]) - float(at.call(i * 0.05 + 0.05, 0.0, 0.4, 0.5, false)[n])))
 	t.check(jump < 0.05, "no sound starts or stops at once (%.3f)" % jump)
+
+func _showers(t) -> void:
+	var g := Game.new()
+	t.root.add_child(g)
+	g.set_process(false)
+	g.headless_setup(7)
+	var s := Soundscape.new()
+	g.add_child(s)
+	s.setup(g)
+	var rain: AudioStreamPlayer = s._beds.rain
+	t.check(not rain.playing and rain.stream.loop, "rain waits in silence before the shower")
+	s._bed("rain", 0.4, 5.0)
+	var playback := rain.get_stream_playback()
+	var quiet := rain.volume_db
+	s._bed("rain", 0.85, 0.1)
+	var loud := rain.volume_db
+	t.check(rain.get_stream_playback() == playback and loud > quiet, "stronger rain keeps playing the same loop")
+	s._bed("rain", 0.0, 0.1)
+	t.check(rain.playing and rain.volume_db < loud, "rain fades before stopping")
+	s._bed("rain", 0.0, 5.0)
+	t.check(not rain.playing, "the silent rain decoder stops")
+	s._bed("rain", 0.4, 0.1)
+	t.check(rain.playing and not s._beds.bed_under.playing, "a new shower only starts the required layer")
+
+	var drops := Rainfall.new()
+	g.add_child(drops)
+	drops.setup(g)
+	for q in 3:
+		g.quality = q
+		g.forest.sky.settle("storm")
+		drops.step(0.04)
+		t.check(drops._drops.multimesh.visible_instance_count == Rainfall.DROPS[q], "the full field falls in a storm")
+		g.forest.sky.settle("light rain")
+		for i in 30: drops.step(0.04)
+		var rings := drops._crowns.multimesh.visible_instance_count
+		t.check(drops._drops.multimesh.visible_instance_count == ceili(0.35 * Rainfall.DROPS[q]), "light rain submits only the visible groups")
+		t.check(rings > 0 and drops._next < rings and drops._crowns.multimesh.get_instance_transform(rings - 1).origin.y > -1.0, "visible splashes refresh even at reduced quality")
+		g.forest.sky.settle("clear")
+		drops.step(0.04)
+		t.check(not drops._crowns.visible and drops._drops.multimesh.visible_instance_count < Rainfall.DROPS[q] / 10.0, "wet leaves drip without a full shower")
+		g.forest.weather.wet = 0.2
+		drops.step(0.04)
+		t.check(not drops._drops.visible and drops._drops.multimesh.visible_instance_count == 0, "no rain geometry after drying")
+	g.free()

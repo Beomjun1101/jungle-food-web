@@ -15,6 +15,7 @@ const OWN := {"lipaugus_vociferans": "piha", "tinamus_major": "tinamou", "nyctib
 ## Far voices, by the hour they are truly heard: [from, to, who].
 const FAR := [[4.8, 8.5, ["howler", "macaw", "toucan", "piha", "tinamou", "titi", "curassow", "howler", "trumpeter", "parrot"]], [8.5, 16.0, ["piha", "toucan", "macaw", "piha2", "kingfisher", "hawkeagle", "spidermonkey", "parrot"]],
 	[16.0, 19.2, ["tinamou", "macaw", "toucan", "howler", "parrot", "hoatzin"]], [19.2, 28.8, ["owl", "treefrog", "toad", "potoo", "jaguar", "nightjar", "tinamou", "junglefrog", "nightjar"]]]
+const FADE_OUT_DB := -60.0
 const BEDS := ["bed_day", "bed_night", "bed_dawn", "bed_noon", "bed_frogs", "bed_under", "rain", "stream", "drip", "wind"]
 
 var game: Game
@@ -46,9 +47,8 @@ func setup(g: Game) -> void:
 		var s: AudioStreamOggVorbis = _clip(n)
 		s.loop = true
 		p.stream = s
-		p.volume_db = -60
-		add_child(p)
-		p.play(_rng.randf() * 10.0)
+		p.volume_db = FADE_OUT_DB
+		_add_listener_sound(p)
 		_beds[n] = p
 	for i in 14:
 		var p := AudioStreamPlayer3D.new()
@@ -58,13 +58,28 @@ func setup(g: Game) -> void:
 		_pool.append(p)
 	_own.max_polyphony = 5
 	_heart.stream = _clip("heart")
-	add_child(_own)
-	add_child(_heart)
-	add_child(_storm)
-	add_child(_jaws)
+	_add_listener_sound(_own)
+	_add_listener_sound(_heart)
+	_add_listener_sound(_storm)
+	_add_listener_sound(_jaws)
 	g.player.struck.connect(_teeth)
 	g.wildlife.happened.connect(func(what: String, d: Dictionary) -> void: if what == "attacked": _bitten(d))
 	g.made_sound.connect(_own_sound)
+	if OS.has_feature("web"): _prepare_loops()
+
+## The first play of a long recording can stall a frame while the browser receives its PCM.
+## Prepare one per frame while the forest loads, including thunder before the first lightning.
+func _prepare_loops() -> void:
+	for n: String in BEDS + ["thunder_near", "thunder_near2", "thunder_far"]:
+		await get_tree().process_frame
+		var s := _clip(n)
+		if not AudioServer.is_stream_registered_as_sample(s): AudioServer.register_stream_as_sample(s)
+
+## The web export has no mixer thread. Let the browser keep these sounds running through
+## long frames. Positional calls stay on the game's mixer for distance and filtering.
+func _add_listener_sound(p: AudioStreamPlayer) -> void:
+	if OS.has_feature("web"): p.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
+	add_child(p)
 
 func _own_sound(n: String) -> void:
 	match n:
@@ -96,7 +111,13 @@ func call_of(n: Wildlife.Actor, db: float, higher := 1.0) -> void:
 
 func _bed(n: String, level: float, dt: float) -> void:
 	var p: AudioStreamPlayer = _beds[n]
-	p.volume_db = move_toward(p.volume_db, linear_to_db(maxf(level, 0.001)), dt * 14.0)
+	# Keep an audible loop alive through changes in level. Silent layers need no decoder.
+	var target := linear_to_db(level) if level > 0.001 else FADE_OUT_DB
+	if not p.playing:
+		if target <= FADE_OUT_DB: return
+		p.play(_rng.randf() * 10.0)
+	if p.volume_db != target: p.volume_db = move_toward(p.volume_db, target, dt * 14.0)
+	if p.volume_db <= FADE_OUT_DB and target <= FADE_OUT_DB: p.stop()
 
 func voice(n: String, at: Vector3, pitch := 1.0, db := 0.0, reach := 9.0) -> void:
 	for p: AudioStreamPlayer3D in _pool:

@@ -9,7 +9,8 @@ var game: Game
 var _drops := MultiMeshInstance3D.new()
 var _crowns := MultiMeshInstance3D.new()
 var _next := 0
-var _wait := 0.0
+var _pending := 0.0
+var _quality := -1
 var _rng := RandomNumberGenerator.new()
 
 func setup(g: Game) -> void:
@@ -36,6 +37,7 @@ func _many() -> Mesh:
 			st.set_color(where)
 			st.set_uv(v)
 			st.add_vertex(Vector3(v.x - 0.5, v.y - 0.5, 0))
+	st.index()  # share the two corners common to both triangles of each drop
 	return st.commit()
 
 func _fill(n: MultiMeshInstance3D, q: Mesh, shader: Shader, many: int) -> void:
@@ -56,16 +58,30 @@ func _fill(n: MultiMeshInstance3D, q: Mesh, shader: Shader, many: int) -> void:
 func step(dt: float) -> void:
 	var w: Dictionary = game.forest.weather
 	var fish := game.player.is_fish()
-	_drops.visible = not fish and falling(w) > 0.004
-	_crowns.visible = not fish and w.rain > 0.05
-	_drops.multimesh.visible_instance_count = DROPS[game.quality]
-	_crowns.multimesh.visible_instance_count = int(CROWNS[game.quality] * minf(1.0, w.rain * 1.5))
-	if not _crowns.visible: return
-	_wait -= dt
-	if _wait > 0.0: return
-	_wait = 0.06
+	var rain := falling(w)
+	# Submit only the occupied part of the field. The shader thins the final group of 16.
+	if _quality != game.quality:
+		_quality = game.quality
+		(_drops.material_override as ShaderMaterial).set_shader_parameter("groups", float(DROPS[_quality]))
+	var groups := ceili(DROPS[_quality] * rain) if not fish and rain > 0.004 else 0
+	var crowns := int(CROWNS[_quality] * minf(1.0, w.rain * 1.5)) if not fish and w.rain > 0.05 else 0
+	_drops.visible = groups > 0
+	_crowns.visible = crowns > 0
+	if _drops.multimesh.visible_instance_count != groups: _drops.multimesh.visible_instance_count = groups
+	if _crowns.multimesh.visible_instance_count != crowns: _crowns.multimesh.visible_instance_count = crowns
+	if crowns == 0:
+		_pending = 0.0
+		_next = 0
+		return
+	# Refresh the visible rings about once a second. Each needs five ground samples.
+	# Spread them over frames and discard any backlog after a long pause.
+	_pending = minf(4.0, _pending + dt * crowns)
+	var count := int(_pending)
+	if count == 0: return
+	_pending -= count
+	_next %= crowns
 	var near := clampf(game.player.body.length * 3.0, 0.6, 3.0)
-	for k in 4:
+	for k in count:
 		var a := _rng.randf() * TAU
 		var p := game.player.pos + Vector3(cos(a), 0, sin(a)) * (near * 0.3 + near * 1.6 * sqrt(_rng.randf()))
 		var h := game.world.ground(p)
@@ -73,7 +89,7 @@ func step(dt: float) -> void:
 		var up := game.world.slope(p) if h > 0.0 else Vector3.UP
 		var side := up.cross(Vector3.FORWARD).normalized()
 		_crowns.multimesh.set_instance_transform(_next, Transform3D(Basis(side, up.cross(side), up).scaled(Vector3.ONE * clampf(near * 0.5, 0.25, 1.0)), p))
-		_next = (_next + 1) % CROWNS[2]
+		_next = (_next + 1) % crowns
 
 ## Part of the drops in the air: rain, or only what the wet leaves let go.
 static func falling(w: Dictionary) -> float:

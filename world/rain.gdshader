@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 // falling drops around the eye; the box of drops moves with you, the drops do not
 global uniform float rainfall;
+uniform float groups = 90.0;
 global uniform vec4 wind;
 global uniform vec4 canopy_light;
 varying float fade;
@@ -16,7 +17,7 @@ void vertex() {
 	vec3 room = vec3(9.0, 7.0, 9.0);
 	vec3 at = mod(base - CAMERA_POSITION_WORLD, room) - room * 0.5;
 	float far = length(at.xz);
-	fade = smoothstep(0.35, 1.2, far) * (1.0 - smoothstep(3.2, 4.5, far)) * step(some, rainfall);
+	fade = smoothstep(0.35, 1.2, far) * (1.0 - smoothstep(3.2, 4.5, far)) * step(some, groups * rainfall - float(INSTANCE_ID));
 	vec3 along = normalize(vec3(0.0, -speed, 0.0) + lean);
 	vec3 side = normalize(cross(along, at + vec3(0.0001)));
 	vec3 p = CAMERA_POSITION_WORLD + at + along * VERTEX.y * mix(0.50, 0.05, drip) + side * VERTEX.x * mix(0.0055, 0.011, drip) * (0.6 + 0.25 * length(at));
@@ -25,5 +26,5 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = vec3(0.70, 0.78, 0.80) * (0.03 + 3.0 * canopy_light.g);
-	ALPHA = fade * 0.75 * smoothstep(0.5, 0.0, abs(UV.x - 0.5)) * smoothstep(0.0, 0.3, UV.y);
+	ALPHA = fade * 0.75 * (1.0 - smoothstep(0.0, 0.5, abs(UV.x - 0.5))) * smoothstep(0.0, 0.3, UV.y);
 }
