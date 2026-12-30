@@ -18,6 +18,7 @@ var _path: String
 var _state: Dictionary
 var _raw: PackedByteArray
 var _body_bytes: PackedByteArray
+var _page_bytes: PackedByteArray
 var _raw_size: int
 var _stage := 0
 var done := false
@@ -53,6 +54,15 @@ static func write(path: String, d: Dictionary) -> bool:
 	return true
 
 func _prepare() -> bool:
+	if twin != null:
+		# IndexedDB can still be reading the directory on the next frame.
+		# Build the same file header in memory without exposing a .new entry.
+		_page_bytes = MARK.to_ascii_buffer()
+		_page_bytes.resize(12)
+		_page_bytes.encode_u32(8, _raw_size)
+		_page_bytes.append_array(_sum(_body_bytes))
+		_page_bytes.append_array(_body_bytes)
+		return not _whole(_page_bytes).is_empty()
 	var f := FileAccess.open(_path + ".new", FileAccess.WRITE)
 	if f == null: return false
 	f.store_buffer(MARK.to_ascii_buffer())
@@ -64,10 +74,26 @@ func _prepare() -> bool:
 	f.close()
 	return not bad and not _body(_path + ".new").is_empty()
 
+## Keep both filenames stable while the browser asynchronously copies its
+## virtual filesystem. Never overwrite the fallback with a corrupt file.
+static func _store_page_bytes(path: String, data: PackedByteArray) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null: return false
+	var ok := f.store_buffer(data)
+	f.close()
+	return ok and FileAccess.get_file_as_bytes(path) == data
+
+static func store_page(path: String, data: PackedByteArray, previous: PackedByteArray) -> bool:
+	if not previous.is_empty() and not _store_page_bytes(path + ".old", previous): return false
+	return _store_page_bytes(path, data)
+
 func _publish() -> bool:
+	if not _page_bytes.is_empty():
+		if not store_page(_path, _page_bytes, _body(_path)): return false
+		shelve(_path, Marshalls.raw_to_base64(_page_bytes))
+		return true
 	if not _body(_path).is_empty(): DirAccess.rename_absolute(_path, _path + ".old")
 	if DirAccess.rename_absolute(_path + ".new", _path) != OK: return false
-	if twin != null: shelve(_path, Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(_path)))
 	return true
 
 ## {state: "ok" | "old" (the newest was damaged) | "broken" | "none", data}

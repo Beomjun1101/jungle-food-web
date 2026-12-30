@@ -55,9 +55,15 @@ func _number(c: ConfigFile, key: String, normal: float, low: float, high: float)
 func save() -> bool:
 	var c := ConfigFile.new()
 	for k: String in ["quality", "mouse", "volume", "calm", "outline", "map", "language", "journal", "progress", "taught", "checked"]: c.set_value("play", k, get(k))
-	if c.save(_path + ".new") != OK: return false
 	var now := ConfigFile.new()
-	if FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play"): DirAccess.rename_absolute(_path, _path + ".old")
+	var keep := FileAccess.file_exists(_path) and now.load(_path) == OK and now.has_section("play")
+	if SaveFile.twin != null:
+		var text := c.encode_to_text()
+		var previous := FileAccess.get_file_as_bytes(_path) if keep else PackedByteArray()
+		if not SaveFile.store_page(_path, text.to_utf8_buffer(), previous): return false
+		SaveFile.shelve(_path, text)
+		return true
+	if c.save(_path + ".new") != OK: return false
+	if keep: DirAccess.rename_absolute(_path, _path + ".old")
 	if DirAccess.rename_absolute(_path + ".new", _path) != OK: return false
-	if SaveFile.twin != null: SaveFile.shelve(_path, c.encode_to_text())
 	return true

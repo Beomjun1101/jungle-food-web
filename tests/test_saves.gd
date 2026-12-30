@@ -85,11 +85,15 @@ class _Shelf:
 	func drop(k: String) -> void: held.erase(k)
 
 func _late(t) -> void:
+	SaveFile.remove(PATH)
 	var shelf := _Shelf.new()
 	SaveFile.twin = shelf
 	SaveFile.write(PATH, {"a": 1})
 	var before := FileAccess.get_file_as_bytes(PATH)
-	SaveFile.write(PATH, {"a": 2})
+	var job := SaveFile.new(PATH, {"a": 2})
+	for i in 3:
+		t.check(job.step() and not job.done and not FileAccess.file_exists(PATH + ".new") and FileAccess.get_file_as_bytes(PATH) == before, "no temporary browser file while staging frame %d" % i)
+	t.check(job.step() and job.done and SaveFile._load(PATH) == {"a": 2} and SaveFile._load(PATH + ".old") == {"a": 1}, "browser writes the same format with two stable names")
 	var f := FileAccess.open(PATH, FileAccess.WRITE)      # the page was closed before the file arrived
 	f.store_buffer(before)
 	f.close()
@@ -104,6 +108,8 @@ func _late(t) -> void:
 	s.save()
 	s.progress = {"role": "frog", "fallen": true}
 	s.save()
+	var previous := ConfigFile.new()
+	t.check(previous.load("user://late_test.cfg.old") == OK and previous.get_value("play","progress") == {"role":"frog"}, "browser settings retain the previous copy")
 	DirAccess.rename_absolute("user://late_test.cfg.old", "user://late_test.cfg")
 	t.check(Settings.new("user://late_test.cfg").progress.get("fallen", false), "closing the page does not undo a death")
 	SaveFile.twin = null

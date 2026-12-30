@@ -34,6 +34,7 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 
 ## Consistency checks for this release
 
+- The browser prepares each file in memory and keeps the current and backup names stable. This prevents IndexedDB from looking up a temporary file that has already been renamed. The save format and immediate localStorage copy are unchanged.
 - The common start, pause, save, quest, death and continue screens use the actual species. The old temporary play mode and picker are gone. The controller saves location, needs, quest, movement and colony state in the normal life file.
 - Click hunts larger prey, leaving a carcass. E feeds on it. The growth bonus uses named species, even within a single patch of ants. Completing a mission no longer protects the player from attacks, hunger or drowning. The world keeps its clock at each rise.
 - The start screen uses a forest viewing distance even if the saved camera is inside a tunnel. Land grass runners sit closer to the soil, and have finer, darker, curved stems.
