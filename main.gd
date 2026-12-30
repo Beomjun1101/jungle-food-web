@@ -426,7 +426,6 @@ func _return() -> void:
 
 func to_title() -> void:
 	session.home()
-	life._home = Vector3.INF
 	hud.reset()
 	_save()
 	_go(Mode.TITLE)
@@ -454,7 +453,6 @@ func check_speed() -> void:
 	_save()
 	_check_was = settings.quality
 	session.practise("ocelot")   # your own animal is not touched
-	life._home = Vector3.INF
 	lessons.skip()
 	_speed = SpeedCheck.new(1 if Plain.page() else 0)
 	_picture(_speed.quality)
@@ -484,7 +482,6 @@ func check_step(dt: float) -> void:
 		settings.checked = _speed.report("%s, %s" % [OS.get_processor_name(), RenderingServer.get_video_adapter_name()], mem, "%s %s" % [OS.get_name(), OS.get_version()], get_window().size)
 		_result.text = settings.checked
 		session.home()
-		life._home = Vector3.INF
 		_save()
 		_go(Mode.RESULT)
 		return
@@ -527,7 +524,6 @@ func _plant(text: String, from := 0.0) -> void:
 func _enter() -> void:
 	_crouch = false
 	await _plant("The forest grows around you")
-	life._home = Vector3.INF
 	hud.reset()
 	var r := game.player.role
 	web_view.you = r

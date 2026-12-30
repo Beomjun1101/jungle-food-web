@@ -88,7 +88,7 @@ func _live_at(c: Vector2i) -> Array:
 		if h > 0.03: where = ["soil", "air", "soil"][go]
 		elif h < -0.25: where = ["bed", "drift" if dice.randf() < 0.6 else "bed", "top"][go]
 		else: continue
-		if dice.randf() > {"soil": 0.45, "air": 0.22, "bed": 0.75, "drift": 0.7, "top": 0.35}[where]: continue
+		if dice.randf() > {"soil": 0.67, "air": 0.38, "bed": 0.75, "drift": 0.7, "top": 0.35}[where]: continue
 		var x := _pick(where, dice)
 		if x.is_empty(): continue
 		var shape: String = TinyShapes.KINDS[x[2]][0]
@@ -278,8 +278,8 @@ func _notice(dt: float) -> void:
 	var fwd := game.player.fwd() if absf(game.player.pitch) < 0.3 else game.player.aim()
 	var best := {}
 	var least := INF
-	for b: Dictionary in all + (game.bugs.all if game.player.role == "frog" else []):
-		if b.get("noted", false): continue
+	for b: Dictionary in all + game.bugs.all:
+		if b.get("noted", false) or b.get("state", "") != "": continue
 		var to: Vector3 = b.p - eye
 		var d := to.length()
 		var size: float = b.size if b.has("size") else 0.006
@@ -292,13 +292,18 @@ func _notice(dt: float) -> void:
 ## The nearest one that you can eat, or {}.
 func within(from: Vector3, look: Vector3, reach: float, angle := 0.9) -> Dictionary:
 	var best := {}
-	for b: Dictionary in all:
+	var workers := game.player.role != "frog" and not game.web.link(game.player.role, "ants").is_empty()
+	for b: Dictionary in (all + game.bugs.all if workers else all):
+		if b.get("state", "") != "": continue
 		var to: Vector3 = b.p - from
 		var d := to.length()
 		if d < reach and not game.web.link(game.player.role, b.group).is_empty() and (d < reach * 0.4 or look.angle_to(to) < angle): reach = d; best = b
 	return best
 
 func take(b: Dictionary) -> void:
+	if b.has("road"):
+		game.bugs.take(b)
+		return
 	gone[b.key] = game.player._clock
 	all.erase(b)
 	for list: Array in _places.values(): list.erase(b)

@@ -159,13 +159,48 @@ func _saved(t) -> void:
 	t.check(g.resume(d) and g.smalls.gone.is_empty(), "a damaged list is left out")
 
 func _ants(t) -> void:
-	_start("ocelot")
-	var life := SmallLife.new()
-	_tree.root.add_child(life)
-	life.setup(g)
-	life._road = PackedVector3Array([Vector3(900, 0, 900)])
-	t.check(life._ants.custom_aabb.has_point(life._road[0]) and life._bits.custom_aabb.has_point(life._road[0]), "the road of the leafcutters is drawn far from the middle of the world too")
-	life.free()
+	_start("armadillo")
+	var p := g.player
+	var n := g.bugs.nearest_nest(p.pos, 6.0)
+	t.check(not n.is_empty(), "a dry forest holds ant nests")
+	if n.is_empty(): return
+	var home: Vector3 = n.p
+	var species: String = n.kind
+	p.pos = home + n.road[5]
+	p.pos.y = g.world.ground(p.pos)
+	p._y = p.pos.y
+	g.bugs.step(0.01)
+	t.check(n.workers.size() >= 10 and g.eco().mix.ants.has(n.kind), "the colony belongs to a local ant species")
+	if n.workers.is_empty(): return
+	var incoming: bool = n.workers.any(func(b: Dictionary) -> bool: return b.back)
+	var outgoing: bool = n.workers.any(func(b: Dictionary) -> bool: return not b.back)
+	t.check(incoming and outgoing and TinyShapes.worker("atta_cephalotes", true).get_aabb().size.y > TinyShapes.worker("atta_cephalotes", false).get_aabb().size.y, "leafcutters have a load only on the way home")
+	for m: Node in g.bugs.get_children():
+		if m is MultiMeshInstance3D: t.check(m.custom_aabb.has_point(Vector3(900, 0, 900)), "the column of ants is drawn far from the middle of the world too")
+	var worker: Dictionary = n.workers[0]
+	var start: Vector3 = worker.p
+	for i in 20: g.bugs.step(0.05)
+	t.check(worker.p.distance_to(start) > 0.006 and n.workers.all(func(b: Dictionary) -> bool: return absf(b.p.y - g.world.ground(b.p)) < 0.0002), "both lanes stay on the dirt and workers move")
+	var lip := home + Vector3.RIGHT * float(n.r) * 0.2
+	var high := g.world.ground(lip)
+	t.check(high > g.world.soil(lip) + 0.02, "feet meet the raised lip of the nest")
+	g.bugs.take(worker)
+	p.pos += Vector3.RIGHT * 22.0
+	g.bugs.step(0.1)
+	t.check(not g.world.ant_hills.has(n.cell), "distant colonies are unloaded")
+	p.pos -= Vector3.RIGHT * 22.0
+	n = g.bugs.nearest_nest(p.pos)
+	t.check(not n.is_empty() and n.kind == species and n.p == home and n.workers.all(func(b: Dictionary) -> bool: return b.i != worker.i), "the same entrance returns without the worker eaten there")
+	if n.is_empty(): return
+	p.animal().energy = 0.35
+	var pool: float = g.eco().pools.ants
+	p.special()
+	g.bugs.step(0.1)
+	t.check(n.raided and n.workers.is_empty() and g.world.ground(lip) < high - 0.01, "digging flattens the opening and stops traffic")
+	t.check(g.eco().pools.ants < pool and not g.meals.is_empty() and g.meals.back() == species, "the armadillo eats the ants that built the nest")
+	p._clock += Bugs.BACK + 1.0
+	g.bugs.step(0.8)
+	t.check(not n.raided and not n.workers.is_empty() and is_equal_approx(high, g.world.ground(lip)), "the colony repairs the opening over time")
 
 func _map(t) -> void:
 	_start("ocelot")

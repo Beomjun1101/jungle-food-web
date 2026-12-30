@@ -376,12 +376,17 @@ func _dig() -> void:
 		said.emit("You have searched here. Move on.", 2.5)
 		return
 	var e := game.eco_of(id)
-	for group: String in (["termites", "ants"] if hash(here.floor()) % 2 == 0 else ["ants", "termites"]):
+	var nest := game.bugs.nearest_nest(pos, 0.65)
+	if not nest.is_empty() and not game.world.clear_way(pos + Vector3.UP * 0.09, nest.p + Vector3.UP * 0.06): nest = {}
+	var groups := ["termites", "ants"] if hash(here.floor()) % 2 == 0 else ["ants", "termites"]
+	if not nest.is_empty(): groups = ["ants"]
+	for group: String in groups:
 		if e.biomass(group) < 0.05: continue
 		if not _ready_for(r.cost, 4.0): return
 		var had: float = animal().energy
 		if not e.eat_pool(id, group, BITE * 1.6): break
-		var kind := e._pick_kind(group)
+		var kind: String = e._pick_kind(group) if nest.is_empty() else nest.kind
+		if not nest.is_empty(): game.bugs.dig(nest)
 		_places.append([here, _clock])
 		_feed = 1.35
 		_meal(group, kind, had, {"dug": true})

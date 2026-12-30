@@ -3,6 +3,9 @@ extends Node3D
 ## Streams the endless forest around the player. Chunks are computed on worker threads from the
 ## seed and thrown away behind you, then regrow exactly the same if you return.
 
+const AntHill := preload("res://world/ant_hill.gd")
+var ant_hills: Dictionary = {}     ## local entrances keyed by their permanent world cell
+
 const CHUNK := 24.0
 const GRID := 30                 ## ground squares per chunk side (0.8 m)
 const STEP := CHUNK / GRID
@@ -76,7 +79,11 @@ func gx(x: float) -> float: return x + origin.x * SHIFT
 func gz(z: float) -> float: return z + origin.y * SHIFT
 
 ## Height of what you stand on here: the soil, or a log, root or termite mound lying on it.
-func ground(p: Vector3) -> float: return maxf(soil(p), _top(p))
+func ground(p: Vector3) -> float:
+	var h := maxf(soil(p), _top(p))
+	if ant_hills.is_empty(): return h
+	var hill: Variant = ant_hills.get(Vector2i(floori(gx(p.x) / AntHill.CELL), floori(gz(p.z) / AntHill.CELL)))
+	return h if hill == null else AntHill.surface(hill, p, h)
 
 ## The water rises or falls to this height, in steps too small to see. Returns by how much.
 func set_tide(level: float) -> float:

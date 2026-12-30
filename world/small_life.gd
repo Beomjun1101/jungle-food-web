@@ -1,18 +1,13 @@
 class_name SmallLife
 extends Node3D
-## Butterflies of the species living here, fireflies after dark, and leafcutter ants on their road.
+## Butterflies of the species living here and fireflies after dark. Ground colonies live in Bugs.
 
 const FLIES := 26
-const ANTS := 150
 var game: Game
 var _b := Node3D.new()
 var _wing: Dictionary = {}       ## kind -> its MultiMeshInstance3D
 var _f := MultiMeshInstance3D.new()
-var _ants := MultiMeshInstance3D.new()
-var _bits := MultiMeshInstance3D.new()
 var _fly: Array = []
-var _road := PackedVector3Array()
-var _home := Vector3.INF
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -21,14 +16,6 @@ func setup(g: Game) -> void:
 	_rng.randomize()
 	add_child(_b)
 	_make(_f, _quad(0.05), 90, preload("res://world/firefly.gdshader"))
-	var am := StandardMaterial3D.new()
-	am.albedo_color = Color(0.20, 0.07, 0.03)
-	am.roughness = 0.4
-	_make(_ants, _ant(), ANTS, null, am)
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(0.22, 0.42, 0.10)
-	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_make(_bits, _leaf_bit(), ANTS, null, lm)
 	for i in 90:
 		_f.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(_rng.randf_range(-16, 16), _rng.randf_range(0.2, 3.0), _rng.randf_range(-16, 16))))
 		_f.multimesh.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), 1))
@@ -72,31 +59,8 @@ func _wings(id: String) -> MultiMeshInstance3D:
 	_b.add_child(m)
 	return m
 
-func _ant() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p: Array in [[-0.0032, 0.0014], [0.0, 0.0010], [0.0036, 0.0018]]:
-		var m := SphereMesh.new()
-		m.radius = p[1]; m.height = p[1] * 2.0; m.radial_segments = 6; m.rings = 3
-		st.append_from(m, 0, Transform3D(Basis.from_scale(Vector3(1, 0.9, 1.3)), Vector3(0, 0.0022, p[0])))
-	for s: float in [-1.0, 1.0]: for z: float in [-0.0015, 0.0, 0.0015]:
-		var b := BoxMesh.new()
-		b.size = Vector3(0.0052, 0.0003, 0.0003)
-		st.append_from(b, 0, Transform3D(Basis(Vector3.BACK, -s * 0.55) * Basis(Vector3.UP, z * 260.0 * s), Vector3(s * 0.0026, 0.0012, z)))
-	return st.commit()
-
-func _leaf_bit() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
-		for a: float in [-1.0, i * 0.62, (i + 1) * 0.62]:
-			st.set_normal(Vector3.RIGHT)
-			st.add_vertex(Vector3(0, 0.005, -0.002) if a < 0.0 else Vector3(0.0008, 0.005 + sin(a) * 0.010, -0.002 + cos(a) * 0.008))
-	return st.commit()
-
 func shift(move: Vector3) -> void:
 	for f: Dictionary in _fly: f.pos += move
-	_home = Vector3.INF
 
 func _new_fly(f: Dictionary) -> void:
 	var e := game.eco()
@@ -117,8 +81,6 @@ func step(dt: float) -> void:
 		var up := game.world.tide - _tide
 		_tide = game.world.tide
 		for f: Dictionary in _fly: f.pos.y -= up
-		_home.y -= up
-		for i in _road.size(): _road[i].y -= up
 	_t += dt
 	var dark := game.cycle.darkness()
 	var me := game.player.pos
@@ -155,41 +117,3 @@ func step(dt: float) -> void:
 	for id: String in _wing: _wing[id].multimesh.visible_instance_count = count.get(id, 0)
 	_f.visible = dark > 0.25
 	_f.position = me.snapped(Vector3(8, 0.01, 8))
-	_walk_ants(me)
-
-func _walk_ants(me: Vector3) -> void:
-	if _home == Vector3.INF or _home.distance_to(me) > 26.0: _new_road(me)
-	var some := game.eco().biomass("ants") > 0.05 and _road.size() > 2
-	_ants.visible = some
-	_bits.visible = some
-	if not some: return
-	var n := _road.size() - 1
-	for i in ANTS:
-		var home := i % 2 == 0          # half carry leaves home, half walk out for more
-		var pace := 0.035 * (0.8 + 0.4 * fposmod(i * 0.618, 1.0)) / 0.12
-		var k := fposmod(i * 0.7548 * n + _t * pace * (1.0 if home else -1.0), float(n))
-		var j := int(k)
-		var a := _road[j]
-		var b := _road[j + 1]
-		var c := _road[mini(j + 2, n)]
-		var along := (b - a).lerp(c - b, k - j).normalized() * (1.0 if home else -1.0)
-		var side := along.cross(Vector3.UP).normalized()
-		var p := a.lerp(b, k - j) + side * (0.012 + 0.010 * sin(i * 2.4 + _t * 0.6))
-		var x := Transform3D(Basis.looking_at(along, Vector3.UP).scaled(Vector3.ONE * (1.1 + 0.5 * fposmod(i * 0.37, 1.0))), p)
-		_ants.multimesh.set_instance_transform(i, x)
-		_bits.multimesh.set_instance_transform(i, x.scaled_local(Vector3.ONE * (0.6 + 0.6 * fposmod(i * 0.53, 1.0))) if home else Transform3D(Basis.from_scale(Vector3.ZERO), p))
-
-func _new_road(me: Vector3) -> void:
-	_home = me
-	_road.clear()
-	var dir := _rng.randf() * TAU
-	var p := me + Vector3(cos(dir), 0, sin(dir)) * _rng.randf_range(1.6, 4.0)
-	dir += PI * 0.5
-	p -= Vector3(cos(dir), 0, sin(dir)) * 5.0
-	for i in 90:
-		p += Vector3(cos(dir), 0, sin(dir)) * 0.12
-		dir += _rng.randfn(0.0, 0.13)
-		p = game.world.push_out(p, 0.02)
-		var h := game.world.ground(p)
-		if h < 0.05: break
-		_road.append(Vector3(p.x, h + 0.004, p.z))

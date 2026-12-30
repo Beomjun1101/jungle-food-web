@@ -6,15 +6,17 @@ extends Node3D
 const CELL := 0.7                 ## m; one place holds one group of animals
 const REACH := 2                  ## places shown to each side of you
 const BACK := 420.0               ## seconds until an eaten animal is followed by another
-const MOST := 70                  ## of one group, drawn at once
+const MOST := 160                  ## of one group, drawn at once
 ## meal: part of a day's food. v: metres per second. many: how many live together. slip: how often it escapes a tongue
 const KINDS := {
-	"ants": {"meal": 0.030, "v": 0.022, "many": Vector2i(4, 8), "slip": 0.03},
-	"mites": {"meal": 0.022, "v": 0.004, "many": Vector2i(5, 9), "slip": 0.0},
-	"termites": {"meal": 0.034, "v": 0.012, "many": Vector2i(4, 7), "slip": 0.02},
-	"beetles": {"meal": 0.075, "v": 0.010, "many": Vector2i(1, 2), "slip": 0.10},
-	"flies": {"meal": 0.050, "v": 0.0, "many": Vector2i(2, 3), "slip": 0.28}}
+	"ants": {"meal": 0.030, "v": 0.022, "many": Vector2i(7, 12), "slip": 0.03},
+	"mites": {"meal": 0.022, "v": 0.004, "many": Vector2i(8, 14), "slip": 0.0},
+	"termites": {"meal": 0.034, "v": 0.012, "many": Vector2i(6, 11), "slip": 0.02},
+	"beetles": {"meal": 0.075, "v": 0.010, "many": Vector2i(1, 3), "slip": 0.10},
+	"flies": {"meal": 0.050, "v": 0.0, "many": Vector2i(3, 5), "slip": 0.28}}
 
+var colonies := preload("res://actors/ant_colonies.gd").new()
+var _dirty := false
 var game: Game
 var all: Array = []               ## {group, kind, p, yaw, v, home, cell, i, state, wait, air}
 var gone: Dictionary = {}         ## Vector3i(place, number) -> the player's clock when it was eaten
@@ -32,27 +34,48 @@ func setup(g: Game) -> void:
 ## A frog can only swallow the small kinds.
 static func fits(kind: String) -> bool: return TinyShapes.size_of(kind) <= 0.012 and TinyShapes.place_of(kind) != "lens"
 
-func _mesh(kind: String) -> MultiMesh:
-	if not _draw.has(kind):
+func _mesh(kind: String, cargo := "") -> MultiMesh:
+	var key := kind + cargo
+	if not _draw.has(key):
 		var m := MultiMeshInstance3D.new()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = TinyShapes.of(kind)
+		mm.mesh = TinyShapes.of(kind) if cargo == "" else TinyShapes.worker(kind, cargo == "+")
 		mm.instance_count = MOST
 		mm.visible_instance_count = 0
 		m.multimesh = mm
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
 		add_child(m)
-		_draw[kind] = mm
-	return _draw[kind]
+		_draw[key] = mm
+	return _draw[key]
 
 func forget() -> void:
 	all.clear(); _places.clear(); gone.clear(); tasted.clear()
+	colonies.clear(game.world)
+	for mm: MultiMesh in _draw.values(): mm.visible_instance_count = 0
+
+## The nearest accessible entrance. Calling this at birth works before the first frame.
+func nearest_nest(from: Vector3, radius := 4.0) -> Dictionary:
+	if colonies.refresh(game, from, 1.0, maxf(4.6, radius)): _dirty = true
+	var best := {}
+	for n: Dictionary in game.world.ant_hills.values():
+		var d := from.distance_to(n.p)
+		if d >= radius or n.raided or n.p.y < 0.02: continue
+		if game.forest.region_at(game.world.global_xz(n.p)).biomass("ants") < 0.05: continue
+		radius = d
+		best = n
+	return best
+
+func dig(n: Dictionary) -> void:
+	colonies.dig(game, n)
+	_dirty = true
 
 func shift(move: Vector3) -> void:
+	colonies.shift(game.world, move)
 	for b: Dictionary in all:
+		if b.has("road"): continue      # shifted with its nest
 		b.p += move; b.home += move
 		if b.has("from"): b.from += move
 
@@ -62,7 +85,7 @@ func _live_at(c: Vector2i) -> Array:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([c.x, c.y, "bugs"])
 	var w := game.world
-	if dice.randf() > 0.62: return out
+	if dice.randf() > 0.81: return out
 	var g := (Vector2(c) + Vector2(dice.randf_range(0.2, 0.8), dice.randf_range(0.2, 0.8))) * CELL
 	var home := Vector3(g.x - w.origin.x * World.SHIFT, 0, g.y - w.origin.y * World.SHIFT)
 	var high := w.ground(home)
@@ -113,52 +136,81 @@ func _live_at(c: Vector2i) -> Array:
 	return out
 
 ## Is this spot kept free of leaves by the animals that live there?
+func ant_trail(at: Vector3) -> bool:
+	var w := game.world
+	var n: Variant = w.ant_hills.get(Vector2i((w.global_xz(at) / World.AntHill.CELL).floor()))
+	if n == null: return false
+	var d := Vector2(at.x - n.p.x, at.z - n.p.z)
+	if d.length_squared() > 0.72: return false
+	if d.length() < n.r: return true
+	for j in range(0, n.road.size(), 3):
+		var q: Vector3 = n.road[j]
+		if d.distance_squared_to(Vector2(q.x, q.z)) < 0.004: return true
+	return false
+
 func swept(at: Vector3) -> bool:
+	if ant_trail(at): return true
 	for list: Array in _places.values():
 		if not list.is_empty() and Vector2(at.x - list[0].home.x, at.z - list[0].home.z).length() < 0.13: return true
 	return false
 
 func step(dt: float) -> void:
 	var p := game.player
-	var on: bool = game.alive and p.role == "frog"
-	visible = on
-	if not on:
-		if not all.is_empty(): all.clear(); _places.clear()
+	visible = game.alive
+	if not game.alive:
+		if not all.is_empty() or not game.world.ant_hills.is_empty(): forget()
 		return
 	_t += dt
 	_n += 1
 	var w := game.world
 	var mid := Vector2i((Vector2(w.gx(p.pos.x), w.gz(p.pos.z)) / CELL).floor())
-	var change := false
+	var change := colonies.refresh(game, p.pos, dt) or _dirty
+	_dirty = false
 	for c: Vector2i in _places.keys():
 		if maxi(absi(c.x - mid.x), absi(c.y - mid.y)) > REACH + 1: _places.erase(c); change = true
-	for x in range(-REACH, REACH + 1): for z in range(-REACH, REACH + 1):
-		var c := mid + Vector2i(x, z)
-		if not _places.has(c): _places[c] = _live_at(c); change = true
+	if p.role == "frog":
+		for x in range(-REACH, REACH + 1): for z in range(-REACH, REACH + 1):
+			var c := mid + Vector2i(x, z)
+			if not _places.has(c): _places[c] = _live_at(c); change = true
 	if change:
 		all.clear()
 		for list: Array in _places.values(): all.append_array(list)
+		for n: Dictionary in w.ant_hills.values(): all.append_array(n.workers)
 	var count := {}
+	# A mite becomes a pixel before the far end of the patch. Keep the whole
+	# hunting distance at every quality, and keep the workers on a trail together.
+	var far: float = [1.25, 1.6, 2.1][w.quality]
 	var speed := maxf(p.vel.length(), p.tongue.get("approach", 0.0))
 	var fast: bool = speed > p.r.walk * 0.8
 	for g: String in _draw: count[g] = 0
 	for i in all.size():
 		var b: Dictionary = all[i]
 		if b.state == "gone" or b.state == "mouth": continue
-		if b.state != "stuck": _live(b, dt, p, (i + _n) % 5 == 0, fast)
+		if b.state != "stuck":
+			if not b.has("road") and b.p.distance_squared_to(p.pos) > far * far:
+				if (i + _n) % 4 == 0: _live(b, dt * 4.0, p, (i + _n) % 5 == 0, fast)
+				continue
+			_live(b, dt, p, (i + _n) % 5 == 0, fast)
 		# Even in a dense column of ants the insect on the tongue stays visible.
 		var caught: bool = b.state == "stuck"
-		if count.get(b.kind, 0) >= MOST and not caught: continue
+		var cargo := ""
+		if b.has("road") and b.kind.begins_with("atta_"): cargo = "+" if b.back else "-"
+		var key: String = b.kind + cargo
+		if count.get(key, 0) >= MOST and not caught: continue
 		var s: float = TinyShapes.size_of(b.kind) * b.big
 		var trip := Vector3(0, s * 0.02 * sin(_t * 30.0 + i), 0) if b.v > 0.0 and not caught else Vector3.ZERO
-		var mm := _mesh(b.kind)
-		var at := mini(count.get(b.kind, 0), MOST - 1)
-		mm.set_instance_transform(at, Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * s), b.p + trip))
+		var mm := _mesh(b.kind, cargo)
+		var at := mini(count.get(key, 0), MOST - 1)
+		var basis: Basis = b.turn if b.has("road") else Basis(Vector3.UP, b.yaw)
+		mm.set_instance_transform(at, Transform3D(basis.scaled(Vector3.ONE * s), b.p + trip))
 		mm.set_instance_color(at, Color(b.tone, b.tone, b.tone))
-		count[b.kind] = at + 1
+		count[key] = at + 1
 	for g: String in _draw: _draw[g].visible_instance_count = count[g]
 
 func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool) -> void:
+	if b.has("road"):
+		if b.v > 0.0: colonies.walk(game.world, b, dt)
+		return
 	var d: float = b.p.distance_to(p.pos)
 	b.wait -= dt
 	if b.group == "flies":
@@ -168,6 +220,7 @@ func _live(b: Dictionary, dt: float, p: Player, look: bool, fast: bool) -> void:
 		elif b.wait < 0.0 or d < p.body.length * 1.1 and fast: fly_off(b)
 		return
 	var v: float = b.v
+	if v <= 0.0: return
 	if b.group == "beetles" and d < p.body.length * 2.0 and fast:
 		v = 0.03
 		b.yaw = atan2(p.pos.x - b.p.x, p.pos.z - b.p.z)       # away from you

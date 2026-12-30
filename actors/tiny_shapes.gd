@@ -126,11 +126,22 @@ static func of(id: String, bare := false) -> Mesh:
 	if not _made.has(key): _made[key] = TinyShapes.new()._make(id, bare)
 	return _made[key]
 
+## Outbound leafcutters have empty mandibles. Their kin on the way back carry green cuttings.
+static func worker(id: String, laden: bool) -> Mesh:
+	if laden == KINDS[id][4].has("leaf"): return of(id)
+	var key := id + ("+" if laden else "-")
+	if not _made.has(key): _made[key] = TinyShapes.new()._make(id, false, true)
+	return _made[key]
+
 static func forget() -> void: _made = {}; _mats = {}
 
-func _make(id: String, bare: bool) -> Mesh:
+func _make(id: String, bare: bool, flip_cargo := false) -> Mesh:
 	var k: Array = KINDS[id].duplicate()
 	if bare: k[4] = k[4].duplicate(); k[4].erase("web")
+	if flip_cargo:
+		k[4] = k[4].duplicate()
+		if k[4].has("leaf"): k[4].erase("leaf")
+		else: k[4].leaf = true
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var c := []
 	for h: String in k[3]: c.append(Color(h).srgb_to_linear())

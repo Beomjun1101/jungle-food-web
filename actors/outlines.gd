@@ -38,7 +38,7 @@ func step(dt: float) -> void:
 			if n.pos.distance_to(p.pos) < FAR and p._can_eat(n): lit.append([n.body.mesh, _focused if p.detected.has(n.id) else _live])
 		for c: Dictionary in game.wildlife.carcasses:
 			if c.pos.distance_to(p.pos) < FAR and Wildlife.meat(c) and p._likes_dead(c): lit.append([c.body.mesh, _dead])
-		if p.role == "frog": for m: Node in game.bugs.get_children(): if m is MultiMeshInstance3D: lit.append([m, _tiny])
+		if p.role == "frog" or _edible("ants"): for m: Node in game.bugs.get_children(): if m is MultiMeshInstance3D: lit.append([m, _tiny])
 		if p.role != "frog":
 			for m: Node in game.smalls.get_children():
 				if not m.visible: continue

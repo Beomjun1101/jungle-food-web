@@ -290,6 +290,7 @@ func _lay_crumb(i: int, c: Vector2i) -> void:
 	dice.seed = hash([c.x, c.y, "grit"])
 	var at := _spot(c, GRIT, dice)
 	var big := 0.0010 + 0.008 * pow(dice.randf(), 6.0)
+	if big > 0.0014 and game.bugs.ant_trail(at): big *= 0.18
 	var tint := Color(0.19, 0.13, 0.08) if dice.randf() > 0.18 else Color(0.30, 0.27, 0.23)
 	_crumbs.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf(), dice.randf() * TAU, dice.randf())).scaled_local(Vector3(1.2, 0.75, 1.0) * big), at + Vector3(0, big * 0.12, 0)))
 	_crumbs.multimesh.set_instance_color(i, tint * dice.randf_range(0.6, 1.5))
@@ -349,7 +350,7 @@ func _lay_moss(i: int, c: Vector2i) -> void:
 	var at := _spot(c, MOSS, dice)
 	var turn := dice.randf() * TAU
 	var width := dice.randf_range(0.014, 0.040)
-	if _covered(at, 0.43 * width):
+	if _covered(at, 0.43 * width) or game.bugs.ant_trail(at):
 		_moss.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 		return
 	var b := Basis(Quaternion(Vector3.UP, game.world.slope(at, 0.05))) * Basis(Vector3.UP, turn)
