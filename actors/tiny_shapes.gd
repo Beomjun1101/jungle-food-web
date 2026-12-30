@@ -115,6 +115,7 @@ static var _made: Dictionary = {}
 static var _mats: Dictionary = {}
 var st := SurfaceTool.new()
 var fine := 1.0
+const ExpeditionRules := preload("res://sim/expedition.gd")
 const WALKERS := ["ant", "beetle", "termite", "springtail", "spider", "scorpion", "katydid", "waterbug"]
 const FLIERS := ["bee", "fly", "mosquito", "damselfly", "mayfly"]
 var _hinged := false
@@ -163,8 +164,8 @@ static func worker(id: String, laden: bool) -> Mesh:
 ## Same species and articulation. A guard or reproductive worker keeps
 ## the worker anatomy. Only the leafcutters and Pheidole have majors here.
 static func caste(kind: String, role: String, cargo := false) -> Mesh:
-	var major := role == "soldier" and (kind.begins_with("atta_") or kind == "pheidole_biconstricta")
-	var queen := role == "queen" and kind != "dinoponera_gigantea"
+	var major := role == "soldier" and ExpeditionRules.defender(kind) == role
+	var queen := role == "queen" and ExpeditionRules.mother(kind) == role
 	if not major and not queen: return worker(kind, cargo)
 	var key := kind + ":" + role
 	if not _made.has(key):
@@ -181,9 +182,8 @@ func _make(id: String, bare: bool, flip_cargo := false, role := "") -> Mesh:
 		if k[4].has("leaf"): k[4].erase("leaf")
 		elif id.begins_with("atta_"): k[4].leaf = true
 		else: k[4].crumb = true
-	if k[0] == "ant" and k[2] == "soil" and not k[4].has("hook") and not k[4].has("blind"):
+	if role != "" and k[0] == "ant":
 		var ant: Dictionary = k[4].duplicate()
-		ant.nest = true
 		if role == "queen":
 			ant.queen = true
 			ant.head = 1.07 if ant.has("trap") else 1.18
@@ -338,18 +338,26 @@ func _queen_gaster(c: Array, t: float, two_nodes: bool) -> void:
 			st.set_color(pigment)
 			for j in 16:
 				var k := (j + 1) % 16
-				for v: Array in [previous[j],ring[j],previous[k],previous[k],ring[j],ring[k]]:
+				var tri := [previous[k],ring[j],ring[k]] if z < 1.0 else []
+				if z != rings[1]: tri.append_array([previous[j],ring[j],previous[k]])
+				for v: Array in tri:
 					st.set_normal(v[1])
 					st.add_vertex(v[0])
 		previous = ring
 
 # A single skin from hip to foot, including the flat end of the tarsus.
-func _ant_legs(c: Color, reach: float, weight: float) -> void:
+func _ant_legs(c: Color, reach: float, major: bool, queen: bool) -> void:
+	var weight := 1.16 if major or queen else 1.0
 	for s: float in [-1.0,1.0]:
 		for i in 3:
 			var hip := Vector3(0.036 * s, 0.236, -0.147 + 0.081 * i)
 			var spread := Vector3(s,0.0,-0.72 + i * 0.83) * reach
 			var knee := hip + spread * 0.44 + Vector3.UP * 0.18
+			if major and i == 0:
+				# Route the front leg around the expanded jaw muscles.
+				hip.z = -0.117
+				knee.x = s * 0.293
+				knee.z = -0.182
 			var heel := hip + spread * 0.83 - Vector3.UP * 0.187
 			var claw := hip + spread - Vector3.UP * 0.231
 			_hinge(hip, s if i % 2 == 0 else -s)
@@ -403,12 +411,13 @@ func _ant(c: Array, o: Dictionary) -> void:
 				var tooth := bend.lerp(tip, i * 0.22 + 0.15)
 				limb([tooth, tooth + Vector3(-s * 0.042, 0.0, -0.001)], 0.014, 0.001, jaw, 4)
 		else: limb([a, a + Vector3(s * (0.10 if o.has("hook") else 0.03), 0, -j * 0.6), a + Vector3(-s * 0.03, -0.01, -j)], 0.020, 0.006, (c[0] as Color) * 0.7, 4)
-		for i in int(o.get("spines", 0)): limb([Vector3(s * 0.05, 0.31 * lerpf(1.0, f, 0.4), -0.20 + i * 0.07), Vector3(s * 0.10, 0.40 * lerpf(1.0, f, 0.4), -0.19 + i * 0.09)], 0.012, 0.001, c[0], 4)
+		for i in int(o.get("spines", 0)):
+			var root := Vector3(s * 0.031, 0.255, -0.18 + i * 0.07)
+			limb([root, Vector3(s * 0.10, 0.40 * lerpf(1.0, f, 0.4), -0.19 + i * 0.09)], 0.016, 0.001, c[0], 4)
 	if o.has("sting"): limb([Vector3(0, 0.22, 0.46), Vector3(0, 0.17, 0.56)], 0.014, 0.001, c[0], 4)
 	feelers(c[2], Vector3(0.04 * h, 0.29, -0.47 if major else -0.45), 0.26, 0.012, true)
 	var reach := 0.40 * float(o.get("legs", 1.0))
-	if o.has("nest"): _ant_legs(c[2], reach, 1.16 if major or queen else 1.0)
-	else: legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, reach, 0.020)
+	_ant_legs(c[2], reach, major, queen)
 	if o.has("crumb"):
 		ball(Vector3(0,0.228,-0.55), Vector3(0.08,0.07,0.09), Color("af7137"),Basis(),7)
 		ball(Vector3(-0.035,0.257,-0.594), Vector3(0.05,0.053,0.056),Color("ca985d"),Basis(),6)
