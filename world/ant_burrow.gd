@@ -2,6 +2,7 @@ extends Node3D
 ## The entrance, food store and nursery share the same continuous earthen
 ## passage. Coordinates are local to the mound, with depth along -Z.
 ## Its own render layer keeps grass, rain and sunlight out of the tunnels.
+const Rules := preload("res://sim/expedition.gd")
 const LAYER := 1 << 17
 const FRONT := 0.19
 const STORE := 1.02
@@ -16,6 +17,18 @@ var kind := ""
 var leafcutter := false
 var stores := 1
 var visits := 0
+var eggs := 0
+var _caste := "worker"
+var _mother: MeshInstance3D
+var _steps: ShaderMaterial
+var _shadows := MultiMesh.new()
+var _residents: Array[MeshInstance3D] = []
+var _guards: Array[MeshInstance3D] = []
+var _clutches: Array[MeshInstance3D] = []
+var _attendant: MeshInstance3D
+var _egg: MeshInstance3D
+var _lay_time := 0.0
+var _alarm := 0.0
 var ration := false
 var _camera: Camera3D
 var _mask := 0
@@ -42,7 +55,7 @@ static func _centre(d: float) -> float:
 	return 0.031 * sin(d * 4.0) + 0.011 * sin(d * 10.0)
 
 static func _width(d: float) -> float:
-	return 0.109 + 0.009 * sin(d * 14.0) + 0.109 * exp(-pow((d - STORE) / 0.23,2)) + 0.115 * exp(-pow((d - BROOD) / 0.22,2))
+	return 0.109 + 0.009 * sin(d * 14.0) + 0.044 * exp(-pow((d - 0.33) / 0.22,2)) + 0.109 * exp(-pow((d - STORE) / 0.23,2)) + 0.115 * exp(-pow((d - BROOD) / 0.22,2))
 
 static func _bed(d: float) -> float:
 	return -0.055 * d - 0.11 * smoothstep(0.0, 0.60, d) + 0.006 * sin(16.0 * d)
@@ -71,7 +84,10 @@ func room() -> Room:
 func move(delta: Vector3) -> float:
 	var before := pos
 	var depth := clampf(delta.z * -1.0 - pos.z, 0.075, END - 0.10)
-	pos = ground(pos.x + delta.x, depth)
+	# The player walks between the patrols, food pile and nursery beds.
+	var centre := _centre(depth)
+	var lane := 0.048 + 0.015 * smoothstep(0.53, 0.72, depth) - 0.025 * smoothstep(1.69, 1.87, depth)
+	pos = ground(centre + clampf(pos.x + delta.x - centre, -lane, lane), depth)
 	return Vector2(pos.x - before.x, pos.z - before.z).length()
 
 func build(id: String) -> void:
@@ -130,11 +146,12 @@ func leave() -> void:
 
 ## Remain inside the passage at all angles, including an approach to a wall.
 func view(aim: Vector3, zoom: float) -> void:
-	var target := pos + Vector3.UP * 0.016
+	var larger := _caste != "worker"
+	var target := pos + Vector3.UP * (0.020 if larger else 0.016)
 	var back := -aim
 	back.y = clampf(back.y,0.25,0.81)
 	back = back.normalized()
-	var length := minf(0.126 * zoom, 0.24)
+	var length := minf((0.158 if larger else 0.126) * zoom, 0.24)
 	var eye := target
 	for i in range(1,13):
 		var candidate := target + back * (length * i / 12.0)
@@ -147,9 +164,23 @@ func view(aim: Vector3, zoom: float) -> void:
 		eye = eye.lerp(overhead, smoothstep(0.0, 0.044, 0.066 - eye.distance_to(target)))
 	_camera.look_at_from_position(position + eye, position + target)
 	_light.position = eye.lerp(target, 0.45) + Vector3.UP * 0.026
-	for ant: MeshInstance3D in _party:
-		# A passing worker should never fill the lens as the view turns.
-		ant.visible = eye.distance_squared_to(ant.position) > 0.0011
+	# Keep passing ants out of the lens. Taking control of the mother or
+	# one of the guards must also retire that individual from the group.
+	for ant in _party: ant.visible = eye.distance_squared_to(ant.position) > 0.0026
+	for nurse in _nurses: nurse.visible = eye.distance_squared_to(nurse.position) > 0.0009
+	_attendant.visible = eye.distance_squared_to(_attendant.position) > 0.0009
+	_mother.visible = _caste not in ["queen","reproductive"] and eye.distance_squared_to(_mother.position) > 0.0028
+	for i in _guards.size():
+		_guards[i].visible = (i != 0 or _caste not in ["soldier","guard"]) and eye.distance_squared_to(_guards[i].position) > 0.0016
+
+	var shown := 0
+	for ant in _residents:
+		if not ant.visible: continue
+		var contact := ant.transform
+		contact.origin.y += 0.00045
+		_shadows.set_instance_transform(shown,contact)
+		shown += 1
+	_shadows.visible_instance_count = shown
 
 static func safe_eye(point: Vector3) -> bool:
 	var d := -point.z
@@ -157,8 +188,24 @@ static func safe_eye(point: Vector3) -> bool:
 	if absf(point.x - _centre(d)) > _width(d) - 0.014: return false
 	return point.y > _floor(point.x, d) + 0.009 and point.y < _roof(point.x, d) - 0.014
 
+func set_caste(role: String) -> void:
+	_caste = role
+	_mother.visible = role not in ["queen","reproductive"]
+	_guards[0].visible = role not in ["soldier","guard"]
+
+func lay() -> void:
+	eggs += 1
+	_lay_time = 2.4
+
+func muster() -> void:
+	_alarm = 3.4
+
 func tick(dt: float, facing: float, carrying: bool) -> void:
 	_time += dt
+	_alarm = maxf(_alarm - dt, 0.0)
+	_lay_time = maxf(_lay_time - dt, 0.0)
+	_patrol()
+	_brood()
 	_earth.set_shader_parameter("worker", pos)
 	_earth.set_shader_parameter("axis", Vector2(-sin(facing),-cos(facing)))
 	_stash.visible = stores > 0
@@ -175,10 +222,11 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 		var helper := _nurses[i]
 		var depth := BROOD + 0.078 * (i - 1) + 0.013 * sin(_time * 1.48 + i)
 		var x := _centre(depth) + 0.076 + feeding*0.012 + 0.006*cos(_time*1.1+i)
-		var centre := ground(x,depth)
-		if i == 3: centre = ground(_centre(STORE) - 0.09 + 0.008*sin(_time*1.65),STORE + 0.08*cos(_time*1.2))
-		helper.position = centre
-		helper.rotation = Vector3(-0.08*feeding*(1.0+sin(_time*7.0+i)), (PI*0.5 if i == 3 else -PI*0.5) + 0.78*sin(_time*1.31+i),0)
+		if i == 3:
+			depth = STORE + 0.08*cos(_time*1.2)
+			x = _centre(depth) - 0.098 + 0.005*sin(_time*1.65)
+		var turn := (PI*0.5 if i == 3 else -PI*0.5) + 0.78*sin(_time*1.31+i)
+		_stand(helper,x,depth,turn,-0.08*feeding*(1.0+sin(_time*7.0+i)))
 	for i in _party.size():
 		var ant := _party[i]
 		var tending := i >= 10
@@ -187,19 +235,63 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 		var x := _centre(d) + sin(a) * (0.052 if tending else 0.049) + 0.003 * sin(_time * 4.0 + i * 9.0)
 		# Return trips peel off into the store, then back onto the opposite
 		# side of the trail. Give the player's larger silhouette some room.
-		x -= 0.076 * exp(-pow((d - STORE) / 0.11, 2.0))
-		x += 0.051 * exp(-pow((d - BROOD) / 0.12, 2.0))
-		var side := signf(sin(a))
-		var near := 1.0 - smoothstep(0.045, 0.086, Vector2(x-pos.x, d+pos.z).length())
-		if absf(x-pos.x) < 0.039:
-			x = lerpf(x, pos.x + 0.04 * side, near)
+		x += (0.026 if tending else -0.037) * exp(-pow((d - STORE) / 0.13, 2.0))
+		x += 0.017 * exp(-pow((d - BROOD) / 0.12, 2.0))
+		var side := -1.0 if x < pos.x else 1.0
+		var gap := 0.043 if _caste == "worker" else 0.052
+		if absf(x-pos.x) < gap:
+			var near := 1.0 - smoothstep(gap, 0.094, absf(d+pos.z))
+			x = lerpf(x, pos.x + gap * side, near)
 		var at := ground(x, d)
 		var f := Vector3(cos(a) * 0.05,0,-sin(a) * 0.49)
 		if ant.position != Vector3.ZERO and ant.position.distance_to(at) > 0.00001: f = at - ant.position
-		ant.position = at
-		var s := 0.027 + 0.003 * sin(i * 4.3)
-		ant.basis = (Basis.looking_at(f.normalized(), Vector3.UP) * Basis(Vector3.FORWARD, 0.04 * sin(_time * 24.0+i))).scaled(Vector3.ONE * s)
+		var heading := atan2(-f.x, -f.z)
+		if ant.position != Vector3.ZERO:
+			heading = lerp_angle(ant.rotation.y,heading,minf(1.0,dt * 10.0))
+		_stand(ant,at.x,d,heading,0.0)
 		if leafcutter and not tending: ant.mesh = TinyShapes.worker(kind, sin(a) > 0.0)
+
+# Sentinel patrols run along the two shoulders of the shaft. When called
+# they hurry to the entrance and hold their mandibles facing outwards.
+func _patrol() -> void:
+	var alert := smoothstep(0.0, 1.6, _alarm) * smoothstep(0.0, 0.85, 3.4 - _alarm)
+	for i in _guards.size():
+		var guard := _guards[i]
+		var phase := _time * (0.67 + i * 0.12) + i * 2.4
+		var side := 1.0 if i == 0 else -1.0
+		var d := lerpf(0.33 + 0.135 * cos(phase), 0.145 + 0.021 * i, alert)
+		var x := _centre(d) + side * (_width(d) - 0.051 + 0.006 * sin(phase))
+		var yaw := atan2(-side * 0.22 * cos(phase), -sin(phase))
+		yaw = lerp_angle(yaw, PI - side * 0.35, alert)
+		_stand(guard, x, d, yaw, 0.09 * alert)
+
+# The queen walks a short arc by the clutch. A nurse collects one egg at
+# a time and carries it around the rear of the chamber to the older brood.
+func _brood() -> void:
+	var tending := smoothstep(0.0, 1.6, _lay_time)
+	var depth := BROOD + 0.021 * sin(_time * 0.72)
+	var x := _centre(depth) - 0.117 + 0.006 * cos(_time * 1.13)
+	_steps.set_shader_parameter("clock_s",_time)
+	_steps.set_shader_parameter("walk_phase",_time * 4.8)
+	_steps.set_shader_parameter("stride",0.26 * absf(cos(_time*0.72)))
+	_stand(_mother, x, depth, -1.48 + 0.54 * sin(_time * 0.82), -0.05 + 0.034 * sin(_time*3.1))
+	for i in _clutches.size():
+		_clutches[i].visible = i <= eggs
+	var phase := _time * 0.56
+	var way := (1.0 - cos(phase)) * 0.5
+	var d := BROOD + 0.041 + 0.119 * sin(PI * way) + 0.009 * cos(_time * 2.5)
+	var at := _centre(d) + lerpf(-0.073, 0.072, way)
+	var angle := atan2(-sin(phase), 2.25 * sin(phase) * cos(PI * way) - 0.24 * cos(phase))
+	_egg.visible = sin(phase) > 0.0
+	var dip := -0.14 * (1.0 - smoothstep(0.0, 0.13, minf(way, 1.0-way)))
+	_stand(_attendant, at, d, angle, dip - 0.03 * tending)
+
+static func _stand(ant: MeshInstance3D, x: float, d: float, yaw: float, pitch: float) -> void:
+	ant.position = Vector3(x, _floor(x,d), -d)
+	var ahead := Vector2(-sin(yaw), cos(yaw)) * 0.006
+	var rise := _floor(x + ahead.x,d + ahead.y) - ant.position.y
+	var bank := _floor(x + ahead.y,d - ahead.x) - ant.position.y
+	ant.rotation = Vector3(atan2(rise,0.006) + pitch, yaw, atan2(bank,0.006))
 
 func _lamp(at: Vector3, radius: float, tint: Color, energy: float) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
@@ -225,12 +317,65 @@ func _workers() -> void:
 	var walking := TinyShapes.articulated(kind)
 	for i in 16:
 		var ant := _mesh(TinyShapes.worker(kind,false))
+		ant.scale = Vector3.ONE * (0.027 + 0.003 * sin(i * 4.3))
 		ant.material_override = walking
 		_party.append(ant)
 	for i in 4:
 		var helper := _mesh(TinyShapes.worker(kind,false))
 		helper.scale = Vector3.ONE * (0.021 if i < 3 else 0.026)
+		helper.material_override = walking
 		_nurses.append(helper)
+	var defender := Rules.defender(kind)
+	for i in 2:
+		var guard := _mesh(TinyShapes.caste(kind,defender))
+		guard.scale = Vector3.ONE * (0.036 if defender == "soldier" else 0.033)
+		guard.material_override = walking
+		_guards.append(guard)
+	var mother := Rules.mother(kind)
+	_mother = _mesh(TinyShapes.caste(kind,mother))
+	_mother.scale = Vector3.ONE * (0.045 if mother == "queen" else 0.035)
+	_steps = TinyShapes.articulated(kind,true)
+	_mother.material_override = _steps
+	_attendant = _mesh(TinyShapes.worker(kind,false))
+	_attendant.scale = Vector3.ONE * 0.022
+	_attendant.material_override = walking
+	var egg := _bits()
+	egg.ball(Vector3.ZERO,Vector3(0.105,0.11,0.17),Color("ffe6b7").srgb_to_linear(),Basis(),9)
+	_egg = _mesh(egg.st.commit())
+	_egg.reparent(_attendant,false)
+	_egg.position = Vector3(0,0.22,-0.595)
+	_residents.append_array(_party)
+	_residents.append_array(_nurses)
+	_residents.append_array(_guards)
+	_residents.append_array([_mother,_attendant])
+	_contacts()
+
+# Ground every resident with a small patch of occlusion under the thorax.
+# A single batch follows the same slope as the feet, even at the shaft.
+func _contacts() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shade := StandardMaterial3D.new()
+	shade.vertex_color_use_as_albedo = true
+	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(shade)
+	for i in 12:
+		st.set_color(Color(0.016,0.004,0.001,0.62))
+		st.add_vertex(Vector3.ZERO)
+		for j: int in [i,i+1]:
+			var a := TAU * j/12.0
+			st.set_color(Color(0.016,0.004,0.001,0))
+			st.add_vertex(Vector3(0.37 * cos(a),0,0.75 * sin(a)))
+	_shadows.transform_format = MultiMesh.TRANSFORM_3D
+	_shadows.mesh = st.commit()
+	_shadows.instance_count = _residents.size()
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = _shadows
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch.layers = LAYER
+	add_child(batch)
 
 func _tunnel() -> void:
 	var st := SurfaceTool.new()
@@ -368,6 +513,19 @@ func _details() -> void:
 		else: grubs.ball(base + Vector3.UP*0.004, Vector3(0.0036,0.0038,0.0068), Color("efdea9").srgb_to_linear(),turn,7)
 	_larvae = _mesh(grubs.st.commit())
 	_larvae.position.y = _bed(BROOD)
+	# Separate egg beds in the left recess. Keep the geometry bounded as
+	# repeated clutches and meals accumulate in a long expedition.
+	for i in 6:
+		var bed := _bits()
+		var d: float = BROOD + [0.02,-0.017,0.032,-0.025,-0.046,0.002][i]
+		var x: float = _centre(d) - [0.069,0.078,0.091,0.057,0.081,0.059][i]
+		for j in _rng.randi_range(7,12):
+			var angle := j * 2.4 + i
+			var spread := 0.0032 * sqrt(j)
+			var at := Vector3(x + cos(angle)*spread, _floor(x,d) + (0.005 if j < 3 else 0.002), -d + sin(angle)*spread)
+			var tint := Color("fbe6c4").lerp(Color("e7bf8a"),_rng.randf())
+			bed.ball(at, Vector3(0.0021,0.0023,0.0038)*_rng.randf_range(0.84,1.1),tint.srgb_to_linear(),Basis(Vector3.UP,angle),7)
+		_clutches.append(_mesh(bed.st.commit()))
 	var food := _bits()
 	food.ball(Vector3.ZERO,Vector3(0.005,0.004,0.004),Color("e4bd7c").srgb_to_linear(),Basis(),9)
 	_cargo = _mesh(food.st.commit())
