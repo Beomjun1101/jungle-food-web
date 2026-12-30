@@ -1470,7 +1470,7 @@ func _steady(dt: float) -> float:
 		var advance := (_view_rate + off * 2.0 * w) * h / (1.0 + 2.0 * w * h)
 		# Once the eyes catch up, residual motion must not swing the head
 		# past its support and below the shoulders on the next frame.
-		if off * (off - advance) <= 0.0:
+		if stride.length_squared() < 0.0025 and _leap < 0.0 and off * (off - advance) <= 0.0:
 			_view_y = lie
 			_view_rate = 0.0
 			break
@@ -1504,6 +1504,9 @@ func _draw_body(dt: float, arc: float) -> void:
 	# Mammals brace their feet below the chest. A wider field lets the
 	# toes stay closer to the shoulders. Splayed limbs need the full reach.
 	var braced := 0.83 if splayed or body.shape == "frog" else lerpf(0.735, 0.49, smoothstep(63.0, 88.0, r.fov))
+	# The wide forelegs of a caiman brace a little further forward so
+	# the toes stay below the snout when the head is lowered.
+	if body.shape == "caiman": braced = 0.95
 	body.peek = peek * braced
 	if not is_fish() and not swimming and _leap < 0.0: body.feel(game.world, dt)
 	else: body.forget_ground(dt)
