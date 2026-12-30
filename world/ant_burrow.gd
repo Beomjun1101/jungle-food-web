@@ -149,7 +149,10 @@ func view(aim: Vector3, zoom: float) -> void:
 	var larger := _caste != "worker"
 	var target := pos + Vector3.UP * (0.020 if larger else 0.016)
 	var back := -aim
-	back.y = clampf(back.y,0.25,0.81)
+	# The floor rises steeply between an entering ant and the camera.
+	# Lift the eye here so returning workers pass below the line of sight.
+	var slope := (1.0 - smoothstep(0.44,0.67,-pos.z)) * maxf(back.z,0.0)
+	back.y = clampf(back.y,0.25,0.81) + 0.26 * slope
 	back = back.normalized()
 	var length := minf((0.158 if larger else 0.126) * zoom, 0.24)
 	var eye := target
@@ -166,7 +169,10 @@ func view(aim: Vector3, zoom: float) -> void:
 	_light.position = eye.lerp(target, 0.45) + Vector3.UP * 0.026
 	# Keep passing ants out of the lens. Taking control of the mother or
 	# one of the guards must also retire that individual from the group.
-	for ant in _party: ant.visible = eye.distance_squared_to(ant.position) > 0.0026
+	for ant in _party:
+		var centre := ant.position + Vector3.UP * 0.007
+		var projected := Geometry3D.get_closest_point_to_segment(centre,eye,target)
+		ant.visible = eye.distance_squared_to(centre) > 0.0026 and projected.distance_squared_to(centre) > 0.0005
 	for nurse in _nurses: nurse.visible = eye.distance_squared_to(nurse.position) > 0.0009
 	_attendant.visible = eye.distance_squared_to(_attendant.position) > 0.0009
 	_mother.visible = _caste not in ["queen","reproductive"] and eye.distance_squared_to(_mother.position) > 0.0028
