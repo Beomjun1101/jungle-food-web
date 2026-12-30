@@ -2,12 +2,16 @@ extends Node3D
 ## One controller in the same streaming forest as the climb. Animals have
 ## real identities in the food web. Small life draws from the regional pools.
 const Run := preload("res://sim/expedition.gd")
+const Burrow := preload("res://world/ant_burrow.gd")
 const Body := preload("res://actors/expedition_body.gd")
 var g: Game
 var p: Player
 var run: Run
 var body: Body
 var home := Vector3.INF
+var burrow: Burrow
+var _surface_view := Vector2.ZERO
+var _nest_room := -1
 var warning := INF
 var message := ""
 var message_time := 0.0
@@ -42,6 +46,11 @@ func choose(kind: String, stage := 1) -> String:
 	return "piranha" if run.aquatic() else ("caiman" if run.group in Run.BANK else "frog")
 
 func release() -> void:
+	if burrow != null:
+		burrow.leave()
+		burrow.queue_free()
+		burrow = null
+		run.inside_nest = false
 	if _site != null:
 		_site.owner = 0
 		_site = null
@@ -103,6 +112,7 @@ func start() -> void:
 	p.vel = Vector3.ZERO
 	if run.style == "fly": lift = 1.5 if _small else 3.0
 	if run.style == "colony":
+		tell("Enter the mound with F.")
 		var n: Dictionary = g.bugs.nearest_nest(p.pos, 8.0)
 		if not n.is_empty():
 			home = n.p
@@ -346,17 +356,12 @@ func feed() -> void:
 		tell("Nutrients absorbed.")
 		return
 	if run.style == "colony":
+		if underground():
+			_tend_nest()
+			return
 		var dist := p.pos.distance_to(home)
-		if run.carrying:
-			if dist > 0.18:
-				tell("Follow the trail back to the entrance.")
-				return
-			run.carrying = false
-			run.advance("deliver")
-			run.wait = 0.8
-			var e := g.eco()
-			e.pools.ants = minf(e.capacity.ants,e.pools.ants + 0.001)
-			tell("Food delivered to the colony.")
+		if run.carrying or dist <= 0.18:
+			nest_action()
 			return
 		if dist < 0.30:
 			tell("Follow the workers away from the entrance.")
@@ -385,6 +390,7 @@ func feed() -> void:
 	if not _hunt(): tell("Approach prey and strike.")
 
 func attack() -> void:
+	if underground(): return
 	if run.health <= 0.0 or run.wait > 0.0: return
 	if run.style == "drift":
 		feed()
@@ -402,6 +408,7 @@ func attack() -> void:
 	if not defended: tell("Move closer or forage with E.")
 
 func special() -> void:
+	if underground(): return
 	if run.health <= 0.0 or run.cd > 0.0: return
 	if run.style == "drift":
 		if _split_at != Vector3.INF and p.pos.distance_to(_split_at) < body.extent * 2.0:
@@ -430,6 +437,7 @@ func special() -> void:
 	tell("Defence active.")
 
 func hit(force: float) -> void:
+	if underground(): return
 	if run.finished() or _invulnerable > 0.0: return
 	run.health = maxf(0.0,run.health - minf(0.34,force) * (0.20 if run.shielding > 0.0 else 1.0))
 	_invulnerable = 1.45
@@ -443,7 +451,7 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	_invulnerable = maxf(0.0,_invulnerable - dt)
 	p._clock += dt
 	var old := p.pos
-	_move(dt,axes,up,sprint)
+	if not underground(): _move(dt,axes,up,sprint)
 	var speed := old.distance_to(p.pos) / maxf(0.001, dt)
 	var shift := g.world.recentre(p.pos)
 	if shift != Vector3.ZERO:
@@ -468,19 +476,20 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		if _stick != Vector3.INF: _stick.y -= rise
 	for child: Node3D in body.offspring:
 		if shift != Vector3.ZERO: child.position += shift
-	_pose(dt,speed)
+	if underground(): _walk_nest(dt, axes, sprint)
+	else: _pose(dt,speed)
 	if p.id > 0:
 		var e := g.eco_of(p.id)
 		if e.animals.has(p.id): e.animals[p.id].energy = run.energy
 	var w := g.wildlife
 	w.hour = g.cycle.hour
 	w.light = 1.0 - g.cycle.darkness() * 0.9
-	w.player = {"on":true,"id":p.id,"species":run.group,"pos":p.pos,"speed":speed,"crouch":p.crouched,
+	w.player = {"on":not underground(),"id":p.id,"species":run.group,"pos":p.pos,"speed":speed,"crouch":p.crouched,
 		"cover":0.8 if run.shielding > 0.0 else 0.1 + 0.55 * p.crouched,"eye":body.height * 0.6,"length":body.extent,
 		"loud":1.0,"mass":maxf(0.001,g.web.kinds[run.kind].get("kg",0.005))}
 	w.step(dt,p.pos,p.fwd())
 	_danger -= dt
-	if _danger <= 0.0:
+	if _danger <= 0.0 and not underground():
 		_danger = 0.15
 		warning = INF
 		var near := 18.0
@@ -493,4 +502,118 @@ func step(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	g.bugs.step(dt)
 	g.smalls.step(dt)
 	g.shoals.step(dt)
+	if not underground(): _sky()
+
+func underground() -> bool:
+	return run != null and run.inside_nest
+
+func nest_action() -> void:
+	if run.style != "colony" or run.health <= 0.0: return
+	if not underground():
+		if p.pos.distance_to(home) > 0.18:
+			tell("Follow the workers back to the mound.")
+			return
+		if burrow == null:
+			burrow = Burrow.new()
+			add_child(burrow)
+			burrow.build(run.kind)
+		_surface_view = Vector2(p.yaw, p.pitch)
+		p.yaw = 0.0
+		p.pitch = -0.33
+		_facing = 0.0
+		p.vel = Vector3.ZERO
+		lift = 0.0
+		vertical = 0.0
+		warning = INF
+		run.inside_nest = true
+		burrow.position = home + Vector3.DOWN * 0.25
+		burrow.enter(p.camera, body.worker, g.atmosphere.sun if g.atmosphere != null else null)
+		_nest_room = Burrow.Room.SHAFT
+		_walk_nest(0.0, Vector2.ZERO, false)
+		tell("Follow the tunnel to the food chamber.")
+		return
+	if burrow.room() != Burrow.Room.SHAFT:
+		p.yaw = PI
+		p.pitch = -0.26
+		tell("Walk toward the light to leave.")
+		return
+	# A nurse leaves unused portions in the pantry before going out to forage.
+	if burrow.ration:
+		burrow.stores += 1
+		burrow.ration = false
+	burrow.leave()
+	run.inside_nest = false
+	p.pos = home
+	p.pos.y = g.world.ground(p.pos)
+	p.yaw = _surface_view.x
+	p.pitch = _surface_view.y
+	_facing = p.yaw
+	_camera_gap = 0.0
+	_invulnerable = 1.0
+	message = ""
+	_pose(0.0,0.0)
 	_sky()
+
+func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
+	# The forest continues to tick at the mound. Keeping the logical player
+	# there prevents shifts of terrain, tide or predators into the chamber.
+	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
+	var fast := sprint and run.energy > 0.1
+	var d := burrow.move(dir * _stride() * (1.93 if fast else 1.0) * dt)
+	if fast: run.energy = maxf(0.0, run.energy - d * 0.023)
+	travel += d
+	run.advance("roam",d)
+	if d > 0.0: _facing = lerp_angle(_facing, atan2(-dir.x,-dir.z), minf(1.0,dt*12.0))
+	burrow.position = home + Vector3.DOWN * 0.25
+	body.position = burrow.position + burrow.pos
+	body.basis = Basis(Vector3.UP,_facing)
+	body.pose(run,dt,d/maxf(dt,0.001),0.0,false)
+	if run.carrying and not burrow.leafcutter:
+		body.worker.mesh = TinyShapes.worker(run.kind,false)
+		body.loaded = false
+	burrow.tick(dt,_facing,run.carrying)
+	burrow.view(p.aim(),_zoom)
+	var room := burrow.room()
+	if _nest_room == room: return
+	_nest_room = room
+	match room:
+		Burrow.Room.SHAFT: tell("Press F to climb outside.")
+		Burrow.Room.FOOD: tell("Food chamber. Press E to tend the stores.")
+		Burrow.Room.NURSERY: tell("Nursery. Press E to feed the larvae.")
+
+func _tend_nest() -> void:
+	match burrow.room():
+		Burrow.Room.SHAFT:
+			nest_action()
+			return
+		Burrow.Room.FOOD:
+			if run.carrying:
+				run.carrying = false
+				burrow.stores += 1
+				run.advance("deliver")
+				tell("Food delivered to the colony.")
+			elif burrow.ration:
+				tell("Carry this portion deeper to the nursery.")
+				return
+			elif burrow.stores > 0:
+				burrow.stores -= 1
+				burrow.ration = true
+				tell("Carry this portion deeper to the nursery.")
+			else:
+				tell("Gather fresh food outside first.")
+				return
+		Burrow.Room.NURSERY:
+			if not burrow.ration:
+				tell("Take a portion from the food chamber first.")
+				return
+			burrow.ration = false
+			burrow.visits += 1
+			var e := g.eco()
+			e.pools.ants = minf(e.capacity.ants,e.pools.ants + 0.001)
+			run.energy = minf(1.0,run.energy + 0.08)
+			tell("The larvae have been fed.")
+		_:
+			tell("Carry this portion deeper to the nursery." if burrow.ration else "Follow the tunnel to the food chamber.")
+			return
+	run.pulse = 0.42
+	run.wait = 0.8
