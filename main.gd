@@ -659,6 +659,10 @@ func _field_notes() -> Dictionary:
 	if not notes.has(expedition.run.kind): notes[expedition.run.kind] = {"seen":1}
 	return notes
 
+func _strength_line() -> String:
+	var st := game.player.stamina
+	return "[color=#bce594]%s   %d / %d[/color]" % [Say.t("Strength"), roundi(st.value * st.capacity * 100), roundi(st.capacity * 100)]
+
 func _write_status() -> void:
 	for c: Node in _rise.get_children():
 		_rise.remove_child(c)
@@ -669,6 +673,7 @@ func _write_status() -> void:
 		_status_title.text = explorer_hud._title
 		var details := "[b]%s[/b]    %s    [color=#bce594]%s[/color]\n" % [
 			Say.t("Stage %d of %d" % [r.rank, Roles.MAX_RANK]), explorer_hud._goal, explorer_hud._progress()]
+		details += _strength_line() + "\n"
 		if r.finished() and r.health > 0:
 			details += "[color=#e3a94f]Enter[/color]   %s\n" % Say.t("Begin a new expedition" if r.rank == Roles.MAX_RANK else "Advance to the next stage")
 		details += "\n%s   %s\n\n" % [Say.t(Weather.season(game.forest.sky.day)), Say.t(game.forest.sky.kind)]
@@ -681,6 +686,7 @@ func _write_status() -> void:
 	var d: Dictionary = Roles.ALL[p.role]
 	_status_title.text = ("Young %s" if p.growth < 1.0 else "%s") % (d.name.to_lower() if p.growth < 1.0 else d.name)
 	var t := "[b]%s[/b]  [color=#e3a94f]%s[/color]\n" % ["Stage %d of %d" % [p.rank(), Roles.MAX_RANK], "Next animal is drawn at random" if p.rank() < Roles.MAX_RANK else "Legend"]
+	t += _strength_line() + "\n"
 	for k in range(Roles.MAX_RANK, 0, -1):
 		var here := k == p.rank()
 		var names := PackedStringArray()
@@ -800,7 +806,7 @@ func _explore_input(e: InputEvent) -> void:
 					_forage_delay = 0.45
 			KEY_SPACE: if not waits(): _jump_pressed = true
 			KEY_C:
-				if not waits() and expedition.run.style in ["walk", "colony"] and not expedition.underground():
+				if not waits() and expedition.run.style in ["walk", "colony"] and not expedition.underground() and not game.player.stamina.exhausted:
 					_crouch = not _crouch
 			KEY_Q: if not waits(): expedition.special()
 			KEY_F, KEY_M:
@@ -849,6 +855,7 @@ func _explore_step(dt: float) -> void:
 		up -= float(_crouch) if grounded else _key(KEY_C)
 		_jump_pressed = false
 		expedition.step(dt, axis, up, sprint)
+		if game.player.stamina.exhausted: _crouch = false
 		# Holding E may continue a meal. Entering a nest, handing over
 		# supplies and tending a clutch always take a fresh key press.
 		_forage_delay = maxf(0, _forage_delay - dt)
@@ -890,7 +897,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if mode == Mode.GUIDE: _return()
 				elif mode == Mode.PLAY: _open(Mode.GUIDE)
 			KEY_F, KEY_M: if mode == Mode.PLAY: _toggle_aid(e.physical_keycode)
-			KEY_C: if mode == Mode.PLAY: _crouch = not _crouch
+			KEY_C: if mode == Mode.PLAY and not game.player.stamina.exhausted: _crouch = not _crouch
 			KEY_X:
 				if mode == Mode.PLAY and not lessons.over:
 					lessons.skip()
@@ -985,6 +992,7 @@ func _learned() -> void:
 func advance(dt: float) -> void:
 	var before := game.world.origin
 	game.step(dt)
+	if game.player.stamina.exhausted: _crouch = false
 	if game.world.origin != before: life.shift(Vector3(before.x - game.world.origin.x, 0, before.y - game.world.origin.y) * World.SHIFT)
 	life.step(minf(dt, 0.25))
 	rain.step(dt)

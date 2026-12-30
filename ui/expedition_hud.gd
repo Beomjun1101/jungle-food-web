@@ -1,5 +1,5 @@
 extends Control
-## A single goal and the controls of this life. Only the compass icon warns of
+## A single goal and the needs of this life. Only the compass icon warns of
 ## a nearby hunter. It points up when the animal is straight ahead.
 
 const INK := Hud.INK
@@ -17,7 +17,6 @@ var _grabbed := false
 var _plate := StyleBoxFlat.new()
 var _keys := StyleBoxFlat.new()
 var _last := ""
-var _help_until := 0.0
 var _tips := []
 var _title := ""
 var _goal := ""
@@ -39,9 +38,8 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 	_grabbed = grabbed
 	if run != null and run.kind != "":
 		var key := "%s/%s/%s/%s/%s/%s" % [run.kind, run.task, run.carrying, run.inside_nest, run.caste, TranslationServer.get_locale()]
-		if key != _last or run.elapsed == 0.0:
+		if key != _last:
 			_last = key
-			_help_until = run.elapsed + 8.0
 			_title = Say.t(run.web.kinds[run.kind].name)
 			if run.caste != "": _title += " · " + Say.t(run.CASTES[run.caste])
 			_goal = Say.t(run.TITLES[run.task])
@@ -50,8 +48,6 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 				var labels := Say.t("Food store") + " 99   " + Say.t("Clutches") + " 99    G  >  " + Say.t(run.CASTES[run.next_caste()])
 				_width = maxf(_width, _measure(labels, 14) + 32.0)
 			_tips = _controls(run)
-		# Leave the mouth and carried food clear as soon as the player acts.
-		if not run.inside_nest and (run.wait > 0.0 or run.cd > 0.0): _help_until = 0.0
 	queue_redraw()
 
 func _surface(run: Variant) -> bool:
@@ -83,8 +79,7 @@ func _controls(run: Variant) -> Array:
 	for pair: Array in keys:
 		var key: String = Say.t(pair[0]) if pair[0] in ["Mouse", "Space", "Click"] else pair[0]
 		var action := Say.t(pair[1])
-		var w := _measure(key, 14) + 14.0
-		tips.append([key, action, w, w + _measure(action, 14) + 8.0])
+		tips.append([key, action])
 	return tips
 
 func _measure(text: String, fs: int) -> float:
@@ -114,7 +109,8 @@ func _status() -> void:
 	draw_style_box(_plate, Rect2(20, 20, _width, rows))
 	_text(35, 46, _title, 18)
 	_text(right - _measure(stage, 14), 46, stage, 14, GOLD)
-	var needs := [["health", _run.health, DANGER], ["strength", _run.energy, GOLD]]
+	var needs := [["health", _run.health, DANGER], ["food", _run.energy, GOLD],
+		["strength", _run.stamina.value, DANGER if _run.stamina.exhausted else LEAF]]
 	if _run.air_time > 0.0:
 		needs.append(["air",_run.air,DANGER if _run.air < 0.25 else Hud.BLUE])
 	var part := (inner + 16.0) / needs.size()
@@ -163,19 +159,6 @@ func _hazard() -> void:
 	draw_colored_polygon([base - side, at + way * 30.0, base + side], DANGER)
 	Icons.draw(self, "danger", at + Vector2.UP, 13, DANGER)
 
-func _key_row(start: int, end: int, y: float) -> void:
-	var w := 12.0
-	for i in range(start, end): w += _tips[i][3] + 16.0
-	var x := floorf((size.x - w) * 0.5)
-	draw_style_box(_plate, Rect2(x, y, w, 42))
-	x += 14.0
-	for i in range(start, end):
-		var tip: Array = _tips[i]
-		draw_style_box(_keys, Rect2(x, y + 8, tip[2], 26))
-		_text(x + 7, y + 26, tip[0], 14, LEAF)
-		_text(x + tip[2] + 8, y + 26, tip[1], 14)
-		x += tip[3] + 16.0
-
 func _note(msg: String, y: float, tint: Color) -> void:
 	var line := Say.t(msg)
 	var w := _measure(line, 18)
@@ -191,17 +174,12 @@ func _draw() -> void:
 		return
 	if is_finite(_warning): _hazard()
 	if not _run.inside_nest and _run.style != "drift" and _grabbed: Hud.draw_cross(self, size * 0.5)
-	var w := 12.0
-	for tip: Array in _tips: w += tip[3] + 16.0
-	var y := size.y - 60.0
-	if _run.elapsed >= _help_until:
-		y += 34
-	elif w <= size.x - 32.0: _key_row(0, _tips.size(), y)
-	else:
-		var split := floori(_tips.size() * 0.5)
-		_key_row(split, _tips.size(), y)
-		y -= 46.0
-		_key_row(0, split, y)
 	if not _grabbed: _note("Click this window to go on.", size.y * 0.5, INK)
-	elif _run.air_time > 0.0 and _run.air < 0.25: _note("Hold Space to surface for air.", y - 32.0, DANGER)
-	elif _message != "" and (_run.inside_nest or _run.pulse <= 0.0): _note(_message, y - 32.0, INK)
+	else:
+		var low_air: bool = _run.air_time > 0.0 and _run.air < 0.25
+		if not low_air and (_message == "" or (not _run.inside_nest and _run.pulse > 0.0)): return
+		# Contextual feedback sits with the objective. Controls live in J.
+		var msg := Say.t("Hold Space to surface for air." if low_air else _message)
+		var top := 139.0 + (37.0 if _run.finished() else 0.0) + (32.0 if _run.inside_nest else 0.0)
+		draw_style_box(_plate, Rect2(20, top, _measure(msg, 15) + 30, 36))
+		_text(35, top + 23, msg, 15, DANGER if low_air else INK)

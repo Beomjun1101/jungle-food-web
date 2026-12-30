@@ -147,7 +147,7 @@ func _current(dt: float) -> void:
 	if not p.swimming or p.r.moves != "walk" and p.r.moves != "hop": return
 	var v := game.world.river.at(p.pos).length()
 	if v < 0.45: return
-	p.stamina.value = maxf(0.0, p.stamina.value - dt * (v - 0.35) * (0.30 if p.r.moves == "walk" else 0.20))      # rest gives back 0.085 a second
+	p.stamina.drain(dt * (v - 0.35) * (0.30 if p.r.moves == "walk" else 0.20))
 	if p.stamina.value > 0.02: return
 	warn(p.pos)
 	_hurt(dt * 0.05, "the river")

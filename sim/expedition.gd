@@ -33,7 +33,8 @@ const AIR_SECONDS := {"dolphin": 48.0, "arapaima": 34.0, "eel": 25.0, "manatee":
 var air_time := 0.0
 var air := 1.0
 var health := 1.0
-var energy := 0.72
+var energy := 0.72       ## Food reserve, separate from physical effort.
+var stamina := Stamina.new()
 var carrying := false
 var inside_nest := false
 ## The player follows a different member of the same colony. No extra species
@@ -141,6 +142,7 @@ func start(id: String, place: String, shape: String) -> bool:
 	score = 0.0
 	health = 1.0
 	energy = 0.72
+	stamina = Stamina.new(web, id)
 	carrying = false
 	inside_nest = false
 	caste = "worker" if style == "colony" else ""

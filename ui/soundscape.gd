@@ -326,8 +326,7 @@ func step(dt: float, field: Variant = null) -> void:
 	# health value must not leave the alarm beating for the entire visit.
 	if field != null and field.body.tiny: return
 	var health: float = field.run.health if field != null else p.animal().health
-	var reserve: float = field.run.energy if field != null else p.stamina.value
-	var need := maxf(1.0 - reserve * 1.7, 0.6 - health)
+	var need := maxf(1.0 - p.stamina.value * 1.7, 0.6 - health)
 	for n: Wildlife.Actor in game.wildlife.actors:
 		if n.hunting and n.other is String: need = maxf(need, 0.8)
 	_beat -= dt

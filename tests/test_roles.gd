@@ -190,6 +190,7 @@ func _freeze() -> void:
 	var p := g.player
 	p.input = {"crouch": true}
 	for i in 100: g.step(0.03)
+	t.check(is_equal_approx(p.stamina.value, 1.0 - 3.0 * Stamina.SPRINT_COST / p.stamina.capacity), "C spends strength even when frozen in place")
 	t.check(p.cover() > 0.9, "a frozen tapeti is almost invisible (%.2f)" % p.cover())
 	var cat := _put("puma", 7.0)
 	cat.think = 99.0
@@ -478,7 +479,7 @@ func _skills() -> void:
 			prey.a.quick = 0.75
 			g.rng.seed = 7
 		p.special()
-		t.check(p._leap >= 0.0 and p._kind == p.r.special and is_equal_approx(p.stamina.value, 1.0 - p.r.dash[2]), role + ": Q launches once")
+		t.check(p._leap >= 0.0 and p._kind == p.r.special and is_equal_approx(p.stamina.value, 1.0 - p.r.dash[2] / p.stamina.capacity), role + ": Q launches once")
 		for k in 40: p.step(0.025)
 		t.check(g.progress.quests[0].count == 1.0, role + ": only a successful catch advances its quest")
 		if role == "otter":

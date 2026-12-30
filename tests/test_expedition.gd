@@ -40,6 +40,7 @@ func run(t) -> void:
 	var original := g.player.id
 	g.player.animal().health = 0.48
 	var tested := {}
+	var reserves := {}
 	for water in [false,true]:
 		s.practise("piranha" if water else "frog")
 		var spawn := g.player.pos
@@ -51,6 +52,9 @@ func run(t) -> void:
 			g.player.yaw = 0.0
 			x.start()
 			var at := g.player.pos
+			var reserve := x.run.stamina
+			t.check(reserve == x.p.stamina and reserve.value == 1.0 and reserve.capacity > 1.0 and reserve.capacity < 2.0, k + " begins with a species-specific full reserve")
+			reserves[k] = reserve.capacity
 			var camera := g.player.camera
 			var eyes := camera.position
 			var before_fov := camera.fov
@@ -119,6 +123,8 @@ func run(t) -> void:
 			var old := x.body
 			x.release()
 			old.free()
+	t.check(reserves.atta_cephalotes != reserves.atta_sexdens, "even the two leafcutters have distinct reserves")
+	t.check(reserves.ara_macao > reserves.caiman_crocodilus, "sustained flight and ambush have different reserves")
 	t.check(tested.size() == 302, "all expedition bodies were exercised")
 	t.check(s.save() and SaveFile.read(SAVE).data.progress.role == "frog", "saving while away saves the story")
 	s.home()

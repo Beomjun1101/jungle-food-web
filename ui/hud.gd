@@ -87,7 +87,7 @@ static func effects(g: Game) -> Array:
 	if p.bleeding > 0.004: add.call("bleeding", "bleeding", "Bleeding", RED, a.health - p.bleeding < 0.15)
 	if a.energy < 0.25: add.call("hunger", "food", "Starving" if a.energy < 0.1 else "Hungry", GOLD, a.energy < 0.1)
 	if p.water < 0.25: add.call("thirst", "water", ("Your skin is drying out" if p.role == "frog" else "Dying of thirst") if p.water < 0.1 else ("Dry skin" if p.role == "frog" else "Thirsty"), BLUE, p.water < 0.1)
-	if p.stamina.value < 0.15: add.call("tired", "strength", "Exhausted", GREEN, false)
+	if p.stamina.exhausted or p.stamina.value < 0.15: add.call("tired", "strength", "Exhausted", GREEN, false)
 	if p.frenzy > 0.0: add.call("frenzy", "frenzy", "Frenzy", RED, false, p.frenzy / p.frenzy_full)
 	if p.slick > 0.0: add.call("slick", "poison", "Your skin is deadly", GREEN, false, p.slick / 10.0)
 	if p._still > 0.0 and p.frozen: add.call("hidden", "hidden", "Frozen: almost invisible", INK, false)
@@ -110,7 +110,7 @@ static func skill(g: Game) -> Dictionary:
 	if p.r.special in ["rush", "surge"] and not p.swimming: need = "Swim first"
 	if p.r.special in ["bound", "scurry", "dig", "pounce", "zigzag"] and p.swimming: need = "Go ashore"
 	return {"name": p.r.skill[0], "key": "Q", "icon": SKILLS[p.role], "ready": clampf(1.0 - p.rest_special / maxf(p.rest_full, 0.001), 0.0, 1.0),
-		"tired": p.stamina.exhausted or p.stamina.value < cost, "on": active, "busy": busy, "need": need}
+		"tired": not p.stamina.can_spend(cost), "on": active, "busy": busy, "need": need}
 
 func _values() -> Array:
 	var a := game.player.animal()
@@ -324,9 +324,6 @@ func _draw_skill() -> void:
 		_words(badge + Vector2(-_width(seconds, 12) * 0.5, 4.0), seconds, 12, Color(GREEN if s.on else GOLD, a))
 	elif not s.on and s.need != "":
 		_words(at + Vector2(-_width(s.need, 12) * 0.5, -34.0), s.need, 12, Color(INK, 0.85))
-	var word := "Q  " + Say.t(s.name)
-	var w := font.get_string_size(Say.t(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_words(Vector2(minf(at.x - w * 0.5, size.x - w - 14.0), at.y + 44.0), word, 13, Color(INK, a * 0.95))
 
 ## No beacon over edible objects. Show progress only during the interaction.
 func _interaction() -> float:

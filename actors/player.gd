@@ -151,7 +151,7 @@ func dress(a: Dictionary) -> void:
 	camera.near = clampf(eye_in_body().y * 0.12, 0.0025, 0.03)      # far trees need the rest of the depth, or they blink through each other
 	if game.atmosphere != null: game.atmosphere.see_from(1.0 if is_fish() else eye_in_body().y)
 	RenderingServer.global_shader_parameter_set("clear_near", clampf(eye_in_body().y * 0.4, 0.004, 0.14) if not is_fish() else 0.03)
-	stamina = Stamina.new()
+	stamina = Stamina.new(game.web, a.kind)
 	water = 0.9
 	body_heat = 0.5
 	_places = []
@@ -1202,8 +1202,13 @@ func step(dt: float) -> void:
 	var ahead := aim() if is_fish() else fwd()
 	var wish := (ahead * f + Vector3(cos(yaw), 0, -sin(yaw)) * s).limit_length(1.0)
 	var sprint: bool = input.get("sprint", false) and f > 0.1 and not stamina.exhausted and _leap < 0.0
-	var crouch: bool = input.get("crouch", false) and not input.get("sprint", false) and _leap < 0.0
-	if _leap < 0.0 and cool <= 0.0: stamina.step(dt, sprint and wish.length() > 0.1)   # no rest while you land
+	var crouch: bool = input.get("crouch", false) and not input.get("sprint", false) and not stamina.exhausted and _leap < 0.0
+	if _leap < 0.0 and (cool <= 0.0 or sprint or crouch):
+		stamina.step(dt, sprint and wish.length() > 0.1, crouch)
+	if stamina.exhausted:
+		sprint = false
+		crouch = false
+		input["crouch"] = false
 	_needs(dt, a, sprint, wish.length() > 0.1)
 	if not game.eco_of(id).animals.has(id): return
 	crouched = move_toward(crouched, 1.0 if crouch else 0.0, dt * 4.0)

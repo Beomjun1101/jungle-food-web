@@ -155,6 +155,7 @@ func start() -> void:
 	p.camera.fov = _view
 	p.pitch = -0.05 if _small else -0.12
 	p.crouched = 0.0
+	p.stamina = run.stamina
 	_jump_held = false
 	p.swimming = _water
 	p.vel = Vector3.ZERO
@@ -234,6 +235,13 @@ func _stride() -> float:
 
 func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
+	var hiding := up < 0.0 and run.style in ["walk", "colony"] and not sprint and not run.stamina.exhausted
+	var moving := not dir.is_zero_approx() or (not _surface and up != 0.0 and run.style in ["swim", "drift", "climb", "fly"] and not _flight.active)
+	sprint = sprint and moving and run.energy > 0.1 and not run.stamina.exhausted
+	run.stamina.step(dt, sprint, hiding)
+	if run.stamina.exhausted:
+		sprint = false
+		hiding = false
 	if _water:
 		_swim.move(self, dt, dir, up, sprint)
 		return
@@ -242,7 +250,7 @@ func _move(dt: float, axes: Vector2, up: float, sprint: bool) -> void:
 		return
 	var jump := up > 0.0 and not _jump_held
 	_jump_held = up > 0.0
-	p.crouched = 1.0 if up < 0.0 and run.style in ["walk", "colony"] and not sprint else 0.0
+	p.crouched = 1.0 if hiding else 0.0
 	var speed := _stride() * (1.0 - 0.65 * p.crouched) * (1.93 if sprint and run.energy > 0.1 else 1.0)
 	if sprint and not dir.is_zero_approx(): run.energy = maxf(0,run.energy - dt * 0.008)
 	var w := g.world
@@ -715,7 +723,9 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 	# The forest continues to tick at the mound. Keeping the logical player
 	# there prevents shifts of terrain, tide or predators into the chamber.
 	var dir := (p.fwd() * axes.y + p.fwd().cross(Vector3.UP) * axes.x).limit_length()
-	var fast := sprint and run.energy > 0.1
+	var fast := sprint and not dir.is_zero_approx() and run.energy > 0.1 and not run.stamina.exhausted
+	run.stamina.step(dt, fast)
+	if run.stamina.exhausted: fast = false
 	var delta := dir * _stride() * (1.93 if fast else 1.0) * dt
 	if run.caste == Run.mother(run.kind):
 		# The reproductive stays with the eggs. Do not count a switch
