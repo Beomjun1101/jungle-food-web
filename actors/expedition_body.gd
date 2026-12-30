@@ -1,6 +1,6 @@
 extends Node3D
-## Third-person model. The smallest organisms are magnified together with
-## their movement scale, so the player can steer them on a desktop display.
+## Use the same metre scale and origin as the wild animal. The resting
+## eyes stay steady through wing beats, breathing and feeding.
 var beast: AnimalBody
 var model := Node3D.new()
 var extent := 1.0
@@ -15,18 +15,28 @@ var phase := 0.0
 var form := ""
 var offspring := []
 
+var _eyes := Vector3.ZERO
+
+func eyes() -> Vector3:
+	return _eyes
+
+func _tiny_size(id: String, role: String, mesh: Mesh) -> void:
+	size = TinyShapes.caste_scale(id, role)
+	model.scale = Vector3.ONE * size
+	extent = size
+	height = mesh.get_aabb().size.y * size
+	_eyes = TinyShapes.eye_of(id, role)
+
 func build(id: String) -> void:
+	# Hide only the local body, including its shadow. Buds are separate actors.
+	model.hide()
 	add_child(model)
 	if TinyShapes.has(id):
 		tiny = true
 		form = TinyShapes.KINDS[id][0]
 		var m := MeshInstance3D.new()
 		m.mesh = TinyShapes.worker(id, false) if form == "ant" else TinyShapes.of(id, true)
-		var box := m.mesh.get_aabb()
-		extent = clampf(TinyShapes.size_of(id), 0.052, 0.34)
-		size = extent / maxf(0.001, box.size[box.size.max_axis_index()])
-		m.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
-		height = box.size.y * size
+		_tiny_size(id, "", m.mesh)
 		model.add_child(m)
 		if form == "butterfly":
 			var mat: ShaderMaterial = m.mesh.surface_get_material(0).duplicate()
@@ -41,14 +51,29 @@ func build(id: String) -> void:
 	else:
 		beast = AnimalBody.make(id, {"coat": 0.45, "size": 1.0})
 		model.add_child(beast)
-		extent = maxf(0.055, beast.length)
-		height = maxf(0.012, beast._height * beast.size)
+		extent = beast.length
+		height = beast._height * beast.size
 		beast.position.y = beast.stand
 		beast.set_detail(0.0)
-	model.scale = Vector3.ONE * size
+		_eyes = beast.position + _eye_midpoint() * beast.size
+
+func _eye_midpoint() -> Vector3:
+	# The coat shader and OwnFace identify the eyeballs by the blue channel.
+	var arrays := beast.mesh.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var center := Vector3.ZERO
+	var count := 0
+	for i in colors.size():
+		if colors[i].b > 0.95:
+			center += vertices[i]
+			count += 1
+	if count == 0: return beast._rest[beast._i.head]
+	return Vector3(0, center.y, center.z) / count
 
 func bud(at: Vector3) -> void:
 	var child: Node3D = model.duplicate()
+	child.show()
 	child.scale *= 0.53
 	child.rotation.y = 1.6 * offspring.size()
 	child.top_level = true
@@ -61,12 +86,7 @@ func _ant_role(kind: String, role: String, cargo: bool) -> void:
 	# Size from the unladen body. Picking up a leaf must never shrink the ant.
 	if caste != role:
 		caste = role
-		var box := TinyShapes.caste(kind, role).get_aabb()
-		extent = {"guard":0.055, "soldier":0.061, "queen":0.069, "reproductive":0.057}.get(role, 0.052)
-		size = extent / maxf(0.001,box.get_longest_axis_size())
-		height = box.size.y * size
-		worker.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
-		model.scale = Vector3.ONE * size
+		_tiny_size(kind, role, TinyShapes.caste(kind, role))
 	loaded = cargo
 	worker.mesh = TinyShapes.caste(kind, role, cargo)
 
