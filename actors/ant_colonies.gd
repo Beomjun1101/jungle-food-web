@@ -85,7 +85,7 @@ func _place(g: Game, cell: Vector2i) -> Dictionary:
 	if kind.begins_with("atta_"):
 		# Keep the cut edge at the end of the column, following the slope.
 		var leaf := MeshInstance3D.new()
-		if _leaf == null: _leaf = Hill.forage_leaf()
+		if _leaf == null: _leaf = Hill.forage_leaf(w.library.grain)
 		leaf.mesh = _leaf
 		leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(leaf)

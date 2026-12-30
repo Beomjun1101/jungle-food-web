@@ -77,33 +77,30 @@ static func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color
 
 ## A folded blade at the cutting end of an Atta trail. Unequal scallops hollow the
 ## margin but leave the lighter central vein intact. Length is in metres.
-static func forage_leaf() -> ArrayMesh:
+static func forage_leaf(grain: Texture2D) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var spine := Color("a5b74c")
-	for s: float in [-1.0, 1.0]:
-		var blade := Color("527f25") if s > 0.0 else Color("639433")
-		var prev := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-		for i in 33:
-			var u := i / 32.0
+	var tint := Color("578623")
+	st.set_color(tint if Plain.light() else tint.srgb_to_linear())
+	for i in 41:
+		var u := i / 40.0
+		var center := Vector3(sin(u * PI) * 0.003, 0.0006 + u * u * 0.005, 0.017 - u * 0.091)
+		var span := maxf(0.0008, 0.023 * sin(PI * u))
+		for side: float in [-1.0, 0.0, 1.0]:
 			var notch := 0.0
-			for bite: float in ([0.25, 0.36, 0.51] if s > 0.0 else [0.2, 0.31, 0.63, 0.74]):
+			for bite: float in ([0.25, 0.36, 0.51] if side > 0.0 else [0.2, 0.31, 0.63, 0.74]):
 				notch = maxf(notch, sqrt(maxf(0.0, 1.0 - pow((u - bite) / 0.082, 2.0))))
-			var width := maxf(0.0005, 0.023 * sin(PI * u) - notch * 0.009)
-			var center := Vector3(sin(u * PI) * 0.003, 0.0004 + u * u * 0.005, 0.017 - u * 0.091)
-			var rib := center + Vector3(s * 0.00045, -0.00015, 0)
-			var edge := center + Vector3(s * width, width * (0.1 + 0.06 * sin(u * 20.0)), 0.0)
-			if i > 0:
-				_face(st, prev[0], center, rib, spine, spine, blade)
-				_face(st, prev[0], rib, prev[1], spine, blade, blade)
-				_face(st, prev[1], rib, edge, blade, blade, blade * 0.8)
-				_face(st, prev[1], edge, prev[2], blade, blade * 0.8, blade * 0.8)
-			prev = [center, rib, edge]
+			var width := maxf(0.0005, span - notch * 0.009)
+			# Keep the veins continuous across a bite, right up to the severed edge.
+			st.set_uv(Vector2(side * width / span, u))
+			st.add_vertex(center + Vector3(side * width, absf(side) * width * (0.1 + 0.06 * sin(u * 20.0)), 0))
+		if i > 0:
+			for j in 2:
+				var k := (i - 1) * 3 + j
+				for index: int in [k, k + 3, k + 1, k + 1, k + 3, k + 4]: st.add_index(index)
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.88
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://world/litter.gdshader")
+	m.set_shader_parameter("grain", grain)
 	st.set_material(m)
 	return st.commit()
