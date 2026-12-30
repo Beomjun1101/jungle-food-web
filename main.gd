@@ -861,8 +861,8 @@ func _explore_step(dt: float) -> void:
 		if not expedition.underground():
 			life.step(minf(dt,0.12))
 			close.step(minf(dt,0.12))
-			rain.step(dt)
-		sounds.step(dt)
+			rain.step(dt, expedition.body.extent)
+		sounds.step(dt, expedition)
 	explorer_hud.refresh(expedition.run, expedition.warning, expedition.message, not waits())
 
 func _unhandled_input(e: InputEvent) -> void:

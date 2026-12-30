@@ -256,8 +256,11 @@ static func mix(hour: float, weather: Dictionary, water: float, fish: bool) -> D
 		out.stream = 0.12
 	return out
 
-func step(dt: float) -> void:
+func step(dt: float, field: Variant = null) -> void:
 	var p := game.player
+	var underground: bool = field != null and field.underground()
+	var submerged: bool = (not underground and p.camera.position.y < 0.0) if field != null else p.is_fish()
+	var length_m: float = field.body.extent if field != null else p.body.length
 	var hour := game.cycle.hour
 	_look -= dt
 	if _look <= 0.0:
@@ -268,19 +271,23 @@ func step(dt: float) -> void:
 	# animals fall silent when a hunter is running through
 	var peril: int = 0 if game.dangers.around.is_empty() else int(game.dangers.around[0].level)
 	_peril(peril)
-	var hush := (0.45 if p.vel.length() > 5.0 or peril >= 2 else 1.0) * (0.25 if p.is_fish() else 1.0)   # water shuts the forest out
-	var soft := minf(0.0, linear_to_db(clampf(p.body.length, 0.04, 1.0))) * 0.8          # small feet make small sounds
-	var levels := mix(hour, game.forest.weather, _water, p.is_fish())
-	for n: String in levels: _bed(n, levels[n] * (1.0 if n in ["rain", "stream", "drip", "bed_under", "wind"] or p.is_fish() else hush), dt)
+	var hush := (0.45 if p.vel.length() > 5.0 or peril >= 2 else 1.0) * (0.25 if submerged else 1.0)   # water shuts the forest out
+	var soft := minf(0.0, linear_to_db(clampf(length_m, 0.04, 1.0))) * 0.8          # small feet make small sounds
+	var levels := mix(hour, game.forest.weather, _water, submerged)
+	for n: String in levels:
+		var gain := 1.0 if n in ["rain", "stream", "drip", "bed_under", "wind"] or submerged else hush
+		if underground: gain *= 0.11
+		_bed(n, levels[n] * gain, dt)
 	for b: Array in _bolts.duplicate():
 		b[0] -= dt
 		if b[0] > 0.0: continue
 		_bolts.erase(b)
 		var close: bool = b[1] < 900.0
 		_storm.stream = _clip(_take("thunder_near") if close else "thunder_far")
-		_storm.volume_db = lerpf(-3.0, -20.0, clampf(b[1] / 3500.0, 0.0, 1.0)) - (12.0 if p.is_fish() else 0.0)
+		_storm.volume_db = lerpf(-3.0, -20.0, clampf(b[1] / 3500.0, 0.0, 1.0)) - (12.0 if submerged or underground else 0.0)
 		_storm.pitch_scale = _rng.randf_range(0.8, 1.1)
 		_storm.play()
+	if underground: return
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = _rng.randf_range(1.2, 6.0) * (0.55 if hour > 5.2 and hour < 8.0 else 1.0) * (1.0 + 1.5 * game.forest.weather.rain)
@@ -296,26 +303,31 @@ func step(dt: float) -> void:
 		var a := _rng.randf() * TAU
 		voice(_take(list[_rng.randi() % list.size()]), p.pos + Vector3(cos(a), 0.15, sin(a)) * _rng.randf_range(55.0, 110.0), 1.0, 2.0, 14.0)
 	_mouthful()
-	if not p.is_fish():
+	if not submerged:
 		_feet(dt)
 		_wings(dt)
 		_brush(dt)
 	# your own feet: quiet when you stalk
 	var v := Vector2(p.vel.x, p.vel.z).length()
-	var up := p._leap >= 0.0
-	if up and not _was_air: own("splash" if p.is_fish() else "leap", -14.0 + soft)
+	var up: bool = field.lift > 0.0 if field != null else p._leap >= 0.0
+	if up and not _was_air: own("splash" if submerged else "leap", -14.0 + soft)
 	if _was_air and not up: own("land", -9.0 + soft)
 	_was_air = up
-	if p.swimming and not p.is_fish() and not _was_wet: own("splash", -8.0)
+	if p.swimming and not submerged and not _was_wet: own("splash", -8.0)
 	_was_wet = p.swimming
-	if not up:
+	if not up and (field == null or length_m > 0.035):
 		_stride += v * dt
-		if _stride > (0.42 if v < 3.0 else 1.5) * clampf(p.body.length, 0.08, 1.5) and not p.is_fish():
+		if _stride > (0.42 if v < 3.0 else 1.5) * clampf(length_m, 0.08, 1.5) and not submerged:
 			_stride = 0.0
 			if p.swimming: own("splash", -24.0 + soft, 1.4)
 			else: own("step%d" % _rng.randi_range(0, 4), lerpf(-34.0, -13.0, clampf(v / 7.0, 0.0, 1.0)) - p.crouched * 5.0 + soft)
 	# your heart, when it matters
-	var need := maxf(1.0 - p.stamina.value * 1.7, 0.6 - float(p.animal().health))
+	# The scout has no animal record when playing an insect. Its empty
+	# health value must not leave the alarm beating for the entire visit.
+	if field != null and field.body.tiny: return
+	var health: float = field.run.health if field != null else p.animal().health
+	var reserve: float = field.run.energy if field != null else p.stamina.value
+	var need := maxf(1.0 - reserve * 1.7, 0.6 - health)
 	for n: Wildlife.Actor in game.wildlife.actors:
 		if n.hunting and n.other is String: need = maxf(need, 0.8)
 	_beat -= dt

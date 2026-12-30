@@ -55,9 +55,9 @@ func _fill(n: MultiMeshInstance3D, q: Mesh, shader: Shader, many: int) -> void:
 	n.custom_aabb = AABB(Vector3.ONE * -9999, Vector3.ONE * 19998)
 	add_child(n)
 
-func step(dt: float) -> void:
+func step(dt: float, extent := 0.0) -> void:
 	var w: Dictionary = game.forest.weather
-	var fish := game.player.is_fish()
+	var fish := game.player.camera.position.y < 0.0 if game.exploring else game.player.is_fish()
 	var rain := falling(w)
 	# Submit only the occupied part of the field. The shader thins the final group of 16.
 	if _quality != game.quality:
@@ -80,7 +80,7 @@ func step(dt: float) -> void:
 	if count == 0: return
 	_pending -= count
 	_next %= crowns
-	var near := clampf(game.player.body.length * 3.0, 0.6, 3.0)
+	var near := clampf((extent if extent > 0.0 else game.player.body.length) * 3.0, 0.6, 3.0)
 	for k in count:
 		var a := _rng.randf() * TAU
 		var p := game.player.pos + Vector3(cos(a), 0, sin(a)) * (near * 0.3 + near * 1.6 * sqrt(_rng.randf()))
