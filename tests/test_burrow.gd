@@ -3,38 +3,56 @@ extends RefCounted
 const Ant := preload("res://actors/expedition.gd")
 const Tunnel := preload("res://world/ant_burrow.gd")
 
-class Mound extends Game:
-	var region: Ecosystem
-	func eco() -> Ecosystem: return region
-
 func run(t) -> void:
-	var g := Mound.new()
+	var g := Game.new()
 	Engine.get_main_loop().root.add_child(g)
-	g.add_child(g.trails)
-	g.add_child(g.dangers)
-	g.web = FoodWeb.load_file("res://data/food_web.json")
-	g.region = Ecosystem.new(g.web,7)
-	g.player = Player.new()
-	g.add_child(g.player)
-	g.player.add_child(g.player.camera)
+	g.setup(7,0,1)
+	g.progress = g.practise("frog")
+	g.begin()
 	var x := Ant.new()
 	g.add_child(x)
 	x.setup(g)
 	x.choose("atta_cephalotes")
-	x._small = true
-	x.body = Ant.Body.new()
-	x.add_child(x.body)
-	x.body.build(x.run.kind)
+	x.start()
+	var n := g.bugs.nearest_nest(x.p.pos,0.181)
+	t.check(not n.is_empty() and n.kind == x.run.kind, "a real matching entrance at birth")
+	if n.is_empty():
+		g.free()
+		return
+	var rejected := 0
+	var others := 0
+	for group: Array in x.run.draws:
+		for id: String in group:
+			if id == n.kind: continue
+			x.choose(id)
+			if x.run.style == "colony":
+				x.home = n.p
+				x.run.carrying = true
+				x.feed()
+				if not x.underground() and x.run.carrying: others += 1
+			x.nest_action()
+			if not x.underground(): rejected += 1
+	t.check(rejected == 301, "F rejects all 301 other playable species, including termites")
+	t.check(others == 5, "E rejects all five other soil ants even with food, keeping their cargo")
+	x.choose(n.kind)
 	x.run.task = "deliver"
 	x.run.goal = 1.0
-	x.home = Vector3.ZERO
-	x.p.pos = Vector3.RIGHT
+	var here := x.p.pos
+	n.raided = true
+	x._enter_nest(n)
+	t.check(not x.underground(), "a raided mound cannot open")
+	n.raided = false
+	g.world.ant_hills.erase(n.cell)
+	x.nest_action()
+	t.check(not x.underground(), "home alone cannot open a missing entrance")
+	g.world.ant_hills[n.cell] = n
+	x.p.pos = here + Vector3.RIGHT
 	x.nest_action()
 	t.check(not x.underground(), "cannot enter from the far end of the trail")
 	x.feed()
 	x.run.tick(1.0)
 	t.check(x.run.carrying, "the worker brings a cutting")
-	x.p.pos = x.home
+	x.p.pos = here
 	var camera := x.p.camera
 	var mask := camera.cull_mask
 	var far := camera.far
@@ -42,6 +60,8 @@ func run(t) -> void:
 	x.feed()
 	t.check(x.underground() and x.burrow.room() == Tunnel.Room.SHAFT and camera.cull_mask == Tunnel.LAYER, "enter through the shaft")
 	t.check(not x.run.finished() and x.run.carrying, "the entrance is not the food chamber")
+	x.switch_ant()
+	t.check(x.run.caste == "worker" and x.run.carrying, "switching cannot drop the cutting")
 	var other := x.burrow._party[0].position
 	for j in 115: x._walk_nest(0.04,Vector2(0,1),false)
 	t.check(other.distance_to(x.burrow._party[0].position) > 0.05, "other workers commute between chambers")
@@ -57,10 +77,12 @@ func run(t) -> void:
 	x.run.tick(1.0)
 	x.feed()
 	t.check(x.burrow.visits == 1 and not x.burrow.ration, "a portion feeds the larvae exactly once")
+	_members(t, x)
 	x.nest_action()
 	t.check(x.underground() and x.p.fwd().z > 0.99, "the exit key points back towards the shaft")
 	for j in 244: x._walk_nest(0.04,Vector2(0,1),false)
 	t.check(x.burrow.room() == Tunnel.Room.SHAFT,"the lit shaft can be reached again")
+	var shaft := x.burrow.pos
 	var errors := 0
 	for i in 45:
 		x.burrow.pos = Tunnel.ground(-1.0 if i % 2 else 1.0, lerpf(0.075, Tunnel.END-0.1, i/44.0))
@@ -70,6 +92,49 @@ func run(t) -> void:
 			x.burrow.view(x.p.aim(), 2.6)
 			if not Tunnel.safe_eye(camera.position - x.burrow.position): errors += 1
 	t.check(errors == 0,"camera inside tunnel at both walls, %d failures" % errors)
-	x.burrow.leave()
-	t.check(camera.cull_mask == mask and camera.environment == terrain and camera.far == far and x.body.worker.layers == 1, "restore the forest camera, environment and ant")
+	x.burrow.pos = shaft
+	x.nest_action()
+	t.check(not x.underground() and camera.cull_mask == mask and camera.environment == terrain and camera.far == far and x.body.worker.layers == 1, "restore the forest camera, environment and ant")
+	x.nest_action()
+	t.check(x.underground() and x.burrow.eggs == 1 and x.burrow.stores == 0, "reentry preserves the colony's food and brood")
+	x.switch_ant()
+	x.feed()
+	x.nest_action()
+	# A completed expedition ignores damage. Exercise an active patrol.
+	x.run.task = "roam"
+	x.run.goal = 3.0
+	x.run.score = 0.0
+	x._invulnerable = 0.0
+	var hp := x.run.health
+	x.hit(0.20)
+	t.check(not x.underground() and x.run.caste == "soldier" and is_equal_approx(hp - x.run.health, 0.10), "the guard can patrol the mound with reinforcements")
+	x.nest_action()
+	x.switch_ant()
+	x.switch_ant()
+	t.check(x.run.caste == "worker", "a returning guard can hand control back to a worker")
 	g.free()
+
+
+func _members(t, x) -> void:
+	var worker := x.burrow.pos as Vector3
+	var mesh := x.body.worker.mesh as Mesh
+	var id: String = x.run.kind
+	var goal: float = x.run.score
+	x.run.tick(1.0)
+	x.switch_ant()
+	t.check(x.run.caste == "soldier" and x.burrow.room() == Tunnel.Room.SHAFT and x.body.worker.mesh != mesh, "control the soldier guarding the shaft")
+	x.feed()
+	t.check(x.run.patrol > 0 and x.burrow._alarm > 0, "summon the other guards")
+	x.switch_ant()
+	t.check(x.run.caste == "queen" and x.burrow.room() == Tunnel.Room.NURSERY, "control the queen in the nursery")
+	x.nest_action()
+	t.check(x.underground(), "the queen cannot emerge as a forager")
+	x.feed()
+	x.feed()
+	t.check(x.burrow.eggs == 1 and x.burrow.stores == 0 and x.run.nest_wait > 0, "one clutch consumes one portion")
+	x.run.tick(16.0)
+	x.feed()
+	t.check(x.burrow.eggs == 1, "no egg production without food")
+	x.switch_ant()
+	t.check(x.run.caste == "worker" and x.body.worker.mesh == mesh and x.burrow.pos.is_equal_approx(worker), "return to the same worker at its last position")
+	t.check(x.run.kind == id and x.run.score == goal, "switching does not roll a species or progress the quest")

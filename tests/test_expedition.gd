@@ -51,10 +51,17 @@ func run(t) -> void:
 			g.player.yaw = 0.0
 			x.start()
 			var at := g.player.pos
-			if x.run.style == "colony" and x._landing != Vector3.ZERO:
+			if x.run.style == "colony":
+				var mound := g.bugs.nearest_nest(at,0.181)
+				t.check(not mound.is_empty() and mound.kind == k and x._landing != Vector3.ZERO, k + " has its own working entrance")
 				t.check(at.distance_to(x.home) < 0.18 and at.distance_to(x.home) > 0.07, k + " starts on the trail near the shaft")
 				x.nest_action()
 				t.check(x.underground(), k + " can enter from the surface")
+				x.switch_ant()
+				t.check(x.run.caste == ("soldier" if k in ["atta_cephalotes","atta_sexdens","pheidole_biconstricta"] else "guard"), k + " defends the entrance")
+				x.switch_ant()
+				t.check(x.run.caste == ("reproductive" if k == "dinoponera_gigantea" else "queen"), k + " has the correct reproductive")
+				x.switch_ant()
 				x.nest_action()
 				t.check(not x.underground() and at.distance_to(g.player.pos) < 0.005, k + " emerges on the same path")
 				var eye := g.player.camera.position
