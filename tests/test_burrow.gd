@@ -55,10 +55,13 @@ func run(t) -> void:
 	x.p.pos = here
 	var camera := x.p.camera
 	var mask := camera.cull_mask
+	var near := camera.near
 	var far := camera.far
 	var terrain := camera.environment
 	x.feed()
 	t.check(x.underground() and x.burrow.room() == Tunnel.Room.SHAFT and camera.cull_mask == Tunnel.LAYER, "enter through the shaft")
+	t.check(x.body.worker.layers & camera.cull_mask == 0, "the full body is hidden from the worker's eyes")
+	t.check(is_equal_approx(x.burrow._party[0].global_basis.get_scale().x, TinyShapes.caste_scale(x.run.kind,"worker")), "foragers retain their surface size inside")
 	t.check(not x.run.finished() and x.run.carrying, "the entrance is not the food chamber")
 	x.switch_ant()
 	t.check(x.run.caste == "worker" and x.run.carrying, "switching cannot drop the cutting")
@@ -84,17 +87,25 @@ func run(t) -> void:
 	t.check(x.burrow.room() == Tunnel.Room.SHAFT,"the lit shaft can be reached again")
 	var shaft := x.burrow.pos
 	var errors := 0
+	var eyes := TinyShapes.eye_of(x.run.kind,"worker")
 	for i in 45:
 		x.burrow.pos = Tunnel.ground(-1.0 if i % 2 else 1.0, lerpf(0.075, Tunnel.END-0.1, i/44.0))
 		for j in 12:
 			x.p.pitch = [-1.36,-0.2,0.36][j % 3]
 			x.p.yaw = TAU*j/12.0
 			x.burrow.view(x.p.aim(), 2.6)
-			if not Tunnel.safe_eye(camera.position - x.burrow.position): errors += 1
+			var at := camera.global_position
+			var eye := x.burrow.to_local(at)
+			var head := x.burrow.to_global(x.burrow.pos) - x.p.fwd() * eyes.z
+			head.y = at.y
+			if not Tunnel.safe_eye(eye) or head.distance_to(at) > 0.00012: errors += 1
+			if -camera.global_basis.z.dot(x.p.aim()) < 0.99999: errors += 1
+			x.burrow.view(x.p.aim(), 0.62)
+			if camera.global_position != at: errors += 1
 	t.check(errors == 0,"camera inside tunnel at both walls, %d failures" % errors)
 	x.burrow.pos = shaft
 	x.nest_action()
-	t.check(not x.underground() and camera.cull_mask == mask and camera.environment == terrain and camera.far == far and x.body.worker.layers == 1, "restore the forest camera, environment and ant")
+	t.check(not x.underground() and camera.cull_mask == mask and camera.environment == terrain and camera.near == near and camera.far == far and x.body.worker.layers == 1, "restore the forest camera, environment and ant")
 	x.nest_action()
 	t.check(x.underground() and x.burrow.eggs == 1 and x.burrow.stores == 0, "reentry preserves the colony's food and brood")
 	x.switch_ant()
@@ -123,10 +134,12 @@ func _members(t, x) -> void:
 	x.run.tick(1.0)
 	x.switch_ant()
 	t.check(x.run.caste == "soldier" and x.burrow.room() == Tunnel.Room.SHAFT and x.body.worker.mesh != mesh, "control the soldier guarding the shaft")
+	t.check(not x.burrow._guards[0].visible and is_equal_approx(x.burrow._guards[1].global_basis.get_scale().x, TinyShapes.caste_scale(id,"soldier")), "no duplicate soldier and the other guard matches its caste")
 	x.feed()
 	t.check(x.run.patrol > 0 and x.burrow._alarm > 0, "summon the other guards")
 	x.switch_ant()
 	t.check(x.run.caste == "queen" and x.burrow.room() == Tunnel.Room.NURSERY, "control the queen in the nursery")
+	t.check(not x.burrow._mother.visible and is_equal_approx(x.burrow._mother.global_basis.get_scale().x, TinyShapes.caste_scale(id,"queen")), "the queen keeps her size and cannot see her own body")
 	x.nest_action()
 	t.check(x.underground(), "the queen cannot emerge as a forager")
 	x.feed()
