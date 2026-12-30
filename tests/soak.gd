@@ -34,6 +34,17 @@ func visit(r: String) -> void:
 	m.session.practise(r)
 	m._enter()
 
+## Reproduce a route through the specialised skill sets using the real
+## weighted pools. The mixed-body route is exercised in menus.gd.
+func expect_role(role: String, rank: int) -> void:
+	var run := m.field_body.run
+	for i in 10000:
+		var before := run.rng.state
+		if run.draw(rank) == Roles.ALL[role].kind:
+			run.rng.state = before
+			return
+	check(false, "cannot draw " + role)
+
 ## Go through every rank and a legend restart using the actual status button.
 func climbing() -> void:
 	for rank in range(1, Roles.MAX_RANK + 1):
@@ -49,21 +60,27 @@ func climbing() -> void:
 		m._go(Main.Mode.STATUS)
 		check(m._rise.get_child_count() == 1, "one button to rise, and no list of animals")
 		var at_top := rank == Roles.MAX_RANK
+		var expected := 1 if at_top else rank + 1
+		var next: String = ["frog","tapeti","tegu","ocelot","boa","jaguar"][expected - 1]
+		expect_role(next, expected)
 		press(m._rise, "Begin a new life, as a legend" if at_top else "Rise: chance gives you an animal of the next rank")
 		await planted()
 		var drawn := m.game.player.role
-		var expected := 1 if at_top else rank + 1
-		check(m.mode == Main.Mode.PLAY and drawn in Roles.of_rank(expected) and m.session.climb.role == drawn, "you live as the rank %d draw (%s, %s)" % [expected, Main.Mode.keys()[m.mode], drawn])
+		check(m.mode == Main.Mode.PLAY and drawn == next and m.session.climb.rank() == expected and m.session.climb.species_id() == Roles.ALL[next].kind, "you live as the rank %d draw (%s, %s)" % [expected, Main.Mode.keys()[m.mode], drawn])
 		var saved := Settings.new("user://soak.cfg")
 		check(saved.progress.get("role") == drawn and saved.progress.get("legends") == int(at_top), "the draw and legend count are saved at once")
 	m.game._end("puma")
 	await process_frame
 	check(m.mode == Main.Mode.DEAD and Settings.new("user://soak.cfg").progress.get("fallen") == true, "death is saved at once")
+	expect_role("rat", 1)
 	press(m._screens[Main.Mode.DEAD], "Be born again")
 	await planted()
 	check(m.session.climb.rank() == 1 and m.game.alive, "back to rank 1, and nobody asks which animal")
-	m.session.climb = Progress.new(4)         # whatever the draw gave
-	m._live_as("piranha")
+	# Exercise the internal benchmark save/restore with a stage-four swimmer.
+	var swimmer := Progress.new(4)
+	swimmer.begin("piranha", 4)
+	m.session.start(swimmer)
+	m._enter()
 	await planted()
 	check(m.session.climb.role == "piranha" and m.game.alive, "you live as a piranha")
 	visit("jaguar")
@@ -109,14 +126,12 @@ func _run() -> void:
 	if bad > 0: quit(1); return
 	m.set_process(false)
 	var start: Button = m._screens[Main.Mode.TITLE].find_children("*", "Button", true, false)[0]
+	expect_role("frog", 1)
 	start.grab_focus()
 	key(KEY_ENTER)
 	await process_frame
 	while m.mode == Main.Mode.LOADING: await process_frame
-	check(m.mode == Main.Mode.PLAY and Roles.ALL[m.game.player.role].rank == 1 and m.session.climb.role == m.game.player.role, "you are born as one of the lowest animals")
-	m.session.climb = Progress.new(4)
-	m._live_as("frog")
-	while m.mode == Main.Mode.LOADING: await process_frame
+	check(m.mode == Main.Mode.PLAY and m.session.climb.rank() == 1 and m.session.climb.species_id() == Roles.ALL.frog.kind and m.game.player.role == "frog", "the title opens the first-stage draw")
 	for t: Array in [[KEY_TAB, Main.Mode.WEB], [KEY_TAB, Main.Mode.PLAY], [KEY_G, Main.Mode.GUIDE], [KEY_ESCAPE, Main.Mode.PLAY], [KEY_J, Main.Mode.STATUS], [KEY_J, Main.Mode.PLAY], [KEY_ESCAPE, Main.Mode.PAUSE], [KEY_ESCAPE, Main.Mode.PLAY]]:
 		key(t[0])
 		await process_frame
@@ -183,4 +198,8 @@ func _run() -> void:
 	check(late < early * 1.35 + 500 and Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing piles up in memory (%d -> %d objects)" % [early, late])
 	print("soak: %d lives, %.0f m, %d species met, objects %d -> %d, slowest step %.0f ms, %d of %d steps over 16 ms" % [lives, way, g.journal.size(), early, late, worst / 1000.0, slow, steps])
 	print("soak %s" % ("passed" if bad == 0 else "FAILED"))
+	m.queue_free()
+	await process_frame
+	await process_frame
+	PlantLibrary.forget()
 	quit(1 if bad > 0 else 0)
