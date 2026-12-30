@@ -95,7 +95,7 @@ void vertex() {
 		// Bend from the foot. A common pressure for the whole clump keeps a
 		// blade continuous even when one side is much closer to the camera.
 		vec2 back = at.xz - CAMERA_POSITION_WORLD.xz;
-		float room = max(clear_near * 5.0, 0.01);
+		float room = max(clear_near * 5.0, 0.001);
 		float span = room + min(hm * 0.45, room);
 		float press = 1.0 - smoothstep(room * 0.24, span, length(back));
 		float low = 1.0 - smoothstep(own_eye.w * 1.45, own_eye.w * 2.5 + 0.03, hm);
@@ -142,6 +142,10 @@ void fragment() {
 	a = c.a;
 #endif
 	float blend = scatter(FRAGCOORD.xy);
+#if !defined(FAR) && !defined(CANOPY)
+	// A long triangle can cross the lens even if all its vertices miss it.
+	if (!portrait && dot(VERTEX, VERTEX) < clear_near * clear_near * (0.3 + blend)) discard;
+#endif
 #ifdef CANOPY
 	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	float side_on = abs(dot(flat_n, normalize(VERTEX)));

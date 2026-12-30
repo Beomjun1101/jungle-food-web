@@ -19,7 +19,8 @@ void vertex() {
 		tint = COLOR.rgb * 2.0;
 		if (OUTPUT_IS_SRGB) tint = max(1.055 * pow(tint, vec3(1.0 / 2.4)) - 0.055, vec3(0.0));
 		own = INSTANCE_CUSTOM.z;
-		float press = 1.0 - smoothstep(0.025, 0.075, distance(at.xz, own_eye.xz));
+		float step_size = clamp(own_eye.w * 1.9, 0.001, 0.025);
+		float press = 1.0 - smoothstep(step_size, step_size * 3.0, distance(at.xz, own_eye.xz));
 		VERTEX.y *= 1.0 - 0.82 * press;
 		at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}

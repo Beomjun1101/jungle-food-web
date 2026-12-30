@@ -107,14 +107,24 @@ func _runners(id: String, h: float, shoots: Array) -> void:
 	var carpet := id == "axonopus_compressus"
 	var out := _dir(phase)
 	var wide := (0.66 if water else 0.52) * h
-	var cane := Color(0.22, 0.09, 0.064) if water else leaf_colour * 1.12
+	var cane := Color(0.22, 0.09, 0.064) if water else leaf_colour.lerp(Color(0.17, 0.086, 0.035), 0.53)
 	var nodes := []
 	for i in 5:
 		var p := out * ((i - 2) * wide * 0.5) + _dir(phase + 1.57) * h * 0.043 * sin(i * 2.6)
-		p.y = h * 0.018
-		if i: _stem(nodes.back(), p, h * (0.026 if water else 0.013), cane)
+		# Creeping stems root at the soil, with a slight bow between nodes.
+		# Keep the floating water grass above the surface.
+		p.y = h * (0.018 if water else 0.003)
+		if i:
+			var a: Vector3 = nodes.back()
+			if close and not water:
+				var mid := a.lerp(p, 0.48) + h * (Vector3.UP * 0.008 + _dir(phase + 1.57) * 0.014 * sin(phase + i))
+				_stem(a, mid, h * 0.006, cane)
+				_stem(mid, p, h * 0.005, cane * 0.88)
+			else: _stem(a, p, h * (0.026 if water else 0.006), cane)
 		nodes.append(p)
-		if close and i % 2 == 1: _bud(p, Vector3.DOWN * h * 0.051, h * 0.019, cane * 0.66)
+		if close and not water:
+			_stem(p, p + Vector3.DOWN * h * 0.048, h * 0.007, cane * 0.65)
+		elif close and i % 2 == 1: _bud(p, Vector3.DOWN * h * 0.051, h * 0.019, cane * 0.66)
 	for i in (14 if close else 9):
 		var q: Dictionary = shoots[i]
 		var axis := _dir(q.a) * h * (0.62 if water else 0.544) * float(q.lean)
