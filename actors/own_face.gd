@@ -8,7 +8,7 @@ extends Node3D
 ## you look from, as part of the muzzle's length. open: how far the jaw turns. jut: how far it comes forward in a bite.
 ## seam: where to split two lips bound to the same bone, from head (0) to hinge (1).
 ## roof: how far the palate can arch as a fraction of the snout length.
-## broad: how much wider than the muzzle the jaw is drawn, so that its teeth show on both sides. lift: how far the skull bends back.
+## broad: relative spread of the lower arcade. lift: how far the skull bends back.
 const LOOK := {
 	"frog": {},
 	"rat": {"roof": 0.018, "long": 1.72, "flat": 0.63, "slim": 0.54, "sink": 0.42, "low": 27.0, "back": 0.20, "open": 0.29, "jut": 0.56, "raise": 0.14, "broad": 1.25, "lift": 0.13, "teeth": {"incisors": 0.58}},
@@ -81,8 +81,11 @@ func _plain(n: MeshInstance3D) -> void:
 func pose(gape: float, toss: float) -> void:
 	if look.is_empty(): return
 	var s := _body.size
+	# Only the tip of the snout enters the lower periphery. In particular
+	# looking over one's nose cannot reveal the roof of one's own mouth.
+	toss = clampf(toss, 0.0, 1.0)
 	# your eyes sit on the skull, so the face can only turn around them: it never swings through your view
-	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
+	var place := Transform3D(Basis(Vector3.RIGHT, float(look.lift) * 0.67 * toss), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * s), -_eye * s)
 	var about := Transform3D(Basis(), _hinge)
 	# While resting, a snake's two flexible lower jaw halves fit inside the skull.
 	# They spread apart as it bites to expose its hooked teeth.
@@ -93,7 +96,7 @@ func pose(gape: float, toss: float) -> void:
 		place.origin.y -= _tip * float(look.hide) * s * (1.0 - toss)
 		visible = toss > 0.03
 	muzzle.transform = place
-	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise), -float(look.jut)) * _tip * toss) * Transform3D(Basis(), -_hinge)
+	jaw.transform = place * about * Transform3D(Basis(Vector3.RIGHT, -float(look.open) * gape), Vector3(0, float(look.raise) * 0.30, -float(look.jut) * 0.44) * _tip * toss) * Transform3D(Basis(), -_hinge)
 
 ## Puts a bite of food between your teeth, or takes it away.
 func hold(what: String, still: float, chew: float) -> void:
@@ -105,7 +108,9 @@ func hold(what: String, still: float, chew: float) -> void:
 	_bit.visible = what != "" and still > 0.02
 	if not _bit.visible: return
 	# it is drawn in little by little, and moves with the jaw
-	var pull := Vector3(0, -_tip * (0.10 + 0.05 * chew), _tip * 0.35 * (1.0 - still))
+	# Keep food under the bridge of the nose throughout the bite. A
+	# swallowed morsel travels back towards the hinge, never above the lip.
+	var pull := Vector3(0, -_tip * (0.25 + 0.09 * chew), _tip * 0.42 * (1.0 - still))
 	var turn := Basis(Vector3.BACK, 0.12 * sin(chew * 5.0)) * Basis.from_scale(Vector3.ONE * lerpf(0.35, 1.0, still))
 	_bit.transform = muzzle.transform * Transform3D(turn, _nose + pull)
 
@@ -134,7 +139,7 @@ func _morsel(what: String) -> Mesh:
 					st.add_vertex(q)
 	else:
 		var ball := SphereMesh.new()
-		ball.radius = _tip * (0.25 if what == "meat" else 0.22); ball.height = ball.radius * 2.0; ball.radial_segments = 28; ball.rings = 16
+		ball.radius = _tip * (0.19 if what == "meat" else 0.18); ball.height = ball.radius * 2.0; ball.radial_segments = 28; ball.rings = 16
 		var a := ball.get_mesh_arrays()
 		var ps: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		for i: int in a[Mesh.ARRAY_INDEX]:
@@ -260,11 +265,13 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 		var below := lower[i] == 1 if not lower.is_empty() else j > most * 0.45
 		if j + h < 0.6 or v[i].z > (hinge.z if below else eye.z + reach_back): continue
 		part[i] = 2 if below else 1
-		if part[i] == 2: v[i].x *= float(bite.broad)
+		# A lower jaw fits inside the upper arcade. A small flare remains
+		# when the jaw opens, but the gums never extend around the temples.
+		if part[i] == 2: v[i].x *= lerpf(0.94, float(bite.broad), 0.065)
 		tip = maxf(tip, eye.z - v[i].z)
 	# where you look from: just high enough that the front half of the muzzle stays low in the picture
 	var view := Vector3(0, -INF, eye.z + float(bite.back) * tip)
-	var slope := tan(deg_to_rad(float(bite.low)))
+	var slope := tan(deg_to_rad(float(bite.low) + 2.5))
 	for i in v.size():
 		if part[i] == 1 and c[i].b < 0.3 and view.z - v[i].z > 0.0: view.y = maxf(view.y, v[i].y + (view.z - v[i].z) * slope)
 	# brow and cheeks that would stand in the way are left out: with two eyes you look past them

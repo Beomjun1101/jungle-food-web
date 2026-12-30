@@ -12,6 +12,7 @@ func run(t) -> void:
 		if p.r.click == "bite": _miss(t, role)
 		if p.body.plan == AnimalBody.Plan.SNAKE: _slither(t, role)
 		elif not p.is_fish(): _paws(t, role)
+		_look_down(t, role)
 	_pounce(t)
 	_bite(t)
 	_steady(t)
@@ -52,6 +53,23 @@ func _own_face(t, role: String) -> void:
 		t.check(near > p.camera.near and (is_finite(near) or not p.face.visible), "%s: no muzzle, gums or teeth cut through the near plane (%.4f m)" % [role, near])
 		t.check(top < -part[2], "%s: your face stays %d degrees below the middle (mouth %.0f, head %.0f: %.1f)" % [role, part[2], part[0], part[1], top])
 	t.check(p.face.jaw.mesh != null and p.face.jaw.mesh.surface_get_array_index_len(0) > 90, "%s: has a lower jaw of its own" % role)
+
+## Looking at a meal used to add another half radian below the steepest
+## view, turning the camera backwards between the animal's forelegs.
+func _look_down(t, role: String) -> void:
+	if p.is_fish():
+		t.check(not p.body.mesh.visible and p.face.muzzle.mesh != null, role + ": no clipped fin roots in the swimming view")
+		return
+	p.pitch = -1.25
+	p._feed = 1.0
+	p._feed_at = Vector3.INF
+	p.input = {}
+	p.vel = Vector3.ZERO
+	p._leap = -1.0
+	p.crouched = 1.0
+	for i in 15: p._draw_body(0.04, 0.0)
+	t.check((-p.camera.basis.z).dot(p.fwd()) > 0.4, role + ": you still face forward when eating at the steepest downward angle")
+	t.check(p.body.peek < 0.01, role + ": the head leans over the forefeet while feeding")
 
 ## Where both front paws are in your picture: x and y from -1 to 1, or far outside.
 func _feet() -> Array:

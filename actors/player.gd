@@ -138,6 +138,9 @@ func dress(a: Dictionary) -> void:
 	body = AnimalBody.make(a.kind, a)
 	add_child(body)
 	body.wear()
+	# A forward-facing swimmer cannot see its flank, gills or cut fin roots.
+	# Leave the complete shadow in place, along with the separate biting rig.
+	if is_fish(): body.mesh.visible = false
 	_make_face()
 	_make_claws()
 	if camera.get_parent() == null:
@@ -1448,7 +1451,9 @@ func _draw_body(dt: float, arc: float) -> void:
 	var v := vel.length() if is_fish() else Vector2(vel.x, vel.z).length()
 	var face := yaw if v < 0.1 * body.length or input.get("forward", 0.0) <= 0.0 else atan2(-vel.x, -vel.z)
 	_body_yaw = lerp_angle(_body_yaw, face, minf(1.0, dt * (3.0 if v < 0.1 else 10.0)))
-	var swing := 0.25 if is_fish() else 0.7
+	# The shoulders turn with a lowered head. Otherwise a fast sideways
+	# glance can pull a whole foreleg across the centre of the picture.
+	var swing := 0.25 if is_fish() else lerpf(0.70, 0.27, _over)
 	_body_yaw = yaw - clampf(angle_difference(_body_yaw, yaw), -swing, swing)   # shoulders follow the eyes
 	var high := clampf(arc / maxf(0.01, _go[3]) * 1.6, 0.0, 1.0) if _leap >= 0.0 else 0.0
 	body.speed = v
@@ -1462,7 +1467,10 @@ func _draw_body(dt: float, arc: float) -> void:
 	# when you look down your head bends back over your paws; in a leap the paws go first
 	var down := smoothstep(-0.2, -0.85, pitch) if not is_fish() else 0.0
 	_over = lerpf(_over, down, minf(1.0, dt * 10.0) if dt > 0.0 else 1.0)
-	body.peek = _over
+	# Lean back a little to see the front feet. Reaching for food brings
+	# the head forward over the feet, even if the player is looking down.
+	var peek := _over * (1.0 - body.feed) * (1.0 - 0.42 * crouched)
+	body.peek = peek * 0.83
 	if not is_fish() and not swimming and _leap < 0.0: body.feel(game.world, dt)
 	else: body.forget_ground(dt)
 	body.animate(dt)
@@ -1470,7 +1478,9 @@ func _draw_body(dt: float, arc: float) -> void:
 		x.visible = body.reach > 0.15
 		x.scale = Vector3(1.0, 1.0, maxf(0.05, smoothstep(0.1, 0.6, body.reach)))
 	var eye := eye_in_body()
-	var forth := maxf(_over * float(PAWS.get(role, 0.0)), body.reach * 0.75) * absf(eye.z)
+	var rest := float(PAWS.get(role, 0.0)) * absf(eye.z)
+	var setback := eye.y * (0.36 if body.shape in ["frog", "caiman", "tegu"] else 0.16)
+	var forth := maxf(maxf(0.0, rest - setback) * peek, body.reach * 0.75 * absf(eye.z))
 	var ahead := Vector3(-sin(_body_yaw), 0, -cos(_body_yaw))
 	var tall := eye.y / 0.42
 	_bob += dt * v * 3.4 / maxf(0.2, tall)
@@ -1498,8 +1508,9 @@ func _draw_body(dt: float, arc: float) -> void:
 				var lift := travel + maxf(eye.y * 7.5, 0.24) * minf(dt, 0.1)
 				view.y = move_toward(camera.position.y, view.y, lift)
 		camera.position = _keep_clear(view)
-		# over a body your eyes stay on it; at the ground they look down
-		var low := pitch - 0.5
+		# Bending to food must never turn the view past vertical into
+		# one's own chest. The neck settles over the food, not behind it.
+		var low := clampf(pitch - 0.5, -0.96, 0.0)
 		if _feed_at != Vector3.INF:
 			var to := _feed_at - camera.position
 			low = clampf(atan2(to.y, maxf(0.01, Vector2(to.x, to.z).length())), -0.9, 0.0)

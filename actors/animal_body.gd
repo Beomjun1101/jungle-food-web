@@ -277,7 +277,10 @@ func _arms_only(arr: Array, per: int) -> void:
 	arr[Mesh.ARRAY_INDEX] = out
 
 ## Low, wide bodies have thin arms on broad shoulders.
-func _low_body() -> bool: return not (_rest[_i.fr1].y > _height * 0.9 and _height > 0.12)
+func _low_body() -> bool:
+	# The tayra's short upper arm meets the ribcage along several seams.
+	# Bridge its elbow with the same round section used by low runners.
+	return shape == "tayra" or not (_rest[_i.fr1].y > _height * 0.9 and _height > 0.12)
 
 ## The upper end of a foreleg hangs on a bone of its own, which follows your eyes: see hang().
 func _add_sleeve(leg: String) -> void:
@@ -337,6 +340,13 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 			var a := to[ix[t + k]]; var b := to[ix[t + (k + 1) % 3]]
 			if edge.has(Vector2i(b, a)): edge.erase(Vector2i(b, a))
 			else: edge[Vector2i(a, b)] = true
+	# Open seams around individual toes or claws are not the shoulder.
+	# Connecting those edges to the arm stretches strips across the view.
+	var wrist: Vector3 = _rest[_i[leg + "3"]]
+	var forearm: Vector3 = _rest[_i[leg + "2"]] - wrist
+	for e: Vector2i in edge.keys():
+		if ((v[e.x] + v[e.y]) * 0.5 - wrist).dot(forearm) < 0.20 * forearm.length_squared():
+			edge.erase(e)
 	if edge.size() < 3: return
 	var mid := Vector3.ZERO; var high := 0.0
 	for e: Vector2i in edge: mid += (v[e.x] + v[e.y]) * 0.5
@@ -350,7 +360,7 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	for i: int in mine: if (skeleton.get_bone_name(mesh.skin.get_bind_bone(i)) if mesh.skin.get_bind_bone(i) >= 0 else String(mesh.skin.get_bind_name(i))) == leg + "2": lower = i
 	var upper: int = _sleeves[leg][1]
 	var shoulder: Vector3 = _rest[_i[leg + "1"]]
-	var thick := 0.3 if _low_body() else 1.25
+	var thick := 0.55 if _low_body() else 1.25
 	var add := func(like: int, where: Vector3, n: Vector3, arm: float) -> int:
 		for c in Mesh.ARRAY_MAX:
 			if arr[c] == null or c == Mesh.ARRAY_INDEX: continue
@@ -371,15 +381,14 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	var at := {}
 	var any: int = edge.keys()[0].x
 	var top: int = add.call(any, shoulder, up, 1.0)
-	if _low_body():         # few, sharp corners there: a round arm begins a little inside the elbow instead
+	if _low_body() and not coats()[kind].has("scales"):
 		var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized(); var y := x.cross(up)
 		var rings: Array = []
-		var scaly: bool = coats()[kind].has("scales")
 		for part: float in [-0.30, -0.12, 0.0, 0.15, 0.4, 0.9]:
 			var ring := []
 			for k in 14:
 				var side := x * cos(TAU * k / 14.0) + y * sin(TAU * k / 14.0)
-				var wide := high * (0.5 if part < -0.2 else (0.80 if scaly else 1.12)) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
+				var wide := high * (0.5 if part < -0.2 else 1.12) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
 				ring.append(add.call(any, mid + (shoulder - mid) * part + side * wide, side, maxf(0.0001, part)))
 			rings.append(ring)
 		for j in rings.size() - 1: for k in 14:
@@ -473,7 +482,11 @@ func _walk(delta: float) -> void:
 			foot = foot.lerp(_rest[l.j[3]] + out, air)
 		l["at"] = foot
 		foot.y += float(l.get("low", 0.0)) * (1.0 - air)
-		if peek > 0.0 and l.front: foot += Vector3(signf(foot.x) * _height * 0.12, 0, -_height * 0.85) * peek
+		if peek > 0.0 and l.front:
+			# Splayed elbows are already outside the ribs. The toes point
+			# inwards when bracing, instead of pushing past the joint limit.
+			var side := -0.18 if shape in ["caiman", "tegu"] else 0.12
+			foot += Vector3(signf(foot.x) * side, 0, -0.85) * _height * peek
 		if reach > 0.0 and l.front: foot = foot.lerp(Vector3(_rest[l.j[3]].x * (0.75 + own * 0.5), _height * (0.72 + own * 0.30), _rest[l.j[0]].z - _height * 0.92), reach)
 		var bend: float = s.y / maxf(0.001, _height) * going + air * 0.8 + (reach if l.front else 0.0)
 		if l.front: bend = lerpf(bend, -0.35, reach * own)          # your own paws spread out towards the prey
