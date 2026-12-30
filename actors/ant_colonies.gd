@@ -10,6 +10,9 @@ const ACTIVE := 2.7
 var _model: Mesh
 var _leaf: Mesh
 var _tried := {}
+# Only player-founded homes need a record. Natural colonies already have
+# stable sites and owners given by the world seed.
+var _settled := {}
 var _last := Vector3.INF
 var _check := 0.0
 
@@ -17,6 +20,7 @@ func clear(w: World) -> void:
 	for n: Dictionary in w.ant_hills.values(): n.node.queue_free()
 	w.ant_hills.clear()
 	_tried.clear()
+	_settled.clear()
 	_last = Vector3.INF
 	_check = 0.0
 
@@ -30,14 +34,15 @@ func shift(w: World, move: Vector3) -> void:
 	_last += move
 
 ## Keep the location independent of the order you approach it and of the game RNG.
-func _place(g: Game, cell: Vector2i) -> Dictionary:
+func _place(g: Game, cell: Vector2i, owner := "", attempt := 0, from := Vector3.ZERO, radius := INF) -> Dictionary:
 	var w := g.world
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([g.land.seed_value, "colony", cell])
+	rng.seed = hash([g.land.seed_value, "colony", cell]) if owner == "" else hash([g.land.seed_value, cell, owner, attempt])
 	var here := Vector2(cell) + Vector2(rng.randf_range(0.19, 0.81), rng.randf_range(0.19, 0.81))
 	here *= Hill.CELL
 	var at := Vector3(here.x - w.origin.x * World.SHIFT, 0, here.y - w.origin.y * World.SHIFT)
 	at.y = w.soil(at)
+	if at.distance_squared_to(from) > radius * radius: return {}
 	var r := rng.randf_range(0.12, 0.2)
 	if at.y < 0.07 or w.push_out(at, r) != at: return {}
 	var normal := w.slope(at, r)
@@ -49,13 +54,14 @@ func _place(g: Game, cell: Vector2i) -> Dictionary:
 		if y <= 0.01 or absf(y - (at.y + grade.dot(offset) * r)) > r * 0.035 or y > w.soil(spot) + 0.001: return {}
 	var eco := g.forest.region_at(here)
 	if eco.biomass("ants") < 0.05: return {}
-	var kind := ""
-	var best := INF
-	for id: String in eco.mix.ants:
-		if TinyShapes.place_of(id) != "soil" or TinyShapes.size_of(id) > 0.012: continue
-		var score := -log(maxf(rng.randf(), 0.001)) / float(eco.mix.ants[id])
-		if id.begins_with("atta_"): score *= 0.38
-		if score < best: best = score; kind = id
+	var kind := owner
+	if kind == "":
+		var best := INF
+		for id: String in eco.mix.ants:
+			if TinyShapes.place_of(id) != "soil" or TinyShapes.size_of(id) > 0.012: continue
+			var score := -log(maxf(rng.randf(), 0.001)) / float(eco.mix.ants[id])
+			if id.begins_with("atta_"): score *= 0.38
+			if score < best: best = score; kind = id
 	if kind.is_empty(): return {}
 	# No trail through a trunk or over a steep log. Try the other side if blocked.
 	var road := PackedVector3Array()
@@ -94,6 +100,28 @@ func _place(g: Game, cell: Vector2i) -> Dictionary:
 		n.leaf = Transform3D(Basis.looking_at(forward, up), road[-1])
 	_shape(n, false)
 	return n
+
+## At birth the expedition can represent a species rarer than the regional
+## sample. Try alternate sites in empty cells, keeping the same terrain,
+## foraging path and local ant biomass checks as a naturally occurring home.
+func found(g: Game, kind: String, from: Vector3, radius: float) -> Dictionary:
+	var w := g.world
+	var mid := Vector2i((w.global_xz(from) / Hill.CELL).floor())
+	for ring in range(ceili(radius / Hill.CELL) + 1):
+		for x in range(-ring, ring + 1): for z in range(-ring, ring + 1):
+			if maxi(absi(x), absi(z)) != ring: continue
+			var cell := mid + Vector2i(x, z)
+			if w.ant_hills.has(cell) or _settled.has(cell): continue
+			if g.bugs.gone.has(Vector3i(cell.x, cell.y, -1)): continue
+			for attempt in 8:
+				var n := _place(g, cell, kind, attempt, from, radius)
+				if n.is_empty(): continue
+				_settled[cell] = {"kind": kind, "attempt": attempt}
+				_tried[cell] = true
+				w.ant_hills[cell] = n
+				_check = 0.0
+				return n
+	return {}
 
 func _shape(n: Dictionary, dug: bool) -> void:
 	n.raided = dug
@@ -177,7 +205,8 @@ func refresh(g: Game, from: Vector3, dt: float, reach := 4.6) -> bool:
 		if _tried.has(c): continue
 		if ((Vector2(c) + Vector2.ONE * 0.5) * Hill.CELL).distance_to(center) > reach + 1.7: continue
 		_tried[c] = true
-		var fresh := _place(g, c)
+		var home: Dictionary = _settled.get(c, {})
+		var fresh := _place(g, c, home.kind, home.attempt) if not home.is_empty() else _place(g, c)
 		if not fresh.is_empty(): w.ant_hills[c] = fresh
 	for n: Dictionary in w.ant_hills.values():
 		var key := _key(n, -1)

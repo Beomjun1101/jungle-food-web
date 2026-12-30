@@ -57,17 +57,39 @@ func forget() -> void:
 	colonies.clear(game.world)
 	for mm: MultiMesh in _draw.values(): mm.visible_instance_count = 0
 
+## A coordinate alone is never an entrance. Reject unloaded or replaced
+## dictionaries too, including a cached home after a raid or a flood.
+func nest_open(n: Dictionary, kind := "") -> bool:
+	if n.is_empty() or (kind != "" and n.kind != kind): return false
+	var w := game.world
+	if not is_same(w.ant_hills.get(n.cell), n) or n.raided or n.p.y < 0.02: return false
+	return game.forest.region_at(w.global_xz(n.p)).biomass("ants") >= 0.05
+
 ## The nearest accessible entrance. Calling this at birth works before the first frame.
-func nearest_nest(from: Vector3, radius := 4.0) -> Dictionary:
+func nearest_nest(from: Vector3, radius := 4.0, kind := "") -> Dictionary:
 	if colonies.refresh(game, from, 1.0, maxf(4.6, radius)): _dirty = true
 	var best := {}
 	for n: Dictionary in game.world.ant_hills.values():
 		var d := from.distance_to(n.p)
-		if d >= radius or n.raided or n.p.y < 0.02: continue
-		if game.forest.region_at(game.world.global_xz(n.p)).biomass("ants") < 0.05: continue
+		if d >= radius or not nest_open(n, kind): continue
 		radius = d
 		best = n
 	return best
+
+## Only at expedition birth. A worker can never acquire a foreign mound by
+## walking up to it. Radius is the preferred distance, 15 m the outer limit.
+func nest_for(kind: String, from: Vector3, radius := 8.0) -> Dictionary:
+	if not TinyShapes.has(kind) or TinyShapes.place_of(kind) != "soil": return {}
+	if game.web.kinds.get(kind, {}).get("group") != "ants": return {}
+	var reach := clampf(radius, 0.0, 15.0)
+	var n := nearest_nest(from, reach, kind)
+	if n.is_empty(): n = colonies.found(game, kind, from, reach)
+	if n.is_empty() and reach < 15.0: n = colonies.found(game, kind, from, 15.0)
+	if not n.is_empty():
+		# The chosen trail can start beyond the old camera's active radius.
+		colonies.refresh(game, n.p, 1.0)
+		_dirty = true
+	return n
 
 func dig(n: Dictionary) -> void:
 	colonies.dig(game, n)
