@@ -17,14 +17,16 @@ func run(t) -> void:
 		g.step(0.016)
 		worst = maxf(worst, absf(angle_difference(p._body_yaw, p.yaw)))
 	t.check(worst < 1.0, "your body never swings in front of your eyes (%.1f rad)" % worst)
-	# moving
-	var walk := _go(g, {"forward": 1.0}, 1.5)
+	# All three gaits use this individual's speed multiplier. Compare base
+	# speeds so a change to the regional birth order cannot skew the check.
+	var quick: float = p.animal().quick
+	t.check(quick >= 0.75 and quick <= 1.3, "individual speed is in the birth range")
+	var walk := _go(g, {"forward": 1.0}, 1.5) / quick
 	t.check(walk > 1.6 and walk < 2.4, "walking speed %.2f m/s" % walk)
-	var sneak := _go(g, {"forward": 1.0, "crouch": true}, 1.5)
+	var sneak := _go(g, {"forward": 1.0, "crouch": true}, 1.5) / quick
 	t.check(sneak > 0.6 and sneak < 1.0, "stalking speed %.2f m/s" % sneak)
 	p.stamina.value = 1.0
-	var run_ := _go(g, {"forward": 1.0, "sprint": true}, 1.2)
-	run_ /= p.animal().quick          # some are born a little faster
+	var run_ := _go(g, {"forward": 1.0, "sprint": true}, 1.2) / quick
 	t.check(run_ > 6.0 and run_ < 10.0, "sprint speed %.2f m/s" % run_)
 	t.check(p.stamina.value < 0.95, "sprinting tires you")
 	# a pounce that lands
