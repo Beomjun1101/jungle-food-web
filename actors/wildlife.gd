@@ -5,6 +5,7 @@ extends Node3D
 
 signal happened(what: String, data: Dictionary)
 
+const BirdNests := preload("res://world/bird_nests.gd")
 const LEAVE := 78.0
 enum Life { GROUND, PERCH, SOAR, SWIM }
 
@@ -23,6 +24,7 @@ class Actor extends RefCounted:
 	var goal := Vector3.INF         ## perch it is flying or leaping to
 	var from := Vector3.ZERO
 	var trip := 0.0
+	var nest: BirdNests.Site
 	var blocked := 0.0        ## walking without advancing
 	var detour := 0.0         ## keep a turn long enough to get around the obstacle
 	var pinned := 0.0        ## held by a constrictor
@@ -318,6 +320,7 @@ func enter(n: Actor, eco: Ecosystem, a: Dictionary, p: Vector3, life: Life) -> v
 	_place(n, 0.0)
 
 func _leave(n: Actor) -> void:
+	_let_go_nest(n)
 	n.eco.release(n.id)
 	n.body.queue_free()
 	actors.erase(n)
@@ -633,6 +636,43 @@ func _on_ground(n: Actor, dt: float, act: Dictionary) -> void:
 	if up.y < 0.8: up = Vector3.UP.lerp(up, 0.55).normalized()        # it climbs over a log, it does not stand on its tail
 	n.up = n.up.lerp(up, minf(1.0, dt * 8.0)).normalized()
 
+## An adult visits the same clutch between foraging trips. Slots belong to one
+## bird at a time. Its death, departure or an unloaded tree frees the slot.
+func _let_go_nest(n: Actor) -> void:
+	if n.nest == null: return
+	if n.nest.attached: n.nest.tend(0.0)
+	n.nest.owner = 0
+	n.nest = null
+	n.deed = ""
+
+func _visit_nest(n: Actor) -> Vector3:
+	if n.idle > 0.0 or n.brain.state != AnimalBrain.CALM or n.hunting or n.feeding > 0.0: return Vector3.INF
+	if n.s.group != "bird" or n.a.age <= n.s.lifespan_days * 0.1: return Vector3.INF
+	if n.nest == null:
+		n.nest = world.nests.claim(n.a.species, n.a.kind, n.id, n.pos)
+		if n.nest == null: return Vector3.INF
+	var target := n.nest.rim()
+	if n.pos.distance_to(target) < 1.2: return Vector3.INF
+	# Use the exposed side, not the trunk, for the final approach to a cavity.
+	if n.nest.style == "hollow":
+		var approach := target + n.nest.shell.basis.z.normalized() * 1.6 + Vector3.UP * 0.3
+		if approach.distance_to(n.pos) > 1.2:
+			n.deed = "approach"
+			return approach
+	n.deed = "nest"
+	return target
+
+func _land_at_nest(n: Actor) -> void:
+	if n.brain.state != AnimalBrain.CALM:
+		n.deed = ""
+		return
+	if n.deed == "approach":
+		_set_off(n, n.nest.rim(), "nest")
+		return
+	n.deed = "brood"
+	n.rest = 3.5 + n.a.coat * 2.5
+	n.idle = n.rest + 6.0 + n.a.coat * 4.0
+
 ## Birds, bats, monkeys and tree frogs: rest on a branch, then fly or leap to another.
 func _in_trees(n: Actor, dt: float) -> void:
 	n.rest -= dt
@@ -640,6 +680,21 @@ func _in_trees(n: Actor, dt: float) -> void:
 		_climb(n, dt)
 		return
 	var flies: bool = n.a.species in FLYERS
+	n.idle -= dt
+	if n.nest != null:
+		if not n.nest.attached or n.nest.stage == "empty" or n.nest.rim().distance_to(n.pos) > 45.0:
+			if n.deed in ["nest", "approach"]:
+				var other := _perch(n.pos, 16.0, n.a.species, n.pos)
+				if other != Vector3.INF: _set_off(n, other, "")
+			_let_go_nest(n)
+		elif n.deed == "brood":
+			if n.rest <= 0.0 or n.brain.state != AnimalBrain.CALM:
+				n.nest.tend(0.0)
+				n.deed = ""
+			else:
+				var to := n.nest.centre() - n.pos
+				n.yaw = lerp_angle(n.yaw, atan2(-to.x, -to.z), minf(1.0, dt * 5.0))
+				n.nest.tend(0.5 + 0.5 * sin(n.rest * 5.0))
 	if n.goal == Vector3.INF:
 		n.vel = Vector3.ZERO
 		if n.brain.state == AnimalBrain.FLEE: n.rest = minf(n.rest, 0.4)
@@ -654,14 +709,20 @@ func _in_trees(n: Actor, dt: float) -> void:
 		if n.hunting and _where(n.other) != null and _where(n.other).distance_to(n.pos) < 2.0 + n.body.length: n.rest = maxf(n.rest, 1.0)     # it holds on, and strikes again
 		if n.rest <= 0.0 and not n.asleep:
 			var reach := 26.0 if flies else 7.0
-			var q := _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species, n.pos)
+			var q := _visit_nest(n)
+			if q == Vector3.INF:
+				# Between visits stay in reach of the nest unless fleeing.
+				if n.nest != null and n.brain.state == AnimalBrain.CALM: reach = 13.0
+				q = _perch(n.pos + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * reach * 0.6, reach, n.a.species, n.pos)
 			n.rest = _rng.randf_range(3.0, 9.0) if n.brain.state != AnimalBrain.FLEE else 1.5
 			if q == Vector3.INF: n.rest = 1.25
 			if q != Vector3.INF and q.distance_to(n.pos) > 1.2:
 				n.goal = q
 				n.from = n.pos
 				n.trip = 0.0
-	else: _travel(n, dt, clampf(3.0 + n.body.length * 7.0, 3.5, 9.0), 0.10 if flies else 0.16, flies)
+	else:
+		_travel(n, dt, clampf(3.0 + n.body.length * 7.0, 3.5, 9.0), 0.10 if flies else 0.16, flies)
+		if n.goal == Vector3.INF and n.deed in ["nest", "approach"]: _land_at_nest(n)
 	n.body.flying = flies and n.goal != Vector3.INF
 	n.body.air = move_toward(n.body.air, 1.0 if not flies and n.goal != Vector3.INF else 0.0, dt * 5.0)
 
@@ -813,6 +874,10 @@ func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
 
 ## Calm plant and insect eaters really eat from the forest around them.
 func _graze(n: Actor, _dt: float) -> void:
+	if n.deed == "brood":
+		# Lean in to tend the brood. No food is manufactured in a nest.
+		n.body.feed = move_toward(n.body.feed, 0.42 + 0.22 * sin(n.rest * 5.0), _dt * 1.8)
+		return
 	if n.life != Life.SOAR and n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
 		var foods := []
 		for l: Dictionary in web.eats(n.a.species):
@@ -858,6 +923,7 @@ func _same_region(n: Actor, prey: Actor) -> bool:
 
 ## The whole body stays, for whoever eats from it. by: the number of the animal that killed it.
 func _fall(n: Actor, by := 0) -> void:
+	_let_go_nest(n)
 	n.body.dead = 0.05
 	n.body.flying = false
 	if n.life in [Life.PERCH, Life.SOAR]: n.body.basis = Basis(Vector3.UP, n.yaw)       # it climbed or banked: now it lies

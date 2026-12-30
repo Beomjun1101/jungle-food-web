@@ -31,6 +31,7 @@ var _lock := Mutex.new()
 var _ground := ShaderMaterial.new()
 var _water: MeshInstance3D
 var river := River.new()
+var nests := preload("res://world/bird_nests.gd").new()
 var tide := 0.0                  ## how high the water stands. The picture keeps the water at 0, and the land sinks
 var _patch := FastNoiseLite.new()
 
@@ -157,6 +158,7 @@ var patient := false              ## only the squares around your feet are made 
 var _calm := []                   ## where nothing was left to do, so the search need not run again every picture
 
 func focus(p: Vector3, wait := false) -> void:
+	nests.advance(forest.hour)
 	_water.position = Vector3(snappedf(p.x, 8.0), Land.WATER, snappedf(p.z, 8.0))
 	var c := Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK))
 	if not wait and _calm == [c, quality, _chunks.size()] and _busy.is_empty() and _done.is_empty() and _uploads.is_empty():
@@ -167,6 +169,7 @@ func focus(p: Vector3, wait := false) -> void:
 	for k: Vector2i in _chunks.keys():
 		var away := maxi(absi(k.x - c.x), absi(k.y - c.y))
 		if away > R + 1:
+			nests.remove(_chunks[k])
 			_chunks[k].node.queue_free()
 			_chunks.erase(k)
 		elif away > 3 and _chunks[k].near: _clear_floor(_chunks[k])
@@ -721,6 +724,7 @@ func _build(o: Dictionary) -> void:
 		if o.level == 0: _later(c, "shade", o.bake_shade)
 	if o.near or c.solid.is_empty() or o.level in [0, 1]: c.solid = o.solid
 	if o.near:
+		if not c.near: nests.grow(self, c, _dice(o, "nests"))
 		c.near = true
 		c.fine = o.fine
 		c.hs = o.hs; c.items = o.items; c.cells = o.cells; c.tops = o.tops
@@ -762,6 +766,7 @@ func _swap(c: Dictionary, what: String, m: Mesh) -> void:
 	elif what == "trees": c.trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _clear_floor(c: Dictionary) -> void:
+	nests.remove(c)
 	c.near = false; c.items = []; c.cells = {}; c.tops = []
 	for what: String in ["floor", "small", "float"]: c[what].mesh = null
 
