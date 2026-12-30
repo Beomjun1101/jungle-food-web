@@ -12,9 +12,9 @@ The browser version has simpler light and lighter models. The app for Mac, Windo
 
 ## Species Expedition
 
-Choose **Species expedition · 302** on the title screen. Search by English, Korean or scientific name to play as one of 297 animals or 5 swimming river microbes, even before discovering them. The 99 plants (including algae) and 10 fungi remain in the forest, food web and field guide. They are excluded from selection and random draws.
+**Random expedition · 302 species** starts a new life at stage one. Births and advances use species-specific odds. Across all six stages you can play as 297 animals and 5 swimming river microbes. The 99 plants (including algae) and 10 fungi remain in the forest, food web and field guide.
 
-**Begin at random** draws from the first stage. The six stages each draw one objective. Press **Enter** after finishing it to play a weighted random species from the next stage. At the last stage Enter begins a new expedition. You can also retry a lost life.
+Finish the objective and press **Enter** to draw one species from the next stage. After death or completion of stage six, **Enter** draws a new life at stage one. The field guide is for browsing. Opening it or pausing keeps your current species.
 
 Both modes use first-person sight. Expeditions end when you leave and keep the main climb and its discoveries separate. Look with the mouse. In an expedition, turn the wheel to change the field of view while keeping your eyes in place. Even the smallest animals share the scale of their wild counterparts.
 

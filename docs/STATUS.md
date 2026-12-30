@@ -18,6 +18,11 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Weighted births and advances
+
+- The expedition button starts a weighted first-stage birth immediately. The six stage pools and their relative weights are unchanged. Enter advances a completed objective by one stage. Death and completion of the sixth stage return to a fresh first-stage draw.
+- The species picker and the pause-menu shortcut have been removed. Browsing the field guide or changing ant castes keeps the same species. The separate story save and its 22 weighted roles remain intact.
+
 ## Stamina and settings
 
 - The original 100-point reserve now averages 150 across the 22 survival roles and about 150 across all 302 expedition lives. The design weights in `sim/endurance.gd` account for travel style, ambush, body size and other traits. The same species gets the same capacity in both modes. Saved stamina remains a fraction.
@@ -55,7 +60,7 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 
 ## Species Expedition and wildlife update
 
-- Species Expedition offers 302 playable species in a temporary first-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from selection and random draws. The story remains a separate first-person climb with its original 22 roles and saves.
+- Species Expedition offers 302 playable species in a temporary first-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from random draws. The story remains a separate first-person climb with its original 22 roles and saves.
 - Each of the first five story ranks now has one objective drawn at birth. An old save retains a finished objective or the best progress fraction. The final legend pair remains. Birth weights are independent of regional counts in both modes.
 - The regional population rules live in `sim/population.gd`. The habitat-free reference simulation remains unchanged. New 500 m regions support more vegetation, insects and prey. Apex predators occupy distinct core areas and patrol adjacent regions. Vacancies are counted across active neighbours before an arrival. Existing saves keep individuals and use the new limits as time advances.
 - In the same 64-region sample below, initial individual counts rose from 47,291 to 54,507 across the same 190 species. Rats went from 3,698 to 6,007, tapetis from 1,210 to 1,980 and capybaras from 913 to 1,305. Jaguars fell from 148 to 39 and pumas from 131 to 28. The two cats shared 6 regions initially, down from 64. Counts are gameplay targets. A second check ran the nine neighbouring regions for 30 days each with seeds 7, 42 and 105. Seed 7 started with 6 jaguars and 4 pumas and ended with the same counts.
