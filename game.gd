@@ -30,6 +30,7 @@ var progress: Progress:
 		if not p.news.is_connected(_tell): p.news.connect(_tell)
 var errand: Dictionary = {}       ## something to carry: {stage, pos, node}
 var dangers := Dangers.new()
+var exploring := false
 var alive := false
 var lived := 0.0                  ## game hours of this life
 var meals: Array = []
@@ -205,6 +206,17 @@ func come_back(kept: Dictionary) -> void:
 	_clear()
 	cycle.hour = LifeState.num(LifeState.part(kept.life, "world"), "hour", 6.5)
 	use_forest(kept.forest_itself)
+	var previous := LifeState.part(kept.life, "player")
+	var prior := LifeState.part(kept.life, "world")
+	if prior.get("origin") is Vector2i:
+		var delta: Vector2i = prior.origin - world.origin
+		world.recentre(Vector3(delta.x,0,delta.y) * World.SHIFT)
+	player.pos = Vector3(LifeState.num(previous,"x",0) - world.origin.x * World.SHIFT, LifeState.num(previous,"y",0), LifeState.num(previous,"z",0) - world.origin.y * World.SHIFT)
+	player.yaw = LifeState.num(previous,"yaw",0)
+	player.pitch = LifeState.num(previous,"pitch",0)
+	world.focus(player.pos, true)
+	player.camera.position = player.pos + Vector3.UP * 0.55
+	player.camera.rotation = Vector3(player.pitch,player.yaw,0.0)
 
 ## Your last life is over, but its forest goes on, and your next life begins near there.
 func leave_behind(d: Dictionary) -> void: LifeState.after_death(self, d)
@@ -275,7 +287,7 @@ func set_quality(q: int) -> void:
 	if atmosphere != null: atmosphere.set_quality(q)
 
 func _on_wild(what: String, d: Dictionary) -> void:
-	if what == "attacked" and alive:
+	if what == "attacked" and alive and not exploring:
 		var n: Wildlife.Actor = d.by
 		var e := eco_of(player.id)
 		player.hurt()

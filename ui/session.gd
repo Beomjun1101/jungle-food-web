@@ -64,7 +64,8 @@ func save() -> bool:
 	_pending = null
 	settings.progress = climb.to_dict()
 	var ok := settings.save()
-	if away(): ok = SaveFile.write(_path, whole()) and ok
+	if away():
+		if climb.role != "" and not climb.fallen: ok = SaveFile.write(_path, whole()) and ok
 	elif climb.fallen:
 		SaveFile.remove(_path)          # no earlier self to go back to
 		ok = SaveFile.write(_path, game.state()) and ok
@@ -82,8 +83,8 @@ func whole() -> Dictionary:
 	d["forest"] = _kept.forest_itself.to_dict()
 	return d
 
-## A grown animal in a forest of its own, for the speed check and the tests. No menu leads here:
-## players cannot choose what they are.
+## A separate forest for the speed check and species expedition. Never put
+## the title-screen animal or an expedition into the story save.
 func practise(r: String) -> void:
 	if _pending != null: save()
 	if not away(): _kept = game.park()
@@ -96,7 +97,11 @@ func home() -> void:
 	if not away(): return
 	var k := _kept
 	_kept = {}
-	if climb.role != "" and not climb.fallen and game.resume(k): _own_again()
+	if not climb.fallen and game.resume(k):
+		if climb.role != "": _own_again()
+		else:
+			game.progress.practice = true
+			game.journal = settings.journal
 	else:
 		game.come_back(k)
 		game.journal = settings.journal

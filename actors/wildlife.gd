@@ -543,7 +543,7 @@ func _sense(n: Actor) -> void:
 		var d := n.pos.distance_to(p)
 		if d > 34.0: continue
 		var sp: String = player.species if me else o.a.species
-		var fear := not web.link(sp, n.a.species).is_empty() and not web.has_trait(sp, "parasite")
+		var fear := sp != "flies" and not web.link(sp, n.a.species).is_empty() and not web.has_trait(sp, "parasite")
 		var want := not web.link(n.a.species, sp).is_empty()
 		if not fear and not want: continue
 		if me and want and not n.eco.can_eat(n.id, player.id) and n.eco.animals.has(player.id): want = false

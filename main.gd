@@ -2,7 +2,7 @@ class_name Main
 extends Node
 ## Start screen, menus and controls around the running Game.
 
-enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS }
+enum Mode { LOADING, TITLE, PLAY, PAUSE, WEB, GUIDE, DEAD, STATUS, CHECK, RESULT, SETTINGS, CATALOGUE, EXPLORE, REST }
 const INK := Color("eef3e6")
 const DIM := Color("b5c2ad")
 
@@ -14,6 +14,9 @@ var session: Session              ## your real life, kept apart from practice
 var hud := Hud.new()
 var web_view := WebView.new()
 var guide := Guide.new()
+var expedition := preload("res://actors/expedition.gd").new()
+var catalogue := preload("res://ui/expedition_menu.gd").new()
+var explorer_hud := preload("res://ui/expedition_hud.gd").new()
 var sounds := Soundscape.new()
 var life := SmallLife.new()
 var rain := Rainfall.new()
@@ -142,6 +145,19 @@ func load_world() -> void:
 	_root.move_child(hud, 0)
 	web_view.setup(game.web, game.eco(), game.player.role)
 	_root.add_child(web_view)
+	game.add_child(expedition)
+	expedition.setup(game)
+	game.wildlife.happened.connect(func(what: String, d: Dictionary) -> void:
+		if game.exploring and what == "attacked": expedition.hit(d.force))
+	_root.add_child(catalogue)
+	catalogue.setup(game.web, game.world.library)
+	_screens[Mode.CATALOGUE] = catalogue
+	catalogue.selected.connect(explore)
+	catalogue.closed.connect(to_title)
+	catalogue.hide()
+	_root.add_child(explorer_hud)
+	explorer_hud.setup(_font)
+	explorer_hud.hide()
 	guide.setup(game.web, game.world.library)
 	guide.show_in_web.connect(func(id: String) -> void:
 		web_view.choose(id)
@@ -218,10 +234,16 @@ func _build_screens() -> void:
 	_label(b, "Begin small in the Amazon. Eat, do not be eaten, and rise.", 20, DIM)
 	_space(b, 22)
 	_begin = _button(b, "Begin", go_climb)
+	_button(b, "Species expedition · 411", _catalogue)
 	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	if not Plain.page(): _button(b, "Quit", _quit)
 	_space(b, 10)
 	_notice = _label(b, "", 16, Color("e3a94f"))
+	b = _screen(Mode.REST, 0.68)
+	_label(b, "Species expedition", 38)
+	_button(b, "Return to the forest", func() -> void: _go(Mode.EXPLORE))
+	_button(b, "Choose another species", _catalogue)
+	_button(b, "Leave expedition", to_title)
 	b = _screen(Mode.PAUSE, 0.80)
 	_label(b, "Paused", 38)
 	_space(b, 8)
@@ -364,6 +386,7 @@ func _go(m: Mode) -> void:
 	mode = m
 	for k: int in _screens: _screens[k].visible = k == m
 	hud.visible = m == Mode.PLAY
+	explorer_hud.visible = m == Mode.EXPLORE
 	_tongues.visible = m in [Mode.TITLE, Mode.PAUSE, Mode.SETTINGS, Mode.DEAD, Mode.RESULT]
 	web_view.visible = m == Mode.WEB
 	if m == Mode.WEB:
@@ -382,7 +405,7 @@ func _go(m: Mode) -> void:
 	_held = false
 	_tries = 0
 	if m != Mode.PLAY and game != null: game.player.input = {}
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m == Mode.PLAY else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m in [Mode.PLAY, Mode.EXPLORE] else Input.MOUSE_MODE_VISIBLE
 
 func _play() -> void:
 	if not game.alive: _go(Mode.DEAD)
@@ -425,6 +448,7 @@ func _return() -> void:
 	else: _go(to)
 
 func to_title() -> void:
+	if game.exploring: expedition.release()
 	session.home()
 	hud.reset()
 	_save()
@@ -600,6 +624,7 @@ func _quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.EXPLORE: _go(Mode.REST)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.PLAY:
 		_go(Mode.PAUSE)
 		_save()
@@ -632,7 +657,78 @@ func _span(h: float) -> String:
 
 # ------------------------------------------------------------------ controls
 
+func _catalogue() -> void:
+	if game.exploring: expedition.release()
+	_go(Mode.CATALOGUE)
+	catalogue.open(expedition.run.kind)
+
+func explore(id: String, stage := 1) -> void:
+	if mode == Mode.LOADING or (id != "" and not game.web.kinds.has(id)): return
+	if game.exploring: expedition.release()
+	_go(Mode.LOADING)
+	var habitat := expedition.choose(id, stage)
+	session.practise(habitat)
+	await _plant("The forest grows around you")
+	expedition.start()
+	explorer_hud.refresh(expedition.run, INF, "", _has_mouse())
+	_go(Mode.EXPLORE)
+
+func _explore_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_ESCAPE: _go(Mode.REST)
+			KEY_ENTER, KEY_KP_ENTER:
+				if expedition.run.health <= 0.0: explore(expedition.run.kind)
+				elif expedition.run.finished(): explore("", expedition.run.rank % Roles.MAX_RANK + 1)
+			KEY_E: if not waits(): expedition.feed()
+			KEY_Q: if not waits(): expedition.special()
+	elif e is InputEventMouseMotion and not waits():
+		game.player.yaw -= e.screen_relative.x * 0.0021 * settings.mouse
+		game.player.pitch = clampf(game.player.pitch - e.screen_relative.y * 0.0021 * settings.mouse, -1.36, 0.36)
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: expedition.zoom(0.86)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: expedition.zoom(1.16)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if not waits(): expedition.attack()
+			else:
+				_tries += 1
+				_asked = 0.0
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _explore_step(dt: float) -> void:
+	var held := _has_mouse()
+	if _held and not held:
+		_go(Mode.REST)
+		return
+	_held = held
+	if held: _loose = false
+	elif _tries > 0 and not _loose:
+		_asked += dt
+		if _asked > 0.7: _loose = true
+	if not waits():
+		if _loose:
+			var turn := edge_turn(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size) * dt * settings.mouse
+			game.player.yaw -= turn.x * 2.4
+			game.player.pitch = clampf(game.player.pitch - turn.y * 1.4, -1.36, 0.36)
+		var axis := Vector2(_key(KEY_D) - _key(KEY_A), _key(KEY_W) - _key(KEY_S))
+		var origin := game.world.origin
+		expedition.step(dt, axis, _key(KEY_SPACE) - _key(KEY_C), Input.is_physical_key_pressed(KEY_SHIFT))
+		if game.world.origin != origin: life.shift(Vector3(origin.x - game.world.origin.x,0,origin.y - game.world.origin.y) * World.SHIFT)
+		life.step(minf(dt,0.12))
+		close.step(minf(dt,0.12))
+		rain.step(dt)
+		sounds.step(dt)
+	explorer_hud.refresh(expedition.run, expedition.warning, expedition.message, not waits())
+
 func _unhandled_input(e: InputEvent) -> void:
+	if mode == Mode.EXPLORE:
+		_explore_input(e)
+		return
+	if mode in [Mode.REST, Mode.CATALOGUE]:
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
+			if mode == Mode.REST: _go(Mode.EXPLORE)
+			else: to_title()
+		return
 	if e is InputEventKey and e.physical_keycode == KEY_C and not e.pressed:
 		_crouch = false
 		return
@@ -690,7 +786,7 @@ func _has_mouse() -> bool: return not on_page or Input.mouse_mode == Input.MOUSE
 var on_page := Plain.page()
 
 ## The forest stands still until you click. If the browser then keeps the mouse for itself, you play without it.
-func waits() -> bool: return mode == Mode.PLAY and not _has_mouse() and not _loose
+func waits() -> bool: return mode in [Mode.PLAY, Mode.EXPLORE] and not _has_mouse() and not _loose
 
 ## With a free mouse the view goes on turning while the pointer is near an edge of the picture.
 static func edge_turn(at: Vector2, all: Vector2) -> Vector2:
@@ -700,6 +796,9 @@ static func edge_turn(at: Vector2, all: Vector2) -> Vector2:
 func _key(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
 func _process(dt: float) -> void:
+	if mode == Mode.EXPLORE:
+		_explore_step(dt)
+		return
 	if mode == Mode.CHECK:
 		check_step(dt)
 		return

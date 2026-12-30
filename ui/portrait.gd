@@ -89,52 +89,7 @@ func _show_tiny(kind: String) -> void:
 func _show_plant(library: PlantLibrary, look: Dictionary) -> void:
 	_plant = Node3D.new()
 	_stage.add_child(_plant)
-	var box := AABB()
-	if look.has("trees"):
-		var tree: Dictionary = look.trees[0]
-		var level: Dictionary = tree.levels[1]
-		var bake := Bake.new()
-		var tone := Color(0.1, 0.0, 0.4, 0.5)
-		bake.add(look.bark, level.trunk, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.bark_tint)
-		bake.add(look.crown, level.crown, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.tone)
-		var tree_model := MeshInstance3D.new()
-		var surfaces := library.surfaces.duplicate()
-		surfaces[look.crown] = surfaces[look.crown].duplicate()
-		surfaces[look.crown].set_shader_parameter("portrait", true)
-		tree_model.mesh = bake.mesh(surfaces)
-		_plant.add_child(tree_model)
-		box = tree_model.mesh.get_aabb()
-	else:
-		for part: Array in look.variants[0]:
-			var model := MeshInstance3D.new()
-			model.mesh = part[0]
-			model.basis = part[2]
-			var mat: ShaderMaterial = part[1].duplicate()
-			mat.set_shader_parameter("portrait", true)
-			var tone: Color = look.tone
-			mat.set_shader_parameter("guide_tint", Vector3(tone.r, tone.g, tone.b))
-			model.material_override = mat
-			_plant.add_child(model)
-			var bounds := model.transform * model.mesh.get_aabb()
-			box = bounds if _plant.get_child_count() == 1 else box.merge(bounds)
-	# A short section of bark gives the isolated shelves their natural support.
-	if look.grows == "wood":
-		var h := maxf(box.size.y * 1.5, 0.065)
-		var r := box.size.x * 0.48
-		var timber := CylinderMesh.new()
-		timber.top_radius = r * 0.97
-		timber.bottom_radius = r
-		timber.height = h
-		timber.radial_segments = 18
-		var bark := StandardMaterial3D.new()
-		bark.albedo_texture = load("res://assets/textures/bark_brown_02_diff.jpg")
-		bark.albedo_color = Color("a89e8f")
-		var log_piece := MeshInstance3D.new()
-		log_piece.material_override = bark
-		log_piece.mesh = timber
-		log_piece.position = Vector3(0.0, box.get_center().y, -r * 0.94)
-		_plant.add_child(log_piece)
-		box = box.merge(log_piece.transform * timber.get_aabb())
+	var box := build_plant(_plant, library, look)
 	_plant.position = -box.get_center()
 	_stage.rotation.y = 0.65
 	# A tall tree is seen nearly level, a water lily from above. Allow a full turn.
@@ -156,3 +111,54 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	_stage.rotation.y += dt * 0.25
 	if _body != null: _body.animate(dt)
+
+
+## The same supported, centred model for a field-guide portrait and a living shoot.
+static func build_plant(model_root: Node3D, library: PlantLibrary, look: Dictionary) -> AABB:
+	var box := AABB()
+	if look.has("trees"):
+		var tree: Dictionary = look.trees[0]
+		var level: Dictionary = tree.levels[1]
+		var bake := Bake.new()
+		var tone := Color(0.1, 0.0, 0.4, 0.5)
+		bake.add(look.bark, level.trunk, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.bark_tint)
+		bake.add(look.crown, level.crown, Transform3D.IDENTITY, tone, Vector3.ZERO, tree.height, look.tone)
+		var tree_model := MeshInstance3D.new()
+		var surfaces := library.surfaces.duplicate()
+		surfaces[look.crown] = surfaces[look.crown].duplicate()
+		surfaces[look.crown].set_shader_parameter("portrait", true)
+		tree_model.mesh = bake.mesh(surfaces)
+		model_root.add_child(tree_model)
+		box = tree_model.mesh.get_aabb()
+	else:
+		for part: Array in look.variants[0]:
+			var model := MeshInstance3D.new()
+			model.mesh = part[0]
+			model.basis = part[2]
+			var mat: ShaderMaterial = part[1].duplicate()
+			mat.set_shader_parameter("portrait", true)
+			var tone: Color = look.tone
+			mat.set_shader_parameter("guide_tint", Vector3(tone.r, tone.g, tone.b))
+			model.material_override = mat
+			model_root.add_child(model)
+			var bounds := model.transform * model.mesh.get_aabb()
+			box = bounds if model_root.get_child_count() == 1 else box.merge(bounds)
+	# A short section of bark gives the isolated shelves their natural support.
+	if look.grows == "wood":
+		var h := maxf(box.size.y * 1.5, 0.065)
+		var r := box.size.x * 0.48
+		var timber := CylinderMesh.new()
+		timber.top_radius = r * 0.97
+		timber.bottom_radius = r
+		timber.height = h
+		timber.radial_segments = 18
+		var bark := StandardMaterial3D.new()
+		bark.albedo_texture = load("res://assets/textures/bark_brown_02_diff.jpg")
+		bark.albedo_color = Color("a89e8f")
+		var log_piece := MeshInstance3D.new()
+		log_piece.material_override = bark
+		log_piece.mesh = timber
+		log_piece.position = Vector3(0.0, box.get_center().y, -r * 0.94)
+		model_root.add_child(log_piece)
+		box = box.merge(log_piece.transform * timber.get_aabb())
+	return box
