@@ -18,28 +18,30 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
-## Weighted births and advances
+## One saved life across all 302 playable species
 
-- The expedition button starts a weighted first-stage birth immediately. The six stage pools and their relative weights are unchanged. Enter advances a completed objective by one stage. Death and completion of the sixth stage return to a fresh first-stage draw.
-- The species picker and the pause-menu shortcut have been removed. Browsing the field guide or changing ant castes keeps the same species. The separate story save and its 22 weighted roles remain intact.
+- Begin draws a first-stage species. Continue resumes the saved life. The title and pause screens share a single progression and offer no species selector. Browsing the guide or switching to a colony member preserves the current species.
+- The six stages contain 64, 87, 87, 46, 10 and 8 species. All 297 animals and 5 mobile river microbes are eligible. The 99 plants (including algae) and 10 species in the fungi group remain in the forest and field guide. Birth weights are independent of current regional population counts.
+- Complete the current goal to advance via J or Enter. Each advance draws once from the next stage using its species weights. A new life after death or the final stage starts at stage 1.
+- Existing saves keep their progress. A red-bellied piranha saved at stage 1 finishes that stage as before. New draws use stage 4 for that species. The 22 original animals keep their specialised skills and growth quests. Other species receive objectives based on how they move and feed.
 
 ## Stamina and settings
 
-- The original 100-point reserve now averages 150 across the 22 survival roles and about 150 across all 302 expedition lives. The design weights in `sim/endurance.gd` account for travel style, ambush, body size and other traits. The same species gets the same capacity in both modes. Saved stamina remains a fraction.
-- Hiding on land and sprinting both cost 11.5 points per second. Resting or walking restores 8.5 per second. Exhaustion clears C until the player has recovered above 30% and presses C again. Flight, swimming and climbing still use C for descent in expeditions. The new expedition stamina meter is separate from food.
-- J shows the current and maximum reserve. Expedition controls are in the journal, and both pause menus have Settings. Returning from a graphics change preserves the underground camera and colony role. The speed check stays available on the title screen.
+- The original 100-point reserve now averages about 150 across all 302 playable species. The weights in `sim/endurance.gd` reflect travel style, ambush, body size and other traits. Saved stamina remains a fraction.
+- Hiding on land and sprinting both cost 11.5 points per second. Resting or walking restores 8.5 per second. Exhaustion clears C until the player has recovered above 30% and presses C again. Fliers, climbers and diving animals with vertical movement use C to descend. The stamina meter is separate from food.
+- J shows the current and maximum reserve. Esc opens the pause menu with settings. Changing graphics settings underground preserves the camera and colony role. The speed check stays available on the title screen.
 
 ## First-person sight and rain
 
-- Both modes now look from the animal. Expedition eyes follow the head landmarks of the selected model or its caste. The wheel changes field of view. On land the lens follows the soil under the head, including the triangles of loose dirt on an ant mound. Ant chambers use the same scale as their colony outdoors. A worker carrying food sees a small portion at the edge of its view.
-- The climb keeps the original click, Space, Q and hold E controls. The expedition shares the movement keys, sight, aiming cross, food outlines, map, journal, field guide and web. F at a ground-ant entrance or underground and G inside a burrow keep their local actions. Birds, climbers and swimmers hold Space or C for vertical movement.
+- The camera follows the head landmarks of the current species or caste. On land the lens follows the soil under the head, including the triangles of loose dirt on an ant mound. Ant chambers use the same scale as their colony outdoors. A worker carrying food sees a small portion at the edge of its view.
+- Different species share the movement keys, aiming cross, food outlines, map, journal, field guide and web. F at a ground-ant entrance or underground and G inside a burrow keep their local actions. Birds, climbers and swimmers with vertical controls hold Space or C to rise or descend.
 - The web build prepares ambient recordings and thunder while loading. Browser playback continues across slow frames and silent layers stop. Rain renders only the active groups of drops, with ground samples for splashes spread across frames.
 - In a paired test using Chrome 159, the public WebAssembly runtime and local packs, the same stationary frog made two turns in a storm at low quality. The measured 30 seconds of audio contained 5.52 seconds of gaps before the change and zero after. Median frame time went from 27 to 25 ms and the 95th percentile from 41 to 34 ms. Three frames still exceeded 100 ms in 42.5 seconds. Preparing the clips used roughly 113 MiB in browser memory and added about two seconds to startup in this test. Other hardware and the smaller published packs can differ.
 
 ## Ant homes and playable colony members
 
 - Both F and the food delivery shortcut now check the live entrance and its exact species. A remembered coordinate, a different species, an unloaded mound, water or a raid cannot grant entry. The session keeps each mound's food and brood separate. A dry fallback site can host a real new mound without changing an existing colony.
-- G hands control to another ant inside the burrow. Workers carry and feed, defenders call a patrol and can go outside, and reproductives use stored food for a clutch. The 12-second patrol and 15-second laying interval are game timings. The expedition still offers 302 kinds and the guide still has 411.
+- G hands control to another ant inside the burrow. Workers carry and feed, defenders call a patrol and can go outside, and reproductives use stored food for a clutch. The 12-second patrol and 15-second laying interval are game timings. The colony roles share one entry per species in the draw and the guide.
 - The models distinguish the large defensive workers of [Atta](https://resjournals.onlinelibrary.wiley.com/doi/full/10.1111/j.1365-2311.2007.00877.x) and [Pheidole](https://pubmed.ncbi.nlm.nih.gov/28521942/). [Dinoponera](https://jhr.pensoft.net/article_preview.php?id=1626) uses a reproductive worker. Guards and reproductive workers retain the body of their species.
 - Tested all 301 other playable kinds against an Atta cephalotes entrance and tried food delivery by the other five ground ants. In 216 sampled births across six species, all landed within range of a matching entrance. Five needed the wider search beyond eight metres.
 
@@ -48,27 +50,26 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - The title, performance check and results have their own forest camera. On land it tests nine positions and 24 headings against the trunks and leaf clusters before panning. The animal still walks for the performance check. The menu hides its body and food outlines and returns the view to its own eyes on entry.
 - The resting muzzle stays low as the field of view changes. The spiny rat's muzzle covered about 21% of the picture height and now covers about 5%. Reaching, biting and eating retain their movement. The forelegs now share the coat around the elbow. The tegu and caimans keep their feet farther from the centre on a crouching turn. A fine edge can still show on the caiman forearm at the limit of a downward lean.
 - Ground seedlings keep clear of flared roots. Only species with a climbing or nest growth form can attach to bark. The placement review found 12 intrusions in 36 sampled squares before the change and none on the same squares afterwards.
-- Wind and distant models keep the stems connected to their leaves. Leaf damage no longer cuts through stems or bark. Visual checks covered 15 plant species at four detail levels and 22 story animals in six poses.
+- Wind and distant models keep the stems connected to their leaves. Leaf damage no longer cuts through stems or bark. Visual checks covered 15 plant species at four detail levels and the original 22 animals in six poses.
 
 ## Close views and habitat behaviour
 
-- In Species Expedition the six soil-nesting ant species can enter a mound with F. The passage, pantry and nursery are a separate underground scene at the same location. The player carries portions between rooms and can feed larvae. The surface simulation stays at the entrance. Ants emerge on the worker trail. The camera rises near the shaft so the lip cannot hide the player.
+- The six soil-nesting ant species can enter a mound with F. The passage, pantry and nursery are a separate underground scene at the same location. The player carries portions between rooms and can feed larvae. The surface simulation stays at the entrance. Ants emerge on the worker trail. The camera rises near the shaft so the lip cannot hide the player.
 - Birds launch, turn, glide, flare and fold their wings on landing. Hummingbirds hover. Large soaring birds lose height slowly. A returning parent can feed chicks at its own nest. Wild birds have feeding trips. Swimmers respond to currents, turn with inertia and move more slowly relative to the bank when swimming upstream. Air-breathing dive times are scaled for gameplay. Surface insects have a skimming objective.
-- Ground contact follows slopes. Antennae, wings and legs have independent motion on selected small species. The underside and rim of shelf fungi are visible up close. First-person changes address the eel fins, tayra elbows and extreme downward bites. The view review covered six poses per story role.
+- Ground contact follows slopes. Antennae, wings and legs have independent motion on selected small species. The underside and rim of shelf fungi are visible up close. First-person changes address the eel fins, tayra elbows and extreme downward bites. The review covered six poses for each of the 22 original animals.
 - Initial insect geometry is spread over loading frames. River texture updates are spread over multiple frames. These changes target individual stalls. Region catch-up and sustained frame times still need work.
-- The default suite includes burrow, flight and motion checks. The Korean guide covers nest controls, water and air. Expedition saves remain temporary.
+- The default suite includes burrow, flight and motion checks. The Korean guide covers nest controls, water and air.
 
-## Species Expedition and wildlife update
+## Wildlife and habitat balance
 
-- Species Expedition offers 302 playable species in a temporary first-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from random draws. The story remains a separate first-person climb with its original 22 roles and saves.
-- Each of the first five story ranks now has one objective drawn at birth. An old save retains a finished objective or the best progress fraction. The final legend pair remains. Birth weights are independent of regional counts in both modes.
 - The regional population rules live in `sim/population.gd`. The habitat-free reference simulation remains unchanged. New 500 m regions support more vegetation, insects and prey. Apex predators occupy distinct core areas and patrol adjacent regions. Vacancies are counted across active neighbours before an arrival. Existing saves keep individuals and use the new limits as time advances.
 - In the same 64-region sample below, initial individual counts rose from 47,291 to 54,507 across the same 190 species. Rats went from 3,698 to 6,007, tapetis from 1,210 to 1,980 and capybaras from 913 to 1,305. Jaguars fell from 148 to 39 and pumas from 131 to 28. The two cats shared 6 regions initially, down from 64. Counts are gameplay targets. A second check ran the nine neighbouring regions for 30 days each with seeds 7, 42 and 105. Seed 7 started with 6 jaguars and 4 pumas and ended with the same counts.
 - Ant mounds have walkable relief, returning workers, clipped leaves and edible individuals. Digging temporarily closes an entrance. In one 240-position frog sample, nearby edible insects within 70 cm averaged 25.53, up from 12.75. Five nest styles use real tree surfaces, species-specific placement and visits from adults. The nine-day brood animation leaves population accounting to the simulation.
-- Native play checks included a leafcutter delivery and an Enter transition to a moth, a macaw flight, a sloth climbing, a swimming arapaima and a bacterium dividing. The expedition controller check covers the 302 playable species. It does not complete every possible quest in every habitat.
+- Native play checks included a leafcutter delivery and an Enter transition to a moth, a macaw flight, a sloth climbing, a swimming arapaima and a bacterium dividing. The movement check covers the 302 playable species. It does not complete every possible quest in every habitat.
 
-## Original six ranks and 22 story animals
-- The six draws have 3, 4, 4, 4, 3 and 4 possible animals. All use the existing 411 species. The README lists controls and senses. Saves from four ranks keep their animal and objectives. Best ranks 3 and 4 map to 4 and 6.
+## Species-specific growth and abilities
+
+- The README lists controls and senses for the 22 animals with growth quests. For these animals, stages 1 to 5 have one objective drawn at birth. An old save retains a finished objective or the best progress fraction. The final legend pair remains. Saves from four ranks keep their animal and objectives. Best ranks 3 and 4 map to 4 and 6.
 - The 12 additions have matching first-person faces, lessons in both languages, cooldowns, ability icons and quests. The new skills include digging for real colonies, stunning nearby fish, tracking food by touch or echo and constricting live prey. Air-breathing swimmers surface before their air runs out.
 - Press C to crouch on land and press it again to stand. Sprinting, jumping and opening a menu also clear it. A nearby hungry predator checks the path through the terrain, roots and trunks. Detection at close range depends on hunter length, from 1.1 to 2.5 metres.
 - The frog and food variety goals count named prey separately within the same group. Old group counts are retained and matched to the latest corresponding meal where possible. Growth still uses dietary groups for its variety bonus.
