@@ -25,6 +25,20 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 - Complete the current goal to advance via J or Enter. Each advance draws once from the next stage using its species weights. A new life after death or the final stage starts at stage 1.
 - Existing saves keep their progress. A red-bellied piranha saved at stage 1 finishes that stage as before. New draws use stage 4 for that species. The 22 original animals keep their specialised skills and growth quests. Other species receive objectives based on how they move and feed.
 
+## Scale and camera
+
+- A leafcutter worker is 9 mm long. Its eyes rest 2.43 mm above the surface at its head, and it walks about 46 mm per second. Small walkers use body-scaled clearance, reach, speed and steps. Short walking goals use centimetres. Workers cover the same distance per second underground, and the odometer records metres.
+- Small animals react to the actual player's size. Wild schools use the playable length of each of the 14 fish species with 10% variation in either direction. The simplified school mesh remains shared.
+- The camera follows the terrain at the head even on downhill slopes. Gait bob, roll and terrain response diminish with length. Minimum shake suppresses gait bob and roll. A real jump still lifts the view.
+- Tests exercise the 302 bodies, ant trails and chamber distances. The camera check compares a rat, an ocelot and a jaguar at the same walk phase.
+
+## Consistency checks for this release
+
+- The common start, pause, save, quest, death and continue screens use the actual species. The old temporary play mode and picker are gone. The controller saves location, needs, quest, movement and colony state in the normal life file.
+- Click hunts larger prey, leaving a carcass. E feeds on it. The growth bonus uses named species, even within a single patch of ants. Completing a mission no longer protects the player from attacks, hunger or drowning. The world keeps its clock at each rise.
+- The start screen uses a forest viewing distance even if the saved camera is inside a tunnel. Land grass runners sit closer to the soil, and have finer, darker, curved stems.
+- Check the full six-stage route via the production buttons in tests/menus.gd. A seeded draw selects each test case, while simulated objective completion and death isolate the transitions. This test is separate from playing every quest to completion.
+
 ## Stamina and settings
 
 - The original 100-point reserve now averages about 150 across all 302 playable species. The weights in `sim/endurance.gd` reflect travel style, ambush, body size and other traits. Saved stamina remains a fraction.

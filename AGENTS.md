@@ -4,6 +4,8 @@ A realistic first-person Amazon survival game in Godot 4.8 (GDScript; tools in P
 https://beomjun1101.github.io/jungle-food-web/. Read this first, then [docs/STATUS.md](docs/STATUS.md): what is done and what comes next.
 
 ## The owner
+- After every change, list what was fixed, how it was verified and any outstanding issues. State any design assumptions.
+- Before changing a feature, check the owner’s explicit decisions and the paths a player can actually take. Preserve those decisions across saves, menus and the published build. Do not add alternative modes or shortcuts unless requested.
 - Writes Korean. **Answer in Korean**, short and in plain words: the owner is not a programmer.
 - Decides only questions of game design. Choose all technical things yourself, and say what you chose.
 - Say plainly what was tested and what was not. Never claim a test you did not run.
@@ -16,8 +18,8 @@ https://beomjun1101.github.io/jungle-food-web/. Read this first, then [docs/STAT
 4. Everything the game says exists must really be there: seen, met, or worked.
 5. Keys: click attacks, Space jumps, Q is the one skill of each animal, hold E eats.
 6. A killed animal leaves a body; bodies stay after eating until decomposers finish them. Nature must keep itself going.
-7. Birth and every rise are drawn by chance; the player does not choose.
-8. Camera shake: "normal" is the default and "min" can be chosen. Do not make it stronger.
+7. One main game, one saved life. All 302 mobile species share the six weighted pools in sim/expedition.gd (64, 87, 87, 46, 10, 8). The 22 specialised animals are part of those pools. Draw on birth, death and advancement. No species picker, extra mode or reroll button.
+8. Camera shake: "normal" is the default and "min" can be chosen. Keep walking motion lighter on larger bodies. Minimum shake removes gait bob and roll.
 9. The browser download (about 73 MB) and storage must not grow without need.
 10. Runs on macOS, Windows, Linux and in the browser. Multiplayer may come later, so keep `sim/` free of pictures.
 
