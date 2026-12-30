@@ -223,7 +223,7 @@ func step(dt: float) -> void:
 			cargo = b.get("caste", "+" if b.back and b.kind.begins_with("atta_") else "-")
 		var key: String = b.kind + cargo
 		if count.get(key, 0) >= MOST and not caught: continue
-		var s: float = TinyShapes.size_of(b.kind) * b.big
+		var s: float = TinyShapes.caste_scale(b.kind, b.get("caste","")) * b.big
 		var trip := Vector3(0, s * 0.02 * sin(_t * 30.0 + i), 0) if b.v > 0.0 and not caught else Vector3.ZERO
 		var mm := _mesh(b.kind, cargo)
 		var at := mini(count.get(key, 0), MOST - 1)

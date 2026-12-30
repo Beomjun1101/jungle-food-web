@@ -167,7 +167,7 @@ func _workers(g: Game, n: Dictionary) -> void:
 		if i == 2 or (many >= 20 and i == many - 3):
 			var toward: Vector3 = n.road[3]
 			b.caste = Rules.defender(n.kind)
-			b.big = 1.26 if b.caste == "soldier" else 1.09
+			b.big = 1.0
 			b.rim = n.r
 			b.heading = atan2(toward.z, toward.x)
 			b.side = 1.0 if i == 2 else -1.0

@@ -145,6 +145,33 @@ static func has(id: String) -> bool: return KINDS.has(id)
 static func size_of(id: String) -> float: return KINDS[id][1]
 static func place_of(id: String) -> String: return KINDS[id][2]
 
+## World metres per model unit. Never fit an animal to its bounding box:
+## feelers, wings, jaws and carried objects extend beyond the body itself.
+const CASTE_SIZE := {"guard": 1.09, "soldier": 1.26, "queen": 1.55, "reproductive": 1.15}
+static func caste_scale(id: String, role := "") -> float:
+	return size_of(id) * CASTE_SIZE.get(role, 1.0)
+
+## Eye pair midpoints in model units (height, distance forward). Use the
+## head or leading end for creatures with no visible eyes.
+const EYES := {
+	"ant": Vector2(0.27,0.37), "termite": Vector2(0.162,0.32), "mite": Vector2(0.224,0.271),
+	"springtail": Vector2(0.433,0.393), "beetle": Vector2(0.157,0.414), "katydid": Vector2(0.348,0.438),
+	"butterfly": Vector2(0.13,0.30), "bee": Vector2(0.273,0.396), "fly": Vector2(0.326,0.374),
+	"mosquito": Vector2(0.321,0.326), "spider": Vector2(0.276,0.313), "scorpion": Vector2(0.158,0.26),
+	"whip": Vector2(0.176,0.322), "centipede": Vector2(0.041,0.418), "snail": Vector2(0.191,0.475),
+	"crab": Vector2(0.344,0.366), "prawn": Vector2(0.214,0.415), "waterbug": Vector2(0.135,0.387),
+	"damselfly": Vector2(0.14,0.468), "whirligig": Vector2(0.171,0.387), "strider": Vector2(0.193,0.388),
+	"mayfly": Vector2(0.246,0.421), "waterflea": Vector2(0.613,0.341), "copepod": Vector2(0.292,0.426),
+	"rotifer": Vector2(0.545,0.222)}
+static func eye_of(id: String, role := "") -> Vector3:
+	var shape: String = KINDS[id][0]
+	var options: Dictionary = KINDS[id][4]
+	var at: Vector2 = EYES.get(shape, Vector2.ZERO)
+	if shape == "snail" and options.has("lip"): at = Vector2(0.365,0.598)
+	if shape == "worm": at = Vector2(options.thin,0.47)
+	if shape == "spider" and (options.has("hair") or options.has("hunt")): at = Vector2(0.293,0.328)
+	return Vector3(0, at.x, -at.y) * caste_scale(id, role)
+
 ## bare: without its web, for the field guide.
 static func of(id: String, bare := false) -> Mesh:
 	var key := id + ("*" if bare and KINDS[id][4].has("web") else "")
