@@ -177,6 +177,23 @@ func _run() -> void:
 	check(x.underground() and not x.body.model.visible, "F beside an entrance goes in")
 	key(KEY_G)
 	check(x.run.caste == "soldier", "G inside the nest hands over to a soldier")
+	var nest := x.burrow
+	var eyes := x.p.camera.transform
+	var mask := x.p.camera.cull_mask
+	var elapsed := x.run.elapsed
+	key(KEY_ESCAPE)
+	check(m.mode == M.REST and press("Settings") and m.mode == M.SETTINGS, "an expedition has settings in its pause menu")
+	check(not press("Check speed again") and not press("Show the first lessons again"), "settings cannot replace the expedition or its world")
+	check(press("Medium") and m.game.quality == 1 and press("Low"), "picture settings work in the burrow")
+	m._process(0.1)
+	check(press("Back") and m.mode == M.REST, "settings return to the expedition pause menu")
+	check(press("Status and quests") and m.mode == M.STATUS and m.explorer_hud._goal in m._status.get_parsed_text(), "expedition controls remain available while paused")
+	key(KEY_ESCAPE)
+	check(m.mode == M.REST and press("Settings"), "settings reopen after looking up controls")
+	key(KEY_ESCAPE)
+	check(m.mode == M.REST and press("Return to the forest") and m.mode == M.EXPLORE, "Escape and resume return to the same expedition")
+	check(m.game.exploring and x.underground() and x.burrow == nest and x.run.caste == "soldier" and x.run.elapsed == elapsed, "the colony is frozen while settings are open")
+	check(x.p.camera.current and x.p.camera.transform == eyes and x.p.camera.cull_mask == mask, "the same ant keeps its underground view")
 	key(KEY_F)
 	check(not x.underground() and m.mode == M.EXPLORE, "F brings the soldier out")
 	key(KEY_C)

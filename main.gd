@@ -57,6 +57,7 @@ var _loose := false               ## this browser does not give the mouse away: 
 var lines: Outlines               ## round everything you can eat
 var _page_calls: Array = []
 var _check_was := 1
+var _story_options := VBoxContainer.new()
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -282,6 +283,8 @@ func _build_screens() -> void:
 	b = _screen(Mode.REST, 0.68)
 	_label(b, "Species expedition", 38)
 	_button(b, "Return to the forest", func() -> void: _go(Mode.EXPLORE))
+	_button(b, "Status and quests", func() -> void: _open(Mode.STATUS))
+	_button(b, "Settings", func() -> void: _open(Mode.SETTINGS))
 	_button(b, "Choose another species", _catalogue)
 	_button(b, "Leave expedition", to_title)
 	b = _screen(Mode.PAUSE, 0.80)
@@ -298,6 +301,21 @@ func _build_screens() -> void:
 	b = _screen(Mode.SETTINGS, 0.86)
 	_label(b, "Settings", 38)
 	_space(b, 8)
+	# Only the choices scroll on short displays. Back stays in view.
+	var panel := b
+	var choices := ScrollContainer.new()
+	choices.follow_focus = true
+	choices.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(choices)
+	b = VBoxContainer.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_constant_override("separation", 8)
+	choices.add_child(b)
+	var options := b
+	var fit := func() -> void:
+		choices.custom_minimum_size.y = minf(options.get_combined_minimum_size().y, maxf(60.0, _root.size.y - 180.0))
+	options.minimum_size_changed.connect(fit)
+	_root.resized.connect(fit)
 	_choice(b, "Picture", ["Low", "Medium", "High"], func() -> int: return settings.quality, func(i: int) -> void:
 		settings.quality = i
 		game.set_quality(i)
@@ -317,8 +335,12 @@ func _build_screens() -> void:
 	_slider(b, "Sound", 0.0, 1.0, settings.volume, func(v: float) -> void:
 		settings.volume = v
 		_volume())
-	_button(b, "Check speed again", check_speed)
-	_button(b, "Show the first lessons again", func() -> void:
+	# Running a benchmark replaces the practice world. Keep an expedition
+	# alive while its owner adjusts picture, audio and input settings.
+	_story_options.add_theme_constant_override("separation", 8)
+	b.add_child(_story_options)
+	_button(_story_options, "Check speed again", check_speed)
+	_button(_story_options, "Show the first lessons again", func() -> void:
 		settings.taught = []
 		settings.save()
 		if _from.get(Mode.SETTINGS, Mode.TITLE) == Mode.PAUSE:
@@ -326,8 +348,8 @@ func _build_screens() -> void:
 			hud.lessons = lessons
 			_play()
 		else: _notice.text = "The lessons begin with your next life.")
-	_space(b, 14)
-	_button(b, "Back", _return)
+	_space(panel, 14)
+	_button(panel, "Back", _return)
 	b = _screen(Mode.DEAD, 0.74)
 	_death = _label(b, "", 38)
 	_death_text = _label(b, "", 19, DIM)
@@ -453,6 +475,7 @@ func _go(m: Mode) -> void:
 		web_view.eco = game.eco()
 		web_view.you = expedition.run.group if game.exploring else game.player.role
 		if not game.exploring: lessons.opened_web = true
+	if m == Mode.SETTINGS: _story_options.visible = not game.exploring
 	if m == Mode.STATUS: _write_status()
 	for f: Callable in _marks: f.call()
 	if m == Mode.TITLE:
