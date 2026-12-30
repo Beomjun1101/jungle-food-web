@@ -18,6 +18,13 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## Ant homes and playable colony members
+
+- Both F and the food delivery shortcut now check the live entrance and its exact species. A remembered coordinate, a different species, an unloaded mound, water or a raid cannot grant entry. The session keeps each mound's food and brood separate. A dry fallback site can host a real new mound without changing an existing colony.
+- G hands control to another ant inside the burrow. Workers carry and feed, defenders call a patrol and can go outside, and reproductives use stored food for a clutch. The 12-second patrol and 15-second laying interval are game timings. The expedition still offers 302 kinds and the guide still has 411.
+- The models distinguish the large defensive workers of [Atta](https://resjournals.onlinelibrary.wiley.com/doi/full/10.1111/j.1365-2311.2007.00877.x) and [Pheidole](https://pubmed.ncbi.nlm.nih.gov/28521942/). [Dinoponera](https://jhr.pensoft.net/article_preview.php?id=1626) uses a reproductive worker. Guards and reproductive workers retain the body of their species.
+- Tested all 301 other playable kinds against an Atta cephalotes entrance and tried food delivery by the other five ground ants. In 216 sampled births across six species, all landed within range of a matching entrance. Five needed the wider search beyond eight metres.
+
 ## Opening view, animal eyes and understory
 
 - The title, performance check and results have their own forest camera. On land it tests nine positions and 24 headings against the trunks and leaf clusters before panning. The animal still walks for the performance check. The menu hides its body and food outlines and returns the view to its own eyes on entry.
