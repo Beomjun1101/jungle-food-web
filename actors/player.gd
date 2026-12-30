@@ -1453,7 +1453,8 @@ func _draw_body(dt: float, arc: float) -> void:
 	_body_yaw = lerp_angle(_body_yaw, face, minf(1.0, dt * (3.0 if v < 0.1 else 10.0)))
 	# The shoulders turn with a lowered head. Otherwise a fast sideways
 	# glance can pull a whole foreleg across the centre of the picture.
-	var swing := 0.25 if is_fish() else lerpf(0.70, 0.27, _over)
+	var splayed := body.shape in ["caiman", "tegu"]
+	var swing := 0.25 if is_fish() else lerpf(0.70, 0.05 if splayed else 0.27, _over)
 	_body_yaw = yaw - clampf(angle_difference(_body_yaw, yaw), -swing, swing)   # shoulders follow the eyes
 	var high := clampf(arc / maxf(0.01, _go[3]) * 1.6, 0.0, 1.0) if _leap >= 0.0 else 0.0
 	body.speed = v
@@ -1469,10 +1470,10 @@ func _draw_body(dt: float, arc: float) -> void:
 	_over = lerpf(_over, down, minf(1.0, dt * 10.0) if dt > 0.0 else 1.0)
 	# Lean back a little to see the front feet. Reaching for food brings
 	# the head forward over the feet, even if the player is looking down.
-	var peek := _over * (1.0 - body.feed) * (1.0 - 0.42 * crouched)
+	var peek := _over * (1.0 - body.feed) * (1.0 - (0.65 if splayed else 0.42) * crouched)
 	# Mammals brace their feet below the chest. A wider field lets the
 	# toes stay closer to the shoulders. Splayed limbs need the full reach.
-	var braced := 0.83 if body.shape in ["frog", "caiman", "tegu"] else lerpf(0.735, 0.49, smoothstep(63.0, 88.0, r.fov))
+	var braced := 0.83 if splayed or body.shape == "frog" else lerpf(0.735, 0.49, smoothstep(63.0, 88.0, r.fov))
 	body.peek = peek * braced
 	if not is_fish() and not swimming and _leap < 0.0: body.feel(game.world, dt)
 	else: body.forget_ground(dt)
@@ -1482,7 +1483,7 @@ func _draw_body(dt: float, arc: float) -> void:
 		x.scale = Vector3(1.0, 1.0, maxf(0.05, smoothstep(0.1, 0.6, body.reach)))
 	var eye := eye_in_body()
 	var rest := float(PAWS.get(role, 0.0)) * absf(eye.z)
-	var setback := eye.y * (0.36 if body.shape in ["frog", "caiman", "tegu"] else 0.16)
+	var setback := eye.y * (0.36 if splayed or body.shape == "frog" else 0.16)
 	var forth := maxf(maxf(0.0, rest - setback) * peek, body.reach * 0.75 * absf(eye.z))
 	var ahead := Vector3(-sin(_body_yaw), 0, -cos(_body_yaw))
 	var tall := eye.y / 0.42

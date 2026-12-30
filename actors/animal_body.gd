@@ -385,13 +385,28 @@ func _elbow(arr: Array, leg: String, per: int) -> void:
 	var top: int = add.call(any, shoulder, up, 1.0)
 	if _low_body() and not coats()[kind].has("scales"):
 		var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized(); var y := x.cross(up)
+		# Continue the forearm coat around the elbow. The first seam vertex
+		# may be on the pale inside on one leg and the dark outside on the other.
+		var sides := PackedVector3Array()
+		var samples := PackedInt32Array()
+		for k in 14:
+			var side := x * cos(TAU * k / 14.0) + y * sin(TAU * k / 14.0)
+			var sample := any
+			var best := -INF
+			for e: Vector2i in edge:
+				var match_angle := (v[e.x] - mid).slide(up).normalized().dot(side)
+				if match_angle > best:
+					best = match_angle
+					sample = e.x
+			sides.append(side)
+			samples.append(sample)
 		var rings: Array = []
 		for part: float in [-0.30, -0.12, 0.0, 0.15, 0.4, 0.9]:
 			var ring := []
-			for k in 14:
-				var side := x * cos(TAU * k / 14.0) + y * sin(TAU * k / 14.0)
+			for k in sides.size():
+				var side := sides[k]
 				var wide := high * (0.5 if part < -0.2 else 1.12) * lerpf(1.0, thick, sqrt(maxf(0.0, part)))
-				ring.append(add.call(any, mid + (shoulder - mid) * part + side * wide, side, maxf(0.0001, part)))
+				ring.append(add.call(samples[k], mid + (shoulder - mid) * part + side * wide, side, maxf(0.0001, part)))
 			rings.append(ring)
 		for j in rings.size() - 1: for k in 14:
 			var a: int = rings[j][k]; var b: int = rings[j][(k + 1) % 14]; var c: int = rings[j + 1][k]; var d: int = rings[j + 1][(k + 1) % 14]
