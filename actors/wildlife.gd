@@ -5,6 +5,7 @@ extends Node3D
 
 signal happened(what: String, data: Dictionary)
 
+const BirdForaging := preload("res://actors/bird_foraging.gd")
 const BirdNests := preload("res://world/bird_nests.gd")
 const LEAVE := 78.0
 enum Life { GROUND, PERCH, SOAR, SWIM }
@@ -25,6 +26,7 @@ class Actor extends RefCounted:
 	var from := Vector3.ZERO
 	var trip := 0.0
 	var nest: BirdNests.Site
+	var crop := ""            ## the food it is flying toward
 	var blocked := 0.0        ## walking without advancing
 	var detour := 0.0         ## keep a turn long enough to get around the obstacle
 	var pinned := 0.0        ## held by a constrictor
@@ -401,7 +403,7 @@ func _nap(n: Actor, dt: float) -> void:
 	n.nap -= dt
 	if n.nap > 0.0: return
 	n.nap = _rng.randf_range(6.0, 18.0)
-	if n.life == Life.SOAR or n.goal != Vector3.INF or not n.path.is_empty(): return       # nobody falls asleep on the way to a branch
+	if n.life == Life.SOAR or n.goal != Vector3.INF or n.deed == "hover" or not n.path.is_empty(): return       # nobody falls asleep on the way to a branch
 	var lively := n.eco.liveliness(n.a, hour)
 	# hunger keeps an animal on its feet
 	n.asleep = n.feeding <= 0.0 and _rng.randf() > lively * 1.3 + maxf(0.0, 0.35 - n.a.energy) * 1.5
@@ -681,6 +683,17 @@ func _in_trees(n: Actor, dt: float) -> void:
 		return
 	var flies: bool = n.a.species in FLYERS
 	n.idle -= dt
+	if n.goal == Vector3.INF and n.s.group == "bird":
+		n.body.glide = 0.0
+		n.body.landing = 0.0
+		n.body.turn = 0.0
+		if n.deed in ["hover", "peck"]:
+			if n.feeding <= 0.0 or n.brain.state == AnimalBrain.FLEE:
+				_set_off(n, n.from, "")
+			else:
+				n.vel = Vector3.ZERO
+				n.body.flying = n.deed == "hover"
+				return
 	if n.nest != null:
 		if not n.nest.attached or n.nest.stage == "empty" or n.nest.rim().distance_to(n.pos) > 45.0:
 			if n.deed in ["nest", "approach"]:
@@ -710,6 +723,7 @@ func _in_trees(n: Actor, dt: float) -> void:
 		if n.rest <= 0.0 and not n.asleep:
 			var reach := 26.0 if flies else 7.0
 			var q := _visit_nest(n)
+			if q == Vector3.INF and n.s.group == "bird": q = BirdForaging.choose(world, n)
 			if q == Vector3.INF:
 				# Between visits stay in reach of the nest unless fleeing.
 				if n.nest != null and n.brain.state == AnimalBrain.CALM: reach = 13.0
@@ -722,8 +736,10 @@ func _in_trees(n: Actor, dt: float) -> void:
 				n.trip = 0.0
 	else:
 		_travel(n, dt, clampf(3.0 + n.body.length * 7.0, 3.5, 9.0), 0.10 if flies else 0.16, flies)
-		if n.goal == Vector3.INF and n.deed in ["nest", "approach"]: _land_at_nest(n)
-	n.body.flying = flies and n.goal != Vector3.INF
+		if n.goal == Vector3.INF:
+			if n.deed in ["nest", "approach"]: _land_at_nest(n)
+			elif n.deed == "forage": BirdForaging.arrive(n)
+	n.body.flying = flies and (n.goal != Vector3.INF or n.deed == "hover")
 	n.body.air = move_toward(n.body.air, 1.0 if not flies and n.goal != Vector3.INF else 0.0, dt * 5.0)
 
 ## Along the branch to the trunk, up or down it, and out on another branch.
@@ -789,6 +805,14 @@ func _travel(n: Actor, dt: float, v: float, high: float, flies: bool) -> void:
 	n.trip = minf(1.0, n.trip + dt * v / maxf(1.0, d))
 	var arc := sin(n.trip * PI) * d * high
 	var next := n.from.lerp(n.goal, smoothstep(0.0, 1.0, n.trip) if flies else n.trip) + Vector3(0, arc, 0)
+	if n.s.group == "bird":
+		# A shallow, curved approach. Beat on takeoff, spread in the middle
+		# of a long crossing and put the feet down before touching wood.
+		var crossing := smoothstep(0.12, 0.35, n.trip) * (1.0 - smoothstep(0.66, 0.88, n.trip))
+		n.body.glide = 0.0 if n.a.species == "hummingbird" else crossing * smoothstep(3.0, 9.0, d)
+		n.body.landing = smoothstep(0.76, 0.97, n.trip) if n.deed != "forage" or n.a.species not in ["hummingbird","kingfisher"] else 0.0
+		var side := (n.goal - n.from).cross(Vector3.UP).normalized()
+		next += side * (n.a.coat - 0.5) * minf(d * 0.32, 3.0) * sin(PI * n.trip)
 	n.vel = (next - n.pos) / maxf(dt, 0.001)
 	n.pos = next
 	if Vector2(n.vel.x, n.vel.z).length() > 0.1:
@@ -838,6 +862,8 @@ func _in_sky(n: Actor, dt: float) -> void:
 	n.vel = Vector3(-sin(n.yaw), sin(n.body._time * 0.15) * 0.05, -cos(n.yaw)) * 8.5
 	n.pos += n.vel * dt
 	n.body.flying = true
+	n.body.glide = 1.0
+	n.body.landing = 0.0
 	if n.body._fold > 0.5: n.body._fold = 0.0
 
 func _in_water(n: Actor, dt: float, act: Dictionary) -> void:
@@ -878,7 +904,7 @@ func _graze(n: Actor, _dt: float) -> void:
 		# Lean in to tend the brood. No food is manufactured in a nest.
 		n.body.feed = move_toward(n.body.feed, 0.42 + 0.22 * sin(n.rest * 5.0), _dt * 1.8)
 		return
-	if n.life != Life.SOAR and n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
+	if not BirdForaging.HABITS.has(n.a.species) and n.life != Life.SOAR and n.feeding <= 0.0 and not n.asleep and n.brain.state == AnimalBrain.CALM and n.cool <= 0.0 and n.a.energy < 0.92 and n.goal == Vector3.INF:
 		var foods := []
 		for l: Dictionary in web.eats(n.a.species):
 			if n.eco.pools.has(l.food) and l.food != "carrion" and n.eco.biomass(l.food) > 0.05: foods.append(l.food)     # remains lie where you can see them
@@ -1022,7 +1048,10 @@ func _place(n: Actor, dt: float) -> void:
 		fwd = way
 	fwd = (fwd - up * fwd.dot(up)).normalized()
 	b.basis = Basis.looking_at(fwd, up)
-	if n.life == Life.SOAR and b.flying: b.basis = b.basis * Basis(Vector3.BACK, 0.35)
+	if n.s.group == "bird" and b.flying:
+		var pitch := clampf(atan2(n.vel.y, maxf(2.0, b.speed)) * 0.54, -0.70, 0.54)
+		b.basis = b.basis * Basis(Vector3.RIGHT, pitch)
+		if n.life == Life.SOAR: b.basis = b.basis * Basis(Vector3.BACK, 0.35)
 	var at: Variant = _where(n.other)
 	var aim := Vector2.ZERO
 	if at != null and n.brain.state != AnimalBrain.FLEE:

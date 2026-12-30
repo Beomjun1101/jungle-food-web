@@ -33,6 +33,8 @@ var peek := 0.0                   ## 0..1: the front feet stand forward, under y
 var afloat := 0.0              ## 0..1 swimming
 var air := 0.0                 ## 0..1 off the ground
 var flying := false
+var glide := 0.0                ## bird holds the primaries out between powered strokes
+var landing := 0.0              ## feet forward and tail down before touchdown
 var look := Vector2.ZERO       ## yaw, pitch of the head
 var hark := INF                ## where the ears listen: an angle to the left of the nose, INF = nothing special
 var fear := 0.0                ## 0..1 ears pressed back
@@ -567,22 +569,29 @@ func _turn(from: Vector3, to: Vector3) -> Basis:
 func _bird_move(delta: float) -> void:
 	_fold = move_toward(_fold, 0.0 if flying else 1.0, delta * 3.5)
 	var tiny := clampf(0.35 / maxf(0.03, length), 0.6, 9.0)     # small birds beat faster
-	var soar := 1.0 if length > 0.9 and speed > 6.0 else 0.0
-	var beat := 6.0 * tiny + 3.0
-	if shape in ["hummingbird", "hermit", "topaz"]: beat = 55.0
-	_phase += delta * beat * (1.0 - soar * 0.93)
+	var bat := shape.begins_with("bat")
+	var hover := shape in ["hummingbird", "hermit", "topaz"]
+	var soar := clampf(glide, 0.0, 1.0) if flying else 0.0
+	var beat := 6.0 * tiny + 3.0 if bat else clampf(12.0 + 8.0 * tiny, 13.0, 44.0)
+	if hover: beat = 55.0
+	_phase += delta * beat * (1.0 - soar * 0.88)
 	var open := 1.0 - _fold
 	var hips: int = _i.hips
-	var bat := shape.begins_with("bat")
 	var up := lerpf(_sit if not bat else 0.1, 0.08, open) - feed * 0.7
-	if speed < 1.5 and flying: up = 0.75
+	if flying and speed < 1.5 and (hover or bat): up = 0.75
+	if flying: up += 0.22 * landing
 	var flap := sin(_phase)
-	_rot(hips, _rest[hips] + Vector3(0, -flap * 0.10 * open * _height, 0), Basis(Vector3.RIGHT, up) * Basis(Vector3.BACK, -turn * 0.5 * open))
+	var stroke := flap * (1.0 - 0.91 * soar)
+	_rot(hips, _rest[hips] + Vector3(0, -stroke * 0.10 * open * _height, 0), Basis(Vector3.RIGHT, up) * Basis(Vector3.BACK, -turn * 0.5 * open))
 	_rot(_i.chest, _from_parent(_i.chest), skeleton.get_bone_global_pose(hips).basis)
 	var glance := Vector2(roundf(sin(_time * 0.9 + _phase * 0.0) * 2.0) * 0.35, roundf(sin(_time * 0.7) * 1.5) * 0.12) * _fold * (1.0 - feed)   # quick, jerky looks
 	_rot(_i.neck, _from_parent(_i.neck), Basis(Vector3.UP, (glance.x + look.x) * 0.5) * Basis(Vector3.RIGHT, up * 0.35 - feed * 1.2))
 	_rot(_i.head, _from_parent(_i.head), Basis(Vector3.UP, glance.x + look.x) * Basis(Vector3.RIGHT, glance.y + look.y - feed * 0.8))
-	if _i.has("tail0"): skeleton.set_bone_pose_rotation(_i.tail0, Quaternion(Vector3.RIGHT, -0.25 * _fold * (1.0 if up > 0.3 else 0.0) + 0.1 * flap * open))
+	if _i.has("tail0"):
+		if shape == "macaw":
+			# Keep the feather roots inside the rump even in a side-on glide.
+			skeleton.set_bone_pose_position(_i.tail0, (_rest[_i.tail0] - _rest[hips]) * 0.68)
+		skeleton.set_bone_pose_rotation(_i.tail0, Quaternion(Vector3.RIGHT, -0.25 * _fold * (1.0 if up > 0.3 else 0.0) + 0.1 * stroke * open - 0.28 * landing * open))
 	for s: float in [1.0, -1.0]:
 		var n := "wr" if s > 0.0 else "wl"
 		var body := skeleton.get_bone_global_pose(_i.chest).basis
@@ -605,7 +614,9 @@ func _bird_move(delta: float) -> void:
 		var foot: Vector3 = _rest[l.j[3]]
 		walk = _step(step + (0.5 if l.right else 0.0), _height * 0.9, _height * 0.25, 0.6) * smoothstep(0.0, _height, v) * _fold
 		foot += Vector3(0, walk.y, walk.x)
-		if open > 0.0: foot = foot.lerp(skeleton.get_bone_global_pose(hips) * Vector3(foot.x * 0.6, -_height * (0.35 + 0.5 * reach), _height * (0.75 - 1.2 * reach)), open)
+		if open > 0.0:
+			var extend := maxf(reach, landing)
+			foot = foot.lerp(skeleton.get_bone_global_pose(hips) * Vector3(foot.x * 0.6, -_height * (0.35 + 0.5 * extend), _height * (0.75 - 1.2 * extend)), open)
 		_leg(l, foot, open * 0.8)
 
 ## A bat folds its wing like an arm: the elbow back, the wrist forward on the ground, the fingers back along the
