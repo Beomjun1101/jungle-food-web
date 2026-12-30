@@ -84,7 +84,7 @@ func _progress() -> String:
 	var ratio := "%d/%d" % [int(_run.score), int(_run.goal)]
 	match _run.task:
 		"grow": return "%d%%" % int(_run.score * 100.0)
-		"dive", "soar": return ratio + ("초" if Say.korean() else " s")
+		"dive", "soar": return Say.t("%d/%d s" % [int(_run.score), int(_run.goal)])
 		"roam", "climb": return "%.1f/%d m" % [floorf(_run.score * 10.0) / 10.0, int(_run.goal)]
 	return ratio
 

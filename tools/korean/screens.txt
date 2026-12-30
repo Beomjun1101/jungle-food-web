@@ -694,3 +694,4 @@ Aim at open ground with WASD.=WASD로 빈 땅을 향하세요.
 Choose a new spot.=다른 곳을 고르세요.
 New growth established.=새로운 개체가 자라기 시작했습니다.
 Defence active.=방어 중입니다.
+%d/%d s={0}/{1}초
