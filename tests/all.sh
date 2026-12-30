@@ -18,6 +18,7 @@ tests/run_tests.gd -- camera/0/3
 tests/run_tests.gd -- camera/1/3
 tests/run_tests.gd -- camera/2/3
 tests/run_tests.gd -- placement
+tests/run_tests.gd -- burrow flight motion
 tests/run_tests.gd -- population expedition_menu expedition nests
 tests/run_tests.gd -- roles/0/2
 tests/run_tests.gd -- roles/1/2

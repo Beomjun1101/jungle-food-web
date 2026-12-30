@@ -14,7 +14,7 @@ func _init() -> void: _run.call_deferred()
 
 func _run() -> void:
 	var suites := OS.get_cmdline_user_args()
-	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "abilities", "settings", "speed", "browser", "camera", "screens", "trails", "lessons", "placement", "saves", "practice", "session", "growing", "hits", "tongue", "mouth", "drink", "hud", "wild", "sky", "remains", "river", "experiments", "population", "expedition_menu", "expedition", "nests"]
+	if suites.is_empty(): suites = ["food_web", "species", "ecosystem", "forest", "rules", "progress", "bodies", "world", "play", "roles", "abilities", "settings", "speed", "browser", "camera", "screens", "trails", "lessons", "placement", "saves", "practice", "session", "growing", "hits", "tongue", "mouth", "drink", "hud", "wild", "sky", "remains", "river", "experiments", "population", "expedition_menu", "expedition", "nests", "burrow", "flight", "motion"]
 	for suite in suites:
 		var spec := suite.split("/")
 		var path := "res://tests/test_%s.gd" % spec[0]

@@ -79,7 +79,11 @@ func _hud(t, web: FoodWeb) -> void:
 	hud.refresh(life, PI / 2, "", true)
 	t.check(hud._tips.any(func(tip: Array) -> bool: return tip[0] == "E" and tip[1] == Say.t("Deliver")), "carrying an ant's meal changes the E hint")
 	life.start("gyretes", "top", "whirligig")
-	life.task = "dive"
+	for roll in 30:
+		life.start("gyretes","top","whirligig")
+		t.check(life.task != "dive", "surface insects only draw achievable goals")
+		if life.task == "skim": break
+	t.check(life.task == "skim", "surface insects can draw a skimming mission")
 	hud.refresh(life, INF, "", true)
 	t.check(hud._goal == Say.t("Skim the surface") and not hud._tips.any(func(tip: Array) -> bool: return tip[1] == Say.t("Descend")), "a surface swimmer is never asked to dive")
 	hud.free()
