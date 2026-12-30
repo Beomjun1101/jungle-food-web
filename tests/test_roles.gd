@@ -3,8 +3,16 @@ extends RefCounted
 var t: Variant
 var g: Game
 
-func run(tt) -> void:
+func run(tt, part := 0, parts := 1) -> void:
 	t = tt
+	if part == 0: _journey()
+	if parts == 1 or part == 1:
+		g = Game.new()
+		g.setup(7, 0, 1)
+		_skills()
+		g.free()
+
+func _journey() -> void:
 	g = Game.new()
 	g.headless_setup(7)
 	for r: String in Roles.ALL:
@@ -57,10 +65,6 @@ func run(tt) -> void:
 	_escape()
 	_heat()
 	_rise()
-	g.free()
-	g = Game.new()
-	g.setup(7, 0, 1)
-	_skills()
 	g.free()
 
 func _be(r: String) -> void:

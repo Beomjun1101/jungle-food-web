@@ -9,6 +9,7 @@ if [ "$2" = job ]; then    # one line of the list, called from below
 	echo "$(($(date +%s) - s)) s  $4" >> "$T/times"; exit 0
 fi
 T=$(mktemp -d); bad=0
+echo "Suite logs: $T"
 timeout 40 "$G" --headless --path . -s tests/check_scripts.gd > "$T/0" 2>&1 || { grep -A1 -E "ERROR|BROKEN" "$T/0" | head -20; exit 1; }
 sh "$0" "$G" job "$T" "tests/run_tests.gd -- forest"      # measures speed, so it runs alone
 xargs -P 4 -d '\n' -I{} sh "$0" "$G" job "$T" "{}" <<L
@@ -18,7 +19,8 @@ tests/run_tests.gd -- camera/1/3
 tests/run_tests.gd -- camera/2/3
 tests/run_tests.gd -- placement
 tests/run_tests.gd -- population expedition_menu expedition nests
-tests/run_tests.gd -- roles
+tests/run_tests.gd -- roles/0/2
+tests/run_tests.gd -- roles/1/2
 tests/run_tests.gd -- abilities
 tests/run_tests.gd -- session
 tests/run_tests.gd -- saves
@@ -44,8 +46,10 @@ tests/run_tests.gd -- food_web species ecosystem rules progress bodies
 tests/run_tests.gd -- world settings speed browser
 tests/quit_check.gd
 L
-grep -hE "FAIL|soak:|passed|problems|ERROR|!!|ms per" $T/out* | grep -vE "resources still in use|Pages in use|RID allocations"
+grep -hE "FAIL|soak:|passed|problems|ERROR|!!|ms per" "$T"/out* | grep -vE "resources still in use|Pages in use|RID allocations"
 sort -rn "$T/times" | head -6
 [ -f "$T/bad" ] && { cat "$T/bad"; bad=1; }
-grep -q "SCRIPT ERROR" $T/out* && bad=1
-rm -r "$T"; [ $bad = 0 ] && echo ALL GOOD || echo SOMETHING FAILED; exit $bad
+grep -q "SCRIPT ERROR" "$T"/out* && bad=1
+if [ "$bad" = 0 ]; then rm -r "$T"; echo ALL GOOD
+else echo "SOMETHING FAILED. Logs retained in $T"; fi
+exit $bad
