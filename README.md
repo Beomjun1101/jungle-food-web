@@ -16,11 +16,13 @@ Choose **Species expedition · 302** on the title screen. Search by English, Kor
 
 **Begin at random** draws from the first stage. The six stages each draw one objective. Press **Enter** after finishing it to play a weighted random species from the next stage. At the last stage Enter begins a new expedition. You can also retry a lost life.
 
-Expeditions use a separate forest and a third-person camera. They end when you leave. The main climb and its discoveries stay saved separately. Mouse movement turns the view and the wheel adjusts distance. Small creatures are magnified. Each species uses its own model, diet and one of six control styles.
+Both modes use first-person sight. Expeditions end when you leave and keep the main climb and its discoveries separate. Look with the mouse. In an expedition, turn the wheel to change the field of view while keeping your eyes in place. Even the smallest animals share the scale of their wild counterparts.
+
+Press **J** for the objective and controls, **Tab** for the food web and **G** for the field guide. **F** toggles food outlines and **M** toggles the small map. For ground ants, **F** at an entrance or underground operates the burrow, **G** underground switches colony members, and the surface map disappears underground.
 
 | Life | What to do |
 |---|---|
-| Animals | Move with WASD and sprint with Shift. Click to strike or press E to forage. Q activates a short defence. |
+| Animals | Move with WASD or the arrows. Sprint with Shift, jump with Space and toggle crouching with C on the ground. Click to strike, hold E to feed and use Q for a short defence. Tap E once per colony task. |
 | Birds | Take off with Space, steer with WASD and hold C near a branch or nest to settle. Forage, return to your nest and press E to feed any chicks. |
 | Other fliers and swimmers | Use Space to rise and C to descend. Surface insects skim across the water. If you have a blue air gauge, surface before it empties. Drifting with the current does not earn travel credit. |
 | Climbers | Hold Space near a trunk. Hold C to descend or move away to let go. |
@@ -110,7 +112,7 @@ Every change on `main` is built for all three systems, and each build is started
 |---|---|
 | W A S D and mouse | Walk and look |
 | Shift | Run (makes you tired and hungry) |
-| Hold C | Creep quietly. Release to stand up |
+| C | Creep quietly. Press again or sprint to stand up |
 | Click | Attack |
 | Space | Jump |
 | Q | Your skill |

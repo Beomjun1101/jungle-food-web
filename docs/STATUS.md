@@ -1,6 +1,6 @@
 # Where the work stands
 
-Date: 30 December 2026. Bring this up to date with every bundle that is published.
+Date: 31 December 2026. Bring this up to date with every bundle that is published.
 
 ## The plan the owner approved
 Improve the looks of everything, at most 5 agents at once, and publish after each bundle:
@@ -17,6 +17,13 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 | 35, 36, 37 | aim, Windows and Linux, tests | only when something is wrong there |
 
 Instructions for the open roles: [tasks/](tasks/README.md).
+
+## First-person sight and rain
+
+- Both modes now look from the animal. Expedition eyes follow the head landmarks of the selected model or its caste. The wheel changes field of view. On land the lens follows the soil under the head, including the triangles of loose dirt on an ant mound. Ant chambers use the same scale as their colony outdoors. A worker carrying food sees a small portion at the edge of its view.
+- The climb keeps the original click, Space, Q and hold E controls. The expedition shares the movement keys, sight, aiming cross, food outlines, map, journal, field guide and web. F at a ground-ant entrance or underground and G inside a burrow keep their local actions. Birds, climbers and swimmers hold Space or C for vertical movement.
+- The web build prepares ambient recordings and thunder while loading. Browser playback continues across slow frames and silent layers stop. Rain renders only the active groups of drops, with ground samples for splashes spread across frames.
+- In a paired test using Chrome 159, the public WebAssembly runtime and local packs, the same stationary frog made two turns in a storm at low quality. The measured 30 seconds of audio contained 5.52 seconds of gaps before the change and zero after. Median frame time went from 27 to 25 ms and the 95th percentile from 41 to 34 ms. Three frames still exceeded 100 ms in 42.5 seconds. Preparing the clips used roughly 113 MiB in browser memory and added about two seconds to startup in this test. Other hardware and the smaller published packs can differ.
 
 ## Ant homes and playable colony members
 
@@ -42,7 +49,7 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 
 ## Species Expedition and wildlife update
 
-- Species Expedition offers 302 playable species in a temporary third-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from selection and random draws. The story remains a separate first-person climb with its original 22 roles and saves.
+- Species Expedition offers 302 playable species in a temporary first-person forest. The 297 animals and 5 swimming river microbes share six control styles. The six stages draw from 64, 87, 87, 46, 10 and 8 species respectively. All 99 plants (including algae) and 10 fungi stay in the ecosystem and field guide but are excluded from selection and random draws. The story remains a separate first-person climb with its original 22 roles and saves.
 - Each of the first five story ranks now has one objective drawn at birth. An old save retains a finished objective or the best progress fraction. The final legend pair remains. Birth weights are independent of regional counts in both modes.
 - The regional population rules live in `sim/population.gd`. The habitat-free reference simulation remains unchanged. New 500 m regions support more vegetation, insects and prey. Apex predators occupy distinct core areas and patrol adjacent regions. Vacancies are counted across active neighbours before an arrival. Existing saves keep individuals and use the new limits as time advances.
 - In the same 64-region sample below, initial individual counts rose from 47,291 to 54,507 across the same 190 species. Rats went from 3,698 to 6,007, tapetis from 1,210 to 1,980 and capybaras from 913 to 1,305. Jaguars fell from 148 to 39 and pumas from 131 to 28. The two cats shared 6 regions initially, down from 64. Counts are gameplay targets. A second check ran the nine neighbouring regions for 30 days each with seeds 7, 42 and 105. Seed 7 started with 6 jaguars and 4 pumas and ended with the same counts.
@@ -52,7 +59,7 @@ Instructions for the open roles: [tasks/](tasks/README.md).
 ## Original six ranks and 22 story animals
 - The six draws have 3, 4, 4, 4, 3 and 4 possible animals. All use the existing 411 species. The README lists controls and senses. Saves from four ranks keep their animal and objectives. Best ranks 3 and 4 map to 4 and 6.
 - The 12 additions have matching first-person faces, lessons in both languages, cooldowns, ability icons and quests. The new skills include digging for real colonies, stunning nearby fish, tracking food by touch or echo and constricting live prey. Air-breathing swimmers surface before their air runs out.
-- Crouching lasts while C is held. Sprint, release or a menu clears it. A nearby hungry predator checks the path through the terrain, roots and trunks. Detection at close range depends on hunter length, from 1.1 to 2.5 metres.
+- Press C to crouch on land and press it again to stand. Sprinting, jumping and opening a menu also clear it. A nearby hungry predator checks the path through the terrain, roots and trunks. Detection at close range depends on hunter length, from 1.1 to 2.5 metres.
 - The frog and food variety goals count named prey separately within the same group. Old group counts are retained and matched to the latest corresponding meal where possible. Growth still uses dietary groups for its variety bonus.
 
 ## Earlier wildlife activity and frame times
