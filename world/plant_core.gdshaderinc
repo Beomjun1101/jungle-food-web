@@ -73,6 +73,11 @@ void vertex() {
 	float h = clamp(rel.y / hm, 0.0, 1.5);
 	up01 = h;
 	if (portrait) h = 0.0;
+#ifdef PAINTED
+	// Rigid fruit and bracket fungi use U in 6..7. Their points of
+	// attachment must not wave in the wind or follow the camera.
+	if (UV.x >= 6.0 && UV.x <= 7.0) h = 0.0;
+#endif
 	// every plant leans and droops its own way
 	rel.xz += vec2(sin(own.z * 40.0), cos(own.z * 57.0)) * 0.20 * h * h * hm;
 	rel.y -= own.y * h * h * hm * 0.16;
@@ -152,6 +157,9 @@ void fragment() {
 #else
 	// few plants are eaten, and those only here and there
 	float eaten = max(0.0, own.y - 0.30);
+#ifdef PAINTED
+	if (UV.x >= 6.0 && UV.x <= 7.0) eaten = 0.0;
+#endif
 	float bite = texture(grain, on_leaf * 5.3 + own.z * 3.0).r;
 	float hole = smoothstep(0.90 - eaten * 0.30, 0.91 - eaten * 0.30, bite) * step(0.001, eaten);
 	float rim = smoothstep(0.86 - eaten * 0.30, 0.90 - eaten * 0.30, bite) * step(0.001, eaten);

@@ -1145,29 +1145,58 @@ func _coral(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, base:
 		for v: Array in [[a,d,ra,base],[b,d,rb,tip],[a,e,ra,base],[a,e,ra,base],[b,d,rb,tip],[b,e,rb,tip]]:
 			_dot(st, v[0] + v[1] * v[2], v[1], v[3])
 
-## One shelf: grows out of the bark, thick at the wood, thin and wavy at the rim, striped above, pale below.
+## A fan has a continuous cuticle from the wood around the lip and back to
+## the wood. On oysters, low ridges diverge from the attachment under the cap.
 func _bracket(st: SurfaceTool, at: Vector3, r: float, c: Color, pale: Color, droop: float, wave: float, oyster: bool) -> void:
-	var A := 14 if detail >= 1.0 else 5
-	var rows := [[-0.35, 0.20], [0.0, 0.17], [0.3, 0.14], [0.55, 0.10], [0.8, 0.055], [1.0, 0.0]] if detail >= 1.0 else [[-0.35, 0.20], [0.5, 0.11], [1.0, 0.0]]
-	var p := func(i: int, f: float, up: float) -> Vector3:
-		var a := lerpf(-1.62, 1.62, float(i) / A)
-		var R := r * (1.0 + 0.10 * sin(a * 5.0 + wave) + 0.05 * sin(a * 11.0 - wave))
-		var wide := maxf(f, 0.0)
-		if oyster:
-			var y := up * r + r * (0.36 * wide * wide + 0.07 * wide * sin(a * 7.0 + wave))
-			return at + Vector3(sin(a) * R * (0.18 + 0.82 * wide), y, R * (f * (0.57 + 0.66 * cos(a)) - 0.12))
-		return at + Vector3(sin(a) * R * (wide if f > 0.0 else 0.0) + sin(a) * r * 0.55 * (1.0 - wide), up * r - droop * r * wide * wide * 0.5 + 0.05 * r * wide * sin(a * 6.0 + wave), cos(a) * R * wide + (f * r if f < 0.0 else 0.0) - r * 0.12 * (1.0 - wide))
-	for i in A:
-		for j in rows.size() - 1:
-			var f0: float = rows[j][0]; var f1: float = rows[j + 1][0]
-			var band := c * (0.55 + 0.6 * (j % 2)) if j < rows.size() - 2 else c.lerp(pale, 0.7)
-			if oyster: band = c.lerp(pale, 0.32 * f1)
-			elif j == 2: band = Color(0.12, 0.084, 0.064)
-			var q := [p.call(i, f0, rows[j][1]), p.call(i + 1, f0, rows[j][1]), p.call(i, f1, rows[j + 1][1]), p.call(i + 1, f1, rows[j + 1][1])]
-			var nr: Vector3 = (Vector3.UP + Vector3(0, 0, 0.4 * droop + 0.2)).normalized()
-			for z: int in [0, 1, 2, 1, 3, 2]: _dot(st, q[z], nr, band)
-			var u := [p.call(i, f0, -rows[j][1] * 0.5), p.call(i + 1, f0, -rows[j][1] * 0.5), p.call(i, f1, -rows[j + 1][1] * 0.5), p.call(i + 1, f1, -rows[j + 1][1] * 0.5)]
-			for z: int in [0, 2, 1, 1, 2, 3]: _dot(st, u[z], Vector3(0, -0.9, 0.35).normalized(), (c.lerp(pale, 0.53) * (0.63 + 0.37 * (i % 2)) if oyster else pale * 0.82))
+	var n := (26 if oyster else 19) if detail >= 1.0 else 6
+	var rows := [-0.35, 0.0, 0.31, 0.51, 0.73, 0.90, 0.98, 1.0] if detail >= 1.0 else [-0.35, 0.5, 1.0]
+	var last := []
+	for i in n + 1:
+		var t := float(i) / n
+		var a := (t - 0.5) * (2.59 if oyster else 3.03)
+		var ripple := 0.075 * sin(5.0 * a + wave) + 0.032 * sin(12.0 * a - wave)
+		var pleat := 0.5 + 0.5 * cos(a * 6.0 + wave)
+		var shell := []
+		var pigments := []
+		# The edge remains slightly rounded instead of collapsing to a single plane.
+		for face in 2:
+			for j in rows.size():
+				var k := j if face == 0 else rows.size() - 1 - j
+				var f: float = rows[k]
+				var w := maxf(0.0, f)
+				var side := sin(a) * lerpf(0.20 if oyster else 0.38, 1.0 + ripple, w)
+				var z := f * (0.36 + 0.72 * cos(a) if oyster else cos(a)) * (1.0 + ripple) - 0.13 * (1.0 - w)
+				if f < 0: z = f - 0.13
+				var y := (0.28 if oyster else -droop * 0.53) * w * w + (pleat - 0.5) * w * 0.12
+				y += 0.11 * sin(wave) * side + 0.05 * sin(PI * w)
+				var thick := (0.125 if oyster else 0.083) * (1.0 - w * w) + 0.012
+				var ridged := oyster and face == 1 and i % 2 == 1 and detail >= 1.0
+				y += thick if face == 0 else -thick - (0.048 * sin(w * PI) if ridged else 0.0)
+				shell.append(at + Vector3(side, y, z) * r)
+				var ink := c.lerp(pale, 0.12 + w * 0.25) if oyster else c * (0.54 + 0.52 * (k % 2))
+				if not oyster and k == 2: ink = Color(0.095, 0.051, 0.029)
+				if face == 1: ink = c.lerp(pale, 0.65) * (0.65 if ridged else 1.0) if oyster else pale * 0.78
+				if w > 0.95: ink = ink.lerp(pale, 0.53)
+				pigments.append(ink * (0.89 + 0.11 * pleat))
+		# Join the side edges too. The rear cut is buried in the log.
+		var count := rows.size()
+		if i == 0 or i == n:
+			for j in count - 1:
+				var v: int = 2 * count - 1 - j
+				for b: int in [j, v, j+1, j+1, v, v-1]:
+					_dot(st, shell[b], Vector3.LEFT if i == 0 else Vector3.RIGHT, pigments[b], Vector2(6.0 + t, float(b) / (2 * count)))
+		if i > 0:
+			for j in shell.size() - 1:
+				var q := [last[j], shell[j], last[j + 1], shell[j + 1]]
+				var across: Vector3 = q[1] - q[0] + q[3] - q[2]
+				var forward: Vector3 = q[2] - q[0] + q[3] - q[1]
+				var normal := forward.cross(across).normalized()
+				if normal.is_zero_approx(): normal = Vector3.UP if j < count else Vector3.DOWN
+				for z: int in [0, 1, 2, 1, 3, 2]:
+					var u := float(i - 1 + z % 2) / n
+					var layer: int = j + z / 2
+					_dot(st, q[z], normal, pigments[layer], Vector2(6.0 + u, float(layer) / (2 * count)))
+		last = shell
 
 ## The net skirt of a stinkhorn, open like lace.
 func _lace(st: SurfaceTool, top: Vector3, wide: float, tall: float, c: Color) -> void:
@@ -1276,7 +1305,7 @@ func fallen_fruit(id: String, size: float, variant: int) -> ArrayMesh:
 			profile = [[0, 0], [7, 3], [11, 13], [10, 27], [7, 34], [9, 36, 1], [7, 41, 1], [0, 42, 1]]
 			skin = Color("805133"); scar = Color("f0ddaa")
 			flutes = 5; depth = 0.093
-	var sides := (12 if flutes == 3 else 10) if detail >= 1.0 else 6
+	var sides := (18 if flutes == 3 else 20) if detail >= 1.0 else 6
 	var last := []
 	for i in profile.size():
 		var row: Array = profile[i]
@@ -1298,7 +1327,7 @@ func fallen_fruit(id: String, size: float, variant: int) -> ArrayMesh:
 			for j in sides:
 				var k := (j + 1) % sides
 				var col := scar if row.size() == 3 else skin
-				if flutes: col = col.darkened(0.16 * (j % 2))
+				if flutes: col = col.darkened(0.10 * (1.0 - cos(TAU * (j + 0.5) * flutes / sides)))
 				var q := [last[j], last[k], ring[j], ring[k]]
 				var tri := [1, 3, 2] if i == 1 else [0, 1, 2] if i == profile.size() - 1 else [0, 1, 2, 1, 3, 2]
 				for b: int in tri:
@@ -1312,7 +1341,7 @@ func fallen_fruit(id: String, size: float, variant: int) -> ArrayMesh:
 					elif id == "ficus_(fruit)" and i < 5: paint = paint.lerp(Color("803a52"), smoothstep(-0.01, 0.021, a.z))
 					# Unwrap around the circumference to avoid streaks on the sides.
 					var u := float(j + b % 2) / sides
-					var uv := Vector2(u * 2.0 / 2.3, a.y * 11.3)
+					var uv := Vector2(6.0 + u * 2.0 / 2.3, a.y * 11.3)
 					_dot(st, a, q[b][1], paint.srgb_to_linear(), uv)
 		last = ring
 	return _commit(st, false)
