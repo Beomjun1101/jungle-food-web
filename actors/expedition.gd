@@ -10,6 +10,10 @@ var run: Run
 var body: Body
 const AntSenses := preload("res://actors/ant_senses.gd")
 var _feelers: AntSenses
+var _muzzle: OwnFace
+var _dart_frog := false
+const VIEW := 74.0
+var _view := VIEW
 var home := Vector3.INF
 var _landing := Vector3.ZERO
 var burrow: Burrow
@@ -44,7 +48,6 @@ var _water := false
 var _swim := preload("res://actors/river_swim.gd").new()
 var _danger := 0.0
 var _invulnerable := 0.0
-const VIEW := 74.0
 var _jump_held := false
 var _zoom := 1.0
 
@@ -69,6 +72,14 @@ func release() -> void:
 		if _site.attached: _site.tend(0.0)
 		_site.owner = 0
 		_site = null
+	if _muzzle != null:
+		_muzzle.hide()
+		_muzzle.queue_free()
+		_muzzle = null
+	if _dart_frog and not p.tongue.is_empty():
+		if p.tongue.got: p.tongue.bug.state = ""
+		p.tongue = {}
+		p.draw_tongue()
 	if _feelers != null:
 		_feelers.hide()
 		_feelers.queue_free()
@@ -109,6 +120,16 @@ func start() -> void:
 	body = Body.new()
 	add_child(body)
 	body.build(run.kind)
+	_view = VIEW
+	_dart_frog = run.kind == Roles.ALL.frog.kind
+	# Reuse the original animal's own jaws only for an exact species match.
+	# The biome scout (often a frog) must never lend another animal its face.
+	if Roles.ALL.has(run.group) and Roles.ALL[run.group].kind == run.kind:
+		_view = Roles.ALL[run.group].fov
+		if not _dart_frog:
+			_muzzle = OwnFace.new()
+			p.camera.add_child(_muzzle)
+			_muzzle.setup(body.beast, run.group)
 	if body.worker != null:
 		_feelers = AntSenses.new()
 		p.camera.add_child(_feelers)
@@ -131,7 +152,7 @@ func start() -> void:
 	_zoom = 1.0
 	_support = Vector3.UP
 	p.camera.make_current()
-	p.camera.fov = VIEW
+	p.camera.fov = _view
 	p.pitch = -0.05 if _small else -0.12
 	p.crouched = 0.0
 	_jump_held = false
@@ -184,7 +205,7 @@ func tell(line: String) -> void:
 
 func zoom(factor: float) -> void:
 	_zoom = clampf(_zoom * factor, 0.58, 1.3)
-	p.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(VIEW * 0.5)) * _zoom))
+	p.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_view * 0.5)) * _zoom))
 
 func _trunk(radius: float) -> Vector3:
 	var best := Vector3.INF
@@ -283,6 +304,13 @@ func _pose(dt: float, speed: float) -> void:
 	body.pose(run,dt,speed,lift,p.swimming)
 	if body.beast != null: body.beast.crouch = maxf(body.beast.crouch, p.crouched * 0.8)
 	_look_from_eyes(on_ground)
+	if _muzzle != null:
+		var bite := sin(PI * clampf(run.pulse / 0.36, 0.0, 1.0))
+		body.beast.feed = bite
+		_muzzle.pose(bite, smoothstep(0.0, 0.9, bite), p.camera.fov)
+	if _dart_frog and not p.tongue.is_empty():
+		p._lap(dt, _swallow)
+		p.draw_tongue()
 	_ant_view(dt, speed)
 
 func _ant_view(dt: float, speed: float) -> void:
@@ -459,11 +487,23 @@ func feed() -> void:
 		if _collect(food): return
 	if not _hunt(): tell("Approach prey and strike.")
 
+func _swallow(bug: Dictionary) -> void:
+	if _collect(bug.group):
+		g.bugs.take(bug)
+		g.made_sound.emit("gulp")
+	else:
+		bug.state = ""
+		bug.p.y = g.world.ground(bug.p)
+
 func attack() -> void:
 	if underground(): return
 	if run.health <= 0.0 or run.wait > 0.0: return
 	if run.style == "drift":
 		feed()
+		return
+	if _dart_frog:
+		p._flick(run.diet)
+		run.wait = Player.TONGUE[4]
 		return
 	if _hunt() or _small_meal(): return
 	run.pulse = 0.34

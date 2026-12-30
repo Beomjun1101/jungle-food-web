@@ -272,11 +272,12 @@ func fly_off(b: Dictionary) -> void:
 	b.wait = _rng.randf_range(3.0, 8.0)
 
 ## The animal a tongue would reach from here: near the middle of the view, close enough, nothing between.
-func target(eye: Vector3, look: Vector3, reach: float) -> Dictionary:
+func target(eye: Vector3, look: Vector3, reach: float, diet := []) -> Dictionary:
 	var best := {}
 	var least := INF
 	for b: Dictionary in all:
 		if b.state != "" or (b.has("road") and not fits(b.kind)): continue
+		if not diet.is_empty() and b.group not in diet: continue
 		var to: Vector3 = b.p - eye
 		var d := to.length()
 		if d > reach or d < 0.002: continue

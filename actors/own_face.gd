@@ -218,7 +218,10 @@ func _cut(body: AnimalBody, bite: Dictionary) -> Dictionary:
 	var _rest := body._rest
 	var _i := body._i
 	var L: float = AnimalBody._shapes[body.shape].length
-	var a: Array = body._face_source.surface_get_arrays(0)
+	# Expedition keeps the entire hidden body. The climb keeps a copy
+	# of the original head before cutting it out of the visible torso.
+	var source: Mesh = body._face_source if body._face_source != null else mesh.mesh
+	var a: Array = source.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]

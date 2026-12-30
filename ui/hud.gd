@@ -224,20 +224,20 @@ func _draw_warning() -> void:
 
 ## The aiming cross, always there: pale with a dark rim, so it shows on leaves, water and night.
 ## It turns gold and closes a little when a click would hit.
-func _draw_cross(mid: Vector2) -> void:
-	var c := INK.lerp(GOLD, _near)
-	var gap := 7.0 - 2.0 * _near
+static func draw_cross(canvas: Control, mid: Vector2, near_ := 0.0) -> void:
+	var c := INK.lerp(GOLD, near_)
+	var gap := 7.0 - 2.0 * near_
 	for pass_ in 2:
 		var ink := Color(0, 0, 0, 0.55) if pass_ == 0 else Color(c, 0.9)
 		var more := 1.5 if pass_ == 0 else 0.0
-		draw_circle(mid, 1.6 + more, ink, true, -1.0, true)
+		canvas.draw_circle(mid, 1.6 + more, ink, true, -1.0, true)
 		for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			draw_line(mid + way * (gap - more), mid + way * (gap + 7.0 + more), ink, 2.0 + more * 2.0, true)
+			canvas.draw_line(mid + way * (gap - more), mid + way * (gap + 7.0 + more), ink, 2.0 + more * 2.0, true)
 
 ## Middle of the view: the aiming cross and what your strike did.
 func _draw_middle() -> void:
 	var mid := size * 0.5
-	_draw_cross(mid)
+	draw_cross(self, mid, _near)
 	if _mark_left > 0.0:
 		var a := clampf(_mark_left * 4.0, 0.0, 1.0)
 		if mark == "miss": draw_arc(mid, 18.0, PI * 0.15, PI * 0.85, 16, Color(INK, a * 0.5), 1.6, true)

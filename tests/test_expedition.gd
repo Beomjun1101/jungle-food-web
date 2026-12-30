@@ -90,6 +90,16 @@ func run(t) -> void:
 			t.check(x.body.model.get_child_count() > 0 and g.player.camera.position.is_finite() and g.player.pos.is_finite(), k + " has a model and camera")
 			t.check(x.run.kind == k and x.run.goal > 0 and x.run.TITLES.has(x.run.task), k + " has a playable task")
 			t.check(g.player.pos.distance_to(at) > 0.0001, k + " moves with directional input")
+			if k == Roles.ALL.frog.kind:
+				x.attack()
+				x.step(0.1,Vector2.ZERO,0,false)
+				t.check(x.p._lick.visible and x.p.tongue.long > 0.0, "a dart frog visibly flicks its tongue in the expedition")
+				for i in 5: x.step(0.1,Vector2.ZERO,0,false)
+				t.check(not x.p._lick.visible and x.p.tongue.is_empty(), "the dart frog's tongue returns")
+			elif Roles.ALL.has(x.run.group) and Roles.ALL[x.run.group].kind == k:
+				t.check(x._muzzle != null and x._muzzle._body == x.body.beast, k + " uses its own jaws")
+			else:
+				t.check(x._muzzle == null, k + " never inherits a different animal's jaws")
 			x.special()
 			t.check(x.run.cd > 0, k + " can defend or reproduce")
 			if x.run.style == "drift":

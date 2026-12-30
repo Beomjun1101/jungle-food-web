@@ -17,6 +17,7 @@ var _grabbed := false
 var _plate := StyleBoxFlat.new()
 var _keys := StyleBoxFlat.new()
 var _last := ""
+var _help_until := 0.0
 var _tips := []
 var _title := ""
 var _goal := ""
@@ -38,8 +39,9 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 	_grabbed = grabbed
 	if run != null and run.kind != "":
 		var key := "%s/%s/%s/%s/%s/%s" % [run.kind, run.task, run.carrying, run.inside_nest, run.caste, TranslationServer.get_locale()]
-		if key != _last:
+		if key != _last or run.elapsed == 0.0:
 			_last = key
+			_help_until = run.elapsed + 8.0
 			_title = Say.t(run.web.kinds[run.kind].name)
 			if run.caste != "": _title += " · " + Say.t(run.CASTES[run.caste])
 			_goal = Say.t(run.TITLES[run.task])
@@ -48,6 +50,8 @@ func refresh(run: Variant, warning: float, message: String, grabbed: bool) -> vo
 				var labels := Say.t("Food store") + " 99   " + Say.t("Clutches") + " 99    G  >  " + Say.t(run.CASTES[run.next_caste()])
 				_width = maxf(_width, _measure(labels, 14) + 32.0)
 			_tips = _controls(run)
+		# Leave the mouth and carried food clear as soon as the player acts.
+		if not run.inside_nest and (run.wait > 0.0 or run.cd > 0.0): _help_until = 0.0
 	queue_redraw()
 
 func _surface(run: Variant) -> bool:
@@ -139,7 +143,13 @@ func _status() -> void:
 		if remaining > 0.0: _meter(35,y + 6.0,inner,remaining/period,GOLD)
 	var leave := Say.t("Leave expedition")
 	var edge := size.x - _measure(leave, 14) - 86.0
-	draw_style_box(_plate, Rect2(edge, 20, size.x - edge - 20, 36))
+	var journal := Say.t("Status and quests")
+	var left := edge - _measure(journal, 14) - 45.0
+	if left < maxf(right + 26, size.x * 0.5 + 36): left = edge
+	draw_style_box(_plate, Rect2(left, 20, size.x - left - 20, 36))
+	if left < edge:
+		_text(left + 12, 43, "J", 14, LEAF)
+		_text(left + 30, 43, journal, 14)
 	_text(edge + 12, 43, "Esc", 14, LEAF)
 	_text(edge + 53, 43, leave, 14)
 
@@ -180,10 +190,13 @@ func _draw() -> void:
 		_note("Life ended. Press Enter to try again.", size.y * 0.5, DANGER)
 		return
 	if is_finite(_warning): _hazard()
+	if not _run.inside_nest and _run.style != "drift" and _grabbed: Hud.draw_cross(self, size * 0.5)
 	var w := 12.0
 	for tip: Array in _tips: w += tip[3] + 16.0
 	var y := size.y - 60.0
-	if w <= size.x - 32.0: _key_row(0, _tips.size(), y)
+	if _run.elapsed >= _help_until:
+		y += 34
+	elif w <= size.x - 32.0: _key_row(0, _tips.size(), y)
 	else:
 		var split := floori(_tips.size() * 0.5)
 		_key_row(split, _tips.size(), y)
@@ -191,4 +204,4 @@ func _draw() -> void:
 		_key_row(0, split, y)
 	if not _grabbed: _note("Click this window to go on.", size.y * 0.5, INK)
 	elif _run.air_time > 0.0 and _run.air < 0.25: _note("Hold Space to surface for air.", y - 32.0, DANGER)
-	elif _message != "": _note(_message, y - 32.0, INK)
+	elif _message != "" and (_run.inside_nest or _run.pulse <= 0.0): _note(_message, y - 32.0, INK)

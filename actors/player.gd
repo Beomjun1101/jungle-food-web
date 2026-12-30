@@ -775,7 +775,9 @@ func _can_eat(n: Wildlife.Actor) -> bool:
 
 # ------------------------------------------------------------------ the frog's tongue
 
-func mouth_eye() -> Vector3: return pos + Vector3(0, eye_in_body().y * lerpf(1.0, 0.66, crouched), 0)
+func mouth_eye() -> Vector3:
+	if game.exploring: return camera.position
+	return pos + Vector3(0, eye_in_body().y * lerpf(1.0, 0.66, crouched), 0)
 
 ## Where the tongue leaves your mouth: below your eyes and a little in front of them.
 func mouth() -> Vector3:
@@ -785,8 +787,8 @@ func mouth() -> Vector3:
 ## How far your tongue goes, from your eyes.
 func reach() -> float: return body.length * 1.15 * WIDE
 
-func _flick() -> void:
-	var bug := game.bugs.target(mouth_eye(), aim(), reach())
+func _flick(diet := []) -> void:
+	var bug := game.bugs.target(mouth_eye(), aim(), reach(), diet)
 	var at: Vector3 = bug.p if not bug.is_empty() else _miss_tip()
 	tongue = {"t": 0.0, "bug": bug, "aim": at, "tip": mouth(), "long": 0.0, "got": false, "state": "out"}
 	# Insect models stand with their feet at y = 0. Catch the body and
@@ -815,7 +817,7 @@ func _let_go() -> void:
 		tongue.bug.p.y = game.world.ground(tongue.bug.p)
 	tongue = {}
 
-func _lap(dt: float) -> void:
+func _lap(dt: float, swallow := Callable()) -> void:
 	if tongue.is_empty(): return
 	tongue.t += dt
 	var t: float = tongue.t
@@ -850,7 +852,8 @@ func _lap(dt: float) -> void:
 		bug.state = "mouth"
 		tongue.state = "swallow"
 	if tongue.state == "swallow" and t >= TONGUE[4]:
-		_swallowed()
+		if swallow.is_valid(): swallow.call(bug)
+		else: _swallowed()
 		tongue = {}
 		return
 	# Only a successful shot lingers on the insect. The rest of the forest
@@ -968,6 +971,10 @@ func _draw_face(dt: float) -> void:
 	face.pose(gape, toss, camera.fov)
 	if _feed <= 0.0: _food = ""
 	face.hold(_food, 1.0 - 0.9 * meal_part if meal_part > 0.0 else clampf(_feed / maxf(_fed, 0.01) * 1.15, 0.0, 1.0), gape)
+	draw_tongue()
+	_lap_water()
+
+func draw_tongue() -> void:
 	_lick.visible = not tongue.is_empty() and tongue.long > 0.0005
 	if _lick.visible:
 		# The camera eases over stones and small hops. Draw the root beneath
@@ -983,10 +990,11 @@ func _draw_face(dt: float) -> void:
 		var pull := smoothstep(TONGUE[2] if tongue.got else TONGUE[1], TONGUE[3], t)
 		m.set_shader_parameter("length_m", to.length())
 		m.set_shader_parameter("wide", body.length * 0.032)
-		m.set_shader_parameter("bend", to.length() * lerpf(0.10, -0.025 if tongue.got else -0.065, back))
+		# Keep the arch beneath the sticky tip even when aiming at full reach.
+		var arch := minf(to.length() * 0.10, eye_in_body().y * 0.13)
+		m.set_shader_parameter("bend", lerpf(arch, to.length() * (-0.025 if tongue.got else -0.065), back))
 		m.set_shader_parameter("whip", sin(PI * pull) * (0.42 if tongue.got else 0.72))
 		m.set_shader_parameter("press", press)
-	_lap_water()
 
 ## A cat or a rabbit drinks with quick laps: the tongue goes down to the water, and draws some up.
 func _lap_water() -> void:
