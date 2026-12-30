@@ -152,14 +152,28 @@ static func of(id: String, bare := false) -> Mesh:
 
 ## Outbound leafcutters have empty mandibles. Their kin on the way back carry green cuttings.
 static func worker(id: String, laden: bool) -> Mesh:
-	if laden == KINDS[id][4].has("leaf"): return of(id)
+	# The field guide shows the distinctive Pheidole major. The foragers
+	# along the trail are the small-headed minors, even without a load.
+	var flip: bool = laden != KINDS[id][4].has("leaf")
+	if not flip and id != "pheidole_biconstricta": return of(id)
 	var key := id + ("+" if laden else "-")
-	if not _made.has(key): _made[key] = TinyShapes.new()._make(id, false, true)
+	if not _made.has(key): _made[key] = TinyShapes.new()._make(id, false, flip, "worker")
+	return _made[key]
+
+## Same species and articulation. A guard or reproductive worker keeps
+## the worker anatomy. Only the leafcutters and Pheidole have majors here.
+static func caste(kind: String, role: String, cargo := false) -> Mesh:
+	var major := role == "soldier" and (kind.begins_with("atta_") or kind == "pheidole_biconstricta")
+	var queen := role == "queen" and kind != "dinoponera_gigantea"
+	if not major and not queen: return worker(kind, cargo)
+	var key := kind + ":" + role
+	if not _made.has(key):
+		_made[key] = TinyShapes.new()._make(kind, false, KINDS[kind][4].has("leaf"), role)
 	return _made[key]
 
 static func forget() -> void: _made = {}; _mats = {}
 
-func _make(id: String, bare: bool, flip_cargo := false) -> Mesh:
+func _make(id: String, bare: bool, flip_cargo := false, role := "") -> Mesh:
 	var k: Array = KINDS[id].duplicate()
 	if bare: k[4] = k[4].duplicate(); k[4].erase("web")
 	if flip_cargo:
@@ -167,6 +181,22 @@ func _make(id: String, bare: bool, flip_cargo := false) -> Mesh:
 		if k[4].has("leaf"): k[4].erase("leaf")
 		elif id.begins_with("atta_"): k[4].leaf = true
 		else: k[4].crumb = true
+	if k[0] == "ant" and k[2] == "soil" and not k[4].has("hook") and not k[4].has("blind"):
+		var ant: Dictionary = k[4].duplicate()
+		ant.nest = true
+		if role == "queen":
+			ant.queen = true
+			ant.head = 1.07 if ant.has("trap") else 1.18
+			ant.erase("lobes")
+			ant.erase("spines")
+		elif role == "soldier":
+			ant.major = true
+			ant.head = 2.15 if id == "pheidole_biconstricta" else 1.93
+		elif role == "worker" and id == "pheidole_biconstricta":
+			ant.head = 1.06
+			ant.jaws = 0.09
+			ant.erase("lobes")
+		k[4] = ant
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_flier = k[0] in FLIERS
 	_hinged = _flier or k[0] in WALKERS
@@ -277,22 +307,78 @@ func eyes(at: Vector3, r: float, c: Color) -> void:
 
 # ------------------------------------------------------------------ bodies
 
+# Wingless founding queen. The old flight muscles fill a raised thorax.
+# Short folded-over scales mark the former wing joints on each side.
+func _queen_thorax(c: Array, t: float) -> void:
+	var scale := Vector3(0.114 * t, 0.123, 0.160)
+	ball(Vector3(0, 0.284, -0.072), scale, c[0], Basis(Vector3.RIGHT, 0.18), 14)
+	for s: float in [-1.0, 1.0]:
+		var joint := Vector3(s * scale.x * 0.85, 0.335, -0.095)
+		var turn := Basis(Vector3.FORWARD, s * 0.53)
+		ball(joint, Vector3(0.015,0.030,0.045), (c[0] as Color) * 0.50, turn, 10)
+		ball(joint + turn.x * s * 0.011, Vector3(0.009,0.017,0.031), (c[2] as Color).lightened(0.065), turn, 8)
+
+# A continuous tapered shell. Dark sutures sit between the curved plates.
+func _queen_gaster(c: Array, t: float, two_nodes: bool) -> void:
+	var start := 0.143 if two_nodes else 0.10
+	var tint: Color = (c[0] as Color).lerp(c[1], 0.42)
+	var rings := [0.0, 0.035, 0.12, 0.25, 0.40, 0.42, 0.44, 0.61, 0.63, 0.65, 0.78, 0.80, 0.82, 0.91, 0.93, 0.95, 1.0]
+	var previous := []
+	for z: float in rings:
+		var seam := z in [0.42, 0.63, 0.80, 0.93]
+		var ring := []
+		var r := sqrt(maxf(0.0, 4.0 * z * (1.0 - z))) * (1.16 - 0.37 * z) * (0.96 if seam else 1.0)
+		var pigment := (tint * (0.38 if seam else 1.08 - 0.28 * z)).linear_to_srgb()
+		for j in 16:
+			var a := TAU * j / 16.0
+			var at := Vector3(0.174 * t * r * cos(a), 0.234 + r * (0.147 * sin(a) + 0.029), start + 0.455 * z)
+			var normal := Vector3(r * cos(a) / t, r * sin(a) * 1.14, (z - 0.46) * 1.68).normalized()
+			ring.append([at, normal])
+		if not previous.is_empty():
+			st.set_color(pigment)
+			for j in 16:
+				var k := (j + 1) % 16
+				for v: Array in [previous[j],ring[j],previous[k],previous[k],ring[j],ring[k]]:
+					st.set_normal(v[1])
+					st.add_vertex(v[0])
+		previous = ring
+
+# A single skin from hip to foot, including the flat end of the tarsus.
+func _ant_legs(c: Color, reach: float, weight: float) -> void:
+	for s: float in [-1.0,1.0]:
+		for i in 3:
+			var hip := Vector3(0.036 * s, 0.236, -0.147 + 0.081 * i)
+			var spread := Vector3(s,0.0,-0.72 + i * 0.83) * reach
+			var knee := hip + spread * 0.44 + Vector3.UP * 0.18
+			var heel := hip + spread * 0.83 - Vector3.UP * 0.187
+			var claw := hip + spread - Vector3.UP * 0.231
+			_hinge(hip, s if i % 2 == 0 else -s)
+			limb([hip, knee, heel, claw, claw + spread * 0.07], 0.020 * weight, 0.004, c, 6)
+	_hinge()
+
 func _ant(c: Array, o: Dictionary) -> void:
 	var h: float = o.get("head", 1.0)
 	var f: float = o.get("flat", 1.0)
 	var t: float = 0.75 if o.has("thin") else 1.0
 	var g: float = o.get("gaster", 1.0)
 	var trap := o.has("trap")
+	var major := o.has("major")
+	var queen := o.has("queen")
 	ball(Vector3(0, 0.25, -0.35), Vector3(0.115 * h * (0.86 if trap else 1.0), 0.095 * f * minf(h, 1.3), 0.135 * minf(h, 1.35) * (1.2 if trap else 1.0)), c[1], Basis(), 14)
 	# a heart-shaped head: two lobes behind, full of jaw muscle
 	if o.has("lobes"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.058 * h, 0.262, -0.29), Vector3(0.066 * h, 0.088 * minf(h, 1.3), 0.12) * lerpf(0.8, 1.0, o.lobes), c[1], Basis(Vector3.UP, s * 0.25), 12)
 	if trap: ball(Vector3(0, 0.245, -0.44), Vector3(0.105, 0.070, 0.06), c[1], Basis(), 12)
-	ball(Vector3(0, 0.27, -0.14), Vector3(0.075 * t, 0.075 * f, 0.09), c[0], Basis(), 8)
-	ball(Vector3(0, 0.24, -0.02), Vector3(0.06 * t, 0.06 * f, 0.10), c[0], Basis(), 8)
+	if queen:
+		_queen_thorax(c, t)
+	else:
+		ball(Vector3(0, 0.27, -0.14), Vector3(0.075 * t, 0.075 * f, 0.09), c[0], Basis(), 8)
+		ball(Vector3(0, 0.24, -0.02), Vector3(0.06 * t, 0.06 * f, 0.10), c[0], Basis(), 8)
 	ball(Vector3(0, 0.23, 0.09), Vector3(0.032, 0.055, 0.035), c[0], Basis(), 6)
 	if o.has("nodes"): ball(Vector3(0, 0.235, 0.135), Vector3(0.048, 0.050, 0.034), c[0], Basis(), 8)
 	if trap: limb([Vector3(0, 0.26, 0.09), Vector3(0, 0.35, 0.115)], 0.024, 0.002, c[0], 6)
-	if o.has("stout"):      # broad shoulders, one big scale on the waist, and a long abdomen pinched after its first ring
+	if queen:
+		_queen_gaster(c, t, o.has("nodes"))
+	elif o.has("stout"):      # broad shoulders, one big scale on the waist, and a long abdomen pinched after its first ring
 		for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.050, 0.305, -0.18), Vector3(0.030, 0.032, 0.034), c[0], Basis(), 8)
 		ball(Vector3(0, 0.255, 0.085), Vector3(0.052, 0.085, 0.045), c[0], Basis(), 8)
 		ball(Vector3(0, 0.25, 0.185), Vector3(0.108, 0.108, 0.092), c[0], Basis(), 14)
@@ -301,18 +387,28 @@ func _ant(c: Array, o: Dictionary) -> void:
 		var back := 0.09 + 0.20 * g + (0.05 if o.has("nodes") else 0.0)
 		ball(Vector3(0, 0.25, back), Vector3(0.14 * t, 0.13 * f, 0.20) * g, (c[1] as Color).lerp(c[0], 0.5), Basis(), 14)
 		for i in 3: ball(Vector3(0, 0.25, back + (i * 0.075 - 0.09) * g), Vector3(0.142 * t * g, 0.132 * f * g, 0.012) * [0.93, 0.98, 0.84][i], (c[0] as Color) * 0.6, Basis(), 14)
-	if not o.has("blind"): eyes(Vector3(0.10 * h, 0.27, -0.37), 0.020, Color(0.01, 0.01, 0.01))
+	if not o.has("blind"): eyes(Vector3((0.092 if trap else 0.106) * h, 0.27, -0.37), 0.024 if queen or major else 0.020, Color(0.01, 0.01, 0.01))
 	var j: float = o.get("jaws", 0.09)
 	for s: float in [-1.0, 1.0]:
 		var a := Vector3(s * 0.045 * h, 0.22, -0.46)
 		if trap:            # cocked: held wide open, straight, with a hooked end
 			a = Vector3(s * 0.05, 0.235, -0.475)
 			limb([a, a + Vector3(s * 0.55, 0, -0.35) * o.trap, a + Vector3(s, 0, -0.42) * o.trap, a + Vector3(s * 1.02, -0.02, -0.66) * o.trap], 0.018, 0.007, (c[0] as Color) * 0.8, 6)
+		elif major:
+			var jaw: Color = (c[0] as Color) * 0.33
+			var bend := Vector3(s * 0.126, 0.20, -0.56)
+			var tip := Vector3(s * 0.012, 0.182, -0.638)
+			limb([a, bend, tip], 0.049, 0.009, jaw, 8)
+			for i in 3:
+				var tooth := bend.lerp(tip, i * 0.22 + 0.15)
+				limb([tooth, tooth + Vector3(-s * 0.042, 0.0, -0.001)], 0.014, 0.001, jaw, 4)
 		else: limb([a, a + Vector3(s * (0.10 if o.has("hook") else 0.03), 0, -j * 0.6), a + Vector3(-s * 0.03, -0.01, -j)], 0.020, 0.006, (c[0] as Color) * 0.7, 4)
 		for i in int(o.get("spines", 0)): limb([Vector3(s * 0.05, 0.31 * lerpf(1.0, f, 0.4), -0.20 + i * 0.07), Vector3(s * 0.10, 0.40 * lerpf(1.0, f, 0.4), -0.19 + i * 0.09)], 0.012, 0.001, c[0], 4)
 	if o.has("sting"): limb([Vector3(0, 0.22, 0.46), Vector3(0, 0.17, 0.56)], 0.014, 0.001, c[0], 4)
-	feelers(c[2], Vector3(0.04, 0.29, -0.45), 0.26, 0.012, true)
-	legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, 0.40 * float(o.get("legs", 1.0)), 0.020)
+	feelers(c[2], Vector3(0.04 * h, 0.29, -0.47 if major else -0.45), 0.26, 0.012, true)
+	var reach := 0.40 * float(o.get("legs", 1.0))
+	if o.has("nest"): _ant_legs(c[2], reach, 1.16 if major or queen else 1.0)
+	else: legs(c[2], 3, 0.05, 0.24, -0.17, 0.02, reach, 0.020)
 	if o.has("crumb"):
 		ball(Vector3(0,0.228,-0.55), Vector3(0.08,0.07,0.09), Color("af7137"),Basis(),7)
 		ball(Vector3(-0.035,0.257,-0.594), Vector3(0.05,0.053,0.056),Color("ca985d"),Basis(),6)
