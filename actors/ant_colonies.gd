@@ -26,6 +26,16 @@ func clear(w: World) -> void:
 	_last = Vector3.INF
 	_check = 0.0
 
+## Replay only valid founding attempts for this species. Natural sites still
+## regenerate from terrain, local population and seed in refresh().
+func restore_sites(w: World, kind: String, saved: Dictionary) -> void:
+	clear(w)
+	for cell: Variant in saved:
+		if not cell is Vector2i or not saved[cell] is Dictionary: continue
+		var record: Dictionary = saved[cell]
+		if record.get("kind") is String and record.kind == kind and record.get("attempt") is int and record.attempt >= 0 and record.attempt < 8:
+			_settled[cell] = {"kind": kind, "attempt": record.attempt}
+
 func shift(w: World, move: Vector3) -> void:
 	for n: Dictionary in w.ant_hills.values():
 		n.p += move
@@ -105,7 +115,7 @@ func _place(g: Game, cell: Vector2i, owner := "", attempt := 0, from := Vector3.
 	_shape(n, false)
 	return n
 
-## At birth the expedition can represent a species rarer than the regional
+## A new life can belong to a species rarer than the regional
 ## sample. Try alternate sites in empty cells, keeping the same terrain,
 ## foraging path and local ant biomass checks as a naturally occurring home.
 func found(g: Game, kind: String, from: Vector3, radius: float) -> Dictionary:

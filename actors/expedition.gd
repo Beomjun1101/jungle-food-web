@@ -94,28 +94,35 @@ func release() -> void:
 	p.face.visible = true
 	g.exploring = false
 
-func start() -> void:
-	# Session parked the story and found land, a bank or a deep channel.
+func start(saved := {}) -> void:
 	# Remove the scouting body before making the chosen species.
 	g._clear()
 	g.alive = true
 	g.exploring = true
 	p.body.visible = false
 	p.face.visible = false
-	if run.aquatic(): LifeState._stand(g, Roles.ALL.piranha, false)
+	if saved.is_empty() and run.aquatic(): LifeState._stand(g, Roles.ALL.piranha, false)
 	var e := g.eco()
 	p.id = -1
 	var s: Dictionary = g.web.species[run.group]
 	if s.kind == "animal":
+		var dice := [e.rng.state, e._kind_rng.state]
 		var a := e.add_animal(run.group, true)
+		if not saved.is_empty():
+			e.rng.state = dice[0]
+			e._kind_rng.state = dice[1]
+			if saved.get("id") is int and saved.id > 0 and not g.forest.has_animal(saved.id):
+				e.take_out(a.id)
+				a.id = saved.id
+				e.put_in(a)
 		a.kind = run.kind
+		a.energy = run.energy
+		a.health = run.health
 		p.id = a.id
 	_small = TinyShapes.has(run.kind)
 	_surface = _small and TinyShapes.place_of(run.kind) == "top"
 	_water = run.aquatic()
 	_swim.reset()
-	var night: bool = g.web.kinds[run.kind].get("active", "") == "night"
-	g.skip_to(18.6 if night else 9.5)
 	g.wildlife.hunters = g.web.eaten_by(run.group).map(func(l: Dictionary) -> String: return l.eater).filter(func(sp: String) -> bool: return g.web.species[sp].kind == "animal")
 	g.wildlife.invite = run.diet.filter(func(sp: String) -> bool: return g.web.species[sp].kind == "animal")
 	g.wildlife.appear = Vector2(6, 32) if _small else Vector2(11, 48)
@@ -155,12 +162,21 @@ func start() -> void:
 	_support = Vector3.UP
 	p.camera.make_current()
 	p.camera.fov = _view
-	p.pitch = -0.05 if _small else -0.12
 	p.crouched = 0.0
 	p.stamina = run.stamina
 	_jump_held = false
 	p.swimming = _water
 	p.vel = Vector3.ZERO
+	if saved.is_empty(): _spawn()
+	else: _resume_motion(saved)
+	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
+	if g.atmosphere != null: g.atmosphere.see_from(body.eyes().y)
+	if not underground():
+		_pose(0.0, 0.0)
+		_sky()
+
+func _spawn() -> void:
+	p.pitch = -0.05 if _small else -0.12
 	if run.style == "fly": lift = 1.5 if _small else 3.0
 	if run.style == "colony":
 		_nest_contents.clear()
@@ -197,10 +213,133 @@ func start() -> void:
 		else: p.pos.y = maxf(floor_y,0.0) + lift
 	_facing = p.yaw
 	_flight.reset(self)
-	RenderingServer.global_shader_parameter_set("clear_near", clampf(body.extent * 0.22, 0.025, 0.35))
-	if g.atmosphere != null: g.atmosphere.see_from(body.eyes().y)
-	_pose(0.0, 0.0)
-	_sky()
+
+## LifeState holds world coordinates, the clock and the camera angles. These
+## are the parts specific to the current body, relative to the same origin.
+func snapshot() -> Dictionary:
+	var d := run.snapshot()
+	d.merge({"id": p.id, "zoom": _zoom, "facing": _facing, "lift": lift, "vertical": vertical,
+		"vel": p.vel, "swimming": p.swimming, "travel": travel, "invulnerable": _invulnerable,
+		"eaten_at": _eaten_at, "split_at": _split_at})
+	if _stick.is_finite(): d.merge({"stick": _stick, "azimuth": _azimuth})
+	if _flight.active:
+		d.merge({"provision": _flight.provision, "placed": _placed, "at_nest": _flight.at_nest,
+			"bank": _flight.bank, "pitch": _flight.pitch, "glide": _flight.glide, "flare": _flight.flare})
+		if _site != null and _site.attached: d["rim"] = _site.rim()
+	elif _water:
+		d.merge({"stroke": _swim.stroke, "bank": _swim.bank, "pitch": _swim.pitch})
+		if run.style == "drift": d["buds"] = body.offspring.map(func(b: Node3D) -> Vector3: return b.global_position)
+	elif run.style == "colony":
+		var homes := _nest_contents.duplicate(true)
+		if underground():
+			homes[_nest_cell] = _stock()
+			d["burrow"] = {"cell": _nest_cell, "pos": burrow.pos, "worker": _worker_pos,
+				"guard": _guard_pos, "mother": _mother_pos, "surface": _surface_view, "ration": burrow.ration}
+		d.merge({"homes": homes, "home": home, "settled": g.bugs.colonies._settled.duplicate(true)})
+	return d
+
+func restore(d: Dictionary) -> bool:
+	if not d.get("kind") is String or not Run.playable(g.web, d.kind): return false
+	var id: String = d.kind
+	var tiny := TinyShapes.has(id)
+	var saved := Run.new(g.web, 0)
+	if not saved.start(id, TinyShapes.place_of(id) if tiny else "", TinyShapes.KINDS[id][0] if tiny else "", d): return false
+	if saved.health <= 0.0: return false
+	if is_instance_valid(body): release()
+	run = saved
+	start(d)
+	return true
+
+static func _flag(d: Dictionary, k: String) -> bool:
+	return d.get(k) is bool and d[k]
+
+static func _point(d: Dictionary, k: String, fallback := Vector3.INF) -> Vector3:
+	return d[k] if d.get(k) is Vector3 and d[k].is_finite() else fallback
+
+func _resume_motion(d: Dictionary) -> void:
+	var at := p.pos
+	_flight.reset(self)
+	p.pos = at
+	zoom(LifeState.num(d,"zoom",1.0))
+	p.vel = _point(d,"vel",Vector3.ZERO).limit_length(40.0)
+	p.swimming = _water or (run.style == "walk" and _flag(d,"swimming"))
+	lift = LifeState.num(d,"lift",0.0,0.0,45.0)
+	vertical = LifeState.num(d,"vertical",0.0,-40.0,5.0)
+	travel = LifeState.num(d,"travel",0.0,0.0)
+	_facing = LifeState.num(d,"facing",p.yaw)
+	_eaten_at = _point(d,"eaten_at")
+	_split_at = _point(d,"split_at")
+	_invulnerable = LifeState.num(d,"invulnerable",0.0,0.0,6.0)
+	if _flight.active:
+		var rim := _point(d,"rim")
+		if rim.is_finite():
+			_site = g.world.nests.claim(run.group,run.kind,p.id,rim)
+		_flight.provision = _flag(d,"provision")
+		_flight.at_nest = _flag(d,"at_nest") and _site != null and _site.rim().distance_to(at) < 0.1
+		_placed = _flag(d,"placed") and (not _flag(d,"at_nest") or _flight.at_nest)
+		if not _placed and p.pos.y > g.world.ground(p.pos) + 0.1: lift = maxf(lift,0.04)
+		_flight.bank = LifeState.num(d,"bank",0.0,-0.73,0.73)
+		_flight.pitch = LifeState.num(d,"pitch",0.0,-0.49,0.47)
+		_flight.glide = LifeState.num(d,"glide",0.0,0.0,1.0)
+		_flight.flare = LifeState.num(d,"flare",0.0,0.0,1.0)
+	elif _water:
+		_swim.stroke = _point(d,"stroke",Vector3.ZERO).limit_length(_stride() * 1.85)
+		_swim.bank = LifeState.num(d,"bank",0.0,-0.27,0.27)
+		_swim.pitch = LifeState.num(d,"pitch",0.0,-0.52,0.52)
+		if run.style == "drift":
+			for bud: Variant in LifeState.list(d, "buds").slice(0,6):
+				if bud is Vector3 and bud.is_finite(): body.bud(bud)
+	elif run.style == "climb" and _point(d,"stick").is_finite():
+		var tree := _trunk(2.0, d.stick)
+		if tree.is_finite():
+			_stick = tree
+			_azimuth = LifeState.num(d,"azimuth",_azimuth)
+			_cling(at.y - tree.y) # recover the surface normal without moving the feet
+	elif run.style == "colony":
+		_resume_colony(d)
+
+func _stock() -> Dictionary:
+	return {"stores": burrow.stores, "visits": burrow.visits, "eggs": burrow.eggs,
+		"guard_until": run.elapsed + run.patrol, "lay_after": run.elapsed + run.nest_wait}
+
+static func _tunnel_pos(d: Dictionary, key: String, fallback: Vector3) -> Vector3:
+	var at := _point(d,key,fallback)
+	return Burrow.ground(at.x, clampf(-at.z, 0.075, Burrow.END - 0.1))
+
+func _resume_colony(d: Dictionary) -> void:
+	_nest_contents.clear()
+	var homes := LifeState.part(d,"homes")
+	for cell: Variant in homes:
+		if not cell is Vector2i or not homes[cell] is Dictionary: continue
+		var stock: Dictionary = homes[cell]
+		_nest_contents[cell] = {"stores": int(LifeState.num(stock,"stores",0,0,1000000)),
+			"visits": int(LifeState.num(stock,"visits",0,0,1000000)), "eggs": int(LifeState.num(stock,"eggs",0,0,1000000)),
+			"guard_until": LifeState.num(stock,"guard_until",0,0,run.elapsed + 12.0),
+			"lay_after": LifeState.num(stock,"lay_after",0,0,run.elapsed + 15.0)}
+	g.bugs.colonies.restore_sites(g.world, run.kind, LifeState.part(d,"settled"))
+	home = _point(d,"home")
+	var room := LifeState.part(d,"burrow")
+	var n := _entrance()
+	if room.get("cell") is Vector2i and not n.is_empty() and room.cell == n.cell and run.owns_nest(n.kind):
+		var eyes := Vector2(p.yaw,p.pitch)
+		var facing := _facing
+		_enter_nest(n)
+		if underground():
+			p.yaw = eyes.x
+			p.pitch = eyes.y
+			_facing = facing
+			if room.get("surface") is Vector2 and room.surface.is_finite(): _surface_view = room.surface
+			_worker_pos = _tunnel_pos(room,"worker",_worker_pos)
+			_guard_pos = _tunnel_pos(room,"guard",_guard_pos)
+			_mother_pos = _tunnel_pos(room,"mother",_mother_pos)
+			burrow.pos = _tunnel_pos(room,"pos",burrow.pos)
+			burrow.ration = run.caste == "worker" and not run.carrying and _flag(room,"ration")
+			_walk_nest(0.0,Vector2.ZERO,false)
+			message = ""
+			return
+	# A flooded, raided or foreign mound is never a legal spawn underground.
+	if run.caste == Run.mother(run.kind): run.caste = "worker"
+
 
 func tell(line: String) -> void:
 	message = line
@@ -210,9 +349,10 @@ func zoom(factor: float) -> void:
 	_zoom = clampf(_zoom * factor, 0.58, 1.3)
 	p.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_view * 0.5)) * _zoom))
 
-func _trunk(radius: float) -> Vector3:
+func _trunk(radius: float, saved := Vector3.INF) -> Vector3:
 	var best := Vector3.INF
 	for tree: Dictionary in g.world.trees_near(p.pos, radius + 1.5):
+		if saved.is_finite() and tree.at.distance_to(saved) > 0.02: continue
 		if tree.r < 0.08 or tree.tree.tree.rings.is_empty() or tree.tree.tree.height * tree.tree.s < 4.5: continue
 		var to: Vector3 = p.pos - tree.at
 		to.y = 0.0
@@ -707,8 +847,7 @@ func nest_action() -> void:
 	if burrow.ration:
 		burrow.stores += 1
 		burrow.ration = false
-	_nest_contents[_nest_cell] = {"stores": burrow.stores, "visits": burrow.visits, "eggs": burrow.eggs,
-		"guard_until": run.elapsed + run.patrol, "lay_after": run.elapsed + run.nest_wait}
+	_nest_contents[_nest_cell] = _stock()
 	burrow.leave()
 	run.inside_nest = false
 	p.pos = home + _landing
@@ -734,7 +873,7 @@ func _walk_nest(dt: float, axes: Vector2, sprint: bool) -> void:
 		# or a push against the edge of the chamber as travel.
 		delta *= 0.56
 		delta.z = minf(delta.z, -(Burrow.BROOD - 0.18) - burrow.pos.z)
-	var d := burrow.move(delta)
+	var d := burrow.move(delta) if dt > 0.0 else 0.0
 	if fast: run.energy = maxf(0.0, run.energy - d * 0.023)
 	travel += d
 	run.advance("roam",d)

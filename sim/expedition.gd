@@ -1,6 +1,5 @@
 extends RefCounted
-## One wild life. A species' chance in the expedition is separate from the
-## biomass and head count of its habitat and from the 22 story roles.
+## One wild life. Species odds are independent of the wildlife population.
 const RANKS := [
 	"rivermicrobes worms ants termites mites plankton snails smallfish frog rat",
 	"beetles crickets butterflies bees flies aquatic prawns crabs treefrog toad lizard hummingbird tapeti agouti paca armadillo tortoise",
@@ -115,7 +114,7 @@ func next_caste() -> String:
 	if caste == defender(kind): return mother(kind)
 	return "worker"
 
-func start(id: String, place: String, shape: String) -> bool:
+func start(id: String, place: String, shape: String, saved := {}) -> bool:
 	if not playable(web, id): return false
 	kind = id
 	group = web.kinds[kind].group
@@ -141,8 +140,14 @@ func start(id: String, place: String, shape: String) -> bool:
 		# Hunters can patrol or hunt. No stage depends on a rare species.
 		choices.erase("feed")
 		if style == "walk": choices.append("hunt")
-	task = choices[rng.randi() % choices.size()]
-	if task == "dive" and place == "top": task = "skim"
+	if place == "top" and "dive" in choices: choices[choices.find("dive")] = "skim"
+	if saved.is_empty():
+		task = choices[rng.randi() % choices.size()]
+	else:
+		# Rebuild the allowed set and the target from the current food web.
+		# Restoring a life must never deal a new objective or advance the draw.
+		if not saved.get("task") is String or saved.task not in choices: return false
+		task = saved.task
 	goal = {"skim": 10, "split": 2, "absorb": 4, "deliver": 1, "soar": 10, "dive": 10,
 		"climb": 2, "feed": 3, "hunt": 1}.get(task, 45.0 if s.kind == "animal" else 3.0)
 	score = 0.0
@@ -161,7 +166,33 @@ func start(id: String, place: String, shape: String) -> bool:
 	pulse = 0.0
 	cd = 0.0
 	shielding = 0.0
+	if not saved.is_empty(): _resume(saved)
 	return true
+
+func snapshot() -> Dictionary:
+	return {"kind": kind, "rank": rank, "task": task, "score": score, "luck": rng.state,
+		"health": health, "energy": energy, "stamina": stamina.value, "exhausted": stamina.exhausted,
+		"air": air, "pulse": pulse, "elapsed": elapsed, "wait": wait, "cd": cd, "shielding": shielding,
+		"caste": caste, "carrying": carrying, "patrol": patrol, "nest_wait": nest_wait}
+
+func _resume(d: Dictionary) -> void:
+	if d.get("luck") is int: rng.state = d.luck
+	score = LifeState.num(d, "score", 0.0, 0.0, goal)
+	health = LifeState.num(d, "health", 0.5, 0.0, 1.0)
+	energy = LifeState.num(d, "energy", 0.4, 0.0, 1.0)
+	stamina.value = LifeState.num(d, "stamina", 0.5, 0.0, 1.0)
+	stamina.exhausted = stamina.value <= 0.0 or (stamina.value <= Stamina.RESUME and d.get("exhausted") is bool and d.exhausted)
+	if air_time > 0: air = LifeState.num(d, "air", 1.0, 0.0, 1.0)
+	pulse = LifeState.num(d, "pulse", 0.0, 0.0, 0.5)
+	elapsed = LifeState.num(d, "elapsed", 0.0, 0.0)
+	wait = LifeState.num(d, "wait", 0.0, 0.0, 2.0)
+	cd = LifeState.num(d, "cd", 0.0, 0.0, 12.0)
+	shielding = LifeState.num(d, "shielding", 0.0, 0.0, minf(cd, 3.0))
+	if style == "colony":
+		if d.get("caste") in [defender(kind), mother(kind)]: caste = d.caste
+		carrying = caste == "worker" and d.get("carrying") is bool and d.carrying
+		patrol = LifeState.num(d, "patrol", 0.0, 0.0, 12.0)
+		nest_wait = LifeState.num(d, "nest_wait", 0.0, 0.0, 15.0)
 
 func breathe(dt: float, at_surface: bool, sprinting: bool) -> void:
 	if air_time <= 0.0: return

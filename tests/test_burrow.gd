@@ -125,8 +125,39 @@ func run(t) -> void:
 	x.switch_ant()
 	x.switch_ant()
 	t.check(x.run.caste == "worker", "a returning guard can hand control back to a worker")
+	_checkpoint(t, x)
 	g.free()
 
+
+func _checkpoint(t, x: Ant) -> void:
+	x.switch_ant()
+	x.switch_ant()
+	x.run.health = 0.6
+	x.run.energy = 0.46
+	x.run.score = 1.2
+	x.run.stamina.value = 0.10
+	x.run.stamina.exhausted = true
+	x.run.nest_wait = 8.2
+	x.zoom(0.8)
+	var eye := x.p.camera.global_position
+	var dice := x.run.rng.state
+	var time := x.g.cycle.hour
+	var snap: Dictionary = bytes_to_var(var_to_bytes(x.snapshot()))
+	x.nest_action()
+	x.release()
+	x.g.bugs.forget()
+	t.check(x.restore(snap) and x.underground(), "resume at the saved colony after rebuilding the mound")
+	if not x.underground(): return
+	t.check(x.run.caste == "queen" and x.burrow.eggs == 1 and x.burrow.visits == 1 and x.burrow.stores == 0, "the same queen, brood and stores")
+	t.check(x.run.task == "roam" and x.run.score == 1.2 and x.run.health == 0.6 and x.run.energy == 0.46, "the same objective and condition")
+	t.check(x.run.nest_wait == 8.2 and x.run.stamina.exhausted and x.run.stamina.value == 0.10 and x.run.stamina == x.p.stamina, "keep exhaustion and cooldowns")
+	t.check(x.g.cycle.hour == time and x.run.rng.state == dice and x.p.camera.global_position.distance_to(eye) < 0.00001, "no clock, camera or random draw jump on return")
+	x.switch_ant()
+	t.check(x.run.caste == "worker" and x.burrow.room() == Tunnel.Room.SHAFT, "the worker still guards the exit")
+	x.nest_action()
+	t.check(not x.underground() and x.p.camera.cull_mask != Tunnel.LAYER, "return to the surface after a saved visit")
+	snap.kind = "trametes_versicolor"
+	t.check(not x.restore(snap) and x.run.kind == "atta_cephalotes", "inactive species cannot be loaded into play")
 
 func _members(t, x) -> void:
 	var worker := x.burrow.pos as Vector3
