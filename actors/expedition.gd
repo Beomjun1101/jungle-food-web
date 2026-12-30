@@ -9,6 +9,7 @@ var p: Player
 var run: Run
 var body: Body
 var home := Vector3.INF
+var _landing := Vector3.ZERO
 var burrow: Burrow
 var _surface_view := Vector2.ZERO
 var _nest_room := -1
@@ -96,6 +97,7 @@ func start() -> void:
 	body.build(run.kind)
 	if not _small and body.extent < 0.2: g.wildlife.appear = Vector2(7, 34)
 	home = Vector3.INF
+	_landing = Vector3.ZERO
 	_stick = Vector3.INF
 	_eaten_at = Vector3.INF
 	_split_at = Vector3.INF
@@ -122,7 +124,10 @@ func start() -> void:
 		var n: Dictionary = g.bugs.nearest_nest(p.pos, 8.0)
 		if not n.is_empty():
 			home = n.p
-			p.pos = home + n.road[mini(2, n.road.size() - 1)]
+			# The shaft is deeper than the ant is tall. Emerge on the dry
+			# part of the worker trail, still within reach of the opening.
+			_landing = n.road[mini(3, n.road.size() - 1)]
+			p.pos = home + _landing
 			var way: Vector3 = n.road[-1] - n.road[0]
 			p.yaw = atan2(-way.x, -way.z)
 		else: home = p.pos
@@ -259,6 +264,14 @@ func _pose(dt: float, speed: float) -> void:
 	if _flight.active: reach *= 1.0 + 0.3 * (1.0 - body.beast._fold)
 	var off := -p.aim()
 	if _flight.active: off = _flight.clear_angle(self, off)
+	elif run.style == "colony":
+		# The near rim can fall between samples on a short camera arm.
+		# Look down into the shaft, then release the view along the trail.
+		var d := Vector2(p.pos.x - home.x, p.pos.z - home.z).length()
+		if d < 0.20:
+			var angle := lerpf(1.19, -p.pitch, smoothstep(0.048,0.20,d))
+			if angle > -p.pitch:
+				off = Vector3.UP * sin(angle) - p.fwd() * cos(angle)
 	var gap := reach
 	for i in range(1, 9):
 		var point := focus + off * (reach * i / 8.0)
@@ -561,7 +574,7 @@ func nest_action() -> void:
 		burrow.ration = false
 	burrow.leave()
 	run.inside_nest = false
-	p.pos = home
+	p.pos = home + _landing
 	p.pos.y = g.world.ground(p.pos)
 	p.yaw = _surface_view.x
 	p.pitch = _surface_view.y

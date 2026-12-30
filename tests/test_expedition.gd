@@ -51,6 +51,18 @@ func run(t) -> void:
 			g.player.yaw = 0.0
 			x.start()
 			var at := g.player.pos
+			if x.run.style == "colony" and x._landing != Vector3.ZERO:
+				t.check(at.distance_to(x.home) < 0.18 and at.distance_to(x.home) > 0.07, k + " starts on the trail near the shaft")
+				x.nest_action()
+				t.check(x.underground(), k + " can enter from the surface")
+				x.nest_action()
+				t.check(not x.underground() and at.distance_to(g.player.pos) < 0.005, k + " emerges on the same path")
+				var eye := g.player.camera.position
+				var visible := true
+				for i in range(1,16):
+					var ray := (at + Vector3.UP * 0.012).lerp(eye, i / 16.0)
+					if ray.y <= g.world.ground(ray): visible = false
+				t.check(visible, k + " is visible above the soil on exit")
 			x.step(0.04, Vector2(0,1), 0, false)
 			t.check(x.body.model.get_child_count() > 0 and g.player.camera.position.is_finite() and g.player.pos.is_finite(), k + " has a model and camera")
 			t.check(x.run.kind == k and x.run.goal > 0 and x.run.TITLES.has(x.run.task), k + " has a playable task")
