@@ -205,7 +205,6 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 	_alarm = maxf(_alarm - dt, 0.0)
 	_lay_time = maxf(_lay_time - dt, 0.0)
 	_patrol()
-	_brood()
 	_earth.set_shader_parameter("worker", pos)
 	_earth.set_shader_parameter("axis", Vector2(-sin(facing),-cos(facing)))
 	_stash.visible = stores > 0
@@ -227,6 +226,7 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 			x = _centre(depth) - 0.098 + 0.005*sin(_time*1.65)
 		var turn := (PI*0.5 if i == 3 else -PI*0.5) + 0.78*sin(_time*1.31+i)
 		_stand(helper,x,depth,turn,-0.08*feeding*(1.0+sin(_time*7.0+i)))
+	_brood(dt)
 	for i in _party.size():
 		var ant := _party[i]
 		var tending := i >= 10
@@ -237,12 +237,18 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 		# side of the trail. Give the player's larger silhouette some room.
 		x += (0.026 if tending else -0.037) * exp(-pow((d - STORE) / 0.13, 2.0))
 		x += 0.017 * exp(-pow((d - BROOD) / 0.12, 2.0))
-		var side := -1.0 if x < pos.x else 1.0
-		var gap := 0.043 if _caste == "worker" else 0.052
-		if absf(x-pos.x) < gap:
-			var near := 1.0 - smoothstep(gap, 0.094, absf(d+pos.z))
-			x = lerpf(x, pos.x + gap * side, near)
 		var at := ground(x, d)
+		if ant.position != Vector3.ZERO:
+			at = ant.position.move_toward(at, 0.115 * dt)
+		# Give way progressively, even at each hairpin turn. A hard switch
+		# from one side of the player to the other made workers teleport.
+		at = _apart(at,pos,0.045 if _caste == "worker" else 0.051)
+		for other in _residents:
+			if other == ant: continue
+			if absf(at.z - other.position.z) < 0.045:
+				at = _apart(at,other.position,0.042 if other == _mother else 0.032)
+		d = clampf(-at.z,0.028,END - 0.06)
+		at = ground(at.x,d)
 		var f := Vector3(cos(a) * 0.05,0,-sin(a) * 0.49)
 		if ant.position != Vector3.ZERO and ant.position.distance_to(at) > 0.00001: f = at - ant.position
 		var heading := atan2(-f.x, -f.z)
@@ -250,6 +256,13 @@ func tick(dt: float, facing: float, carrying: bool) -> void:
 			heading = lerp_angle(ant.rotation.y,heading,minf(1.0,dt * 10.0))
 		_stand(ant,at.x,d,heading,0.0)
 		if leafcutter and not tending: ant.mesh = TinyShapes.worker(kind, sin(a) > 0.0)
+
+static func _apart(at: Vector3, neighbour: Vector3, gap: float) -> Vector3:
+	var delta := Vector3(at.x-neighbour.x,0,at.z-neighbour.z)
+	var length := delta.length_squared()
+	if length >= gap*gap: return at
+	var direction := delta / sqrt(length) if length > 1e-9 else Vector3.RIGHT
+	return at - delta + direction * gap
 
 # Sentinel patrols run along the two shoulders of the shaft. When called
 # they hurry to the entrance and hold their mandibles facing outwards.
@@ -267,7 +280,7 @@ func _patrol() -> void:
 
 # The queen walks a short arc by the clutch. A nurse collects one egg at
 # a time and carries it around the rear of the chamber to the older brood.
-func _brood() -> void:
+func _brood(dt: float) -> void:
 	var tending := smoothstep(0.0, 1.6, _lay_time)
 	var depth := BROOD + 0.021 * sin(_time * 0.72)
 	var x := _centre(depth) - 0.117 + 0.006 * cos(_time * 1.13)
@@ -279,12 +292,16 @@ func _brood() -> void:
 		_clutches[i].visible = i <= eggs
 	var phase := _time * 0.56
 	var way := (1.0 - cos(phase)) * 0.5
-	var d := BROOD + 0.041 + 0.119 * sin(PI * way) + 0.009 * cos(_time * 2.5)
-	var at := _centre(d) + lerpf(-0.073, 0.072, way)
-	var angle := atan2(-sin(phase), 2.25 * sin(phase) * cos(PI * way) - 0.24 * cos(phase))
+	var d := BROOD + lerpf(0.041,0.117,way) + 0.078 * sin(PI * way)
+	var x_shift := lerpf(-0.071,0.102,way)
+	var target := ground(_centre(d)+x_shift,d)
+	if _attendant.position != Vector3.ZERO: target = _attendant.position.move_toward(target,0.126*dt)
+	target = _apart(target,pos,0.038)
+	target = _apart(target,_nurses[2].position,0.028)
+	var angle := atan2(-sin(phase), sin(phase) * (0.44+1.42*cos(PI*way)) - 0.21 * cos(phase))
 	_egg.visible = sin(phase) > 0.0
 	var dip := -0.14 * (1.0 - smoothstep(0.0, 0.13, minf(way, 1.0-way)))
-	_stand(_attendant, at, d, angle, dip - 0.03 * tending)
+	_stand(_attendant, target.x, -target.z, angle, dip - 0.03 * tending)
 
 static func _stand(ant: MeshInstance3D, x: float, d: float, yaw: float, pitch: float) -> void:
 	ant.position = Vector3(x, _floor(x,d), -d)
@@ -477,9 +494,9 @@ func _details() -> void:
 		litter.limb([start, bend, tip], 0.0017, 0.00033, Color("65502e").srgb_to_linear())
 	for i in 290:
 		var d := _rng.randf_range(0.01, END - 0.01)
-		var side := _rng.randf_range(0.71,0.96) * (1.0 if i%2 else -1.0)
+		var side := _rng.randf_range(0.87 if d < 0.58 else 0.71,0.96) * (1.0 if i%2 else -1.0)
 		var x := _centre(d) + side * _width(d)
-		var amp := _rng.randf_range(0.004,0.022)
+		var amp := _rng.randf_range(0.004,0.012 if d < 0.58 else 0.022)
 		var tint := Color("50301b").lerp(Color("97623f"),_rng.randf())
 		litter.ball(Vector3(x, _floor(x,d) - 0.002, -d), Vector3(amp,amp*0.68,amp*1.3), tint.srgb_to_linear(), Basis(),6)
 	for i in 5:
