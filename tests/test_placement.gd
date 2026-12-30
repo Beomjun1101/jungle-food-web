@@ -11,11 +11,13 @@ func run(t) -> void:
 	var floating := 0; var brackets := 0; var hanging := 0; var climbers := 0; var worst := 0.0
 	var clash := 0; var trees := 0; var inside := 0; var things := 0; var tilted := 0; var wood := 0
 	var seen := {}; var twins := 0
+	var buried := 0; var wrong_host := 0; var crowded := 0
 	var solid := []
 	for x in range(-3, 3): for z in range(-3, 3):
 		var k := Vector2i(x, z)
 		var o := w.compute(k, true, true)
 		var corner := Vector2(k) * World.CHUNK
+		var stems := {}
 		for s: Dictionary in o.solid: solid.append([corner + Vector2(s.at.x, s.at.z), s.foot, s.species])
 		trees += o.solid.size()
 		for it: Dictionary in o.items:
@@ -28,6 +30,7 @@ func run(t) -> void:
 				seen[name] = true
 				var soil := w.soil_in(o, f.origin.x, f.origin.z)
 				if it.on == "bark":
+					if g == "leaves" and it.species not in World.CLIMBERS: wrong_host += 1
 					# the foot of a thing on a tree must lie in the bark that is drawn
 					var gap := _to_bark(w, o, f.origin)
 					worst = maxf(worst, gap)
@@ -51,6 +54,20 @@ func run(t) -> void:
 				if it.on == "" and it.solid:
 					wood += 1
 					if f.basis.y.normalized().dot(w.slope_in(o, f.origin.x, f.origin.z, 1.2)) < 0.85: tilted += 1
+				if it.on == "" and g in ["leaves", "flowers"]:
+					var p := Vector2(f.origin.x, f.origin.z)
+					# Catch neighbours just across a cell boundary as well.
+					var key := Vector2i((p / 0.1).floor())
+					for i2 in range(-1, 2): for j2 in range(-1, 2):
+						var other: Variant = stems.get(key + Vector2i(i2, j2))
+						if other != null and p.distance_to(other) < 0.10: crowded += 1
+					stems[key] = p
+					for tree: Dictionary in o.solid:
+						if tree.palm or tree.small: continue
+						var d := p - Vector2(tree.at.x, tree.at.z)
+						if d.length() > tree.foot: continue
+						var edge: Vector3 = w.bark_at(tree, d.angle(), maxf(0.0, f.origin.y - tree.at.y)).origin - tree.at
+						if d.length() < Vector2(edge.x, edge.z).length(): buried += 1
 				if it.on == "" and g in ["leaves", "flowers", "litter"]:
 					for s: Dictionary in o.solid:
 						if Vector2(f.origin.x - s.at.x, f.origin.z - s.at.z).length() < s.r * 0.8: inside += 1
@@ -62,6 +79,9 @@ func run(t) -> void:
 	t.check(brackets > 0, "shelf fungi grow on trunks and logs: %d" % brackets)
 	t.check(clash == 0, "no tree grows through another, also across borders: %d of %d" % [clash, trees])
 	t.check(inside == 0, "no plant stands inside a trunk: %d" % inside)
+	t.check(wrong_host == 0, "only climbing or nest forms attach to bark: %d misplaced" % wrong_host)
+	t.check(buried == 0, "ground plants clear the buttresses at soil level: %d inside" % buried)
+	t.check(crowded == 0, "leaf and flower stems keep separate bases: %d crowded" % crowded)
 	t.check(wood > 40 and tilted == 0, "logs, roots and mounds lie along the ground: %d of %d do not" % [tilted, wood])
 	t.check(twins == 0, "nothing is placed twice: %d" % twins)
 	t.check(trees >= 534 and things >= 26600, "the forest is as full as before (562 trees, 27256 things here): %d trees, %d things" % [trees, things])

@@ -477,17 +477,34 @@ func bark_at(t: Dictionary, angle: float, h: float) -> Transform3D:
 	var side := Vector3.UP.cross(out).normalized()
 	return Transform3D(Basis(side, out.cross(side), out), p)
 
+# Only these understory plants have a climbing or nest form. A sapling or a
+# ground fern fastened sideways to a trunk looks like a loose spray of leaves.
+const CLIMBERS := ["monstera_adansonii", "syngonium_podophyllum", "anthurium_clavigerum", "anthurium_ernestii"]
+
+func _climber(rng: RandomNumberGenerator, mix: Dictionary) -> String:
+	var total := 0.0
+	for id: String in CLIMBERS: total += mix.get(id, 0.0)
+	var choice := rng.randf() * total
+	for id: String in CLIMBERS:
+		choice -= mix.get(id, 0.0)
+		if choice < 0.0: return id
+	return ""
+
 ## Orchids, bromeliads and climbing leaves hold on to the bark of large trees.
 func _dress_trees(o: Dictionary) -> void:
 	var rng := _dice(o, "on trees")
+	o.roots = {}
+	o.stems = {}
 	for t: Dictionary in o.solid:
+		_mark_roots(o, t)
 		if t.small or t.palm or t.tree.height < 14.0: continue
 		for e in rng.randi_range(0, 5):
 			var group := "flowers" if rng.randf() < 0.6 else "leaves"
-			var id := _choose(rng, _place_at(rng, o.here, o.ox + t.at.x, o.oz + t.at.z).mix[group])
+			var mix: Dictionary = _place_at(rng, o.here, o.ox + t.at.x, o.oz + t.at.z).mix[group]
+			var id := _climber(rng, mix) if group == "leaves" else _choose(rng, mix)
+			if id.is_empty(): continue
 			var l: Dictionary = library.looks[id]
 			if group == "flowers" and not l.on_trees: continue
-			if group == "leaves" and l.scale.y > 2.6: continue
 			var bark := bark_at(t, rng.randf() * TAU, rng.randf_range(0.8, 9.0))
 			var up := (bark.basis.z * 0.75 + Vector3.UP * 0.65).normalized()
 			var side := up.cross(bark.basis.x).normalized()
@@ -599,6 +616,58 @@ func _flat_on(o: Dictionary, rng: RandomNumberGenerator, x: float, z: float, s: 
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis.from_euler(Vector3(rng.randfn(0, tilt), rng.randf() * TAU, rng.randfn(0, tilt)))
 	return Transform3D(b.scaled_local(Vector3(s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.15), s)), Vector3(x, soil_in(o, x, z), z))
 
+# Walkers feel a trunk at ankle height. Short shoots need the wider outline
+# where the buttresses meet the soil. Index only nearby roots, including the
+# long ones that extend several metres beyond the centre of a kapok.
+const STEM_CELL := 0.28
+const ROOT_MARGIN := 0.37
+
+func _mark_roots(o: Dictionary, t: Dictionary) -> void:
+	var outline := PackedVector2Array()
+	var centre := Vector2(t.at.x, t.at.z)
+	if not t.shape.is_empty():
+		for i in t.tree.rings.n:
+			var p := _bark_point(t, 1, i)
+			outline.append(Vector2(p.x, p.z))
+	var reach: float = t.foot + ROOT_MARGIN
+	var start := Vector2i(((centre - Vector2.ONE * reach) / 4.0).floor())
+	var end := Vector2i(((centre + Vector2.ONE * reach) / 4.0).floor())
+	var root := {"centre": centre, "reach2": reach * reach, "outline": outline, "foot": t.foot}
+	for x in range(start.x, end.x + 1): for z in range(start.y, end.y + 1):
+		var key := Vector2i(x, z)
+		if not o.roots.has(key): o.roots[key] = []
+		o.roots[key].append(root)
+
+func _reserve_stem(o: Dictionary, p: Vector2, radius: float) -> bool:
+	var spot := Vector2i((p / STEM_CELL).floor())
+	if o.stems.has(spot): return false
+	# Leaves may touch, but stems on opposite sides of a grid boundary
+	# should not grow out of the same point.
+	for x in range(-1, 2): for z in range(-1, 2):
+		var other: Variant = o.stems.get(spot + Vector2i(x, z))
+		if other != null and p.distance_to(Vector2(other.x, other.z)) < minf(STEM_CELL, other.y + radius): return false
+	for tree: Dictionary in o.roots.get(Vector2i((p / 4.0).floor()), []):
+		if p.distance_squared_to(tree.centre) > tree.reach2: continue
+		var outline: PackedVector2Array = tree.outline
+		if outline.is_empty():
+			if p.distance_to(tree.centre) < tree.foot + radius: return false
+			continue
+		if Geometry2D.is_point_in_polygon(p, outline): return false
+		for i in outline.size():
+			if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, outline[i-1], outline[i])) < radius * radius: return false
+	o.stems[spot] = Vector3(p.x, radius, p.y)
+	return true
+
+func _stem_site(o: Dictionary, pos: Vector2, radius: float, phase: float) -> Vector2:
+	if _reserve_stem(o, pos, radius): return pos
+	# Try a spiral in the same patch, always in the same order for this plant.
+	for j in 12:
+		var q := pos + Vector2.from_angle(phase * TAU + j * 2.4) * (0.30 + 0.125 * j)
+		if q.x < 0.0 or q.x >= CHUNK or q.y < 0.0 or q.y >= CHUNK: continue
+		if soil_in(o, q.x, q.y) < 0.06 or _in_wood(o, q.x, q.y, 0.05): continue
+		if _reserve_stem(o, q, radius): return q
+	return Vector2.INF
+
 func _plant_floor(o: Dictionary, group: String, rng: RandomNumberGenerator, tries: int) -> void:
 	var reach: float = PlantLibrary.GROUND[group][1]
 	for i in tries:
@@ -623,12 +692,23 @@ func _plant_floor(o: Dictionary, group: String, rng: RandomNumberGenerator, trie
 			continue
 		if l.grows != "" and _on_wood(o, rng, id, l, vi, s, own, reach): continue
 		if l.grows == "wood" or not _likes(o, rng, l, x, z): continue
-		var spot := Vector2i(floori(x / 0.28), floori(z / 0.28))
+		var spot := Vector2i(floori(x / STEM_CELL), floori(z / STEM_CELL))
 		if o.taken.has(spot) or _in_wood(o, x, z, 0.05): 
 			x = clampf(x + rng.randfn(0, 0.6), 0.0, CHUNK - 0.01); z = clampf(z + rng.randfn(0, 0.6), 0.0, CHUNK - 0.01)
-			spot = Vector2i(floori(x / 0.28), floori(z / 0.28))
+			spot = Vector2i(floori(x / STEM_CELL), floori(z / STEM_CELL))
 			if o.taken.has(spot) or _in_wood(o, x, z, 0.05) or soil_in(o, x, z) < 0.06: continue
-		if group in ["leaves", "flowers"]: o.taken[spot] = [Transform3D(Basis(), Vector3(x, -99, z)), AABB(), 0.0]
+		if group in ["leaves", "flowers"]:
+			# Keep the seed site reserved so moving one shoot never changes the
+			# following random draws, species, colours or plant variants.
+			o.taken[spot] = true
+			var radius := clampf(maxf(l.box.size.x, l.box.size.z) * s * 0.21, 0.055, ROOT_MARGIN)
+			var pos := _stem_site(o, Vector2(x, z), radius, own.b)
+			if not pos.is_finite():
+				# Still consume this seedling's orientation and scale draws.
+				_flat_on(o, rng, x, z, s, l.tilt, 0.2, 0.35)
+				continue
+			x = pos.x
+			z = pos.y
 		var at := _flat_on(o, rng, x, z, s, l.tilt, 0.2, 1.0 if group in ["fungi", "fruit"] else 0.35)
 		at.origin.y -= l.sink * s
 		_put(o, id, id, l, vi, reach, at, own)
