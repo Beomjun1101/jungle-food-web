@@ -90,7 +90,30 @@ func run(t) -> void:
 	var same: bool = near.solid.size() == far.solid.size()
 	if same: for i in near.solid.size(): if near.solid[i].at.distance_to(far.solid[i].at) > 0.01 or near.solid[i].species != far.solid[i].species: same = false
 	t.check(same, "trees keep their place and kind when you come nearer")
+	_floor_details(t, w)
 	w.free()
+
+func _floor_details(t, w: World) -> void:
+	var g := Game.new()
+	g.world = w
+	g.add_child(g.trails)
+	g.add_child(g.dangers)
+	var close := CloseLife.new()
+	close.setup(g)
+	var leaf := close._leaves.multimesh.mesh.surface_get_arrays(0)
+	var ends := 0.0
+	var up := 1.0
+	for i in leaf[Mesh.ARRAY_VERTEX].size():
+		var v: Vector3 = leaf[Mesh.ARRAY_VERTEX][i]
+		if absf(v.z) >= 0.499: ends = maxf(ends, absf(v.y))
+		up = minf(up, leaf[Mesh.ARRAY_NORMAL][i].y)
+	t.check(ends < 0.002 and up > 0.0, "both tips of a fallen leaf touch the soil without a vertical fold")
+	var pebble := close._crumbs.multimesh.mesh
+	var twig := close._twigs.multimesh.mesh
+	t.check(pebble.get_aabb().position.y < 0.0 and pebble.get_aabb().end.y < 0.40, "grit sits low in the soil")
+	t.check(leaf[Mesh.ARRAY_INDEX].size() <= 80 * 3 and twig.get_faces().size() <= 90 * 3 and pebble.get_faces().size() <= 56 * 3, "ground details fit their original triangle budgets")
+	close.free()
+	g.free()
 
 func _to_bark(w: World, o: Dictionary, p: Vector3) -> float:
 	var best := INF

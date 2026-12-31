@@ -112,22 +112,30 @@ func _stuff() -> ShaderMaterial:
 func _leaf() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Curl follows the blade's width. At the narrow tip a full-height
+	# fold would leave a vertical spike, conspicuous from an ant's eye.
 	var rows := 11
-	for i in rows: for j in 5:
-		var t := 0.5 - 0.5 * cos(PI * i / float(rows - 1))       # more rows near both ends, which run out to a point
-		var u := (j - 2) / 2.0
-		var wide := 0.23 * pow(maxf(sin(PI * pow(t, 0.8)), 0.0), 0.9) + 0.004
-		var rib := 1.0 - absf(u)
-		st.set_color(Color.WHITE)
-		st.set_uv(Vector2(u, t))
-		st.add_vertex(Vector3(u * wide, 0.05 * absf(u) + 0.10 * sin(t * PI) * (0.4 + 0.6 * rib) + 0.05 * u * sin(t * 5.0), t - 0.5))
+	for i in rows:
+		var t := 0.5 - 0.5 * cos(PI * i / float(rows - 1))
+		var blade := maxf(0.0, sin(PI * pow(t, 0.85)))
+		var wide := 0.222 * pow(blade, 0.83) + 0.002
+		var spine := 0.032 * sin(TAU * t) * blade
+		for j in 5:
+			var u := (j - 2) / 2.0
+			var edge := u * u
+			var roll := 0.025 * edge + 0.023 * u * sin(6.2 * t) + 0.011 * edge * sin(17.0 * t + u)
+			var height := blade * (0.043 + roll + (0.008 if j == 2 else 0.0))
+			var x := spine + wide * u * (1.0 + 0.06 * sin(14.0 * t + u))
+			st.set_color(Color.WHITE)
+			st.set_uv(Vector2(u, t))
+			st.add_vertex(Vector3(x, height, t - 0.5))
 	for i in rows - 1: for j in 4:
 		var a := i * 5 + j
-		for k: int in [a, a + 5, a + 1, a + 1, a + 5, a + 6]: st.add_index(k)
+		for k: int in [a, a + 1, a + 5, a + 1, a + 6, a + 5]: st.add_index(k)
 	st.generate_normals()
-	st.generate_tangents()
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://world/litter.gdshader")
+	m.set_shader_parameter("scrap", true)
 	m.set_shader_parameter("grain", game.world.library.grain)
 	st.set_material(m)
 	return st.commit()
@@ -158,40 +166,74 @@ func _twig() -> Mesh:
 	# a broken stick, one metre long: crooked, thinner to one end, with a side shoot
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var way := [Vector3(0, -0.5, 0), Vector3(0.03, -0.25, -0.02), Vector3(0.0, 0.02, -0.05), Vector3(0.05, 0.28, -0.02), Vector3(0.03, 0.5, 0.0)]
-	for i in 4: _limb(st, way[i], way[i + 1], 0.026 - 0.004 * i, 0.022 - 0.004 * i)
-	_limb(st, way[2], Vector3(0.16, 0.16, -0.10), 0.013, 0.007)
+	var way := [Vector3(0, -0.5, 0), Vector3(0.03, -0.25, -0.01), Vector3(0.0, 0.02, -0.013), Vector3(0.05, 0.28, 0.002), Vector3(0.03, 0.5, 0.0)]
+	_limb(st, way, [0.026, 0.022, 0.020, 0.014, 0.010], true)
+	_limb(st, [way[2], Vector3(0.16, 0.16, -0.067)], [0.012, 0.006], false)
+	st.index()
+	var bark := _stuff()
+	bark.set_shader_parameter("bark", true)
+	st.set_material(bark)
+	return st.commit()
+
+## Share each bend's ring. Separate capped cylinders left gaps on the
+## outside of the bend and pale slivers of cut wood on the inside.
+func _limb(st: SurfaceTool, path: Array, widths: Array, broken_base: bool) -> void:
+	var ring := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for j in path.size():
+		var along: Vector3 = (path[mini(j + 1, path.size() - 1)] - path[maxi(0, j - 1)]).normalized()
+		var x := along.cross(Vector3.BACK).normalized()
+		var y := along.cross(x)
+		for i in 6:
+			var n := x * cos(TAU * i / 6) + y * sin(TAU * i / 6)
+			normals.append(n)
+			ring.append(path[j] + n * widths[j])
+		for i in 6:
+			var a := 6 * j + i
+			var b := 6 * j + (i + 1) % 6
+			if j > 0:
+				for k: int in [a - 6, a, b - 6, b - 6, a, b]:
+					var shade := 0.88 - 0.12 * normals[k].z
+					st.set_color(Color(shade, shade, shade))
+					st.set_normal(normals[k])
+					st.add_vertex(ring[k])
+			if (j == 0 and broken_base) or j == path.size() - 1:
+				st.set_color(Color(1.38, 1.26, 1.12))
+				st.set_normal(-along if j == 0 else along)
+				st.add_vertex(ring[a] if j == 0 else ring[b])
+				st.add_vertex(ring[b] if j == 0 else ring[a])
+				st.add_vertex(path[j])
+
+## A worn pebble. Spend the faces around the shoulder, where the low
+## camera sees its silhouette. The darker lower ring sits inside the soil.
+func _crumb() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 9
+	for j in 3:
+		var r: float = [0.41, 0.50, 0.34][j]
+		var y: float = [-0.26, 0.045, 0.248][j]
+		var shade: float = [0.50, 0.86, 1.0][j]
+		for i in sides:
+			var a := TAU * (i + 0.17 * j) / sides
+			var radius := r * (1.0 + 0.058 * sin(a * 3.0 + 0.7) + 0.035 * cos(a * 2.0))
+			var h := y + 0.029 * cos(a * 2.0 + j * 0.76) + 0.045 * sin(a)
+			st.set_color(Color(shade, shade, shade))
+			st.add_vertex(Vector3(cos(a) * radius + j * 0.023, h, sin(a) * radius))
+	st.set_color(Color(0.42, 0.42, 0.42))
+	st.add_vertex(Vector3(0, -0.36, 0))
+	st.set_color(Color.WHITE)
+	st.add_vertex(Vector3(0.068, 0.364, 0.058))
+	for i in sides:
+		var next := (i + 1) % sides
+		for j in 2:
+			var a := i + j * sides
+			var b := next + j * sides
+			for k: int in [a, b, a + sides, b, b + sides, a + sides]: st.add_index(k)
+		for k: int in [3 * sides, next, i, 3 * sides + 1, i + 2 * sides, next + 2 * sides]: st.add_index(k)
 	st.generate_normals()
 	st.set_material(_stuff())
 	return st.commit()
-
-func _limb(st: SurfaceTool, a: Vector3, b: Vector3, r: float, s: float) -> void:
-	var x := (b - a).cross(Vector3(0.3, 0.1, 1)).normalized()
-	var y := (b - a).normalized().cross(x)
-	for i in 6:
-		var p := x * cos(TAU * i / 6) + y * sin(TAU * i / 6)
-		var q := x * cos(TAU * (i + 1) / 6) + y * sin(TAU * (i + 1) / 6)
-		for v: Array in [[a + p * r, 0.8], [b + p * s, 1.0], [a + q * r, 0.8], [a + q * r, 0.8], [b + p * s, 1.0], [b + q * s, 1.0], [b + q * s, 1.4], [b + p * s, 1.4], [b, 1.4]]:
-			st.set_color(Color(v[1], v[1], v[1]))
-			st.set_smooth_group(0)
-			st.add_vertex(v[0])
-
-## A crumb of soil or a small stone: a rough ball, one metre across.
-func _crumb() -> Mesh:
-	var s := SphereMesh.new()
-	s.radius = 0.5; s.height = 1.0; s.radial_segments = 7; s.rings = 3
-	var a := s.get_mesh_arrays()
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var c := PackedColorArray()
-	for i in v.size():
-		var n := sin(v[i].x * 9.0 + 1.0) * cos(v[i].z * 7.0) + 0.5 * sin(v[i].y * 13.0)
-		v[i] *= 1.0 + 0.16 * n
-		c.append(Color.WHITE * (0.85 + 0.2 * n))
-	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TANGENT] = null
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, _stuff())
-	return m
 
 ## A tuft of moss, one metre across: many short pointed shoots.
 func _tuft() -> Mesh:
@@ -204,12 +246,13 @@ func _tuft() -> Mesh:
 	for i in 12:
 		var a := dice.randf() * TAU
 		var r := 0.5 * sqrt(dice.randf())
-		var foot := Vector3(cos(a) * r, -0.05, sin(a) * r)
 		var lean := Vector3(cos(a), 0, sin(a))
-		var tip := foot + lean * (0.23 * r) + Vector3(dice.randfn(0, 0.04), (1.1 - r) * dice.randf_range(0.24, 0.42), dice.randfn(0, 0.04))
+		# Cluster the roots, then fan the tapered blades out towards the light.
+		var foot := lean * (0.50 * r) - Vector3.UP * 0.05
+		var tip := foot + lean * (0.52 * r) + Vector3(dice.randfn(0, 0.03), (1.1 - r) * dice.randf_range(0.22, 0.38), dice.randfn(0, 0.03))
 		var across := Vector3(-sin(a), 0, cos(a))
-		var side := across * dice.randf_range(0.020, 0.035)
-		var mid := foot.lerp(tip, 0.48) - lean * 0.028
+		var side := across * dice.randf_range(0.014, 0.026)
+		var mid := foot.lerp(tip, 0.48) - lean * 0.010
 		var points := [foot - side * 0.35, foot + side * 0.35, mid - side, mid + lean * 0.018, mid + side, tip]
 		var tint := Color(dice.randf_range(0.78, 1.22), 1.0, dice.randf_range(0.80, 1.10)) * dice.randf_range(0.73, 1.04)
 		for j: int in [0, 2, 3, 0, 3, 1, 1, 3, 4, 2, 5, 3, 3, 5, 4]:
@@ -268,7 +311,7 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	dice.seed = hash([c.x, c.y, _role])
 	var at := _spot(c, _cell, dice)
 	var up := game.world.slope(at, 0.05)
-	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.022)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.065))
+	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randfn(0.0, 0.012)) * Basis(Vector3.BACK, dice.randfn(0.0, 0.038))
 	var long := 0.018 + (0.040 if _role == "frog" else 0.075) * pow(dice.randf(), 2.6) * (1.0 if _role == "frog" else 1.9)
 	if _role == "piranha" and at.y >= game.world.tide: long = 0.0001
 	if _role == "frog" and game.bugs.swept(at): long = minf(long, 0.012)       # small animals keep their own paths open
@@ -278,9 +321,16 @@ func _lay_leaf(i: int, c: Vector2i) -> void:
 	if i % 6 == 0:
 		var stick := long * 2.6
 		if _role == "piranha" and dice.randf() < 0.05 and at.y < game.world.tide - 0.5: stick = dice.randf_range(0.7, 1.7)     # a sunken branch
-		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(b * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(0.35, 1.0, 0.35) * stick), at + up * (stick * 0.006)))
-		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(Color(0.26, 0.20, 0.14), 0.7))
-	var leaf := Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.36, 0.74), 1.0) * long), at - up * long * 0.005)
+		# Keep the stick beside the leaf, not on the same centreline.
+		var turn := posmod(7 * c.x + 13 * c.y, 29) / 28.0
+		var side := 1.0 if turn < 0.5 else -1.0
+		var base := at + b.x * side * long * 0.39
+		base.y = game.world.ground(base) + game.world.tide
+		var wood := b * Basis(Vector3.UP, side * (0.14 + 0.36 * turn)) * Basis(Vector3.RIGHT, PI / 2)
+		var bark := Color(0.29, 0.205, 0.14)
+		_twigs.multimesh.set_instance_transform(i / 6, Transform3D(wood.scaled_local(Vector3(0.35, 1.0, 0.35) * stick), base + up * (stick * 0.004)))
+		_twigs.multimesh.set_instance_color(i / 6, tint.lerp(bark if Plain.light() else bark.srgb_to_linear(), 0.7))
+	var leaf := Transform3D(b.scaled_local(Vector3(dice.randf_range(0.7, 1.3), dice.randf_range(0.36, 0.74), 1.0) * long), at - up * long * 0.002)
 	_fragments[i] = leaf
 	_leaves.multimesh.set_instance_transform(i, leaf)
 	_leaves.multimesh.set_instance_color(i, tint)
@@ -290,10 +340,18 @@ func _lay_crumb(i: int, c: Vector2i) -> void:
 	dice.seed = hash([c.x, c.y, "grit"])
 	var at := _spot(c, GRIT, dice)
 	var big := 0.0010 + 0.008 * pow(dice.randf(), 6.0)
+	# The leaves have already been laid. Keep large stones from poking
+	# through them, using the same nearby cells as the moss.
 	if big > 0.0014 and game.bugs.ant_trail(at): big *= 0.18
-	var tint := Color(0.19, 0.13, 0.08) if dice.randf() > 0.18 else Color(0.30, 0.27, 0.23)
-	_crumbs.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf(), dice.randf() * TAU, dice.randf())).scaled_local(Vector3(1.2, 0.75, 1.0) * big), at + Vector3(0, big * 0.12, 0)))
-	_crumbs.multimesh.set_instance_color(i, tint * dice.randf_range(0.6, 1.5))
+	elif big > 0.0024 and _covered(at, 0.52 * big): big *= 0.18
+	var tint := Color(0.26, 0.18, 0.105) if dice.randf() > 0.18 else Color(0.35, 0.31, 0.25)
+	var width := dice.randf_range(0.78, 1.38)
+	var yaw := dice.randf() * TAU
+	var height := dice.randf_range(0.50, 0.91)
+	var b := Basis(Vector3.UP, yaw).scaled_local(Vector3(width, height, 1.0) * big)
+	_crumbs.multimesh.set_instance_transform(i, Transform3D(b, at))
+	tint *= dice.randf_range(0.79, 1.27)
+	_crumbs.multimesh.set_instance_color(i, tint if Plain.light() else tint.srgb_to_linear())
 
 ## The patch extends 0.34 m from the frog. Include the next 0.4 m of
 ## travel and the longest leaf on each side. Use the forest's existing cells.
