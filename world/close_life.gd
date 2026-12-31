@@ -105,6 +105,7 @@ func _many(m: Mesh, n: int, colors: bool) -> MultiMesh:
 func _stuff() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://world/crumb.gdshader")
+	m.set_shader_parameter("sediment", preload("res://assets/textures/sediment.png"))
 	m.set_shader_parameter("grain", game.world.library.grain)
 	return m
 

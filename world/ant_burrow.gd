@@ -416,6 +416,7 @@ func _tunnel() -> void:
 					st.add_index(index)
 	st.generate_normals()
 	_earth.shader = preload("res://world/burrow_soil.gdshader")
+	_earth.set_shader_parameter("sediment", preload("res://assets/textures/sediment.png"))
 	_earth.set_shader_parameter("earth", preload("res://assets/textures/brown_mud_leaves_01_diff.jpg"))
 	st.set_material(_earth)
 	_mesh(st.commit())

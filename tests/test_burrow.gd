@@ -62,6 +62,9 @@ func run(t) -> void:
 	var terrain := camera.environment
 	x.feed()
 	t.check(x.underground() and x.burrow.room() == Tunnel.Room.SHAFT and camera.cull_mask == Tunnel.LAYER, "enter through the shaft")
+	var grains: Texture2D = g.world._ground.get_shader_parameter("sediment")
+	var hill: ShaderMaterial = n.node.mesh.surface_get_material(0)
+	t.check(grains != null and hill.get_shader_parameter("sediment") == grains and x.burrow._earth.get_shader_parameter("sediment") == grains, "one soil texture serves the forest, entrance and chambers")
 	t.check(x.body.worker.layers & camera.cull_mask == 0, "the full body is hidden from the worker's eyes")
 	t.check(is_equal_approx(x.burrow._party[0].global_basis.get_scale().x, TinyShapes.caste_scale(x.run.kind,"worker")), "foragers retain their surface size inside")
 	t.check(not x.run.finished() and x.run.carrying, "the entrance is not the food chamber")
@@ -231,7 +234,13 @@ func _members(t, x) -> void:
 ## including the loose grains and the flattened entrance after a raid.
 func _mound(t, n: Dictionary) -> void:
 	var node: MeshInstance3D = n.node
-	var points: PackedVector3Array = node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arrays := node.mesh.surface_get_arrays(0)
+	var points := node.mesh.get_faces()
+	t.check(points.size() > 9000 and arrays[Mesh.ARRAY_VERTEX].size() < 3100, "rounded clods share their rim vertices")
+	var mapped := 0
+	for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
+		if uv.length_squared() > 1e-8: mapped += 1
+	t.check(mapped > 1800, "the grain follows the sides of the clods")
 	var worst := 0.0
 	for i in range(0, points.size(), 129):
 		var at := (points[i] + points[i+1] + points[i+2]) / 3.0

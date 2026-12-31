@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // crumbs of soil, small stones, sticks and moss: rough stuff seen from very near
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform sampler2D sediment : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool moss = false;
 uniform bool bark = false;
 global uniform float wetness;
@@ -33,6 +34,10 @@ void fragment() {
 	float a = texture(grain, lp.xy + lp.z * vec2(-0.6, 0.8)).r;
 	float b = texture(grain, (lp.zx + lp.y * vec2(0.72, 0.46)) * 6.0).r;
 	vec3 col = tint * (0.28 + 0.80 * a + 0.65 * b);
+	if (!moss) {
+		vec2 detail = bark ? lp.xy * vec2(6.0, 2.0) + lp.z : lp.xy * 3.0;
+		col *= 0.42 + 1.16 * texture(sediment, detail).g;
+	}
 	ALBEDO = col * mix(1.0, 0.75, wetness);
 	ROUGHNESS = mix(0.95, 0.55, wetness * a);
 	SPECULAR = mix(0.17, 0.29, wetness);

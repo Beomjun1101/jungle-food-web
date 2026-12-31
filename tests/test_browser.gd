@@ -14,6 +14,8 @@ func run(t) -> void:
 	var land := Land.new(7)
 	var w := World.new()
 	w.setup(land, web, 1, Forest.new(web, land, 7))
+	var grains: Texture2D = w._ground.get_shader_parameter("sediment")
+	t.check(grains != null and grains.get_size() == Vector2(512, 512) and grains.get_image().has_mipmaps(), "near soil keeps filtered levels for grazing views in a small texture")
 	w.alone = true                                  # a web page has no helpers to grow the forest in the background
 	w.focus(Vector3.ZERO)
 	var most := 0

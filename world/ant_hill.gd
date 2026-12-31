@@ -70,6 +70,7 @@ static func make(seed_id: int, grain: Texture2D, profile := Profile.new()) -> Ar
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Pits inside the rim are darker than the fresh red soil brought up from the tunnel.
 	var last := PackedVector3Array()
+	var last_tints := PackedColorArray()
 	for i in R.size():
 		var ring := PackedVector3Array()
 		for j in SIDES:
@@ -78,13 +79,17 @@ static func make(seed_id: int, grain: Texture2D, profile := Profile.new()) -> Ar
 			var y := float(H[i]) * (1.0 + 0.033 * sin(a * 6.0) + rng.randf_range(-0.047, 0.047))
 			ring.append(Vector3(r * cos(a), H[0] if i == 0 else y, r * sin(a)))
 		if i > 0:
+			# Share the same shade on each side of a join at the lip.
+			var tints := PackedColorArray()
+			for j in SIDES: tints.append(Color(SHADES[i]) * rng.randf_range(0.82, 1.13))
 			for j in SIDES:
 				var k := (j + 1) % SIDES
-				var shade := rng.randf_range(0.82, 1.13)
-				var a := Color(SHADES[i - 1]) * shade
-				var b := Color(SHADES[i]) * shade
-				_face(st, profile, last[j], ring[j], ring[k], a, b, b)
-				if i > 1: _face(st, profile, last[j], ring[k], last[k], a, b, a)
+				_face(st, profile, last[j], ring[j], ring[k], last_tints[j], tints[j], tints[k])
+				if i > 1: _face(st, profile, last[j], ring[k], last[k], last_tints[j], tints[k], last_tints[k])
+			last_tints = tints
+		else:
+			last_tints.resize(SIDES)
+			last_tints.fill(Color(SHADES[0]))
 		last = ring
 	# Broken pellets, discarded stems and the occasional piece of a green leaf.
 	var soil_end := profile._faces.size()
@@ -102,28 +107,50 @@ static func make(seed_id: int, grain: Texture2D, profile := Profile.new()) -> Ar
 			x = (x + z * 0.3) * 2.2
 			c = Color("69401f") if i % 3 else Color("7d942c")
 			top = p + Vector3.UP * w * 0.37
-		# Sink every edge into the actual uneven surface. A floating
-		# pellet would present an abrupt step at ant eye height.
-		var foot: Array[Vector3] = [p - x, p + z, p + x, p - z]
-		for j in 4:
-			foot[j].y = profile.sample(foot[j].x, foot[j].z, soil_end) - w * 0.19
-		_face(st, profile, foot[0], top, foot[1], c, c * 1.13, c * 0.67)
-		_face(st, profile, foot[1], top, foot[2], c * 0.67, c * 1.13, c)
-		_face(st, profile, foot[2], top, foot[3], c, c * 1.13, c * 0.64)
-		_face(st, profile, foot[3], top, foot[0], c * 0.64, c * 1.13, c)
+		# Follow the slope around the whole outline, including the shoulder.
+		# Each clod has a broken crown rather than four planes ending in a spike.
+		var foot := PackedVector3Array()
+		var rim := PackedVector3Array()
+		var edge_uv := PackedVector2Array()
+		var rim_uv := PackedVector2Array()
+		var sides := 6 if w > 0.022 or i % 11 == 1 else 5
+		var rise := top.y - p.y
+		for j in sides:
+			var angle := TAU * j / sides + 0.18 * sin(i * 5.0 + j)
+			var radial := (z * sin(angle) - x * cos(angle)) * (1.0 + 0.13 * sin(i + j * 4.0))
+			var edge := p + radial
+			edge.y = profile.sample(edge.x, edge.z, soil_end) - w * 0.20
+			var shoulder := p + radial * (0.49 + 0.10 * cos(i + j * 2.0))
+			shoulder.y = profile.sample(shoulder.x, shoulder.z, soil_end) + rise * (0.68 + 0.12 * sin(i + j * 3.0))
+			foot.append(edge)
+			rim.append(shoulder)
+			# Unroll the skin from the crown out to the base. A top-down
+			# projection alone stretches specks into stripes on steep faces.
+			var direction := Vector2(radial.x, radial.z).normalized()
+			var crown := top.distance_to(shoulder)
+			rim_uv.append(direction * crown - Vector2(shoulder.x - p.x, shoulder.z - p.z))
+			edge_uv.append(direction * (crown + edge.distance_to(shoulder)) - Vector2(radial.x, radial.z))
+		for j in sides:
+			var k := (j + 1) % sides
+			_face(st, profile, foot[j], rim[j], foot[k], c * 0.52, c, c * 0.52, edge_uv[j], rim_uv[j], edge_uv[k])
+			_face(st, profile, foot[k], rim[j], rim[k], c * 0.52, c, c, edge_uv[k], rim_uv[j], rim_uv[k])
+			_face(st, profile, rim[j], top, rim[k], c, c * 1.09, c, rim_uv[j], Vector2.ZERO, rim_uv[k])
 	st.generate_normals()
+	st.index()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://world/ant_hill.gdshader")
+	material.set_shader_parameter("sediment", preload("res://assets/textures/sediment.png"))
 	material.set_shader_parameter("grain", grain)
 	material.set_shader_parameter("earth", preload("res://assets/textures/brown_mud_leaves_01_diff.jpg"))
 	st.set_material(material)
 	return st.commit()
 
-static func _face(st: SurfaceTool, profile: Profile, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+static func _face(st: SurfaceTool, profile: Profile, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color,
+		ua := Vector2.ZERO, ub := Vector2.ZERO, uc := Vector2.ZERO) -> void:
 	profile.add(a, b, c)
-	st.set_color(ca); st.add_vertex(a)
-	st.set_color(cb); st.add_vertex(b)
-	st.set_color(cc); st.add_vertex(c)
+	st.set_uv(ua); st.set_color(ca); st.add_vertex(a)
+	st.set_uv(ub); st.set_color(cb); st.add_vertex(b)
+	st.set_uv(uc); st.set_color(cc); st.add_vertex(c)
 
 ## A folded blade at the cutting end of an Atta trail. Unequal scallops hollow the
 ## margin but leave the lighter central vein intact. Length is in metres.

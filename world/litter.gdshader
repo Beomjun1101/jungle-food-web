@@ -67,6 +67,10 @@ void fragment() {
 		col = mix(col, vec3(dot(col, vec3(0.35, 0.45, 0.2))) * vec3(1.22, 1.04, 0.80), 0.55) * 1.12;
 		NORMAL = -NORMAL;
 	}
+	// At ant height even a dry scrap used to catch a white reflection
+	// across its whole width. Keep the veins visible in the shallow view.
+	float facing = abs(dot(NORMAL, VIEW));
+	SPECULAR = mix(0.09, 0.34, smoothstep(0.0, 0.56, facing));
 	ALBEDO = col * mix(1.0, 0.7, wetness);
 	ROUGHNESS = mix(0.86, FRONT_FACING ? 0.50 : 0.75, wetness);
 	NORMAL_MAP = vec3(0.5 + (hair - 0.5) * 0.35, 0.5 + (fine - 0.5) * 0.3 + (vein * 0.22 + net * 0.08) * (FRONT_FACING ? -1.0 : 1.0), 1.0);
