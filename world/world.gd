@@ -232,6 +232,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for task: int in _busy.values():
 			if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
+		# In a browser, a half-planted square still owns callbacks bound
+		# to the same square. Break that cycle when leaving the forest.
+		for job: Dictionary in _jobs: job.todo.clear()
 
 func ready_around(p: Vector3) -> bool:
 	var c: Variant = _chunks.get(Vector2i(floori(gx(p.x) / CHUNK), floori(gz(p.z) / CHUNK)))

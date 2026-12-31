@@ -23,7 +23,12 @@ func run(t) -> void:
 		most = maxi(most, w.chunk_count() - n)
 	t.check(most == 1, "alone, the forest grows one square at a time, not many in one picture: %d" % most)
 	t.check(w.ready_around(Vector3.ZERO), "the ground under you comes first")
+	# Close during planting, even on machines that finished the last slice.
+	var key := Vector2i(0, 2)
+	var pending := w._job(key, 1, true, w._places(key))
+	w._jobs.append(pending)
 	w.free()
+	t.check(pending.todo.is_empty(), "closing the forest releases unfinished planting callbacks")
 	var s := SpeedCheck.new(1)
 	t.check(s.quality == 1, "a web page starts its check at Medium")
 	for i in 3000: if not s.done: s.step(1.0 / 20.0)
