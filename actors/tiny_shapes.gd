@@ -139,6 +139,7 @@ static func articulated(id: String, controlled := false) -> ShaderMaterial:
 		mat.set_shader_parameter("gloss",0.29)
 		mat.set_shader_parameter("metal",0.21)
 	elif body[4].has("hair"): mat.set_shader_parameter("gloss",0.78)
+	elif body[0] in ["ant","termite"]: mat.set_shader_parameter("gloss",0.62)
 	return mat
 
 static func has(id: String) -> bool: return KINDS.has(id)
@@ -242,6 +243,7 @@ func _make(id: String, bare: bool, flip_cargo := false, role := "") -> Mesh:
 			wings.set_shader_parameter("base" if i == 0 else "mark", Vector3(pigment.r, pigment.g, pigment.b))
 		st.set_material(wings)
 		return st.commit()
+	if k[0] in ["ant", "termite"]: st.index()
 	st.set_material(_mat("shine" if k[4].has("shine") else "clear" if k[4].has("clear") or k[0] in ["waterflea", "copepod", "rotifer"] else "wet" if k[0] in ["worm", "snail", "crab", "prawn", "waterbug", "scorpion", "whirligig"] else "dull" if k[4].has("hair") or k[0] in ["threads", "scum"] else "shell"))
 	return st.commit()
 
@@ -372,24 +374,119 @@ func _queen_gaster(c: Array, t: float, two_nodes: bool) -> void:
 					st.add_vertex(v[0])
 		previous = ring
 
-# A single skin from hip to foot, including the flat end of the tarsus.
-func _ant_legs(c: Color, reach: float, major: bool, queen: bool) -> void:
-	var weight := 1.16 if major or queen else 1.0
+# Each row holds the distance along the body, height, width and depth
+# radii, and pigment strength. Joined plates leave no gaps at eye level.
+func _cuticle(rows: Array, color: Color, sides: int, lobes := 0.0) -> void:
+	var prev := []
+	for i in rows.size():
+		var r: Array = rows[i]
+		var a: Array = rows[maxi(0, i - 1)]
+		var b: Array = rows[mini(rows.size() - 1, i + 1)]
+		var ring := []
+		for j in sides:
+			var angle := TAU * j / sides
+			var x := cos(angle)
+			var y := sin(angle)
+			var p := Vector3(x*r[2], r[1] + y*r[3], r[0])
+			# Paired jaw muscles swell behind the eyes, with a shallow median cleft.
+			var groove := lobes * smoothstep(-0.38,-0.26,p.z) * maxf(y,0.0) * pow(1.0 - absf(x), 3.0)
+			p.y -= groove * 0.026
+			var along := Vector3(x*(b[2]-a[2]), b[1]-a[1]+y*(b[3]-a[3]), b[0]-a[0])
+			var normal := Vector3(-y*r[2], x*r[3], 0).cross(along).normalized()
+			if i == 0: normal = Vector3.FORWARD
+			elif i == rows.size()-1: normal = Vector3.BACK
+			var light := (0.48 + 0.58 * smoothstep(-0.96,0.65,y)) * (1.0 - groove*0.57)
+			ring.append([p, normal, (color * (light * r[4])).linear_to_srgb()])
+		if i > 0: _join_shell(prev, ring, i == 1, i == rows.size()-1)
+		prev = ring
+
+func _join_shell(prev: Array, ring: Array, start: bool, end: bool) -> void:
+	for j in ring.size():
+		var k := (j+1) % ring.size()
+		var quad := [prev[j],ring[j],prev[k],ring[k]]
+		for id: int in ([2,1,3] if start else [0,1,2] if end else [0,1,2,2,1,3]):
+			st.set_normal(quad[id][1])
+			st.set_color(quad[id][2])
+			st.add_vertex(quad[id][0])
+
+# Rotate each cross section from the preceding one. This keeps the inside
+# of a flexed knee closed even as the shin turns back towards the soil.
+func _jointed(pts: Array, radii: Array, tones: Array, color: Color, sides := 5) -> void:
+	var prev := []
+	var axis := Vector3.UP
+	for i in pts.size():
+		var p: Vector3 = pts[i]
+		var a: Vector3 = pts[maxi(i-1,0)]
+		var b: Vector3 = pts[mini(i+1,pts.size()-1)]
+		var along := ((b-p).normalized() + (p-a).normalized()).normalized()
+		if i == 0 and absf(axis.dot(along)) > 0.85: axis = Vector3.RIGHT
+		axis = (axis - along * along.dot(axis)).normalized()
+		var side := along.cross(axis)
+		var ring := []
+		var tint := (color * float(tones[i])).linear_to_srgb()
+		for j in sides:
+			var angle := TAU * j / sides
+			var n := axis * cos(angle) + side * sin(angle)
+			ring.append([p + n*radii[i], along if i == pts.size()-1 else n, tint])
+		if i > 0: _join_shell(prev,ring,false,i == pts.size()-1)
+		prev = ring
+
+func _trail_legs(c: Color, reach: float, major: bool, queen: bool, termite := false) -> void:
+	var weight := 1.16 if major or queen else (0.83 if termite else 1.0)
 	for s: float in [-1.0,1.0]:
 		for i in 3:
 			var hip := Vector3(0.036 * s, 0.236, -0.147 + 0.081 * i)
+			if termite: hip = Vector3(0.048*s,0.133,-0.168 + 0.087*i)
 			var spread := Vector3(s,0.0,-0.72 + i * 0.83) * reach
-			var knee := hip + spread * 0.44 + Vector3.UP * 0.18
+			var knee := hip + spread * 0.44 + Vector3.UP * (0.09 if termite else 0.157)
 			if major and i == 0:
-				# Route the front leg around the expanded jaw muscles.
 				hip.z = -0.117
 				knee.x = s * 0.293
 				knee.z = -0.182
-			var heel := hip + spread * 0.83 - Vector3.UP * 0.187
-			var claw := hip + spread - Vector3.UP * 0.231
-			_hinge(hip, s if i % 2 == 0 else -s)
-			limb([hip, knee, heel, claw, claw + spread * 0.07], 0.020 * weight, 0.004, c, 6)
+			var coxa := hip + spread * 0.13 - Vector3.UP * 0.021
+			var heel := hip + spread * 0.83
+			heel.y = 0.038
+			var toe := hip + spread
+			toe.y = 0.006
+			var points := [hip,coxa,coxa.lerp(knee,0.44),coxa.lerp(knee,0.87),knee,knee.lerp(heel,0.09),
+				knee.lerp(heel,0.75),heel,heel.lerp(toe,0.75),toe,toe + spread*0.06 - Vector3.UP*0.006]
+			var radii := [0.024,0.013,0.020,0.016,0.014,0.010,0.013,0.010,0.005,0.006,0.0]
+			for j in radii.size(): radii[j] *= weight
+			_hinge(hip,s if i % 2 == 0 else -s)
+			_jointed(points,radii,[0.38,0.72,1.1,0.85,0.37,0.62,1.12,0.52,0.88,0.55,0.21],c)
 	_hinge()
+
+func _probes(c: Color, root: Vector3, termite := false) -> void:
+	for s: float in [-1.0,1.0]:
+		var a := Vector3(root.x*s,root.y,root.z)
+		var elbow := a + Vector3(s*0.118,0.092,-0.105)
+		var tip := elbow + Vector3(s*0.024,-0.104,-0.156)
+		if termite:
+			elbow = Vector3(s*0.13,0.21,-0.454)
+			tip = Vector3(s*0.256,0.167,-0.632)
+		var points := [a,a.lerp(elbow,0.30),a.lerp(elbow,0.88),elbow]
+		var radii := [0.013,0.008,0.011,0.008]
+		var tones := [0.36,0.95,1.15,0.44]
+		var segments := 9 if termite else 7
+		for j in segments:
+			for t: float in [0.54,1.0]:
+				var u := (j+t)/segments
+				points.append(elbow.lerp(tip,u) + Vector3.UP * 0.021 * sin(PI*u))
+				var width := 0.010 if termite else 0.006 + 0.003 * smoothstep(0.55,1.0,u)
+				radii.append(width if t < 1.0 else width*0.70)
+				tones.append(1.15 if t < 1.0 else 0.52)
+		radii[-1] = 0.0
+		_hinge(a,2.0)
+		_jointed(points,radii,tones,c,4)
+	_hinge()
+
+func _ant_abdomen(c: Color, start: float, length: float, width: float, height: float) -> void:
+	var rows := []
+	for z: float in [0.0,0.035,0.13,0.28,0.34,0.36,0.39,0.55,0.57,0.60,0.74,0.76,0.79,0.91,0.97,1.0]:
+		var seam := z in [0.36,0.57,0.76]
+		var r := sqrt(maxf(0.0,4.0*z*(1.0-z))) * (1.10-0.26*z) * (0.95 if seam else 1.0)
+		rows.append([start + z*length,0.245 + 0.018*r - 0.025*z*z,width*r,height*r,0.36 if seam else 1.06 - z*0.32])
+	_cuticle(rows,c,12)
 
 func _ant(c: Array, o: Dictionary) -> void:
 	var h: float = o.get("head", 1.0)
@@ -399,15 +496,22 @@ func _ant(c: Array, o: Dictionary) -> void:
 	var trap := o.has("trap")
 	var major := o.has("major")
 	var queen := o.has("queen")
-	ball(Vector3(0, 0.25, -0.35), Vector3(0.115 * h * (0.86 if trap else 1.0), 0.095 * f * minf(h, 1.3), 0.135 * minf(h, 1.35) * (1.2 if trap else 1.0)), c[1], Basis(), 14)
-	# a heart-shaped head: two lobes behind, full of jaw muscle
-	if o.has("lobes"): for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.058 * h, 0.262, -0.29), Vector3(0.066 * h, 0.088 * minf(h, 1.3), 0.12) * lerpf(0.8, 1.0, o.lobes), c[1], Basis(Vector3.UP, s * 0.25), 12)
-	if trap: ball(Vector3(0, 0.245, -0.44), Vector3(0.105, 0.070, 0.06), c[1], Basis(), 12)
+	var width := 0.115 * h * (0.86 if trap else 1.0)
+	var height := 0.095 * f * minf(h, 1.3)
+	var front := -0.35 - 0.135 * minf(h,1.35) * (1.2 if trap else 1.0)
+	_cuticle([[front,0.225,0,0,0.43],[front+0.012,0.226,width*0.55,height*0.36,0.62],
+		[front+0.039,0.239,width*0.80,height*0.68,0.84],[-0.395,0.25,width*0.94,height*0.89,1.0],
+		[-0.34,0.26,width,height,1.0],[-0.28,0.263,width*0.97,height*0.96,0.97],
+		[-0.239,0.266,width*0.76,height*0.75,0.8],[-0.218,0.261,width*0.41,height*0.52,0.61],
+		[-0.196,0.246,0,0,0.36]],c[1],16,o.get("lobes",0.0))
 	if queen:
 		_queen_thorax(c, t)
 	else:
-		ball(Vector3(0, 0.27, -0.14), Vector3(0.075 * t, 0.075 * f, 0.09), c[0], Basis(), 8)
-		ball(Vector3(0, 0.24, -0.02), Vector3(0.06 * t, 0.06 * f, 0.10), c[0], Basis(), 8)
+		_cuticle([[-0.24,0.251,0,0,0.4],[-0.195,0.269,0.051*t,0.048*f,0.63],
+			[-0.157,0.275,0.077*t,0.071*f,1.07],[-0.113,0.266,0.069*t,0.070*f,0.97],
+			[-0.098,0.253,0.059*t,0.059*f,0.43],[-0.074,0.248,0.063*t,0.062*f,1.0],
+			[-0.032,0.236,0.056*t,0.054*f,0.75],[0.003,0.247,0.058*t,0.062*f,1.02],
+			[0.047,0.233,0.042*t,0.04*f,0.65],[0.099,0.227,0,0,0.31]],c[0],10)
 	ball(Vector3(0, 0.23, 0.09), Vector3(0.032, 0.055, 0.035), c[0], Basis(), 6)
 	if o.has("nodes"): ball(Vector3(0, 0.235, 0.135), Vector3(0.048, 0.050, 0.034), c[0], Basis(), 8)
 	if trap: limb([Vector3(0, 0.26, 0.09), Vector3(0, 0.35, 0.115)], 0.024, 0.002, c[0], 6)
@@ -416,16 +520,16 @@ func _ant(c: Array, o: Dictionary) -> void:
 	elif o.has("stout"):      # broad shoulders, one big scale on the waist, and a long abdomen pinched after its first ring
 		for s: float in [-1.0, 1.0]: ball(Vector3(s * 0.050, 0.305, -0.18), Vector3(0.030, 0.032, 0.034), c[0], Basis(), 8)
 		ball(Vector3(0, 0.255, 0.085), Vector3(0.052, 0.085, 0.045), c[0], Basis(), 8)
-		ball(Vector3(0, 0.25, 0.185), Vector3(0.108, 0.108, 0.092), c[0], Basis(), 14)
-		ball(Vector3(0, 0.245, 0.34), Vector3(0.112, 0.108, 0.150), (c[1] as Color).lerp(c[0], 0.5), Basis(), 14)
+		_ant_abdomen((c[1] as Color).lerp(c[0],0.5),0.098,0.39,0.112,0.108)
 	else:
-		var back := 0.09 + 0.20 * g + (0.05 if o.has("nodes") else 0.0)
-		ball(Vector3(0, 0.25, back), Vector3(0.14 * t, 0.13 * f, 0.20) * g, (c[1] as Color).lerp(c[0], 0.5), Basis(), 14)
-		for i in 3: ball(Vector3(0, 0.25, back + (i * 0.075 - 0.09) * g), Vector3(0.142 * t * g, 0.132 * f * g, 0.012) * [0.93, 0.98, 0.84][i], (c[0] as Color) * 0.6, Basis(), 14)
-	if not o.has("blind"): eyes(Vector3((0.092 if trap else 0.106) * h, 0.27, -0.37), 0.024 if queen or major else 0.020, Color(0.01, 0.01, 0.01))
+		_ant_abdomen((c[1] as Color).lerp(c[0],0.5),0.137 if o.has("nodes") else 0.088,0.4*g,0.14*t*g,0.13*f*g)
 	var j: float = o.get("jaws", 0.09)
 	for s: float in [-1.0, 1.0]:
-		var a := Vector3(s * 0.045 * h, 0.22, -0.46)
+		if not o.has("blind"):
+			var eye := Vector3(s * width * 0.965,0.27,-0.37)
+			var r := 0.026 if queen or major else (0.013 if o.has("hook") else 0.020)
+			ball(eye,Vector3(r*0.63,r,r*1.24),Color(0.009,0.005,0.004),Basis(Vector3.UP,s*0.22),10)
+		var a := Vector3(s * 0.045 * h, 0.218, front + 0.021)
 		if trap:            # cocked: held wide open, straight, with a hooked end
 			a = Vector3(s * 0.05, 0.235, -0.475)
 			limb([a, a + Vector3(s * 0.55, 0, -0.35) * o.trap, a + Vector3(s, 0, -0.42) * o.trap, a + Vector3(s * 1.02, -0.02, -0.66) * o.trap], 0.018, 0.007, (c[0] as Color) * 0.8, 6)
@@ -437,21 +541,27 @@ func _ant(c: Array, o: Dictionary) -> void:
 			for i in 3:
 				var tooth := bend.lerp(tip, i * 0.22 + 0.15)
 				limb([tooth, tooth + Vector3(-s * 0.042, 0.0, -0.001)], 0.014, 0.001, jaw, 4)
-		else: limb([a, a + Vector3(s * (0.10 if o.has("hook") else 0.03), 0, -j * 0.6), a + Vector3(-s * 0.03, -0.01, -j)], 0.020, 0.006, (c[0] as Color) * 0.7, 4)
+		else:
+			var hook := o.has("hook")
+			var bend := a + Vector3(s*(0.074 if hook else 0.022),-0.009,-j*0.62)
+			var tip := Vector3(s*0.006,0.21,front - (j*0.82 if hook else j*0.62))
+			if o.has("leaf"): tip = Vector3(s*0.004,0.236,-0.548)
+			_jointed([a,a.lerp(bend,0.46),bend,bend.lerp(tip,0.52)-Vector3.BACK*j*0.16,tip],
+				[0.026,0.021,0.017,0.011,0.0],[0.86,0.67,0.43,0.30,0.19],c[0],6)
 		for i in int(o.get("spines", 0)):
 			var root := Vector3(s * 0.031, 0.255, -0.18 + i * 0.07)
 			limb([root, Vector3(s * 0.10, 0.40 * lerpf(1.0, f, 0.4), -0.19 + i * 0.09)], 0.016, 0.001, c[0], 4)
 	if o.has("sting"): limb([Vector3(0, 0.22, 0.46), Vector3(0, 0.17, 0.56)], 0.014, 0.001, c[0], 4)
-	feelers(c[2], Vector3(0.04 * h, 0.29, -0.47 if major else -0.45), 0.26, 0.012, true)
+	_probes(c[2],Vector3(width*0.39,0.245 + height*0.44,front + 0.043))
 	var reach := 0.40 * float(o.get("legs", 1.0))
-	_ant_legs(c[2], reach, major, queen)
+	_trail_legs(c[2], reach, major, queen)
 	if o.has("crumb"):
 		ball(Vector3(0,0.228,-0.55), Vector3(0.08,0.07,0.09), Color("af7137"),Basis(),7)
 		ball(Vector3(-0.035,0.257,-0.594), Vector3(0.05,0.053,0.056),Color("ca985d"),Basis(),6)
 	if o.has("leaf"):       # a cut piece of leaf, held upright in the jaws and leaning back over the body
 		# A bent cutting. The rib begins in the mandibles, with a thin line
 		# of pale tissue along the fold and an uneven outer edge.
-		var rib := [Vector3(0, 0.24, -0.52), Vector3(0.017, 0.39, -0.49), Vector3(0.0, 0.54, -0.42), Vector3(-0.03, 0.71, -0.33), Vector3(-0.074, 0.805, -0.24)]
+		var rib := [Vector3(0, 0.24, -0.546), Vector3(0.017, 0.39, -0.49), Vector3(0.0, 0.54, -0.42), Vector3(-0.03, 0.71, -0.33), Vector3(-0.074, 0.805, -0.24)]
 		var green := Color(0.024, 0.091, 0.014)
 		var vein := Color(0.103, 0.18, 0.038)
 		limb(rib, 0.011, 0.0035, vein, 4)
@@ -481,7 +591,10 @@ func _termite(c: Array, o: Dictionary) -> void:
 	var nose := o.has("nose")
 	var head: Color = c[0]
 	var w := 0.113 if worker else 0.121 if nose else 0.138
-	ball(Vector3(0, 0.162, -0.32), Vector3(w, 0.103, 0.158), head, Basis(), 14)
+	_cuticle([[-0.478,0.145,0,0,0.31],[-0.459,0.151,w*0.57,0.048,0.62],
+		[-0.424,0.155,w*0.85,0.075,0.89],[-0.335,0.163,w,0.098,1.08],
+		[-0.259,0.165,w*0.97,0.10,0.94],[-0.218,0.159,w*0.82,0.078,0.68],
+		[-0.18,0.153,w*0.46,0.045,0.52],[-0.159,0.15,0,0,0.38]],head,14)
 	if nose:
 		limb([Vector3(0, 0.176, -0.389), Vector3(0, 0.19, -0.471), Vector3(0, 0.215, -0.62)], 0.083, 0.012, head.darkened(0.14), 10)
 	else:
@@ -490,29 +603,30 @@ func _termite(c: Array, o: Dictionary) -> void:
 			var base := Vector3(s * 0.064, 0.142, -0.43)
 			var tip := Vector3(s * 0.006, 0.13, -0.46 - length)
 			var mid := base.lerp(tip, 0.64) + Vector3(s * 0.032, -0.014, 0)
-			limb([base, mid, tip], 0.03, 0.002, head.darkened(0.88), 7)
+			_jointed([base,base.lerp(mid,0.55),mid,mid.lerp(tip,0.61),tip],
+				[0.03,0.023,0.014,0.008,0.0],[1.0,0.81,0.66,0.46,0.32],head.darkened(0.83),6)
 			if not worker:
 				limb([mid, mid + Vector3(-s * 0.037, 0.004, -0.031)], 0.016, 0.002, head.darkened(0.82))
+	var plates := [[-0.204,0.15,0,0,0.49]]
 	for i in 3:
-		ball(Vector3(0, 0.15, -0.153 + i * 0.072), Vector3(0.097 - 0.008 * (i % 2), 0.074, 0.062), (c[1] as Color).lerp(head, 0.18), Basis(), 10)
-	var pos := []; var sizes := []; var tones := []
+		var z := -0.158 + i*0.072
+		plates.append([z-0.021,0.143,0.08,0.059,0.57])
+		plates.append([z,0.15,0.097,0.074,1.04])
+		plates.append([z+0.034,0.148,0.095,0.07,0.92])
+	plates.append([0.077,0.142,0,0,0.47])
+	_cuticle(plates,(c[1] as Color).lerp(head,0.18),10)
+	var abdomen := []
 	for i in 19:
 		var t := i / 18.0
 		var r := 0.138 * sqrt(4 * t * (1 - t)) * (0.94 if i % 2 else 1.0)
-		pos.append(Vector3(0, 0.142, -0.025 + 0.526 * t))
-		sizes.append(Vector2(r, r * 0.85))
-		tones.append((c[1] as Color).lerp(c[2], 0.47 * (i % 2)))
-	_segmented_back(pos, sizes, tones, 12)
+		abdomen.append([-0.025 + 0.526*t,0.142,r,r*0.85,0.68 if i % 2 else 1.0])
+	_cuticle(abdomen,c[1],12)
 	for s: float in [-1.0, 1.0]:
 		if worker:
 			# The blue pouches belong to older workers with short, worn jaws.
 			ball(Vector3(s * 0.057, 0.195, 0.055), Vector3(0.035, 0.03, 0.053), Color(0.021, 0.185, 0.46), Basis(), 9)
-		var a := Vector3(s * w * 0.69, 0.171, -0.396)
-		var b := Vector3(s * 0.161, 0.233, -0.488)
-		var d := Vector3(s * 0.256, 0.187, -0.632)
-		limb([a, b, d], 0.011, 0.008, c[2])
-		for j in 8: ball(b.lerp(d, j / 7.0), Vector3.ONE * 0.014, c[2], Basis(), 5)
-	legs(c[2], 3, 0.048, 0.133, -0.168, 0.006, 0.26, 0.019)
+	_probes(c[2],Vector3(w*0.69,0.171,-0.396),true)
+	_trail_legs(c[2],0.26,false,false,true)
 
 func _mite(c: Array, o: Dictionary) -> void:
 	var shield := o.has("shield")

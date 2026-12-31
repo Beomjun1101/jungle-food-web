@@ -68,7 +68,7 @@ void vertex() {
 void fragment() {
 	// Narrow iridescent edges, a softer underside and very fine shell grain.
 	float edge = 1.0 - abs(dot(NORMAL, VIEW));
-	vec3 cell = floor(shell_pos * 130.0);
+	vec3 cell = floor(shell_pos * (forest_trail ? 310.0 : 130.0));
 	float grain = fract(dot(fract(cell * vec3(0.113,0.253,0.271)), cell.yzx + 0.19));
 	float shade = mix(0.79, 1.0, smoothstep(0.0, 0.21, shell_pos.y));
 	ALBEDO = pigment * shade * (0.93 + grain * 0.12) + metal * edge * edge * vec3(0.02,0.11,0.16);
@@ -82,7 +82,7 @@ void fragment() {
 		vec3 sky = normalize(mat3(VIEW_MATRIX) * vec3(0.36, 0.86, -0.27));
 		float up = 0.5 + 0.5 * dot(NORMAL, sky);
 		float reflected = max(0.0, dot(reflect(-VIEW, NORMAL), sky));
-		float gloss_patch = pow(reflected, 8.0) * 0.18 + pow(reflected, 52.0) * 0.36;
+		float gloss_patch = pow(reflected, 8.0) * 0.10 + pow(reflected, 40.0) * 0.16;
 		ALBEDO *= mix(1.0, 0.34 + 0.66 * up * up, close);
 		EMISSION += canopy_light.rgb * gloss_patch * close;
 	}

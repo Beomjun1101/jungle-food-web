@@ -8,6 +8,7 @@ func run(t) -> void:
 	_shoals(t)
 	_small(t)
 	_wings(t)
+	_trail_models(t)
 	_moss(t)
 	_reactions(t)
 	g.free()
@@ -153,3 +154,22 @@ func _reactions(t) -> void:
 	t.check(g.smalls.all[0].run > 0 and g.smalls.all[1].run == 0, "only a crab within the walking ant's disturbance range flees")
 	field.release()
 	t.check(g.bugs.player_length() == p.body.length and g.bugs.player_walk() == p.r.walk, "normal reactions return after releasing the ant")
+
+func _trail_models(t) -> void:
+	for id: String in TinyShapes.KINDS:
+		if TinyShapes.KINDS[id][0] not in ["ant","termite"]: continue
+		var mesh := TinyShapes.worker(id,false)
+		var a := mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var hips: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var parts: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+		var feet := {}
+		var feelers := {}
+		for i in points.size():
+			var code := roundi(absf(parts[i].y))
+			if code == 1 and absf(points[i].y) < 0.0001:
+				feet[Vector2(hips[i].x,parts[i].x)] = true
+			if code == 2: feelers[hips[i].x] = true
+		t.check(feet.size() == 6 and mesh.get_aabb().position.y > -0.002, id + " rests on all six feet")
+		t.check(feelers.size() == 2, id + " has two independently hinged feelers")
+		t.check(mesh.surface_get_array_index_len(0) > 0 and points.size() < 1600, id + " reuses shell vertices on the trail")
