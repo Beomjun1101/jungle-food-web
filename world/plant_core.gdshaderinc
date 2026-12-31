@@ -122,7 +122,11 @@ void fragment() {
 #ifdef PAINTED
 	col = paint * (0.76 + 0.48 * g);
 #ifndef FAR
-	if (UV.x >= 14.0 && UV.x <= 15.0) {
+	if (UV.x >= 17.0 && UV.x <= 18.0) {
+		// Stalks have a fibrous skin and a shaded base under the crown.
+		float fibres = texture(grain, vec2((UV.x - 17.0) * 3.0, UV.y * 0.22 + own.z)).r;
+		col *= (0.81 + 0.42 * fibres) * mix(0.71, 1.0, smoothstep(0.0, 0.15, up01));
+	} else if (UV.x >= 14.0 && UV.x <= 15.0) {
 		// Bark ridges on the small trunks in the understorey.
 		float fibres = texture(grain, UV * vec2(8.0, 2.0)).r;
 		col *= vec3(0.85, 0.65, 0.57) * (0.55 + 0.8 * fibres);
@@ -189,6 +193,10 @@ void fragment() {
 #endif
 	ROUGHNESS = mix(FRONT_FACING ? 0.58 : 0.85, 0.30, wetness * float(FRONT_FACING));
 	SPECULAR = 0.35;
+#if defined(PAINTED) && !defined(FAR) && !defined(CANOPY)
+	// Solid stems transmit far less light than a thin leaf.
+	if (UV.x >= 17.0 && UV.x <= 18.0) through *= 0.51;
+#endif
 	BACKLIGHT = col * through;
 	// light from the whole sky comes through leaves as well, so shade below them is green, never black
 	EMISSION = col * gleam + col * through * canopy_light.rgb * (FRONT_FACING ? 0.14 : 0.30);

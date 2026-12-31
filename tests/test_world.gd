@@ -10,6 +10,7 @@ func run(t) -> void:
 	for g: String in ["grass", "leaves", "canopy", "treefruit", "fruit", "flowers", "waterplants", "fungi"]:
 		for k: Dictionary in web.kinds_of(g): t.check(lib.looks.has(k.id), "%s has its own look" % k.name)
 	_stem_links(t, lib)
+	_basal_leaves(t, lib)
 	var shapes := {}
 	for k: Dictionary in web.kinds_of("grass"):
 		var box: AABB = lib.looks[k.id].variants[0][0][0].get_aabb()
@@ -81,3 +82,21 @@ func _stems(a: Array) -> PackedVector3Array:
 	for i in a[Mesh.ARRAY_INDEX]:
 		if uv[i].x == TreeFactory.SUPPORT_U: result.append(vertices[i])
 	return result
+
+# Tiny animals see the bottom of every stalk. A leaf touching the ground only
+# at the edge of its blade should still have a buried point of attachment.
+func _basal_leaves(t, library: PlantLibrary) -> void:
+	for id: String in ["goeppertia_lutea", "scleria_secans", "renealmia_alpinia", "adiantum_latifolium", "anthurium_ernestii"]:
+		for variant: Array in library.looks[id].variants:
+			var mesh: Mesh = variant[0][0]
+			var a := mesh.surface_get_arrays(0)
+			var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			var roots := {}
+			for i in vertices.size():
+				if vertices[i].y >= -0.001: continue
+				if id == "anthurium_ernestii":
+					# Every leaf midrib should reach soil at the common crown.
+					if uv[i] == Vector2(20, 0) and Vector2(vertices[i].x, vertices[i].z).length() < 0.001: roots[vertices[i]] = true
+				elif uv[i].x >= 17.0 and uv[i].x <= 18.0: roots[vertices[i]] = true
+			t.check(roots.size() >= (13 if id == "anthurium_ernestii" else 1), id + " has a buried base at close range")

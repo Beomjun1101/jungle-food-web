@@ -21,10 +21,49 @@ func _dir(angle: float, rise := 0.0) -> Vector3:
 	return Vector3(cos(angle), rise, sin(angle))
 
 func _stem(a: Vector3, b: Vector3, r: float, c: Color) -> void:
-	f._stem(st, a, b, r, c, true)
+	if close and is_zero_approx(a.y) and b.y > r:
+		_stalk(a, b, r, c)
+	else:
+		f._stem(st, a, b, r, c, true)
 
 func _shoot(a: Vector3, b: Vector3, r: float, c: Color, sections := 4) -> void:
-	f._shoot(st, a, b, r, c, sections)
+	if close and is_zero_approx(a.y) and b.y > r:
+		_stalk(a, b, r, c)
+	else:
+		f._shoot(st, a, b, r, c, sections)
+
+# A petiole seen from the soil needs a buried sheath, not an open cut end.
+# The colour and radius follow the same sections around the whole stalk.
+# U 17..18 marks longitudinal fibres on the near mesh only.
+func _stalk(a: Vector3, b: Vector3, r: float, colour: Color) -> void:
+	var axis := (b - a).normalized()
+	var x := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.FORWARD).normalized()
+	var y := axis.cross(x)
+	var depth := maxf(r * 2.4, a.length() * 0.42)
+	var skin := colour.lerp(Color(0.121, 0.061, 0.019), 0.68)
+	var rings := [a + Vector3.DOWN * depth, a.lerp(b, 0.055), a.lerp(b, 0.19), a.lerp(b, 0.53), a.lerp(b, 0.96), b]
+	var radii := [1.54, 1.16, 0.99, 0.84, 0.71, 0.0]
+	var shades := [skin * 0.4, skin * 0.83, colour * 0.92, colour, colour, colour]
+	var previous := []
+	var ridges := [0.19, 0.12, 0.055, 0.02, 0.0, 0.0]
+	const SIDES := 7
+	for i in rings.size():
+		var row := []
+		for j in SIDES + 1:
+			var u := float(j) / SIDES
+			var angle := TAU * u
+			var n := x * cos(angle) + y * sin(angle)
+			var rib := sin(phase + 3.0 * angle + a.x * 12.0)
+			var flare: float = 1.0 + rib * ridges[i]
+			var pos: Vector3 = rings[i] + n * (r * radii[i] * flare)
+			row.append([pos, n, shades[i] * (1.0 + 0.12 * rib), Vector2(17.0 + u, pos.y / (r * 14.0))])
+			if i == 0 or j == 0: continue
+			if i < rings.size() - 1:
+				for v: Array in [previous[j - 1], row[j - 1], row[j]]:
+					f._dot(st, v[0], v[1], v[2], v[3])
+			for v: Array in [previous[j - 1], row[j], previous[j]]:
+				f._dot(st, v[0], v[1], v[2], v[3])
+		previous = row
 
 # A slender ear, a bud or a fruit. The two ends close at the stalk and the tip.
 func _bud(root: Vector3, axis: Vector3, r: float, colour: Color) -> void:
@@ -61,12 +100,19 @@ func _blade(root: Vector3, axis: Vector3, width: float, bend: float, colour: Col
 		var w := width * 0.5 * (1.16 if not close else 1.0)
 		# Narrow at the petiole, even on the broad paddle leaves.
 		w *= pow(maxf(0.0, sin(PI * t)), 0.50 if blunt else 0.72)
+		var tint := colour
+		if close and root.y < width * 0.45:
+			# A folded basal blade first wraps its stem. The oldest sheath
+			# darkens near the soil and opens gradually into the green blade.
+			var open := smoothstep(0.0, 0.35, t)
+			w *= 0.58 + open * 0.42
+			tint = colour.lerp(Color(0.088, 0.068, 0.018), 0.7 * (1.0 - open))
 		if i == 0: w = width * 0.055
 		var row := []
 		for j in (3 if close else 2):
 			var u := float(j - 1) if close else j * 2.0 - 1.0
 			var p := at + (side * u + up * absf(u) * 0.263) * w
-			row.append([p, (up - side * u * 0.20).normalized(), colour * (1.22 - 0.36 * absf(u) + 0.043 * t), Vector2(20.0 + u, t)])
+			row.append([p, (up - side * u * 0.20).normalized(), tint * (1.22 - 0.36 * absf(u) + 0.043 * t), Vector2(20.0 + u, t)])
 			if i > 0 and j > 0:
 				for v: Array in [prev[j - 1], row[j - 1], prev[j]]:
 					f._dot(st, v[0], v[1], v[2], v[3])
@@ -208,8 +254,13 @@ func _sedges(id: String, h: float, shoots: Array) -> void:
 		var a := _dir(phase + i * TAU / 3.0)
 		var b := _dir(phase + (i + 1) * TAU / 3.0)
 		var r := h * 0.012
-		for p: Vector3 in [a * r, b * r, top + b * r, a * r, top + b * r, top + a * r]:
-			f._dot(st, p, (a + b).normalized(), leaf_colour * 1.23)
+		var base := Vector3.DOWN * r * 2.4
+		for p: Vector3 in [base + a * r, base + b * r, top + b * r, base + a * r, top + b * r, top + a * r]:
+			var t := 1.0 if p.y > 0.0 else 0.0
+			var n := (p - base.lerp(top, t)).normalized()
+			var norm := (n * 0.72 + (a + b) * 0.28).normalized()
+			var colour := leaf_colour * 1.16 if t > 0.0 else leaf_colour.lerp(Color(0.09, 0.05, 0.013), 0.56)
+			f._dot(st, p, norm, colour, Vector2(17.0 + (0.333 if n.dot(b) > 0.9 else 0.0), p.y / (r * 14.0)))
 	for i in (12 if close else 7):
 		var q: Dictionary = shoots[i]
 		var bract := flat and i < 4
@@ -257,13 +308,19 @@ func _lamina(base: Vector3, axis: Vector3, width: float, arch: float, colour: Co
 	var nest := kind == "anthurium_ernestii"
 	if close:
 		if veins: rows = 8
-		elif nest: rows = 10
+		elif nest: rows = 14
 		elif pierced: rows = 24
 	for s: float in [-1, 1]:
 		var last := []
 		for i in rows + 1:
 			var t := float(i) / rows
+			if nest and close: t = pow(t, 1.4)
 			var at := base + axis * t + Vector3.UP * (arch * t * (1.0 - t))
+			if nest:
+				# Continue the folded blade below the crown. A separate cylindrical
+				# stalk leaves an open cut rim visible between the leaves.
+				var neck := 1.0 - smoothstep(0.0, 0.15, t)
+				at -= (base + Vector3.UP * width * 0.15) * neck
 			var up := side.cross(axis + Vector3.UP * arch * (1.0 - 2.0 * t)).normalized()
 			var w := 0.5 * width
 			if arrow: w *= 0.66 * (1.0 - t) + 0.44 * exp(-pow((t - 0.17) / 0.18, 2.0)) + 0.104 * sin(PI * t)
@@ -271,6 +328,7 @@ func _lamina(base: Vector3, axis: Vector3, width: float, arch: float, colour: Co
 			else: w *= pow(maxf(0, sin(PI * (0.13 + 0.87 * t))), 0.68 if cane else 0.57)
 			# Round off the shoulders instead of cutting straight across the blade.
 			w *= 0.10 + 0.90 * sqrt(clampf(t / (0.13 if cane else 0.09), 0.0, 1.0))
+			if nest and t < 0.14: w = maxf(w, width * 0.075)
 			if veins and close: w *= 0.95 + 0.05 * (i % 2)
 			var cuts := [0.0, 1.0]
 			if pierced:
@@ -295,6 +353,7 @@ func _lamina(base: Vector3, axis: Vector3, width: float, arch: float, colour: Co
 				if nest: p += up * w * u * 0.137 * sin(44 * t + s)
 				var tint := colour * (0.80 + 0.20 * sin(PI * u) + 0.08 * cos(t * 12.2))
 				if j == 0: tint = colour.lerp(Color(0.40, 0.51, 0.123), 0.45)
+				if nest: tint = tint.lerp(Color(0.091, 0.054, 0.012), 0.88 * (1.0 - smoothstep(0.0, 0.21, t)))
 				if cane and j > 0 and j < 4:
 					var fleck := 0.5 + 0.5 * sin(phase + i * 5.0 + j * 7.1 + s)
 					tint = colour.lerp(Color(0.53, 0.58, 0.263), clampf(0.72 + 0.7 * fleck - 0.38 * j, 0, 0.94))
@@ -364,7 +423,7 @@ func _nest(h: float) -> void:
 	for i in 13:
 		var u := i / 12.0
 		var a := phase + i * 2.4
-		var root := _dir(a) * 0.072 * h
+		var root := _dir(a) * 0.043 * h + Vector3.UP * h * (0.032 + 0.025 * u)
 		var axis := _dir(a, 0.14 + 1.84 * u).normalized() * h * (0.916 - 0.24 * u)
 		axis.y *= 0.618
 		_lamina(root, axis, h * (0.196 + 0.049 * sin(2.3 * i)), h * (0.571 - 0.261 * u), leaf_colour * (0.83 + 0.44 * u), "anthurium_ernestii")
