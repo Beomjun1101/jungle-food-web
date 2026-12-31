@@ -713,7 +713,11 @@ func _plant_floor(o: Dictionary, group: String, rng: RandomNumberGenerator, trie
 				continue
 			x = pos.x
 			z = pos.y
-		var at := _flat_on(o, rng, x, z, s, l.tilt, 0.2, 1.0 if group in ["fungi", "fruit"] else 0.35)
+		# Creeping grasses root along their full length. A mostly upright
+		# placement leaves half the runner suspended on the downhill side.
+		var runner := id in ["paspalum_repens", "paspalum_conjugatum", "axonopus_compressus"]
+		var follow := 1.0 if runner or group in ["fungi", "fruit"] else 0.35
+		var at := _flat_on(o, rng, x, z, s, 0.003 if runner else l.tilt, 0.2, follow)
 		at.origin.y -= l.sink * s
 		_put(o, id, id, l, vi, reach, at, own)
 

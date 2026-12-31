@@ -157,27 +157,27 @@ func _runners(id: String, h: float, shoots: Array) -> void:
 	var nodes := []
 	for i in 5:
 		var p := out * ((i - 2) * wide * 0.5) + _dir(phase + 1.57) * h * 0.043 * sin(i * 2.6)
-		# Creeping stems root at the soil, with a slight bow between nodes.
-		# Keep the floating water grass above the surface.
-		p.y = h * (0.018 if water else 0.003)
+		# P. repens grows on the bank here.
+		# Its long runner takes root at the outer nodes as the bank falls away.
+		p.y = -h * (0.008 + 0.012 * absi(i - 2)) if water else h * 0.003
 		if i:
 			var a: Vector3 = nodes.back()
 			if close and not water:
 				var mid := a.lerp(p, 0.48) + h * (Vector3.UP * 0.008 + _dir(phase + 1.57) * 0.014 * sin(phase + i))
 				_stem(a, mid, h * 0.006, cane)
 				_stem(mid, p, h * 0.005, cane * 0.88)
-			else: _stem(a, p, h * (0.026 if water else 0.006), cane)
+			else: _stem(a, p, h * (0.007 if water else 0.006), cane)
 		nodes.append(p)
-		if close and not water:
-			_stem(p, p + Vector3.DOWN * h * 0.048, h * 0.007, cane * 0.65)
-		elif close and i % 2 == 1: _bud(p, Vector3.DOWN * h * 0.051, h * 0.019, cane * 0.66)
+		if close:
+			var depth := 0.092 if water else 0.048
+			_stem(p, p + Vector3.DOWN * h * depth, h * 0.007, cane * 0.65)
 	for i in (14 if close else 9):
 		var q: Dictionary = shoots[i]
 		var axis := _dir(q.a) * h * (0.62 if water else 0.544) * float(q.lean)
 		axis.y = h * (0.44 if water else 0.26 if carpet else 0.40) * q.length
 		# These runners sit right at eye level. Extra rows let the blade bend
 		# around a passing animal without folding into sharp triangles.
-		var steps := 9 if water else 7 if carpet else 6
+		var steps := 8 if water else 7 if carpet else 6
 		_blade(nodes[i % 5], axis, (0.089 if water else 0.126 if carpet else 0.055) * h * q.w, (0.764 if carpet or water else 0.96) * h, q.c, steps, carpet)
 	var stem: Vector3 = nodes[2]
 	var tip := stem + _dir(phase - 0.73, 0) * h * 0.15 + Vector3.UP * h * (0.647 if water else 0.52 if carpet else 0.594)

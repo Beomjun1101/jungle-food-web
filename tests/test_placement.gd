@@ -11,6 +11,7 @@ func run(t) -> void:
 	var floating := 0; var brackets := 0; var hanging := 0; var climbers := 0; var worst := 0.0
 	var clash := 0; var trees := 0; var inside := 0; var things := 0; var tilted := 0; var wood := 0
 	var seen := {}; var twins := 0
+	var runners := 0; var raised := 0
 	var buried := 0; var wrong_host := 0; var crowded := 0
 	var solid := []
 	for x in range(-3, 3): for z in range(-3, 3):
@@ -51,6 +52,9 @@ func run(t) -> void:
 					var deep := w.soil_in(o, bottom.x, bottom.z) - bottom.y      # its underside is in the soil, but it is not buried
 					if deep < -0.02 or deep > 0.5 * box.size.y * f.basis.y.length() + 0.12: floating += 1; print("      floats: ", name, " soil ", soil)
 				elif g != "waterplants" and absf(f.origin.y - soil) > 0.35 * maxf(it.size * f.basis.get_scale().y, 0.05) + 0.02: floating += 1; print("      floats: ", name, " ", f.origin.y - soil)
+				if it.species in ["paspalum_repens", "paspalum_conjugatum", "axonopus_compressus"]:
+					runners += 1
+					if f.basis.y.normalized().dot(w.slope_in(o, f.origin.x, f.origin.z, 0.2)) < 0.999: raised += 1
 				if it.on == "" and it.solid:
 					wood += 1
 					if f.basis.y.normalized().dot(w.slope_in(o, f.origin.x, f.origin.z, 1.2)) < 0.85: tilted += 1
@@ -84,6 +88,7 @@ func run(t) -> void:
 	t.check(crowded == 0, "leaf and flower stems keep separate bases: %d crowded" % crowded)
 	t.check(wood > 40 and tilted == 0, "logs, roots and mounds lie along the ground: %d of %d do not" % [tilted, wood])
 	t.check(twins == 0, "nothing is placed twice: %d" % twins)
+	t.check(runners > 0 and raised == 0, "creeping grass follows the bank: %d of %d raised" % [raised, runners])
 	t.check(trees >= 534 and things >= 26600, "the forest is as full as before (562 trees, 27256 things here): %d trees, %d things" % [trees, things])
 	# a tree is the same tree near and far
 	var near := w.compute(Vector2i(1, 1), true, true); var far := w.compute(Vector2i(1, 1), false, false)
