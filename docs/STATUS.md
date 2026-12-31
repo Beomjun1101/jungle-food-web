@@ -18,6 +18,15 @@ Improve the looks of everything, at most 5 agents at once, and publish after eac
 
 Instructions for the open roles: [tasks/](tasks/README.md).
 
+## First-person views at ground level
+
+- The forest, ant hills, chambers and small stones share one 512 × 512 soil texture. Run `python3 tools/build_soil.py` with NumPy to reproduce the slope and occlusion data. The smallest detail fades out within 1.8 mm of the eye. All extra soil layers on the forest floor fade out by 22 cm.
+- The ground uses rotated sampling footprints and a nearby coordinate origin. At insect scale, crossing a square or walking far from the world origin should leave the grain in place. The terrain heights and the camera scale are unchanged.
+- Mound clods have rounded shoulders. Their texture follows the sloping sides, and the same triangles determine walking height. The burrow tests compare the mesh with the surface lookup in intact and raided colonies.
+- Fallen leaves have lower tips. Sticks sit beside the leaves, and nearby moss and pebbles fit under the litter. Rosette blades meet at the crown, upright stalks have tapered sheaths and three creeping grasses follow the slope. Check the bank grass in front of an Atta sexdens colony from the worker's eye level.
+- Ant and termite models share vertices along the shell, bend at closed joints and move each antenna separately. The small-animal tests cover 15 ants and four termites. These are visual changes to existing species.
+- Closing a browser world mid-load now breaks the unfinished planting tasks' references to their own square.
+
 ## One saved life across all 302 playable species
 
 - Begin draws a first-stage species. Continue resumes the saved life. The title and pause screens share a single progression and offer no species selector. Browsing the guide or switching to a colony member preserves the current species.
